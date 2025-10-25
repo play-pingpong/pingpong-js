@@ -153,7 +153,7 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({ onLoadRequest }) => {
   <div className="w-1/2 flex flex-col border-r border-gray-700" style={{height: '100vh'}}> {/* 50% width */}
         {/* Search and Filter */}
         <div className="px-4 py-4 border-b border-gray-700">
-          <div className="flex gap-3 mb-3">
+          <div className="flex gap-3">
             <div className="custom-select w-40">
               <select
                 value={filterMethod}

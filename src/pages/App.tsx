@@ -136,9 +136,9 @@ function App() {
   ];
 
   return (
-    <div className="min-h-screen bg-gray-900 text-gray-100">
+    <div className="h-screen bg-gray-900 text-gray-100 flex flex-col">
       {/* Header */}
-      <header className="bg-gray-800 border-b border-gray-700 px-6 py-3 select-none">
+      <header className="bg-gray-800 border-b border-gray-700 px-6 py-3 select-none flex-shrink-0">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 flex items-center justify-center">
@@ -181,7 +181,7 @@ function App() {
       </header>
 
       {/* Navigation */}
-      <nav className="bg-gray-800 border-b border-gray-700 select-none">
+      <nav className="bg-gray-800 border-b border-gray-700 select-none flex-shrink-0">
         <div className="flex">
           {tabs.map((tab) => {
             const IconComponent = tab.icon;
@@ -202,9 +202,9 @@ function App() {
       </nav>
 
       {/* Main Content */}
-      <main className="flex-1">
+      <main className="flex-1 overflow-hidden">
         {activeTab === 'request' && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 h-[calc(100vh-120px)]">
+          <div className="grid grid-cols-1 lg:grid-cols-2 h-full">
             <RequestPanel
               requestData={requestData}
               setRequestData={setRequestData}
