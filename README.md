@@ -106,11 +106,19 @@ npm run build:all
 │   └── manifests/              # Browser manifests
 │       ├── chrome-manifest.json    # Chrome Manifest V3
 │       └── firefox-manifest.json   # Firefox Manifest V2
-├── builds/                     # Built extensions
+├── builds/                     # Built extensions (generated)
 │   ├── chrome/                 # Chrome extension build
 │   └── firefox/                # Firefox extension build
 ├── webpack.extension.config.js # Webpack configuration
-└── package.json               # Project configuration
+├── tailwind.config.js          # Tailwind CSS configuration
+├── postcss.config.js           # PostCSS configuration
+├── tsconfig.json               # TypeScript configuration
+├── package.json               # Project configuration
+├── README.md                  # Project documentation
+├── LICENSE                    # MIT License
+├── CONTRIBUTING.md            # Contribution guidelines
+├── PRIVACY.md                 # Privacy policy
+└── SUPPORT.md                 # Support information
 ```
 
 ## 🔧 Technical Architecture
