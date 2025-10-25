@@ -17,6 +17,7 @@ node_modules/
 # Build outputs (if you add a build process)
 dist/
 build/
+builds/
 
 # Archive files
 *.zip

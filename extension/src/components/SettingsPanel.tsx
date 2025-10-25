@@ -1,0 +1,323 @@
+import React from 'react';
+import { Settings, Trash2, Download, Upload, Save, RotateCcw, Info } from 'lucide-react';
+
+const SettingsPanel: React.FC = () => {
+  const [theme, setTheme] = React.useState('dark');
+  const [autoSaveHistory, setAutoSaveHistory] = React.useState(true);
+  const [maxHistoryItems, setMaxHistoryItems] = React.useState(100);
+  const [defaultTimeout, setDefaultTimeout] = React.useState(30000);
+  const [showResponseTime, setShowResponseTime] = React.useState(true);
+  const [showRequestSize, setShowRequestSize] = React.useState(true);
+
+  React.useEffect(() => {
+    loadSettings();
+  }, []);
+
+  const loadSettings = async () => {
+    try {
+      const result = await chrome.storage.local.get('appSettings');
+      if (result.appSettings) {
+        const settings = result.appSettings;
+        setTheme(settings.theme || 'dark');
+        setAutoSaveHistory(settings.autoSaveHistory !== false);
+        setMaxHistoryItems(settings.maxHistoryItems || 100);
+        setDefaultTimeout(settings.defaultTimeout || 30000);
+        setShowResponseTime(settings.showResponseTime !== false);
+        setShowRequestSize(settings.showRequestSize !== false);
+      }
+    } catch (error) {
+      console.error('Failed to load settings:', error);
+    }
+  };
+
+  const saveSettings = async () => {
+    try {
+      const settings = {
+        theme,
+        autoSaveHistory,
+        maxHistoryItems,
+        defaultTimeout,
+        showResponseTime,
+        showRequestSize
+      };
+      await chrome.storage.local.set({ appSettings: settings });
+      alert('Settings saved successfully!');
+    } catch (error) {
+      console.error('Failed to save settings:', error);
+      alert('Failed to save settings');
+    }
+  };
+
+  const exportData = async () => {
+    try {
+      const result = await chrome.storage.local.get(null);
+      const dataStr = JSON.stringify(result, null, 2);
+      const dataBlob = new Blob([dataStr], { type: 'application/json' });
+      
+      const url = URL.createObjectURL(dataBlob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `0xreqres-data-${new Date().toISOString().split('T')[0]}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error('Failed to export data:', error);
+      alert('Failed to export data');
+    }
+  };
+
+  const importData = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      try {
+        const data = JSON.parse(e.target?.result as string);
+        await chrome.storage.local.set(data);
+        alert('Data imported successfully! Please reload the extension.');
+        loadSettings();
+      } catch (error) {
+        console.error('Failed to import data:', error);
+        alert('Failed to import data. Please check the file format.');
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  const clearAllData = async () => {
+    if (confirm('Are you sure you want to clear all data? This action cannot be undone.')) {
+      try {
+        await chrome.storage.local.clear();
+        alert('All data cleared successfully!');
+        loadSettings();
+      } catch (error) {
+        console.error('Failed to clear data:', error);
+        alert('Failed to clear data');
+      }
+    }
+  };
+
+  const resetSettings = () => {
+    if (confirm('Reset all settings to default values?')) {
+      setTheme('dark');
+      setAutoSaveHistory(true);
+      setMaxHistoryItems(100);
+      setDefaultTimeout(30000);
+      setShowResponseTime(true);
+      setShowRequestSize(true);
+    }
+  };
+
+  return (
+    <div className="h-full bg-gray-900 overflow-auto">
+      <div className="p-6">
+        <div className="flex items-center gap-3 mb-6">
+          <Settings className="w-6 h-6 text-0xdps-500" />
+          <h2 className="text-lg font-semibold">Settings</h2>
+        </div>
+
+        <div className="space-y-8">
+          {/* General Settings */}
+          <div>
+            <h3 className="text-md font-medium mb-4 text-gray-300">General</h3>
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-400 mb-2">
+                  Theme
+                </label>
+                <select
+                  value={theme}
+                  onChange={(e) => setTheme(e.target.value)}
+                  className="select"
+                >
+                  <option value="dark">Dark</option>
+                  <option value="light">Light</option>
+                  <option value="auto">Auto</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-400 mb-2">
+                  Default Request Timeout (ms)
+                </label>
+                <input
+                  type="number"
+                  value={defaultTimeout}
+                  onChange={(e) => setDefaultTimeout(Number(e.target.value))}
+                  min="1000"
+                  max="300000"
+                  step="1000"
+                  className="input"
+                />
+                <p className="text-xs text-gray-500 mt-1">
+                  Timeout for HTTP requests (1-300 seconds)
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* History Settings */}
+          <div>
+            <h3 className="text-md font-medium mb-4 text-gray-300">History</h3>
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <label className="text-sm font-medium text-gray-400">
+                    Auto-save request history
+                  </label>
+                  <p className="text-xs text-gray-500">
+                    Automatically save requests for later reference
+                  </p>
+                </div>
+                <label className="switch">
+                  <input
+                    type="checkbox"
+                    checked={autoSaveHistory}
+                    onChange={(e) => setAutoSaveHistory(e.target.checked)}
+                  />
+                  <span className="slider"></span>
+                </label>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-gray-400 mb-2">
+                  Maximum History Items
+                </label>
+                <input
+                  type="number"
+                  value={maxHistoryItems}
+                  onChange={(e) => setMaxHistoryItems(Number(e.target.value))}
+                  min="10"
+                  max="1000"
+                  step="10"
+                  className="input"
+                />
+                <p className="text-xs text-gray-500 mt-1">
+                  Older requests will be automatically removed
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Display Settings */}
+          <div>
+            <h3 className="text-md font-medium mb-4 text-gray-300">Display</h3>
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <label className="text-sm font-medium text-gray-400">
+                    Show response time
+                  </label>
+                  <p className="text-xs text-gray-500">
+                    Display request duration in response panel
+                  </p>
+                </div>
+                <label className="switch">
+                  <input
+                    type="checkbox"
+                    checked={showResponseTime}
+                    onChange={(e) => setShowResponseTime(e.target.checked)}
+                  />
+                  <span className="slider"></span>
+                </label>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <div>
+                  <label className="text-sm font-medium text-gray-400">
+                    Show request size
+                  </label>
+                  <p className="text-xs text-gray-500">
+                    Display response size information
+                  </p>
+                </div>
+                <label className="switch">
+                  <input
+                    type="checkbox"
+                    checked={showRequestSize}
+                    onChange={(e) => setShowRequestSize(e.target.checked)}
+                  />
+                  <span className="slider"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          {/* Data Management */}
+          <div>
+            <h3 className="text-md font-medium mb-4 text-gray-300">Data Management</h3>
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <button
+                  onClick={exportData}
+                  className="flex items-center justify-center gap-2 btn-secondary"
+                >
+                  <Download className="w-4 h-4" />
+                  Export Data
+                </button>
+                <label className="flex items-center justify-center gap-2 btn-secondary cursor-pointer">
+                  <Upload className="w-4 h-4" />
+                  Import Data
+                  <input
+                    type="file"
+                    accept=".json"
+                    onChange={importData}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+              
+              <button
+                onClick={clearAllData}
+                className="w-full flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-md transition-colors"
+              >
+                <Trash2 className="w-4 h-4" />
+                Clear All Data
+              </button>
+            </div>
+          </div>
+
+          {/* Actions */}
+          <div className="flex gap-3 pt-4 border-t border-gray-700">
+            <button
+              onClick={saveSettings}
+              className="flex items-center gap-2 btn-primary"
+            >
+              <Save className="w-4 h-4" />
+              Save Settings
+            </button>
+            <button
+              onClick={resetSettings}
+              className="flex items-center gap-2 btn-secondary"
+            >
+              <RotateCcw className="w-4 h-4" />
+              Reset to Defaults
+            </button>
+          </div>
+
+          {/* About */}
+          <div className="pt-4 border-t border-gray-700">
+            <div className="flex items-start gap-3">
+              <Info className="w-5 h-5 text-0xdps-500 mt-0.5" />
+              <div>
+                <h4 className="font-medium text-gray-300">About 0xReqRes</h4>
+                <p className="text-sm text-gray-500 mt-1">
+                  A powerful API testing tool built for developers. Test HTTP requests,
+                  inspect responses, and manage your API workflow efficiently.
+                </p>
+                <p className="text-xs text-gray-600 mt-2">
+                  Version 1.0.0 | Built with React & TypeScript
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default SettingsPanel;

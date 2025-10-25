@@ -1,0 +1,139 @@
+/* Tailwind CSS base styles */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Custom component styles */
+@layer components {
+  /* Input styles */
+  .input {
+    @apply w-full px-3 py-2 bg-gray-800 border border-gray-600 rounded-md text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-0xdps-500 focus:border-transparent;
+  }
+
+  /* Select styles */
+  .select {
+    @apply px-3 py-2 bg-gray-800 border border-gray-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-0xdps-500 focus:border-transparent;
+  }
+
+  /* Button styles */
+  .btn-primary {
+    @apply px-4 py-2 bg-0xdps-600 hover:bg-0xdps-700 text-white rounded-md transition-colors font-medium;
+  }
+
+  .btn-secondary {
+    @apply px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-md transition-colors font-medium;
+  }
+
+  .btn-danger {
+    @apply px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-md transition-colors font-medium;
+  }
+
+  /* Tab styles */
+  .tab-active {
+    @apply text-0xdps-400 border-b-2 border-0xdps-400;
+  }
+
+  .tab-inactive {
+    @apply text-gray-400 hover:text-gray-200;
+  }
+
+  /* Status colors */
+  .status-success {
+    @apply text-green-400;
+  }
+
+  .status-redirect {
+    @apply text-yellow-400;
+  }
+
+  .status-client-error {
+    @apply text-orange-400;
+  }
+
+  .status-server-error {
+    @apply text-red-400;
+  }
+
+  /* Switch toggle */
+  .switch {
+    @apply relative inline-block w-12 h-6;
+  }
+
+  .switch input {
+    @apply opacity-0 w-0 h-0;
+  }
+
+  .slider {
+    @apply absolute cursor-pointer top-0 left-0 right-0 bottom-0 bg-gray-600 rounded-full transition-all duration-300;
+  }
+
+  .slider:before {
+    @apply absolute content-[''] h-5 w-5 left-0.5 bottom-0.5 bg-white rounded-full transition-all duration-300;
+  }
+
+  input:checked + .slider {
+    @apply bg-0xdps-600;
+  }
+
+  input:checked + .slider:before {
+    @apply transform translate-x-6;
+  }
+
+  /* Custom scrollbar */
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: #4B5563 #1F2937;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: #1F2937;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background: #4B5563;
+    border-radius: 3px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+    background: #6B7280;
+  }
+
+  /* Line clamp utility for text overflow */
+  .line-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
+
+/* Base styles */
+@layer base {
+  body {
+    @apply bg-gray-900 text-white font-sans;
+  }
+
+  /* Custom color for gray-750 */
+  .bg-gray-750 {
+    background-color: #374151;
+  }
+
+  .hover\:bg-gray-750:hover {
+    background-color: #374151;
+  }
+}
+
+/* Animation keyframes */
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-spin {
+  animation: spin 1s linear infinite;
+}
