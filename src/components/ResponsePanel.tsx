@@ -44,10 +44,10 @@ const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading }
 
   if (isLoading) {
     return (
-      <div className="h-full flex items-center justify-center bg-gray-900">
+      <div className="h-full flex items-center justify-center transition-colors" style={{ backgroundColor: 'var(--bg-primary)' }}>
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-0xdps-500 mx-auto mb-4"></div>
-          <p className="text-gray-400">Sending request...</p>
+          <p style={{ color: 'var(--text-tertiary)' }}>Sending request...</p>
         </div>
       </div>
     );
@@ -55,37 +55,37 @@ const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading }
 
   if (!responseData) {
     return (
-      <div className="h-full flex items-center justify-center bg-gray-900">
+      <div className="h-full flex items-center justify-center transition-colors" style={{ backgroundColor: 'var(--bg-primary)' }}>
         <div className="text-center">
-          <FileText className="w-16 h-16 text-gray-600 mx-auto mb-4" />
-          <p className="text-gray-400">No response yet</p>
-          <p className="text-gray-500 text-sm">Send a request to see the response</p>
+          <FileText className="w-16 h-16 mx-auto mb-4" style={{ color: 'var(--text-muted)' }} />
+          <p style={{ color: 'var(--text-tertiary)' }}>No response yet</p>
+          <p className="text-sm" style={{ color: 'var(--text-muted)' }}>Send a request to see the response</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="h-full flex flex-col bg-gray-900">
+    <div className="h-full flex flex-col transition-colors" style={{ backgroundColor: 'var(--bg-primary)' }}>
       {/* Response Status */}
-      <div className="p-6 border-b border-gray-700">
-        <h2 className="text-lg font-semibold mb-4 text-gray-100">Response</h2>
+      <div className="p-6" style={{ borderBottomColor: 'var(--border-color)', borderBottomWidth: '1px' }}>
+        <h2 className="text-lg font-semibold mb-4" style={{ color: 'var(--text-primary)' }}>Response</h2>
         
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-4">
             <span className={`text-xl font-bold ${getStatusColor(responseData.status)}`}>
               {responseData.status}
             </span>
-            <span className="text-gray-300">{responseData.statusText}</span>
+            <span style={{ color: 'var(--text-secondary)' }}>{responseData.statusText}</span>
           </div>
-          <div className="flex items-center gap-4 text-sm text-gray-400">
+          <div className="flex items-center gap-4 text-sm" style={{ color: 'var(--text-tertiary)' }}>
             <span>{responseData.time}ms</span>
             <span>{formatSize(responseData.size)}</span>
           </div>
         </div>
 
         {/* Tabs */}
-        <div className="flex border-b border-gray-700">
+        <div className="flex" style={{ borderBottomColor: 'var(--border-color)', borderBottomWidth: '1px' }}>
           <button
             onClick={() => setActiveTab('body')}
             className={`px-4 py-2 text-sm font-medium transition-colors ${
@@ -110,29 +110,32 @@ const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading }
         {activeTab === 'body' && (
           <div className="h-full flex flex-col">
             {/* Format controls */}
-            <div className="p-4 border-b border-gray-700 bg-gray-800">
+            <div className="p-4" style={{ backgroundColor: 'var(--bg-secondary)', borderBottomColor: 'var(--border-color)', borderBottomWidth: '1px' }}>
               <div className="flex items-center justify-between">
                 <div className="flex gap-2">
                   <button
                     onClick={() => setBodyFormat('formatted')}
-                    className={`px-3 py-1 text-xs rounded ${
-                      bodyFormat === 'formatted' ? 'bg-0xdps-600 text-white' : 'bg-gray-700 text-gray-300'
+                    className={`px-3 py-1 text-xs rounded transition-colors ${
+                      bodyFormat === 'formatted' ? 'bg-0xdps-600 text-white' : 'text-gray-300'
                     }`}
+                    style={bodyFormat !== 'formatted' ? { backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-primary)' } : undefined}
                   >
                     Formatted
                   </button>
                   <button
                     onClick={() => setBodyFormat('raw')}
-                    className={`px-3 py-1 text-xs rounded ${
-                      bodyFormat === 'raw' ? 'bg-0xdps-600 text-white' : 'bg-gray-700 text-gray-300'
+                    className={`px-3 py-1 text-xs rounded transition-colors ${
+                      bodyFormat === 'raw' ? 'bg-0xdps-600 text-white' : 'text-gray-300'
                     }`}
+                    style={bodyFormat !== 'raw' ? { backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-primary)' } : undefined}
                   >
                     Raw
                   </button>
                 </div>
                 <button
                   onClick={() => copyToClipboard(responseData.body)}
-                  className="flex items-center gap-2 text-xs text-gray-400 hover:text-white"
+                  className="flex items-center gap-2 text-xs transition-colors hover:opacity-80"
+                  style={{ color: 'var(--text-tertiary)' }}
                 >
                   <Copy className="w-3 h-3" />
                   Copy
@@ -140,26 +143,27 @@ const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading }
               </div>
             </div>
             
-            <div className="flex-1 p-4 overflow-auto bg-gray-900">
-              <pre className="text-sm text-gray-200 font-mono whitespace-pre-wrap">
-                {formatBody(responseData.body) || <span className="text-gray-500 italic">No response body</span>}
+            <div className="flex-1 p-4 overflow-auto scrollbar-thin" style={{ backgroundColor: 'var(--bg-primary)' }}>
+              <pre className="text-sm font-mono whitespace-pre-wrap" style={{ color: 'var(--text-secondary)' }}>
+                {formatBody(responseData.body) || <span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>No response body</span>}
               </pre>
             </div>
           </div>
         )}
 
         {activeTab === 'headers' && (
-          <div className="h-full overflow-auto">
+          <div className="h-full overflow-auto scrollbar-thin">
             <div className="p-4">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-sm font-medium text-gray-300">Response Headers</h3>
+                <h3 className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>Response Headers</h3>
                 <button
                   onClick={() => copyToClipboard(
                     Object.entries(responseData.headers)
                       .map(([k, v]) => `${k}: ${v}`)
                       .join('\n')
                   )}
-                  className="flex items-center gap-2 text-xs text-gray-400 hover:text-white"
+                  className="flex items-center gap-2 text-xs transition-colors hover:opacity-80"
+                  style={{ color: 'var(--text-tertiary)' }}
                 >
                   <Copy className="w-3 h-3" />
                   Copy All
@@ -167,13 +171,13 @@ const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading }
               </div>
               
               {Object.entries(responseData.headers).length === 0 ? (
-                <p className="text-gray-500 italic">No headers</p>
+                <p style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>No headers</p>
               ) : (
                 <div className="space-y-3">
                   {Object.entries(responseData.headers).map(([key, value]) => (
-                    <div key={key} className="border-b border-gray-700 pb-2">
+                    <div key={key} className="pb-2" style={{ borderBottomColor: 'var(--border-color)', borderBottomWidth: '1px' }}>
                       <div className="text-sm font-medium text-0xdps-400">{key}</div>
-                      <div className="text-sm text-gray-300 break-all">{value}</div>
+                      <div className="text-sm break-all" style={{ color: 'var(--text-secondary)' }}>{value}</div>
                     </div>
                   ))}
                 </div>

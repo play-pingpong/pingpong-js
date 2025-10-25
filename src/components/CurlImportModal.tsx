@@ -47,16 +47,17 @@ const CurlImportModal: React.FC<CurlImportModalProps> = ({ isOpen, onClose, onIm
       className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm p-4"
       onClick={handleBackdropClick}
     >
-      <div className="bg-gray-800 rounded-lg shadow-xl max-w-2xl w-full transform transition-all">
+      <div className="bg-gray-800 rounded-lg shadow-xl max-w-2xl w-full transform transition-all" style={{ backgroundColor: 'var(--bg-secondary)' }}>
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-gray-700">
+        <div className="flex items-center justify-between p-6" style={{ borderBottomColor: 'var(--border-color)', borderBottomWidth: '1px' }}>
           <div className="flex items-center gap-3">
             <Download className="w-5 h-5 text-0xdps-400" />
-            <h2 className="text-lg font-semibold text-gray-100">Import curl Command</h2>
+            <h2 className="text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>Import curl Command</h2>
           </div>
           <button
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-300 transition-colors"
+            className="transition-colors hover:opacity-70"
+            style={{ color: 'var(--text-tertiary)' }}
           >
             <X className="w-5 h-5" />
           </button>
@@ -65,7 +66,7 @@ const CurlImportModal: React.FC<CurlImportModalProps> = ({ isOpen, onClose, onIm
         {/* Content */}
         <div className="p-6 space-y-4">
           <div>
-            <label className="block text-sm font-medium text-gray-300 mb-2">
+            <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
               Paste your curl command
             </label>
             <textarea
@@ -74,16 +75,16 @@ const CurlImportModal: React.FC<CurlImportModalProps> = ({ isOpen, onClose, onIm
               placeholder="Example: curl -X GET 'https://api.example.com/users?id=123' -H 'Authorization: Bearer token' -H 'Content-Type: application/json'"
               className="textarea-field h-40"
             />
-            <p className="text-xs text-gray-500 mt-2">
+            <p className="text-xs mt-2" style={{ color: 'var(--text-muted)' }}>
               Supports: URL, Method (-X), Headers (-H), Query parameters, Request body (-d), Basic auth (-u)
             </p>
           </div>
 
           {/* Preview */}
           {curlText && (
-            <div className="bg-gray-900 rounded p-4 border border-gray-700">
-              <p className="text-xs text-gray-400 mb-2">Preview:</p>
-              <div className="text-xs text-gray-300 space-y-1 font-mono">
+            <div className="rounded p-4" style={{ backgroundColor: 'var(--bg-primary)', borderColor: 'var(--border-color)', borderWidth: '1px' }}>
+              <p className="text-xs mb-2" style={{ color: 'var(--text-tertiary)' }}>Preview:</p>
+              <div className="text-xs space-y-1 font-mono" style={{ color: 'var(--text-secondary)' }}>
                 {(() => {
                   try {
                     const parsed = parseCurl(curlText);
@@ -112,17 +113,18 @@ const CurlImportModal: React.FC<CurlImportModalProps> = ({ isOpen, onClose, onIm
         </div>
 
         {/* Actions */}
-        <div className="flex items-center justify-end gap-3 p-6 border-t border-gray-700">
+        <div className="flex items-center justify-end gap-3 p-6" style={{ backgroundColor: 'var(--bg-secondary)', borderTopColor: 'var(--border-color)', borderTopWidth: '1px' }}>
           <button
             onClick={onClose}
-            className="px-4 py-2 text-sm font-medium text-gray-300 bg-gray-700 hover:bg-gray-600 rounded-md transition-colors"
+            className="px-4 py-2 text-sm font-medium rounded-md transition-colors"
+            style={{ backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-primary)' }}
           >
             Cancel
           </button>
           <button
             onClick={handleImport}
             disabled={!curlText.trim()}
-            className="px-4 py-2 text-sm font-medium bg-0xdps-600 hover:bg-0xdps-700 disabled:bg-gray-600 disabled:cursor-not-allowed text-white rounded-md transition-colors"
+            className="px-4 py-2 text-sm font-medium bg-0xdps-600 hover:bg-0xdps-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-md transition-colors"
           >
             Import
           </button>

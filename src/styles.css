@@ -3,6 +3,49 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ==================== THEME VARIABLES ==================== */
+:root {
+  /* Dark theme colors (default) */
+  --bg-primary: #111827;
+  --bg-secondary: #1f2937;
+  --bg-tertiary: #374151;
+  --bg-hover: #4b5563;
+  
+  --text-primary: #ffffff;
+  --text-secondary: #f3f4f6;
+  --text-tertiary: #e5e7eb;
+  --text-muted: #9ca3af;
+  
+  --border-color: #4b5563;
+  --input-bg: #1f2937;
+  --input-border: #4b5563;
+  
+  --scrollbar-track: #1f2937;
+  --scrollbar-thumb: #4b5563;
+  --scrollbar-thumb-hover: #6b7280;
+}
+
+/* Light theme colors */
+html.light {
+  --bg-primary: #ffffff;
+  --bg-secondary: #f3f4f6;
+  --bg-tertiary: #e5e7eb;
+  --bg-hover: #d1d5db;
+  
+  --text-primary: #111827;
+  --text-secondary: #374151;
+  --text-tertiary: #6b7280;
+  --text-muted: #9ca3af;
+  
+  --border-color: #d1d5db;
+  --input-bg: #f9fafb;
+  --input-border: #d1d5db;
+  
+  --scrollbar-track: #f3f4f6;
+  --scrollbar-thumb: #d1d5db;
+  --scrollbar-thumb-hover: #9ca3af;
+}
+
 /* ==================== DARK THEME ONLY STYLES ==================== */
 /* All styles use dark theme - no light theme support */
 
@@ -11,13 +54,33 @@
   /* ==================== INPUT STYLES ==================== */
   .input,
   .input-field {
-    @apply w-full px-3 py-2 bg-gray-800 border border-gray-600 rounded-md text-gray-100 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-0xdps-500 focus:border-transparent transition-colors;
+    @apply w-full px-3 py-2 rounded-md placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-0xdps-500 focus:border-transparent transition-colors;
+    background-color: var(--input-bg);
+    border: 1px solid var(--input-border);
+    color: var(--text-primary);
+  }
+
+  .input::placeholder {
+    color: var(--text-muted);
+  }
+
+  html.dark .input,
+  html.dark .input-field {
+    @apply placeholder-gray-400;
+  }
+
+  html.light .input,
+  html.light .input-field {
+    @apply placeholder-gray-500;
   }
 
   /* ==================== SELECT STYLES ==================== */
   .select,
   .select-field {
-    @apply px-3 py-2 pr-10 bg-gray-800 border border-gray-600 rounded-md text-gray-100 focus:outline-none focus:ring-2 focus:ring-0xdps-500 focus:border-transparent appearance-none cursor-pointer relative transition-colors;
+    @apply px-3 py-2 pr-10 rounded-md focus:outline-none focus:ring-2 focus:ring-0xdps-500 focus:border-transparent appearance-none cursor-pointer relative transition-colors;
+    background-color: var(--input-bg);
+    border: 1px solid var(--input-border);
+    color: var(--text-primary);
   }
 
   .custom-select {
@@ -25,7 +88,10 @@
   }
 
   .custom-select select {
-    @apply w-full px-3 py-2 pr-10 bg-gray-800 border border-gray-600 rounded-md text-gray-100 focus:outline-none focus:ring-2 focus:ring-0xdps-500 focus:border-transparent appearance-none cursor-pointer transition-colors;
+    @apply w-full px-3 py-2 pr-10 rounded-md focus:outline-none focus:ring-2 focus:ring-0xdps-500 focus:border-transparent appearance-none cursor-pointer transition-colors;
+    background-color: var(--input-bg);
+    border: 1px solid var(--input-border);
+    color: var(--text-primary);
   }
 
   .custom-select::after {
@@ -38,12 +104,12 @@
     height: 0;
     border-left: 5px solid transparent;
     border-right: 5px solid transparent;
-    border-top: 6px solid #9ca3af;
+    border-top: 6px solid var(--text-muted);
     pointer-events: none;
   }
 
   .custom-select:hover::after {
-    border-top-color: #d1d5db;
+    border-top-color: var(--text-secondary);
   }
 
   .custom-select select:focus + .dropdown-icon,
@@ -53,7 +119,10 @@
 
   /* ==================== TEXTAREA STYLES ==================== */
   .textarea-field {
-    @apply w-full px-3 py-2 bg-gray-800 border border-gray-600 rounded-md text-gray-100 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-0xdps-500 focus:border-transparent resize-none transition-colors;
+    @apply w-full px-3 py-2 rounded-md placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-0xdps-500 focus:border-transparent resize-none transition-colors;
+    background-color: var(--input-bg);
+    border: 1px solid var(--input-border);
+    color: var(--text-primary);
   }
 
   /* ==================== BUTTON STYLES ==================== */
@@ -62,7 +131,13 @@
   }
 
   .btn-secondary {
-    @apply px-4 py-2 bg-gray-700 hover:bg-gray-600 text-gray-100 rounded-md transition-colors font-medium cursor-pointer;
+    @apply px-4 py-2 rounded-md transition-colors font-medium cursor-pointer;
+    background-color: var(--bg-tertiary);
+    color: var(--text-primary);
+  }
+
+  .btn-secondary:hover {
+    background-color: var(--bg-hover);
   }
 
   .btn-danger {
@@ -75,7 +150,12 @@
   }
 
   .tab-inactive {
-    @apply text-gray-400 hover:text-gray-200 cursor-pointer transition-colors;
+    @apply cursor-pointer transition-colors;
+    color: var(--text-tertiary);
+  }
+
+  .tab-inactive:hover {
+    color: var(--text-secondary);
   }
 
   /* ==================== STATUS COLORS ==================== */
@@ -105,7 +185,8 @@
   }
 
   .slider {
-    @apply absolute cursor-pointer top-0 left-0 right-0 bottom-0 bg-gray-600 rounded-full transition-all duration-300;
+    @apply absolute cursor-pointer top-0 left-0 right-0 bottom-0 rounded-full transition-all duration-300;
+    background-color: var(--bg-hover);
   }
 
   .slider:before {
@@ -123,7 +204,7 @@
   /* ==================== CUSTOM SCROLLBAR ==================== */
   .scrollbar-thin {
     scrollbar-width: thin;
-    scrollbar-color: #4B5563 #1F2937;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
   }
 
   .scrollbar-thin::-webkit-scrollbar {
@@ -131,16 +212,16 @@
   }
 
   .scrollbar-thin::-webkit-scrollbar-track {
-    background: #1F2937;
+    background: var(--scrollbar-track);
   }
 
   .scrollbar-thin::-webkit-scrollbar-thumb {
-    background: #4B5563;
+    background: var(--scrollbar-thumb);
     border-radius: 3px;
   }
 
   .scrollbar-thin::-webkit-scrollbar-thumb:hover {
-    background: #6B7280;
+    background: var(--scrollbar-thumb-hover);
   }
 
   /* ==================== LINE CLAMP UTILITY ==================== */
@@ -155,7 +236,9 @@
 /* ==================== BASE STYLES ==================== */
 @layer base {
   body {
-    @apply bg-gray-900 text-gray-100 font-sans;
+    @apply text-base font-sans transition-colors;
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
   }
 
   .select-none {
@@ -181,3 +264,242 @@
 .animate-spin {
   animation: spin 1s linear infinite;
 }
+
+/* ==================== CODEMIRROR LIGHT THEME STYLES ==================== */
+/* Light theme styles for CodeMirror editor */
+html.light .cm-editor {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+}
+
+html.light .cm-content {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  caret-color: var(--text-primary);
+}
+
+html.light .cm-cursor,
+html.light .cm-dropCursor {
+  border-left-color: var(--text-primary);
+}
+
+html.light .cm-selectionBackground,
+html.light .cm-selectionMatch {
+  background-color: var(--bg-secondary);
+}
+
+html.light ::selection {
+  background-color: var(--bg-secondary);
+}
+
+html.light .cm-gutters {
+  background-color: var(--bg-secondary);
+  border-right-color: var(--border-color);
+  color: var(--text-tertiary);
+}
+
+html.light .cm-lineNumbers .cm-gutterMarker,
+html.light .cm-lineNumbers .cm-lineNumber {
+  color: var(--text-tertiary);
+}
+
+html.light .cm-activeLineGutter {
+  background-color: var(--bg-tertiary);
+}
+
+html.light .cm-foldGutter .cm-gutterMarker {
+  color: var(--text-secondary);
+}
+
+html.light .cm-foldGutter .cm-gutterMarker:hover {
+  color: var(--text-primary);
+}
+
+/* Syntax highlighting colors for light mode */
+html.light .cm-atom {
+  color: #6f42c1;
+}
+
+html.light .cm-number {
+  color: #d63384;
+}
+
+html.light .cm-string {
+  color: #0d6e46;
+}
+
+html.light .cm-variable {
+  color: var(--text-primary);
+}
+
+html.light .cm-property {
+  color: #0c63e4;
+}
+
+html.light .cm-keyword {
+  color: #d63384;
+}
+
+html.light .cm-operator {
+  color: var(--text-secondary);
+}
+
+html.light .cm-comment {
+  color: #6c757d;
+}
+
+html.light .cm-meta {
+  color: #6c757d;
+}
+
+html.light .cm-qualifier {
+  color: #0c63e4;
+}
+
+html.light .cm-error {
+  color: #842029;
+  background-color: #f8d7da;
+}
+
+/* ==================== HISTORY PANEL LIGHT THEME ==================== */
+/* Syntax highlighting for history JSON/pre elements in light mode */
+html.light pre {
+  color: var(--text-primary);
+  background-color: transparent;
+}
+
+html.light .text-green-400 {
+  color: #0d6e46 !important;
+}
+
+html.light .text-blue-400 {
+  color: #0c63e4 !important;
+}
+
+html.light .text-yellow-400 {
+  color: #d63384 !important;
+}
+
+/* ==================== INPUT PLACEHOLDER & LABEL VISIBILITY ==================== */
+/* Dark mode placeholder styling (default) */
+.input::placeholder,
+.input-field::placeholder,
+.select::placeholder,
+.select-field::placeholder,
+.textarea-field::placeholder {
+  color: #9ca3af;
+  opacity: 1;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #9ca3af;
+  opacity: 1;
+}
+
+select::placeholder {
+  color: #9ca3af;
+  opacity: 1;
+}
+
+input::-webkit-input-placeholder,
+textarea::-webkit-input-placeholder {
+  color: #9ca3af;
+  opacity: 1;
+}
+
+input::-moz-placeholder,
+textarea::-moz-placeholder {
+  color: #9ca3af;
+  opacity: 1;
+}
+
+/* Dark mode text elements - improve readability */
+/* Improved visibility for light mode ONLY */
+html.light .input::placeholder,
+html.light .input-field::placeholder,
+html.light .select::placeholder,
+html.light .select-field::placeholder,
+html.light .textarea-field::placeholder {
+  color: #6b7280 !important;
+  opacity: 1 !important;
+}
+
+html.light input::placeholder,
+html.light textarea::placeholder {
+  color: #6b7280 !important;
+  opacity: 1 !important;
+}
+
+html.light select::placeholder {
+  color: #6b7280 !important;
+  opacity: 1 !important;
+}
+
+html.light input::-webkit-input-placeholder,
+html.light textarea::-webkit-input-placeholder {
+  color: #6b7280 !important;
+  opacity: 1 !important;
+}
+
+html.light input::-moz-placeholder,
+html.light textarea::-moz-placeholder {
+  color: #6b7280 !important;
+  opacity: 1 !important;
+}
+
+/* Label visibility - LIGHT MODE ONLY */
+html.light label {
+  color: var(--text-primary) !important;
+}
+
+/* Input text color - LIGHT MODE ONLY */
+html.light input,
+html.light textarea,
+html.light select {
+  color: var(--text-primary) !important;
+}
+
+/* Text elements visibility - LIGHT MODE ONLY */
+html.light p {
+  color: var(--text-primary) !important;
+}
+
+html.light span {
+  color: var(--text-primary) !important;
+}
+
+/* Helper text and descriptions - LIGHT MODE ONLY */
+html.light .text-xs {
+  color: var(--text-tertiary) !important;
+}
+
+html.light .text-sm {
+  color: var(--text-primary) !important;
+}
+
+html.light .text-md {
+  color: var(--text-primary) !important;
+}
+
+/* Muted text - LIGHT MODE ONLY */
+html.light .text-gray-500,
+html.light .text-muted {
+  color: #6b7280 !important;
+}
+
+html.light .text-gray-400,
+html.light .text-tertiary {
+  color: #6b7280 !important;
+}
+
+html.light .text-gray-300,
+html.light .text-secondary {
+  color: var(--text-secondary) !important;
+}
+
+html.light .text-gray-600 {
+  color: #4b5563 !important;
+}
+
+/* ==================== END CODEMIRROR LIGHT THEME ==================== */

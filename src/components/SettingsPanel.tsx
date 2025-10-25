@@ -1,12 +1,12 @@
 import React from 'react';
-import { Settings, Trash2, Download, Upload, Save, RotateCcw, Info } from 'lucide-react';
+import { Settings, Trash2, Download, Upload, Save, RotateCcw, Info, Moon, Sun, Monitor } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTheme } from '../contexts/ThemeContext';
 import ConfirmationPopup from './ConfirmationPopup';
 import { useConfirmation } from '../hooks/useConfirmation';
 
 const SettingsPanel: React.FC = () => {
-  const { theme, setTheme } = useTheme();
+  const { mode, setMode } = useTheme();
   const { isOpen, options, showConfirmation, hideConfirmation, handleConfirm } = useConfirmation();
   const [autoSaveHistory, setAutoSaveHistory] = React.useState(true);
   const [maxHistoryItems, setMaxHistoryItems] = React.useState(100);
@@ -37,7 +37,7 @@ const SettingsPanel: React.FC = () => {
   const saveSettings = async () => {
     try {
       const settings = {
-        theme,
+        themeMode: mode,
         autoSaveHistory,
         maxHistoryItems,
         defaultTimeout,
@@ -122,7 +122,7 @@ const SettingsPanel: React.FC = () => {
         type: 'warning'
       },
       () => {
-        setTheme('dark');
+        setMode('dark');
         setAutoSaveHistory(true);
         setMaxHistoryItems(100);
         setDefaultTimeout(30000);
@@ -134,36 +134,51 @@ const SettingsPanel: React.FC = () => {
   };
 
   return (
-    <div className="h-full bg-gray-900 overflow-auto">
+    <div className="h-full overflow-auto transition-colors" style={{ backgroundColor: 'var(--bg-primary)' }}>
       <div className="max-w-4xl mx-auto p-6">
         <div className="flex items-center gap-3 mb-6">
           <Settings className="w-6 h-6 text-0xdps-500" />
-          <h2 className="text-lg font-semibold text-gray-100">Settings</h2>
+          <h2 className="text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>Settings</h2>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {/* General Settings */}
           <div className="space-y-6">
-            <h3 className="text-md font-medium mb-4 text-gray-300">General</h3>
+            <h3 className="text-md font-medium mb-4" style={{ color: 'var(--text-secondary)' }}>General</h3>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-400 mb-2">
-                  Theme (Dark mode only)
+                <label className="block text-sm font-medium mb-3" style={{ color: 'var(--text-secondary)' }}>
+                  Theme
                 </label>
                 <div className="custom-select max-w-xs">
                   <select
-                    value={theme}
-                    onChange={(e) => setTheme(e.target.value as 'dark')}
-                    disabled
+                    value={mode}
+                    onChange={async (e) => {
+                      const newMode = e.target.value as 'light' | 'dark' | 'system';
+                      setMode(newMode);
+                      // Auto-save theme immediately
+                      try {
+                        await chrome.storage.local.set({ themeMode: newMode });
+                        toast.success(`Theme changed to ${newMode}!`);
+                      } catch (error) {
+                        console.error('Failed to save theme:', error);
+                        toast.error('Failed to save theme');
+                      }
+                    }}
+                    className="text-sm"
                   >
-                    <option value="dark">Dark</option>
+                    <option value="dark">🌙 Dark</option>
+                    <option value="light">☀️ Light</option>
+                    <option value="system">🖥️ System</option>
                   </select>
                 </div>
-                <p className="text-xs text-gray-500 mt-2">Light theme support coming soon</p>
+                <p className="text-xs mt-2" style={{ color: 'var(--text-muted)' }}>
+                  System will use your OS theme preference
+                </p>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-400 mb-2">
+                <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
                   Default Request Timeout (ms)
                 </label>
                 <input
@@ -175,7 +190,7 @@ const SettingsPanel: React.FC = () => {
                   step="1000"
                   className="input w-full max-w-xs"
                 />
-                <p className="text-xs text-gray-500 mt-1">
+                <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
                   Timeout for HTTP requests (1-300 seconds)
                 </p>
               </div>
@@ -184,14 +199,14 @@ const SettingsPanel: React.FC = () => {
 
           {/* History Settings */}
           <div className="space-y-6">
-            <h3 className="text-md font-medium mb-4 text-gray-300">History</h3>
+            <h3 className="text-md font-medium mb-4" style={{ color: 'var(--text-secondary)' }}>History</h3>
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex-1 mr-4">
-                  <label className="text-sm font-medium text-gray-400">
+                  <label className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>
                     Auto-save request history
                   </label>
-                  <p className="text-xs text-gray-500">
+                  <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
                     Automatically save requests for later reference
                   </p>
                 </div>
@@ -206,7 +221,7 @@ const SettingsPanel: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-400 mb-2">
+                <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
                   Maximum History Items
                 </label>
                 <input
@@ -218,7 +233,7 @@ const SettingsPanel: React.FC = () => {
                   step="10"
                   className="input w-full max-w-xs"
                 />
-                <p className="text-xs text-gray-500 mt-1">
+                <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
                   Older requests will be automatically removed
                 </p>
               </div>
@@ -228,14 +243,14 @@ const SettingsPanel: React.FC = () => {
 
         {/* Display Settings */}
         <div className="mt-8">
-          <h3 className="text-md font-medium mb-4 text-gray-300">Display</h3>
+          <h3 className="text-md font-medium mb-4" style={{ color: 'var(--text-secondary)' }}>Display</h3>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div className="flex items-center justify-between">
               <div className="flex-1 mr-4">
-                <label className="text-sm font-medium text-gray-400">
+                <label className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>
                   Show response time
                 </label>
-                <p className="text-xs text-gray-500">
+                <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
                   Display request duration in response panel
                 </p>
               </div>
@@ -251,10 +266,10 @@ const SettingsPanel: React.FC = () => {
 
             <div className="flex items-center justify-between">
               <div className="flex-1 mr-4">
-                <label className="text-sm font-medium text-gray-400">
+                <label className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>
                   Show request size
                 </label>
-                <p className="text-xs text-gray-500">
+                <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
                   Display response size information
                 </p>
               </div>
@@ -272,7 +287,7 @@ const SettingsPanel: React.FC = () => {
 
         {/* Data Management */}
         <div className="mt-8">
-          <h3 className="text-md font-medium mb-4 text-gray-300">Data Management</h3>
+          <h3 className="text-md font-medium mb-4" style={{ color: 'var(--text-secondary)' }}>Data Management</h3>
           <div className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-w-md">
               <button
@@ -305,7 +320,7 @@ const SettingsPanel: React.FC = () => {
         </div>
 
         {/* Actions */}
-        <div className="flex gap-3 pt-6 mt-8 border-t border-gray-700">
+        <div className="flex gap-3 pt-6 mt-8" style={{ borderTopColor: 'var(--border-color)', borderTopWidth: '1px' }}>
           <button
             onClick={saveSettings}
             className="flex items-center gap-2 btn-primary"
@@ -323,17 +338,16 @@ const SettingsPanel: React.FC = () => {
         </div>
 
         {/* About */}
-        <div className="pt-6 mt-6 border-t border-gray-700">
+        <div className="pt-6 mt-6" style={{ borderTopColor: 'var(--border-color)', borderTopWidth: '1px' }}>
           <div className="flex items-start gap-3">
             <Info className="w-5 h-5 text-0xdps-500 mt-0.5" />
             <div>
-              <h4 className="font-medium text-gray-300">About 0xPingPong</h4>
-              <p className="text-sm text-gray-500 mt-1">
+              <h4 className="font-medium" style={{ color: 'var(--text-secondary)' }}>About 0xPingPong</h4>
+              <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>
                 A powerful API testing tool built for developers. Test HTTP requests,
                 inspect responses, and manage your API workflow efficiently.
               </p>
-              {/* Version removed from here, now shown in top bar */}
-              <p className="text-xs text-gray-600 mt-1">
+              <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
                 © {new Date().getFullYear()} <span className="text-white font-semibold">0xPingPong</span> — All rights reserved. Powered by <a href="https://0xdps.xyz" target="_blank" rel="noopener noreferrer" className="text-0xdps-500 underline hover:text-0xdps-400">0xdps</a>
               </p>
             </div>

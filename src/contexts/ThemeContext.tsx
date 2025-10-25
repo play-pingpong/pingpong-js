@@ -1,10 +1,12 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 
-type Theme = 'dark';
+type ThemeMode = 'light' | 'dark' | 'system';
+type ResolvedTheme = 'light' | 'dark';
 
 interface ThemeContextType {
-  theme: Theme;
-  setTheme: (theme: Theme) => void;
+  mode: ThemeMode;
+  resolvedTheme: ResolvedTheme;
+  setMode: (mode: ThemeMode) => void;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
@@ -22,41 +24,135 @@ interface ThemeProviderProps {
 }
 
 export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
-  const [theme, setThemeState] = useState<Theme>('dark');
+  // Store the saved mode in a ref to avoid re-renders during initialization
+  const savedModeRef = React.useRef<ThemeMode>('dark');
+  
+  const [mode, setModeState] = useState<ThemeMode>('dark');
+  const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>('dark');
   const [isInitialized, setIsInitialized] = useState(false);
 
-  // Load theme from storage on mount (for future use with light theme)
+  // Detect system preference
+  const getSystemPreference = (): ResolvedTheme => {
+    if (typeof window !== 'undefined' && window.matchMedia) {
+      return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+    return 'dark';
+  };
+
+  // Resolve the actual theme to apply
+  const resolveTheme = (themeMode: ThemeMode): ResolvedTheme => {
+    if (themeMode === 'system') {
+      return getSystemPreference();
+    }
+    return themeMode;
+  };
+
+  // Apply theme to document
+  const applyTheme = (theme: ResolvedTheme) => {
+    const htmlElement = document.documentElement;
+    if (theme === 'dark') {
+      htmlElement.classList.add('dark');
+      htmlElement.classList.remove('light');
+    } else {
+      htmlElement.classList.remove('dark');
+      htmlElement.classList.add('light');
+    }
+  };
+
+  // Initialize theme on first mount - try to load from storage synchronously
+  React.useMemo(() => {
+    // Immediately apply the last known theme
+    const resolved = resolveTheme(savedModeRef.current);
+    applyTheme(resolved);
+  }, []);
+
+  // Load theme from chrome storage on mount
   useEffect(() => {
     const loadTheme = async () => {
       try {
-        const result = await chrome.storage.local.get('appSettings');
-        // Always use dark theme for now
-        setThemeState('dark');
+        // Get the saved theme directly from storage
+        const result = await new Promise<{themeMode?: string}>(
+          (resolve) => {
+            chrome.storage.local.get('themeMode', (result) => {
+              console.log('Raw storage result:', result);
+              resolve(result);
+            });
+          }
+        );
+        
+        const savedMode = result.themeMode as ThemeMode | undefined;
+        const themeMode = savedMode || 'dark';
+        
+        console.log('Theme loaded from storage:', themeMode);
+        
+        // Store in ref for next reload
+        savedModeRef.current = themeMode;
+        
+        // Update state
+        setModeState(themeMode);
+        const resolved = resolveTheme(themeMode);
+        setResolvedTheme(resolved);
+        applyTheme(resolved);
       } catch (error) {
         console.error('Failed to load theme:', error);
-        setThemeState('dark');
+        setModeState('dark');
+        setResolvedTheme('dark');
+        applyTheme('dark');
       } finally {
         setIsInitialized(true);
       }
     };
+    
     loadTheme();
   }, []);
 
-  // Save theme to storage (for future use with light theme)
-  const handleSetTheme = async (newTheme: Theme) => {
-    setThemeState(newTheme);
+  // Listen for system preference changes
+  useEffect(() => {
+    if (mode !== 'system') return;
+
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    const handleChange = () => {
+      const newResolved = resolveTheme('system');
+      setResolvedTheme(newResolved);
+      applyTheme(newResolved);
+    };
+
+    // Use addEventListener for better compatibility
+    mediaQuery.addEventListener('change', handleChange);
+    return () => {
+      mediaQuery.removeEventListener('change', handleChange);
+    };
+  }, [mode]);
+
+  // Save theme to storage and apply it
+  const handleSetMode = async (newMode: ThemeMode) => {
+    // Update ref immediately for next reload
+    savedModeRef.current = newMode;
+    
+    setModeState(newMode);
+    const newResolved = resolveTheme(newMode);
+    setResolvedTheme(newResolved);
+    applyTheme(newResolved);
+
     try {
-      const result = await chrome.storage.local.get('appSettings');
-      const settings = result.appSettings || {};
-      settings.theme = newTheme;
-      await chrome.storage.local.set({ appSettings: settings });
+      console.log('Saving theme to storage:', newMode);
+      
+      // Save theme directly to storage
+      await new Promise<void>((resolve) => {
+        chrome.storage.local.set({ themeMode: newMode }, () => {
+          console.log('Theme saved successfully to storage');
+          resolve();
+        });
+      });
+      
+      console.log('Theme saved to storage:', newMode);
     } catch (error) {
       console.error('Failed to save theme:', error);
     }
   };
 
   return (
-    <ThemeContext.Provider value={{ theme, setTheme: handleSetTheme }}>
+    <ThemeContext.Provider value={{ mode, resolvedTheme, setMode: handleSetMode }}>
       {children}
     </ThemeContext.Provider>
   );

@@ -5,8 +5,10 @@ import CodeMirror from '@uiw/react-codemirror';
 import { json } from '@codemirror/lang-json';
 import { xml } from '@codemirror/lang-xml';
 import { oneDark } from '@codemirror/theme-one-dark';
+import { useTheme } from '../contexts/ThemeContext';
 import CurlImportModal from './CurlImportModal';
 import { ParsedCurl } from '../utils/curlParser';
+import { useState } from 'react';
 
 interface RequestPanelProps {
   requestData: RequestData;
@@ -35,6 +37,7 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
   enabledFormFields,
   setEnabledFormFields
 }) => {
+  const { resolvedTheme } = useTheme();
   const [activeTab, setActiveTab] = React.useState<RequestTab>('request');
   const [newParamKey, setNewParamKey] = React.useState('');
   const [newParamValue, setNewParamValue] = React.useState('');
@@ -47,14 +50,23 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
   const [newFormKey, setNewFormKey] = React.useState('');
   const [newFormValue, setNewFormValue] = React.useState('');
   // Collapse states for request tab sections
-  const [expandedSections, setExpandedSections] = React.useState({
+  const [expandedSections, setExpandedSections] = useState({
     params: true,
     headers: true,
-    auth: true
+    auth: false, // Collapsed by default
   });
   const updatingUrl = React.useRef(false);
 
   const httpMethods = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS'];
+
+  // Get CodeMirror theme based on resolved theme
+  const getCodeMirrorTheme = () => {
+    if (resolvedTheme === 'light') {
+      // Use oneDark for dark (has better contrast), and no theme for light (uses editor default)
+      return undefined;
+    }
+    return oneDark;
+  };
 
   // Update Content-Type header based on body type
   const updateContentTypeHeader = (type: typeof bodyContentType, format?: typeof rawFormat) => {
@@ -345,8 +357,8 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
   const curlTab = { id: 'curl' as RequestTab, label: 'cURL', icon: Terminal, count: 0 };
 
   return (
-    <div className="h-full flex flex-col bg-gray-800 border-r border-gray-700">
-      <div className="px-6 pt-6 border-b border-gray-700">
+    <div className="h-full flex flex-col transition-colors" style={{ backgroundColor: 'var(--bg-primary)', borderRightColor: 'var(--border-color)', borderRightWidth: '1px' }}>
+      <div className="px-6 pt-6" style={{ borderBottomColor: 'var(--border-color)', borderBottomWidth: '1px' }}>
         {/* <h2 className="text-lg font-semibold mb-4">Request</h2> */}
         
         {/* Method and URL */}
@@ -382,7 +394,7 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
           <button
             onClick={() => setShowCurlImport(true)}
             title="Import curl command"
-            className="btn-secondary px-4 py-2 flex items-center gap-2 hover:bg-gray-600"
+            className="btn-secondary px-4 py-2 flex items-center gap-2"
           >
             <Download className="w-4 h-4" />
             <span className="hidden sm:inline">Import</span>
@@ -401,13 +413,14 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                   className={`flex items-center gap-2 px-4 py-2 text-sm font-medium transition-colors border-b-2 ${
                     activeTab === tab.id 
                       ? 'text-0xdps-400 border-0xdps-400' 
-                      : 'text-gray-400 hover:text-gray-200 border-transparent'
+                      : 'border-transparent'
                   }`}
+                  style={activeTab !== tab.id ? { color: 'var(--text-tertiary)' } : undefined}
                 >
                   <IconComponent className="w-4 h-4" />
                   {tab.label}
                   {tab.count > 0 && (
-                    <span className="bg-gray-600 text-xs px-2 py-0.5 rounded-full text-white">
+                    <span className="text-xs px-2 py-0.5 rounded-full text-white" style={{ backgroundColor: 'var(--bg-tertiary)' }}>
                       {tab.count}
                     </span>
                   )}
@@ -422,13 +435,14 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
               className={`flex items-center gap-2 px-4 py-2 text-sm font-medium transition-colors border-b-2 ${
                 activeTab === curlTab.id 
                   ? 'text-0xdps-400 border-0xdps-400' 
-                  : 'text-gray-400 hover:text-gray-200 border-transparent'
+                  : 'border-transparent'
               }`}
+              style={activeTab !== curlTab.id ? { color: 'var(--text-tertiary)' } : undefined}
             >
               <Terminal className="w-4 h-4" />
               {curlTab.label}
               {curlTab.count > 0 && (
-                <span className="bg-gray-600 text-xs px-2 py-0.5 rounded-full text-white">
+                <span className="text-xs px-2 py-0.5 rounded-full text-white" style={{ backgroundColor: 'var(--bg-tertiary)' }}>
                   {curlTab.count}
                 </span>
               )}
@@ -438,21 +452,22 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
       </div>
 
       {/* Tab Content */}
-      <div className="flex-1 overflow-auto">
+      <div className="flex-1 overflow-auto scrollbar-thin">
         {activeTab === 'request' && (
           <div className="p-6">
             <div className="space-y-2">
               {/* Params Section */}
               <div 
                 onClick={() => setExpandedSections(prev => ({ ...prev, params: !prev.params }))}
-                className="flex items-center justify-between cursor-pointer hover:bg-gray-700/30 p-2 rounded transition-colors"
+                className="flex items-center justify-between cursor-pointer p-2 rounded transition-colors"
+                style={{ backgroundColor: 'var(--bg-secondary)' }}
               >
                 <div className="flex items-center gap-2">
-                  <ChevronDown className={`w-4 h-4 text-gray-500 transition-transform ${expandedSections.params ? 'rotate-0' : 'rotate-90'}`} />
-                  <span className="text-sm font-medium text-gray-400">
+                  <ChevronDown className={`w-4 h-4 transition-transform ${expandedSections.params ? 'rotate-0' : 'rotate-90'}`} style={{ color: 'var(--text-muted)' }} />
+                  <span style={{ color: 'var(--text-primary)', fontSize: '0.875rem', fontWeight: '500' }}>
                     Parameters
                     {Object.keys(requestData.params).length > 0 && (
-                      <span className="ml-2 bg-gray-700 text-xs px-2 py-0.5 rounded-full">{Object.keys(requestData.params).length}</span>
+                      <span className="ml-2 text-xs px-2 py-0.5 rounded-full text-white" style={{ backgroundColor: 'var(--bg-tertiary)' }}>{Object.keys(requestData.params).length}</span>
                     )}
                   </span>
                 </div>
@@ -484,7 +499,8 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                   />
                   <button
                     onClick={() => handleRemoveParam(key)}
-                    className="flex items-center justify-center px-3 py-2 text-red-400 hover:text-red-300 hover:bg-red-400/10 border border-gray-600 rounded-md transition-colors"
+                    className="flex items-center justify-center px-3 py-2 text-red-400 hover:text-red-300 hover:bg-red-400/10 rounded-md transition-colors"
+                    style={{ borderColor: 'var(--border-color)', borderWidth: '1px' }}
                     title="Delete parameter"
                   >
                     <X className="w-4 h-4" />
@@ -519,7 +535,7 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                 <button
                   onClick={handleAddParam}
                   disabled={!newParamKey || !newParamValue}
-                  className="flex items-center justify-center px-3 py-2 bg-gray-700 hover:bg-gray-600 text-white border border-gray-600 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="btn-secondary flex items-center justify-center px-3 py-2 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Plus className="w-4 h-4" />
                 </button>
@@ -530,14 +546,15 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
               {/* Headers Section */}
               <div 
                 onClick={() => setExpandedSections(prev => ({ ...prev, headers: !prev.headers }))}
-                className="flex items-center justify-between cursor-pointer hover:bg-gray-700/30 p-2 rounded transition-colors"
+                className="flex items-center justify-between cursor-pointer p-2 rounded transition-colors"
+                style={{ backgroundColor: 'var(--bg-secondary)' }}
               >
                 <div className="flex items-center gap-2">
-                  <ChevronDown className={`w-4 h-4 text-gray-500 transition-transform ${expandedSections.headers ? 'rotate-0' : 'rotate-90'}`} />
-                  <span className="text-sm font-medium text-gray-400">
+                  <ChevronDown className={`w-4 h-4 transition-transform ${expandedSections.headers ? 'rotate-0' : 'rotate-90'}`} style={{ color: 'var(--text-muted)' }} />
+                  <span style={{ color: 'var(--text-primary)', fontSize: '0.875rem', fontWeight: '500' }}>
                     Headers
                     {Object.keys(requestData.headers).length > 0 && (
-                      <span className="ml-2 bg-gray-700 text-xs px-2 py-0.5 rounded-full">{Object.keys(requestData.headers).length}</span>
+                      <span className="ml-2 text-xs px-2 py-0.5 rounded-full text-white" style={{ backgroundColor: 'var(--bg-tertiary)' }}>{Object.keys(requestData.headers).length}</span>
                     )}
                   </span>
                 </div>
@@ -579,7 +596,8 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                   />
                   <button
                     onClick={() => handleRemoveHeader(key)}
-                    className="flex items-center justify-center px-3 py-2 text-red-400 hover:text-red-300 hover:bg-red-400/10 border border-gray-600 rounded-md transition-colors"
+                    className="flex items-center justify-center px-3 py-2 text-red-400 hover:text-red-300 hover:bg-red-400/10 rounded-md transition-colors"
+                    style={{ borderColor: 'var(--border-color)', borderWidth: '1px' }}
                     title="Delete header"
                   >
                     <X className="w-4 h-4" />
@@ -614,7 +632,7 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                 <button
                   onClick={handleAddHeader}
                   disabled={!newHeaderKey || !newHeaderValue}
-                  className="flex items-center justify-center px-3 py-2 bg-gray-700 hover:bg-gray-600 text-white border border-gray-600 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="btn-secondary flex items-center justify-center px-3 py-2 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Plus className="w-4 h-4" />
                 </button>
@@ -625,14 +643,15 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
               {/* Authorization Section */}
               <div 
                 onClick={() => setExpandedSections(prev => ({ ...prev, auth: !prev.auth }))}
-                className="flex items-center justify-between cursor-pointer hover:bg-gray-700/30 p-2 rounded transition-colors"
+                className="flex items-center justify-between cursor-pointer p-2 rounded transition-colors"
+                style={{ backgroundColor: 'var(--bg-secondary)' }}
               >
                 <div className="flex items-center gap-2">
-                  <ChevronDown className={`w-4 h-4 text-gray-500 transition-transform ${expandedSections.auth ? 'rotate-0' : 'rotate-90'}`} />
-                  <span className="text-sm font-medium text-gray-400">
+                  <ChevronDown className={`w-4 h-4 transition-transform ${expandedSections.auth ? 'rotate-0' : 'rotate-90'}`} style={{ color: 'var(--text-muted)' }} />
+                  <span style={{ color: 'var(--text-primary)', fontSize: '0.875rem', fontWeight: '500' }}>
                     Authorization
                     {requestData.auth.type !== 'none' && (
-                      <span className="ml-2 bg-gray-700 text-xs px-2 py-0.5 rounded-full">{requestData.auth.type}</span>
+                      <span className="ml-2 text-xs px-2 py-0.5 rounded-full text-white" style={{ backgroundColor: 'var(--bg-tertiary)' }}>{requestData.auth.type}</span>
                     )}
                   </span>
                 </div>
@@ -641,7 +660,7 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                 <div className="space-y-4">
                   <div className="flex items-end gap-4">
                     <div className="flex-1">
-                      <label className="block text-sm font-medium text-gray-400 mb-2">Type</label>
+                      <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '500', marginBottom: '0.5rem', color: 'var(--text-primary)' }}>Type</label>
                       <div className="custom-select">
                         <select
                           value={requestData.auth.type}
@@ -658,7 +677,7 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                   {requestData.auth.type === 'basic' && (
                     <div className="flex items-end gap-4">
                       <div className="flex-1">
-                        <label className="block text-sm font-medium text-gray-400 mb-2">Username</label>
+                        <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '500', marginBottom: '0.5rem', color: 'var(--text-primary)' }}>Username</label>
                         <input
                           type="text"
                           value={requestData.auth.username || ''}
@@ -668,7 +687,7 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                         />
                       </div>
                       <div className="flex-1">
-                        <label className="block text-sm font-medium text-gray-400 mb-2">Password</label>
+                        <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '500', marginBottom: '0.5rem', color: 'var(--text-primary)' }}>Password</label>
                         <input
                           type="password"
                           value={requestData.auth.password || ''}
@@ -682,7 +701,7 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
 
                   {requestData.auth.type === 'bearer' && (
                     <div>
-                      <label className="block text-sm font-medium text-gray-400 mb-2">Token</label>
+                      <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '500', marginBottom: '0.5rem', color: 'var(--text-primary)' }}>Token</label>
                       <input
                         type="text"
                         value={requestData.auth.token || ''}
@@ -702,7 +721,7 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
           <div className="flex-1 flex flex-col overflow-hidden px-6 pt-6 pb-6">
             {/* Content Type Radio Selection - Single Line */}
             <div className="mb-6 flex-shrink-0">
-              <div className="text-xs text-gray-500 mb-3">Body Content Type</div>
+              <div className="text-xs mb-3" style={{ color: 'var(--text-muted)' }}>Body Content Type</div>
               <div className="flex items-center gap-4 flex-wrap">
                 {(['none', 'form-data', 'x-www-form-urlencoded', 'binary', 'raw'] as const).map((type) => (
                   <label key={type} className="flex items-center gap-2 cursor-pointer">
@@ -717,7 +736,7 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                       }}
                       className="w-4 h-4"
                     />
-                    <span className="text-sm text-gray-300">
+                    <span className="text-sm" style={{ color: 'var(--text-secondary)' }}>
                       {type === 'none' ? 'none' :
                        type === 'form-data' ? 'form-data' :
                        type === 'x-www-form-urlencoded' ? 'x-www-form-urlencoded' :
@@ -730,8 +749,8 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                 {/* Raw Format Selector - On Same Line */}
                 {bodyContentType === 'raw' && (
                   <div className="flex items-center gap-2">
-                    <span className="text-sm text-gray-400">|</span>
-                    <label className="text-sm text-gray-400">Format:</label>
+                    <span className="text-sm" style={{ color: 'var(--text-primary)' }}>|</span>
+                    <label className="text-sm" style={{ color: 'var(--text-primary)' }}>Format:</label>
                     <div className="custom-select w-32">
                       <select
                         value={rawFormat}
@@ -791,7 +810,8 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                           delete newFields[key];
                           setFormDataFields(newFields);
                         }}
-                        className="flex items-center justify-center px-3 py-2 text-red-400 hover:text-red-300 hover:bg-red-400/10 border border-gray-600 rounded-md transition-colors"
+                        className="flex items-center justify-center px-3 py-2 text-red-400 hover:text-red-300 hover:bg-red-400/10 rounded-md transition-colors"
+                        style={{ borderColor: 'var(--border-color)', borderWidth: '1px' }}
                         title="Delete field"
                       >
                         <X className="w-4 h-4" />
@@ -844,7 +864,7 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                         }
                       }}
                       disabled={!newFormKey || !newFormValue}
-                      className="flex items-center justify-center px-3 py-2 bg-gray-700 hover:bg-gray-600 text-white border border-gray-600 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="btn-secondary flex items-center justify-center px-3 py-2 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       <Plus className="w-4 h-4" />
                     </button>
@@ -893,7 +913,8 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                           delete newFields[key];
                           setFormDataFields(newFields);
                         }}
-                        className="flex items-center justify-center px-3 py-2 text-red-400 hover:text-red-300 hover:bg-red-400/10 border border-gray-600 rounded-md transition-colors"
+                        className="flex items-center justify-center px-3 py-2 text-red-400 hover:text-red-300 hover:bg-red-400/10 rounded-md transition-colors"
+                        style={{ borderColor: 'var(--border-color)', borderWidth: '1px' }}
                         title="Delete field"
                       >
                         <X className="w-4 h-4" />
@@ -946,7 +967,7 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                         }
                       }}
                       disabled={!newFormKey || !newFormValue}
-                      className="flex items-center justify-center px-3 py-2 bg-gray-700 hover:bg-gray-600 text-white border border-gray-600 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="btn-secondary flex items-center justify-center px-3 py-2 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       <Plus className="w-4 h-4" />
                     </button>
@@ -959,8 +980,8 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
             {bodyContentType === 'binary' && (
               <div className="flex-1 flex flex-col items-center justify-center">
                 <div className="text-center">
-                  <FileText className="w-16 h-16 text-gray-500 mx-auto mb-4" />
-                  <p className="text-gray-300 mb-2">Select a file to upload</p>
+                  <FileText className="w-16 h-16 mx-auto mb-4" style={{ color: 'var(--text-muted)' }} />
+                  <p className="mb-2" style={{ color: 'var(--text-secondary)' }}>Select a file to upload</p>
                   <input
                     type="file"
                     onChange={(e) => {
@@ -983,10 +1004,10 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
             {bodyContentType === 'raw' && (
               <div className="flex-1 flex flex-col overflow-hidden w-full">
                 <CodeMirror
-                  value={requestData.body}
+                value={requestData.body}
                   onChange={(value) => setRequestData({ ...requestData, body: value || '' })}
                   extensions={getBodyExtension()}
-                  theme={oneDark}
+                  theme={getCodeMirrorTheme()}
                   basicSetup={{
                     lineNumbers: true,
                     highlightActiveLine: true,
@@ -1001,12 +1022,12 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                   height="100%"
                   className="h-full w-full flex-1 overflow-auto"
               />
-              </div>
+            </div>
             )}
 
             {/* None - Hide body */}
             {bodyContentType === 'none' && (
-              <div className="flex-1 flex items-center justify-center text-gray-500">
+              <div className="flex-1 flex items-center justify-center" style={{ color: 'var(--text-muted)' }}>
                 <p>No request body</p>
               </div>
             )}
@@ -1017,7 +1038,7 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
           <div className="px-6 pt-6">
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <div className="text-xs text-gray-500">
+                <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
                   Generated cURL command
                 </div>
                 <button
@@ -1027,7 +1048,7 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                   Copy to clipboard
                 </button>
               </div>
-              <div className="bg-gray-900 border border-gray-600 rounded-md p-4 max-h-80 overflow-auto">
+              <div className="rounded-md p-4 max-h-80 overflow-auto scrollbar-thin" style={{ backgroundColor: 'var(--bg-secondary)', borderColor: 'var(--border-color)', borderWidth: '1px' }}>
                 <pre className="text-green-400 font-mono text-sm whitespace-pre-wrap break-all">
                   {generateCurlCommand()}
                 </pre>

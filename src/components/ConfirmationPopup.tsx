@@ -73,18 +73,19 @@ const ConfirmationPopup: React.FC<ConfirmationPopupProps> = ({
     >
       <div className="bg-gray-800 rounded-lg shadow-xl max-w-md w-full mx-4 transform transition-all">
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-gray-700">
+        <div className="flex items-center justify-between p-6" style={{ backgroundColor: 'var(--bg-secondary)', borderBottomColor: 'var(--border-color)', borderBottomWidth: '1px' }}>
           <div className="flex items-center gap-3">
             <div className={`p-2 rounded-full ${styles.iconBg}`}>
               <AlertTriangle className={`w-5 h-5 ${styles.iconColor}`} />
             </div>
-            <h3 className="text-lg font-semibold text-gray-100">
+            <h3 className="text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>
               {title}
             </h3>
           </div>
           <button
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-300 transition-colors"
+            className="transition-colors hover:opacity-70"
+            style={{ color: 'var(--text-tertiary)' }}
           >
             <X className="w-5 h-5" />
           </button>
@@ -92,16 +93,17 @@ const ConfirmationPopup: React.FC<ConfirmationPopupProps> = ({
 
         {/* Content */}
         <div className="p-6">
-          <p className="text-gray-300 leading-relaxed">
+          <p className="leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
             {message}
           </p>
         </div>
 
         {/* Actions */}
-        <div className="flex items-center justify-end gap-3 p-6 border-t border-gray-700">
+        <div className="flex items-center justify-end gap-3 p-6" style={{ backgroundColor: 'var(--bg-secondary)', borderTopColor: 'var(--border-color)', borderTopWidth: '1px' }}>
           <button
             onClick={onClose}
-            className="px-4 py-2 text-sm font-medium text-gray-300 bg-gray-700 hover:bg-gray-600 rounded-md transition-colors"
+            className="px-4 py-2 text-sm font-medium rounded-md transition-colors"
+            style={{ backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-primary)' }}
           >
             {cancelText}
           </button>
