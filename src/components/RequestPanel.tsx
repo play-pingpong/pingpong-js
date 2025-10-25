@@ -44,9 +44,10 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
   const [newHeaderKey, setNewHeaderKey] = React.useState('');
   const [newHeaderValue, setNewHeaderValue] = React.useState('');
   const [showCurlImport, setShowCurlImport] = React.useState(false);
-  const [bodyContentType, setBodyContentType] = React.useState<'none' | 'form-data' | 'x-www-form-urlencoded' | 'raw' | 'binary'>('raw');
+  const [bodyContentType, setBodyContentType] = React.useState<'none' | 'form-data' | 'x-www-form-urlencoded' | 'raw' | 'binary'>('none');
   const [rawFormat, setRawFormat] = React.useState<'text' | 'json' | 'xml' | 'html'>('json');
   const [formDataFields, setFormDataFields] = React.useState<Record<string, string>>({});
+  const [xwwwFormFields, setXwwwFormFields] = React.useState<Record<string, string>>({});
   const [newFormKey, setNewFormKey] = React.useState('');
   const [newFormValue, setNewFormValue] = React.useState('');
   // Collapse states for request tab sections
@@ -191,11 +192,21 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
   const handleUrlChange = (url: string) => {
     const { baseUrl, params } = parseUrlParams(url);
     updatingUrl.current = true;  // Mark that we're updating URL from user input
+    
+    // Create enabled state for new params - mark them as enabled by default
+    const newEnabledParams = { ...enabledParams };
+    Object.keys(params).forEach(key => {
+      if (!(key in newEnabledParams)) {
+        newEnabledParams[key] = true; // New params are enabled
+      }
+    });
+    
     setRequestData({ 
       ...requestData, 
       url: url,  // Keep the full URL with params
       params
     });
+    setEnabledParams(newEnabledParams);
     setTimeout(() => { updatingUrl.current = false; }, 0);
   };
 
@@ -204,14 +215,44 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
     // Keep the full URL as-is from curl
     const { baseUrl, params: urlParams } = parseUrlParams(parsed.url);
     
+    const allParams = { ...urlParams, ...parsed.params };
+    
+    // Auto-enable all imported params
+    const newEnabledParams: Record<string, boolean> = {};
+    Object.keys(allParams).forEach(key => {
+      newEnabledParams[key] = true;
+    });
+    
+    // Auto-enable all imported headers
+    const newEnabledHeaders: Record<string, boolean> = {};
+    Object.keys(parsed.headers).forEach(key => {
+      newEnabledHeaders[key] = true;
+    });
+    
+    // Detect body type from Content-Type header
+    let newBodyContentType: typeof bodyContentType = 'none';
+    if (parsed.body) {
+      const contentType = parsed.headers['Content-Type'] || '';
+      if (contentType.includes('multipart/form-data')) {
+        newBodyContentType = 'form-data';
+      } else if (contentType.includes('application/x-www-form-urlencoded')) {
+        newBodyContentType = 'x-www-form-urlencoded';
+      } else {
+        newBodyContentType = 'raw';
+      }
+    }
+    
     setRequestData({
       ...requestData,
       url: parsed.url,  // Keep full URL with params
       method: parsed.method as any,
       headers: { ...parsed.headers },
-      params: { ...urlParams, ...parsed.params },
+      params: allParams,
       body: parsed.body
     });
+    setBodyContentType(newBodyContentType);
+    setEnabledParams(newEnabledParams);
+    setEnabledHeaders(newEnabledHeaders);
   };
 
   // Update URL when params change
@@ -237,6 +278,11 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
         ...requestData,
         params: newParams
       });
+      // Auto-enable the new param
+      setEnabledParams({
+        ...enabledParams,
+        [newParamKey]: true
+      });
       setNewParamKey('');
       setNewParamValue('');
     }
@@ -246,6 +292,11 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
     const newParams = { ...requestData.params };
     delete newParams[key];
     setRequestData({ ...requestData, params: newParams });
+    
+    // Also remove from enabled params
+    const newEnabledParams = { ...enabledParams };
+    delete newEnabledParams[key];
+    setEnabledParams(newEnabledParams);
   };
 
   const handleParamChange = (oldKey: string, newKey: string, value: string) => {
@@ -292,6 +343,11 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
         ...requestData,
         headers: { ...requestData.headers, [newHeaderKey]: newHeaderValue }
       });
+      // Auto-enable the new header
+      setEnabledHeaders({
+        ...enabledHeaders,
+        [newHeaderKey]: true
+      });
       setNewHeaderKey('');
       setNewHeaderValue('');
     }
@@ -301,6 +357,11 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
     const newHeaders = { ...requestData.headers };
     delete newHeaders[key];
     setRequestData({ ...requestData, headers: newHeaders });
+    
+    // Also remove from enabled headers
+    const newEnabledHeaders = { ...enabledHeaders };
+    delete newEnabledHeaders[key];
+    setEnabledHeaders(newEnabledHeaders);
   };
 
   const handleAuthChange = (authData: Partial<RequestData['auth']>) => {
@@ -333,16 +394,38 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
       curlCommand += ` \\\n  -H "Authorization: Bearer ${auth.token}"`;
     }
     
-    // Add body for methods that support it
-    if (body && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
+    // Add body based on content type
+    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
+      if (bodyContentType === 'none' || !body) {
+        // No body
+      } else if (bodyContentType === 'raw') {
       curlCommand += ` \\\n  -d '${body}'`;
-      
-      // Add content-type header if not already specified
       const hasContentType = Object.keys(headers).some(key => 
         key.toLowerCase() === 'content-type'
       );
       if (!hasContentType) {
         curlCommand += ` \\\n  -H "Content-Type: application/json"`;
+        }
+      } else if (bodyContentType === 'form-data') {
+        // form-data uses -F flag
+        Object.entries(formDataFields).forEach(([key, value]) => {
+          if (value) {
+            curlCommand += ` \\\n  -F "${key}=${value}"`;
+          }
+        });
+      } else if (bodyContentType === 'x-www-form-urlencoded') {
+        // x-www-form-urlencoded uses -d with URL-encoded format
+        const params = Object.entries(xwwwFormFields)
+          .filter(([_, v]) => v)
+          .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
+          .join('&');
+        if (params) {
+          curlCommand += ` \\\n  -d '${params}'`;
+          curlCommand += ` \\\n  -H "Content-Type: application/x-www-form-urlencoded"`;
+        }
+      } else if (bodyContentType === 'binary') {
+        // Binary uses --data-binary
+        curlCommand += ` \\\n  --data-binary '@filename'`;
       }
     }
     
@@ -467,7 +550,9 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                   <span style={{ color: 'var(--text-primary)', fontSize: '0.875rem', fontWeight: '500' }}>
                     Parameters
                     {Object.keys(requestData.params).length > 0 && (
-                      <span className="ml-2 text-xs px-2 py-0.5 rounded-full text-white" style={{ backgroundColor: 'var(--bg-tertiary)' }}>{Object.keys(requestData.params).length}</span>
+                      <span className="ml-2 text-xs px-2 py-0.5 rounded-full text-white" style={{ backgroundColor: 'var(--bg-tertiary)' }}>
+                        {Object.values(enabledParams).filter(Boolean).length}/{Object.keys(requestData.params).length}
+                      </span>
                     )}
                   </span>
                 </div>
@@ -554,7 +639,9 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                   <span style={{ color: 'var(--text-primary)', fontSize: '0.875rem', fontWeight: '500' }}>
                     Headers
                     {Object.keys(requestData.headers).length > 0 && (
-                      <span className="ml-2 text-xs px-2 py-0.5 rounded-full text-white" style={{ backgroundColor: 'var(--bg-tertiary)' }}>{Object.keys(requestData.headers).length}</span>
+                      <span className="ml-2 text-xs px-2 py-0.5 rounded-full text-white" style={{ backgroundColor: 'var(--bg-tertiary)' }}>
+                        {Object.values(enabledHeaders).filter(Boolean).length}/{Object.keys(requestData.headers).length}
+                      </span>
                     )}
                   </span>
                 </div>
@@ -772,8 +859,8 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
 
             {/* Form-Data Fields */}
             {bodyContentType === 'form-data' && (
-              <div className="flex-1 overflow-auto">
-                <div className="space-y-2">
+              <div className="flex-1 overflow-auto px-6">
+                <div className="space-y-2 py-4">
                   {Object.entries(formDataFields).map(([key, value]) => (
                     <div key={key} className="flex items-center gap-2">
                       <input
@@ -875,9 +962,9 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
 
             {/* x-www-form-urlencoded Fields */}
             {bodyContentType === 'x-www-form-urlencoded' && (
-              <div className="flex-1 overflow-auto">
-                <div className="space-y-2">
-                  {Object.entries(formDataFields).map(([key, value]) => (
+              <div className="flex-1 overflow-auto px-6">
+                <div className="space-y-2 py-4">
+                  {Object.entries(xwwwFormFields).map(([key, value]) => (
                     <div key={key} className="flex items-center gap-2">
                       <input
                         type="checkbox"
@@ -890,10 +977,10 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                         type="text"
                         value={key}
                         onChange={(e) => {
-                          const newFields = { ...formDataFields };
+                          const newFields = { ...xwwwFormFields };
                           delete newFields[key];
                           newFields[e.target.value] = value;
-                          setFormDataFields(newFields);
+                          setXwwwFormFields(newFields);
                         }}
                         className="input-field flex-1 text-sm"
                         placeholder="Field name"
@@ -902,16 +989,16 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                         type="text"
                         value={value}
                         onChange={(e) => {
-                          setFormDataFields({ ...formDataFields, [key]: e.target.value });
+                          setXwwwFormFields({ ...xwwwFormFields, [key]: e.target.value });
                         }}
                         className="input-field flex-1 text-sm"
                         placeholder="Field value"
                       />
                       <button
                         onClick={() => {
-                          const newFields = { ...formDataFields };
+                          const newFields = { ...xwwwFormFields };
                           delete newFields[key];
-                          setFormDataFields(newFields);
+                          setXwwwFormFields(newFields);
                         }}
                         className="flex items-center justify-center px-3 py-2 text-red-400 hover:text-red-300 hover:bg-red-400/10 rounded-md transition-colors"
                         style={{ borderColor: 'var(--border-color)', borderWidth: '1px' }}
@@ -937,7 +1024,7 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                       onChange={(e) => setNewFormKey(e.target.value)}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' && newFormKey && newFormValue) {
-                          setFormDataFields({ ...formDataFields, [newFormKey]: newFormValue });
+                          setXwwwFormFields({ ...xwwwFormFields, [newFormKey]: newFormValue });
                           setNewFormKey('');
                           setNewFormValue('');
                         }
@@ -951,7 +1038,7 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                       onChange={(e) => setNewFormValue(e.target.value)}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' && newFormKey && newFormValue) {
-                          setFormDataFields({ ...formDataFields, [newFormKey]: newFormValue });
+                          setXwwwFormFields({ ...xwwwFormFields, [newFormKey]: newFormValue });
                           setNewFormKey('');
                           setNewFormValue('');
                         }
@@ -961,7 +1048,7 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                     <button
                       onClick={() => {
                         if (newFormKey && newFormValue) {
-                          setFormDataFields({ ...formDataFields, [newFormKey]: newFormValue });
+                          setXwwwFormFields({ ...xwwwFormFields, [newFormKey]: newFormValue });
                           setNewFormKey('');
                           setNewFormValue('');
                         }
