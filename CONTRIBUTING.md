@@ -1,6 +1,6 @@
 # Contributing
 
-Thank you for your interest in contributing to 0xCURL!
+Thank you for your interest in contributing to 0xPingPong!
 
 ## How to Contribute
 

@@ -45,7 +45,7 @@ function App() {
   const [isLoading, setIsLoading] = useState(false);
 
   const openGitHub = () => {
-    chrome.tabs.create({ url: 'https://github.com/0xdps/0xCURL' });
+  chrome.tabs.create({ url: 'https://github.com/0xdps/0xPingPong' });
   };
 
   const openWebsite = () => {
@@ -142,10 +142,10 @@ function App() {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 flex items-center justify-center">
-              <img src="icons/icon-32.png" alt="0xCURL" className="w-6 h-6" />
+              <img src="icons/icon-32.png" alt="0xPingPong" className="w-6 h-6" />
             </div>
             <div className="flex items-center gap-2">
-              <h1 className="text-lg font-bold">0xCURL</h1>
+              <h1 className="text-lg font-bold">0xPingPong</h1>
               <span className="text-xs text-gray-400 bg-gray-700 rounded px-2 py-0.5 ml-1 align-middle">v{pkg.version}</span>
             </div>
             <p className="text-xs text-gray-400">API Testing Tool</p>

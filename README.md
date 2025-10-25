@@ -1,4 +1,4 @@
-# 0xCURL - Cross-Browser API Testing Extension
+# 0xPingPong - Cross-Browser API Testing Extension
 
 A powerful API testing tool built as a browser extension for both Chrome and Firefox, featuring React, TypeScript, and Tailwind CSS.
 
@@ -84,7 +84,7 @@ npm run build:all
 ## 📁 Project Structure
 
 ```
-0xCURL/
+0xPingPong/
 ├── src/                        # Source code
 │   ├── background/             # Background script
 │   │   └── background.ts
@@ -177,7 +177,7 @@ browser.tabs.create({ url: 'page.html' });
 
 ## 🚦 Usage
 
-1. Click the 0xCURL icon in your browser toolbar
+1. Click the 0xPingPong icon in your browser toolbar
 2. Extension opens as a full-page tab (not a popup)
 3. Build HTTP requests using the interface:
    - Select HTTP method (GET, POST, etc.)
@@ -267,7 +267,7 @@ For help or questions, see [SUPPORT.md](SUPPORT.md).
 
 A local-first, lightweight browser extension for API testing. Send HTTP requests, view responses, and manage your testing history - all offline and synced across your devices.
 
-![0xCURL](https://img.shields.io/badge/version-1.0.0-blue)
+![0xPingPong](https://img.shields.io/badge/version-1.0.0-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Platform](https://img.shields.io/badge/platform-Chrome%20|%20Firefox-orange)
 
@@ -333,7 +333,7 @@ A local-first, lightweight browser extension for API testing. Send HTTP requests
 
 ## 🎨 Design Philosophy
 
-0xCURL follows a **local-first** approach:
+0xPingPong follows a **local-first** approach:
 - ✅ No external API calls required
 - ✅ Works completely offline
 - ✅ Your data stays private
@@ -357,7 +357,7 @@ Enable cross-device sync to keep your request history synchronized across all yo
 
 ## 🚦 Status Codes
 
-0xCURL provides visual indicators for different response types:
+0xPingPong provides visual indicators for different response types:
 - 🟢 **2xx Success** - Green
 - 🟡 **3xx Redirect** - Yellow  
 - 🟠 **4xx Client Error** - Orange

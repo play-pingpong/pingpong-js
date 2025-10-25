@@ -68,12 +68,12 @@ module.exports = {
       patterns: [
         // Copy the appropriate manifest based on target browser
         {
-          from: `/manifests/${TARGET_BROWSER}-manifest.json`,
+          from: `manifests/${TARGET_BROWSER}-manifest.json`,
           to: 'manifest.json'
         },
         // Copy icons
         {
-          from: '/assets/icons',
+          from: 'assets/icons',
           to: 'icons'
         }
       ]

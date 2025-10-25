@@ -1,6 +1,6 @@
 # Privacy Policy
 
-0xCURL is a local-first browser extension. All data, including request history and settings, is stored locally in your browser and is never sent to any external server. No personal or usage data is collected, transmitted, or shared by the extension.
+0xPingPong is a local-first browser extension. All data, including request history and settings, is stored locally in your browser and is never sent to any external server. No personal or usage data is collected, transmitted, or shared by the extension.
 
 - **Local Storage**: All user data remains on your device.
 - **No Tracking**: The extension does not track or analyze your activity.

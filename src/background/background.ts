@@ -1,4 +1,4 @@
-// Background service worker for 0xCURL
+// Background service worker for 0xPingPong
 // Compatible with both Chrome (Manifest V3) and Firefox (Manifest V2)
 
 // Handle extension icon click
