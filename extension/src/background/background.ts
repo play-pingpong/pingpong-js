@@ -1,23 +1,36 @@
 // Background service worker for 0xReqRes
 // Compatible with both Chrome (Manifest V3) and Firefox (Manifest V2)
 
-import browser from 'webextension-polyfill';
+console.log('0xReqRes background script loaded');
 
 // Handle extension icon click
-const handleIconClick = (tab: browser.Tabs.Tab) => {
-  // Open the extension page in a new tab
-  browser.tabs.create({
-    url: browser.runtime.getURL('index.html')
-  });
+const handleIconClick = (tab: any) => {
+  console.log('Extension icon clicked - opening new tab');
+  
+  // Use chrome APIs directly for Manifest V3
+  if (chrome && chrome.tabs && chrome.runtime) {
+    const url = chrome.runtime.getURL('index.html');
+    console.log('Opening URL:', url);
+    
+    chrome.tabs.create({
+      url: url,
+      active: true
+    }).then((newTab) => {
+      console.log('Successfully created new tab:', newTab?.id);
+    }).catch((error) => {
+      console.error('Error creating tab:', error);
+    });
+  } else {
+    console.error('Chrome APIs not available');
+  }
 };
 
-// Handle extension icon click for both Manifest V2 and V3
-if (browser.action) {
-  // Manifest V3 (Chrome)
-  browser.action.onClicked.addListener(handleIconClick);
-} else if (browser.browserAction) {
-  // Manifest V2 (Firefox, older Chrome)
-  browser.browserAction.onClicked.addListener(handleIconClick);
+// Register click listener for Chrome Manifest V3
+if (chrome && chrome.action) {
+  console.log('Registering action click listener');
+  chrome.action.onClicked.addListener(handleIconClick);
+} else {
+  console.error('chrome.action not available');
 }
 
 // Handle extension installation
@@ -34,15 +47,21 @@ const handleInstall = () => {
     showRequestSize: true
   };
   
-  browser.storage.local.set({ appSettings: defaultSettings });
+  if (chrome && chrome.storage) {
+    chrome.storage.local.set({ appSettings: defaultSettings });
+  }
 };
 
-browser.runtime.onInstalled.addListener(handleInstall);
-
 // Handle extension startup
-browser.runtime.onStartup.addListener(() => {
+const handleStartup = () => {
   console.log('0xReqRes extension started');
-});
+};
+
+// Set up installation and startup listeners
+if (chrome && chrome.runtime) {
+  chrome.runtime.onInstalled.addListener(handleInstall);
+  chrome.runtime.onStartup.addListener(handleStartup);
+}
 
 // Export for TypeScript compatibility
 export {};

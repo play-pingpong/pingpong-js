@@ -5,7 +5,8 @@
   "description": "A powerful API testing tool for developers - test HTTP requests, inspect responses, and manage your API workflow",
   "permissions": [
     "storage",
-    "activeTab"
+    "activeTab",
+    "tabs"
   ],
   "host_permissions": [
     "http://*/*",
