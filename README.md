@@ -243,9 +243,22 @@ browser.tabs.create({ url: 'page.html' });
 - Verify API calls use the browser polyfill, not direct Chrome APIs
 - Test storage operations in both browsers
 
+
 ## 📄 License
 
-MIT License - see LICENSE file for details.
+MIT License - see [LICENSE](LICENSE) file for details.
+
+## 🔒 Privacy
+
+See [PRIVACY.md](PRIVACY.md) for details on how your data is handled.
+
+## 🤝 Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines.
+
+## 🆘 Support
+
+For help or questions, see [SUPPORT.md](SUPPORT.md).
 
 ---
 
@@ -309,9 +322,9 @@ A local-first, lightweight browser extension for API testing. Send HTTP requests
 - **Export Data**: Download your history and settings as JSON
 - **Import Data**: Restore from a previous export
 
+
 ## 🛠️ Tech Stack
 
-- **Framework**: [Plasmo](https://www.plasmo.com/) - Modern browser extension framework
 - **UI**: React + TypeScript
 - **Styling**: Tailwind CSS with custom 0xdps branding
 - **Storage**: Chrome Storage API (local + sync)
