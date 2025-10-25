@@ -113,30 +113,31 @@ const SettingsPanel: React.FC = () => {
 
   return (
     <div className="h-full bg-gray-900 overflow-auto">
-      <div className="p-6">
+      <div className="max-w-4xl mx-auto p-6">
         <div className="flex items-center gap-3 mb-6">
           <Settings className="w-6 h-6 text-0xdps-500" />
           <h2 className="text-lg font-semibold">Settings</h2>
         </div>
 
-        <div className="space-y-8">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {/* General Settings */}
-          <div>
+          <div className="space-y-6">
             <h3 className="text-md font-medium mb-4 text-gray-300">General</h3>
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-400 mb-2">
                   Theme
                 </label>
-                <select
-                  value={theme}
-                  onChange={(e) => setTheme(e.target.value)}
-                  className="select"
-                >
-                  <option value="dark">Dark</option>
-                  <option value="light">Light</option>
-                  <option value="auto">Auto</option>
-                </select>
+                <div className="custom-select max-w-xs">
+                  <select
+                    value={theme}
+                    onChange={(e) => setTheme(e.target.value)}
+                  >
+                    <option value="dark">Dark</option>
+                    <option value="light">Light</option>
+                    <option value="auto">Auto</option>
+                  </select>
+                </div>
               </div>
 
               <div>
@@ -150,7 +151,7 @@ const SettingsPanel: React.FC = () => {
                   min="1000"
                   max="300000"
                   step="1000"
-                  className="input"
+                  className="input w-full max-w-xs"
                 />
                 <p className="text-xs text-gray-500 mt-1">
                   Timeout for HTTP requests (1-300 seconds)
@@ -160,11 +161,11 @@ const SettingsPanel: React.FC = () => {
           </div>
 
           {/* History Settings */}
-          <div>
+          <div className="space-y-6">
             <h3 className="text-md font-medium mb-4 text-gray-300">History</h3>
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <div>
+                <div className="flex-1 mr-4">
                   <label className="text-sm font-medium text-gray-400">
                     Auto-save request history
                   </label>
@@ -193,7 +194,7 @@ const SettingsPanel: React.FC = () => {
                   min="10"
                   max="1000"
                   step="10"
-                  className="input"
+                  className="input w-full max-w-xs"
                 />
                 <p className="text-xs text-gray-500 mt-1">
                   Older requests will be automatically removed
@@ -201,117 +202,117 @@ const SettingsPanel: React.FC = () => {
               </div>
             </div>
           </div>
+        </div>
 
-          {/* Display Settings */}
-          <div>
-            <h3 className="text-md font-medium mb-4 text-gray-300">Display</h3>
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <label className="text-sm font-medium text-gray-400">
-                    Show response time
-                  </label>
-                  <p className="text-xs text-gray-500">
-                    Display request duration in response panel
-                  </p>
-                </div>
-                <label className="switch">
-                  <input
-                    type="checkbox"
-                    checked={showResponseTime}
-                    onChange={(e) => setShowResponseTime(e.target.checked)}
-                  />
-                  <span className="slider"></span>
+        {/* Display Settings */}
+        <div className="mt-8">
+          <h3 className="text-md font-medium mb-4 text-gray-300">Display</h3>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="flex items-center justify-between">
+              <div className="flex-1 mr-4">
+                <label className="text-sm font-medium text-gray-400">
+                  Show response time
                 </label>
+                <p className="text-xs text-gray-500">
+                  Display request duration in response panel
+                </p>
               </div>
+              <label className="switch">
+                <input
+                  type="checkbox"
+                  checked={showResponseTime}
+                  onChange={(e) => setShowResponseTime(e.target.checked)}
+                />
+                <span className="slider"></span>
+              </label>
+            </div>
 
-              <div className="flex items-center justify-between">
-                <div>
-                  <label className="text-sm font-medium text-gray-400">
-                    Show request size
-                  </label>
-                  <p className="text-xs text-gray-500">
-                    Display response size information
-                  </p>
-                </div>
-                <label className="switch">
-                  <input
-                    type="checkbox"
-                    checked={showRequestSize}
-                    onChange={(e) => setShowRequestSize(e.target.checked)}
-                  />
-                  <span className="slider"></span>
+            <div className="flex items-center justify-between">
+              <div className="flex-1 mr-4">
+                <label className="text-sm font-medium text-gray-400">
+                  Show request size
                 </label>
+                <p className="text-xs text-gray-500">
+                  Display response size information
+                </p>
               </div>
+              <label className="switch">
+                <input
+                  type="checkbox"
+                  checked={showRequestSize}
+                  onChange={(e) => setShowRequestSize(e.target.checked)}
+                />
+                <span className="slider"></span>
+              </label>
             </div>
           </div>
+        </div>
 
-          {/* Data Management */}
-          <div>
-            <h3 className="text-md font-medium mb-4 text-gray-300">Data Management</h3>
-            <div className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <button
-                  onClick={exportData}
-                  className="flex items-center justify-center gap-2 btn-secondary"
-                >
-                  <Download className="w-4 h-4" />
-                  Export Data
-                </button>
-                <label className="flex items-center justify-center gap-2 btn-secondary cursor-pointer">
-                  <Upload className="w-4 h-4" />
-                  Import Data
-                  <input
-                    type="file"
-                    accept=".json"
-                    onChange={importData}
-                    className="hidden"
-                  />
-                </label>
-              </div>
-              
+        {/* Data Management */}
+        <div className="mt-8">
+          <h3 className="text-md font-medium mb-4 text-gray-300">Data Management</h3>
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-w-md">
               <button
-                onClick={clearAllData}
-                className="w-full flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-md transition-colors"
+                onClick={exportData}
+                className="flex items-center justify-center gap-2 btn-secondary"
               >
-                <Trash2 className="w-4 h-4" />
-                Clear All Data
+                <Download className="w-4 h-4" />
+                Export Data
               </button>
+              <label className="flex items-center justify-center gap-2 btn-secondary cursor-pointer">
+                <Upload className="w-4 h-4" />
+                Import Data
+                <input
+                  type="file"
+                  accept=".json"
+                  onChange={importData}
+                  className="hidden"
+                />
+              </label>
             </div>
-          </div>
-
-          {/* Actions */}
-          <div className="flex gap-3 pt-4 border-t border-gray-700">
+            
             <button
-              onClick={saveSettings}
-              className="flex items-center gap-2 btn-primary"
+              onClick={clearAllData}
+              className="max-w-md flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-md transition-colors"
             >
-              <Save className="w-4 h-4" />
-              Save Settings
-            </button>
-            <button
-              onClick={resetSettings}
-              className="flex items-center gap-2 btn-secondary"
-            >
-              <RotateCcw className="w-4 h-4" />
-              Reset to Defaults
+              <Trash2 className="w-4 h-4" />
+              Clear All Data
             </button>
           </div>
+        </div>
 
-          {/* About */}
-          <div className="pt-4 border-t border-gray-700">
-            <div className="flex items-start gap-3">
-              <Info className="w-5 h-5 text-0xdps-500 mt-0.5" />
-              <div>
-                <h4 className="font-medium text-gray-300">About 0xReqRes</h4>
-                <p className="text-sm text-gray-500 mt-1">
-                  A powerful API testing tool built for developers. Test HTTP requests,
-                  inspect responses, and manage your API workflow efficiently.
-                </p>
-                <p className="text-xs text-gray-600 mt-2">
-                  Version 1.0.0 | Built with React & TypeScript
-                </p>
-              </div>
+        {/* Actions */}
+        <div className="flex gap-3 pt-6 mt-8 border-t border-gray-700">
+          <button
+            onClick={saveSettings}
+            className="flex items-center gap-2 btn-primary"
+          >
+            <Save className="w-4 h-4" />
+            Save Settings
+          </button>
+          <button
+            onClick={resetSettings}
+            className="flex items-center gap-2 btn-secondary"
+          >
+            <RotateCcw className="w-4 h-4" />
+            Reset to Defaults
+          </button>
+        </div>
+
+        {/* About */}
+        <div className="pt-6 mt-6 border-t border-gray-700">
+          <div className="flex items-start gap-3">
+            <Info className="w-5 h-5 text-0xdps-500 mt-0.5" />
+            <div>
+              <h4 className="font-medium text-gray-300">About 0xReqRes</h4>
+              <p className="text-sm text-gray-500 mt-1">
+                A powerful API testing tool built for developers. Test HTTP requests,
+                inspect responses, and manage your API workflow efficiently.
+              </p>
+              <p className="text-xs text-gray-600 mt-2">
+                Version 1.0.0 | Built with React & TypeScript
+              </p>
             </div>
           </div>
         </div>

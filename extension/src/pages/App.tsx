@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Send, History, Settings, Zap } from 'lucide-react';
+import { Send, History, Settings, ExternalLink, Github, Coffee } from 'lucide-react';
 import RequestPanel from '../components/RequestPanel';
 import ResponsePanel from '../components/ResponsePanel';
 import HistoryPanel from '../components/HistoryPanel';
@@ -11,6 +11,13 @@ export interface RequestData {
   method: string;
   url: string;
   headers: Record<string, string>;
+  params: Record<string, string>;
+  auth: {
+    type: 'none' | 'basic' | 'bearer';
+    username?: string;
+    password?: string;
+    token?: string;
+  };
   body: string;
 }
 
@@ -29,10 +36,24 @@ function App() {
     method: 'GET',
     url: '',
     headers: {},
+    params: {},
+    auth: { type: 'none' },
     body: ''
   });
   const [responseData, setResponseData] = useState<ResponseData | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+
+  const openGitHub = () => {
+    chrome.tabs.create({ url: 'https://github.com/0xdps/0xReqRes' });
+  };
+
+  const openWebsite = () => {
+    chrome.tabs.create({ url: 'https://0xdps.com' });
+  };
+
+  const openBuyMeACoffee = () => {
+    chrome.tabs.create({ url: 'https://www.buymeacoffee.com/0xdps' });
+  };
 
   const handleSendRequest = async () => {
     setIsLoading(true);
@@ -116,20 +137,49 @@ function App() {
   return (
     <div className="min-h-screen bg-gray-900 text-gray-100">
       {/* Header */}
-      <header className="bg-gray-800 border-b border-gray-700 px-6 py-4">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 bg-0xdps-600 rounded-lg flex items-center justify-center">
-            <Zap className="w-5 h-5 text-white" />
+      <header className="bg-gray-800 border-b border-gray-700 px-6 py-3 select-none">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 flex items-center justify-center">
+              <img src="icons/icon-32.png" alt="0xReqRes" className="w-6 h-6" />
+            </div>
+            <div>
+              <h1 className="text-lg font-bold">0xReqRes</h1>
+              <p className="text-xs text-gray-400">API Testing Tool</p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-xl font-bold">0xReqRes</h1>
-            <p className="text-sm text-gray-400">API Testing Tool</p>
+          
+          <div className="flex items-center gap-2">
+            <button
+              onClick={openGitHub}
+              className="flex items-center gap-1 px-3 py-1.5 text-xs text-gray-400 hover:text-white hover:bg-gray-700 rounded-md transition-colors cursor-pointer"
+              title="GitHub Repository"
+            >
+              <Github className="w-4 h-4" />
+              <span>GitHub</span>
+            </button>
+            <button
+              onClick={openWebsite}
+              className="flex items-center gap-1 px-3 py-1.5 text-xs text-gray-400 hover:text-white hover:bg-gray-700 rounded-md transition-colors cursor-pointer"
+              title="Visit Website"
+            >
+              <ExternalLink className="w-4 h-4" />
+              <span>Website</span>
+            </button>
+            <button
+              onClick={openBuyMeACoffee}
+              className="flex items-center gap-1 px-3 py-1.5 text-xs bg-yellow-600 hover:bg-yellow-700 text-white rounded-md transition-colors cursor-pointer"
+              title="Support the project"
+            >
+              <Coffee className="w-4 h-4" />
+              <span>Support</span>
+            </button>
           </div>
         </div>
       </header>
 
       {/* Navigation */}
-      <nav className="bg-gray-800 border-b border-gray-700">
+      <nav className="bg-gray-800 border-b border-gray-700 select-none">
         <div className="flex">
           {tabs.map((tab) => {
             const IconComponent = tab.icon;
@@ -137,7 +187,7 @@ function App() {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 px-6 py-4 text-sm font-medium transition-colors ${
+                className={`flex items-center gap-2 px-6 py-3 text-sm font-medium transition-colors cursor-pointer ${
                   activeTab === tab.id ? 'tab-active' : 'tab-inactive'
                 }`}
               >
@@ -173,6 +223,8 @@ function App() {
                 method: request.method,
                 url: request.url,
                 headers: request.headers,
+                params: request.params || {},
+                auth: request.auth || { type: 'none' },
                 body: request.body || ''
               });
               setActiveTab('request');

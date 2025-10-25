@@ -8,6 +8,13 @@ interface RequestHistory {
   status?: number;
   timestamp: number;
   headers: { [key: string]: string };
+  params?: { [key: string]: string };
+  auth?: {
+    type: 'none' | 'basic' | 'bearer';
+    username?: string;
+    password?: string;
+    token?: string;
+  };
   body?: string;
 }
 
@@ -101,8 +108,8 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({ onLoadRequest }) => {
   return (
     <div className="h-full flex flex-col bg-gray-900">
       {/* Header */}
-      <div className="p-6 border-b border-gray-700">
-        <div className="flex items-center justify-between mb-4">
+      <div className="px-6 pt-8 pb-6 border-b border-gray-700">
+        <div className="flex items-center justify-between mb-6">
           <h2 className="text-lg font-semibold">Request History</h2>
           <button
             onClick={clearHistory}
@@ -115,6 +122,20 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({ onLoadRequest }) => {
 
         {/* Search and Filter */}
         <div className="flex gap-3">
+          <div className="custom-select w-40">
+            <select
+              value={filterMethod}
+              onChange={(e) => setFilterMethod(e.target.value)}
+              className="text-sm"
+            >
+              <option value="all">All Methods</option>
+              <option value="GET">GET</option>
+              <option value="POST">POST</option>
+              <option value="PUT">PUT</option>
+              <option value="PATCH">PATCH</option>
+              <option value="DELETE">DELETE</option>
+            </select>
+          </div>
           <div className="flex-1 relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
             <input
@@ -125,25 +146,13 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({ onLoadRequest }) => {
               className="input pl-10 text-sm"
             />
           </div>
-          <select
-            value={filterMethod}
-            onChange={(e) => setFilterMethod(e.target.value)}
-            className="select text-sm"
-          >
-            <option value="all">All Methods</option>
-            <option value="GET">GET</option>
-            <option value="POST">POST</option>
-            <option value="PUT">PUT</option>
-            <option value="PATCH">PATCH</option>
-            <option value="DELETE">DELETE</option>
-          </select>
         </div>
       </div>
 
       {/* History List */}
       <div className="flex-1 overflow-auto">
         {filteredHistory.length === 0 ? (
-          <div className="h-full flex items-center justify-center">
+          <div className="h-full flex items-center justify-center pt-8">
             <div className="text-center">
               <Clock className="w-16 h-16 text-gray-600 mx-auto mb-4" />
               <p className="text-gray-400">
