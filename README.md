@@ -85,27 +85,28 @@ npm run build:all
 
 ```
 0xCURL/
-├── extension/                    # Extension source code
-│   ├── src/
-│   │   ├── background/          # Background script
-│   │   │   └── background.ts
-│   │   ├── components/          # React components
-│   │   │   ├── RequestPanel.tsx
-│   │   │   ├── ResponsePanel.tsx
-│   │   │   ├── HistoryPanel.tsx
-│   │   │   └── SettingsPanel.tsx
-│   │   ├── pages/              # Main pages
-│   │   │   ├── App.tsx         # Main application
-│   │   │   └── index.tsx       # React entry point
-│   │   ├── utils/              # Utilities
-│   │   │   └── browserAPI.ts   # Cross-browser API wrapper
-│   │   └── styles.css          # Tailwind CSS styles
-│   ├── assets/                 # Static assets
-│   │   ├── icons/              # Extension icons
-│   │   └── index.html          # HTML template
-│   └── manifests/              # Browser manifests
-│       ├── chrome-manifest.json    # Chrome Manifest V3
-│       └── firefox-manifest.json   # Firefox Manifest V2
+├── src/                        # Source code
+│   ├── background/             # Background script
+│   │   └── background.ts
+│   ├── components/             # React components
+│   │   ├── RequestPanel.tsx
+│   │   ├── ResponsePanel.tsx
+│   │   ├── HistoryPanel.tsx
+│   │   └── SettingsPanel.tsx
+│   ├── pages/                  # Main pages
+│   │   ├── App.tsx             # Main application
+│   │   └── index.tsx           # React entry point
+│   ├── utils/                  # Utilities
+│   │   └── browserAPI.ts       # Cross-browser API wrapper
+│   ├── types/                  # TypeScript types
+│   │   └── global.d.ts
+│   └── styles.css              # Tailwind CSS styles
+├── assets/                     # Static assets
+│   ├── icons/                  # Extension icons
+│   └── index.html              # HTML template
+├── manifests/                  # Browser manifests
+│   ├── chrome-manifest.json    # Chrome Manifest V3
+│   └── firefox-manifest.json   # Firefox Manifest V2
 ├── builds/                     # Built extensions (generated)
 │   ├── chrome/                 # Chrome extension build
 │   └── firefox/                # Firefox extension build
@@ -113,12 +114,12 @@ npm run build:all
 ├── tailwind.config.js          # Tailwind CSS configuration
 ├── postcss.config.js           # PostCSS configuration
 ├── tsconfig.json               # TypeScript configuration
-├── package.json               # Project configuration
-├── README.md                  # Project documentation
-├── LICENSE                    # MIT License
-├── CONTRIBUTING.md            # Contribution guidelines
-├── PRIVACY.md                 # Privacy policy
-└── SUPPORT.md                 # Support information
+├── package.json                # Project configuration
+├── README.md                   # Project documentation
+├── LICENSE                     # MIT License
+├── CONTRIBUTING.md             # Contribution guidelines
+├── PRIVACY.md                  # Privacy policy
+└── SUPPORT.md                  # Support information
 ```
 
 ## 🔧 Technical Architecture

@@ -13,8 +13,8 @@ module.exports = {
   devtool: IS_PRODUCTION ? false : 'cheap-module-source-map',
   
   entry: {
-    background: './extension/src/background/background.ts',
-    app: './extension/src/pages/index.tsx'
+    background: './/src/background/background.ts',
+    app: './/src/pages/index.tsx'
   },
   
   output: {
@@ -26,9 +26,9 @@ module.exports = {
   resolve: {
     extensions: ['.ts', '.tsx', '.js', '.jsx'],
     alias: {
-      '@': path.resolve(__dirname, 'extension/src'),
-      '@components': path.resolve(__dirname, 'extension/src/components'),
-      '@pages': path.resolve(__dirname, 'extension/src/pages')
+      '@': path.resolve(__dirname, '/src'),
+      '@components': path.resolve(__dirname, '/src/components'),
+      '@pages': path.resolve(__dirname, '/src/pages')
     }
   },
   
@@ -59,7 +59,7 @@ module.exports = {
   
   plugins: [
     new HtmlWebpackPlugin({
-      template: 'extension/assets/index.html',
+      template: '/assets/index.html',
       filename: 'index.html',
       chunks: ['app']
     }),
@@ -68,12 +68,12 @@ module.exports = {
       patterns: [
         // Copy the appropriate manifest based on target browser
         {
-          from: `extension/manifests/${TARGET_BROWSER}-manifest.json`,
+          from: `/manifests/${TARGET_BROWSER}-manifest.json`,
           to: 'manifest.json'
         },
         // Copy icons
         {
-          from: 'extension/assets/icons',
+          from: '/assets/icons',
           to: 'icons'
         }
       ]

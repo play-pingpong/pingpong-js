@@ -1,6 +1,5 @@
 import React from 'react';
 import { Settings, Trash2, Download, Upload, Save, RotateCcw, Info } from 'lucide-react';
-import pkg from '../../../package.json';
 
 const SettingsPanel: React.FC = () => {
   const [theme, setTheme] = React.useState('dark');

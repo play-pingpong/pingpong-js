@@ -4,7 +4,7 @@ import RequestPanel from '../components/RequestPanel';
 import ResponsePanel from '../components/ResponsePanel';
 import HistoryPanel from '../components/HistoryPanel';
 import SettingsPanel from '../components/SettingsPanel';
-import pkg from '../../../package.json';
+import pkg from '../../package.json';
 
 type Tab = 'request' | 'history' | 'settings';
 
