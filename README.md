@@ -1,4 +1,4 @@
-# 0xReqRes - Cross-Browser API Testing Extension
+# 0xCURL - Cross-Browser API Testing Extension
 
 A powerful API testing tool built as a browser extension for both Chrome and Firefox, featuring React, TypeScript, and Tailwind CSS.
 

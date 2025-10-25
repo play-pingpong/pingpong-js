@@ -1,42 +1,30 @@
-// Background service worker for 0xReqRes
+// Background service worker for 0xCURL
 // Compatible with both Chrome (Manifest V3) and Firefox (Manifest V2)
-
-console.log('0xReqRes background script loaded');
 
 // Handle extension icon click
 const handleIconClick = (tab: any) => {
-  console.log('Extension icon clicked - opening new tab');
-  
   // Use chrome APIs directly for Manifest V3
   if (chrome && chrome.tabs && chrome.runtime) {
     const url = chrome.runtime.getURL('index.html');
-    console.log('Opening URL:', url);
     
     chrome.tabs.create({
       url: url,
       active: true
     }).then((newTab) => {
-      console.log('Successfully created new tab:', newTab?.id);
+      // Successfully created new tab
     }).catch((error) => {
-      console.error('Error creating tab:', error);
+      // Error creating tab
     });
-  } else {
-    console.error('Chrome APIs not available');
   }
 };
 
 // Register click listener for Chrome Manifest V3
 if (chrome && chrome.action) {
-  console.log('Registering action click listener');
   chrome.action.onClicked.addListener(handleIconClick);
-} else {
-  console.error('chrome.action not available');
 }
 
 // Handle extension installation
 const handleInstall = () => {
-  console.log('0xReqRes extension installed');
-  
   // Set default settings
   const defaultSettings = {
     theme: 'dark',
@@ -54,7 +42,7 @@ const handleInstall = () => {
 
 // Handle extension startup
 const handleStartup = () => {
-  console.log('0xReqRes extension started');
+  // Extension started
 };
 
 // Set up installation and startup listeners
