@@ -48,7 +48,7 @@ function App() {
   };
 
   const openWebsite = () => {
-    chrome.tabs.create({ url: 'https://0xdps.com' });
+    chrome.tabs.create({ url: 'https://0xdps.xyz' });
   };
 
   const openBuyMeACoffee = () => {
