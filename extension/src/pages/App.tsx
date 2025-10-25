@@ -45,7 +45,7 @@ function App() {
   const [isLoading, setIsLoading] = useState(false);
 
   const openGitHub = () => {
-    chrome.tabs.create({ url: 'https://github.com/0xdps/0xReqRes' });
+    chrome.tabs.create({ url: 'https://github.com/0xdps/0xCURL' });
   };
 
   const openWebsite = () => {

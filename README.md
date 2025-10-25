@@ -84,7 +84,7 @@ npm run build:all
 ## 📁 Project Structure
 
 ```
-0xReqRes/
+0xCURL/
 ├── extension/                    # Extension source code
 │   ├── src/
 │   │   ├── background/          # Background script
@@ -168,7 +168,7 @@ browser.tabs.create({ url: 'page.html' });
 
 ## 🚦 Usage
 
-1. Click the 0xReqRes icon in your browser toolbar
+1. Click the 0xCURL icon in your browser toolbar
 2. Extension opens as a full-page tab (not a popup)
 3. Build HTTP requests using the interface:
    - Select HTTP method (GET, POST, etc.)
@@ -245,7 +245,7 @@ MIT License - see LICENSE file for details.
 
 A local-first, lightweight browser extension for API testing. Send HTTP requests, view responses, and manage your testing history - all offline and synced across your devices.
 
-![0xReqRes](https://img.shields.io/badge/version-1.0.0-blue)
+![0xCURL](https://img.shields.io/badge/version-1.0.0-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Platform](https://img.shields.io/badge/platform-Chrome%20|%20Firefox-orange)
 
@@ -311,7 +311,7 @@ A local-first, lightweight browser extension for API testing. Send HTTP requests
 
 ## 🎨 Design Philosophy
 
-0xReqRes follows a **local-first** approach:
+0xCURL follows a **local-first** approach:
 - ✅ No external API calls required
 - ✅ Works completely offline
 - ✅ Your data stays private
@@ -335,7 +335,7 @@ Enable cross-device sync to keep your request history synchronized across all yo
 
 ## 🚦 Status Codes
 
-0xReqRes provides visual indicators for different response types:
+0xCURL provides visual indicators for different response types:
 - 🟢 **2xx Success** - Green
 - 🟡 **3xx Redirect** - Yellow  
 - 🟠 **4xx Client Error** - Orange
