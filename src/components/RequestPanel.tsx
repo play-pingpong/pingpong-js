@@ -1,6 +1,6 @@
 import React from 'react';
 import { RequestData } from '../pages/App';
-import { ChevronDown, Plus, X, Key, Shield, Settings, FileText, Terminal, Download } from 'lucide-react';
+import { ChevronDown, ChevronRight, Plus, X, Key, Shield, Settings, FileText, Terminal, Download } from 'lucide-react';
 import CurlImportModal from './CurlImportModal';
 import { ParsedCurl } from '../utils/curlParser';
 
@@ -11,7 +11,7 @@ interface RequestPanelProps {
   isLoading: boolean;
 }
 
-type RequestTab = 'params' | 'auth' | 'headers' | 'body' | 'curl';
+type RequestTab = 'request' | 'body' | 'curl';
 
 const RequestPanel: React.FC<RequestPanelProps> = ({
   requestData,
@@ -19,12 +19,18 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
   onSendRequest,
   isLoading
 }) => {
-  const [activeTab, setActiveTab] = React.useState<RequestTab>('params');
+  const [activeTab, setActiveTab] = React.useState<RequestTab>('request');
   const [newParamKey, setNewParamKey] = React.useState('');
   const [newParamValue, setNewParamValue] = React.useState('');
   const [newHeaderKey, setNewHeaderKey] = React.useState('');
   const [newHeaderValue, setNewHeaderValue] = React.useState('');
   const [showCurlImport, setShowCurlImport] = React.useState(false);
+  // Collapse states for request tab sections
+  const [expandedSections, setExpandedSections] = React.useState({
+    params: true,
+    headers: true,
+    auth: true
+  });
   const updatingUrl = React.useRef(false);
 
   const httpMethods = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS'];
@@ -32,6 +38,11 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
   // Parse URL to extract query parameters
   const parseUrlParams = (url: string) => {
     try {
+      // Only parse if URL looks complete enough
+      if (!url.includes('://')) {
+        return { baseUrl: url, params: {} };
+      }
+      
       const urlObj = new URL(url);
       const params: Record<string, string> = {};
       urlObj.searchParams.forEach((value, key) => {
@@ -46,6 +57,7 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
       });
       return { baseUrl: urlObj.origin + urlObj.pathname, params };
     } catch {
+      // If URL is incomplete, return it as-is without parsing
       return { baseUrl: url, params: {} };
     }
   };
@@ -69,25 +81,26 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
     }
   };
 
-  // Handle URL change and extract params
+  // Handle URL change - extract params from URL
   const handleUrlChange = (url: string) => {
-    if (updatingUrl.current) return;
-    
     const { baseUrl, params } = parseUrlParams(url);
+    updatingUrl.current = true;  // Mark that we're updating URL from user input
     setRequestData({ 
       ...requestData, 
-      url,
-      params: { ...params }
+      url: url,  // Keep the full URL with params
+      params
     });
+    setTimeout(() => { updatingUrl.current = false; }, 0);
   };
 
   // Handle curl import
   const handleCurlImport = (parsed: ParsedCurl) => {
+    // Keep the full URL as-is from curl
     const { baseUrl, params: urlParams } = parseUrlParams(parsed.url);
     
     setRequestData({
       ...requestData,
-      url: baseUrl,
+      url: parsed.url,  // Keep full URL with params
       method: parsed.method as any,
       headers: { ...parsed.headers },
       params: { ...urlParams, ...parsed.params },
@@ -97,15 +110,16 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
 
   // Update URL when params change
   React.useEffect(() => {
-    if (!updatingUrl.current) {
-      const { baseUrl } = parseUrlParams(requestData.url);
-      const newUrl = buildUrlWithParams(baseUrl, requestData.params);
-      
-      if (newUrl !== requestData.url) {
-        updatingUrl.current = true;
-        setRequestData({ ...requestData, url: newUrl });
-        setTimeout(() => { updatingUrl.current = false; }, 0);
-      }
+    if (updatingUrl.current) return;
+    
+    // Build URL with current params and keep it updated
+    const { baseUrl } = parseUrlParams(requestData.url);
+    const newUrl = buildUrlWithParams(baseUrl, requestData.params);
+    
+    if (newUrl !== requestData.url) {
+      updatingUrl.current = true;
+      setRequestData({ ...requestData, url: newUrl });
+      setTimeout(() => { updatingUrl.current = false; }, 0);
     }
   }, [requestData.params]);
 
@@ -214,13 +228,10 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
   };
 
   const mainTabs = [
-    { id: 'params' as RequestTab, label: 'Params', icon: Settings, count: Object.keys(requestData.params).length },
-    { id: 'auth' as RequestTab, label: 'Authorization', icon: Shield, count: requestData.auth.type !== 'none' ? 1 : 0 },
-    { id: 'headers' as RequestTab, label: 'Headers', icon: Key, count: Object.keys(requestData.headers).length },
-    { id: 'body' as RequestTab, label: 'Body', icon: FileText, count: requestData.body.trim() ? 1 : 0 }
+    { id: 'request' as RequestTab, label: 'Request', icon: Settings, count: 0 },
+    { id: 'body' as RequestTab, label: 'Body', icon: FileText, count: requestData.body.trim() ? 1 : 0 },
+    { id: 'curl' as RequestTab, label: 'cURL', icon: Terminal, count: 0 }
   ];
-
-  const curlTab = { id: 'curl' as RequestTab, label: 'cURL', icon: Terminal, count: 0 };
 
   return (
     <div className="h-full flex flex-col bg-gray-800 border-r border-gray-700">
@@ -297,15 +308,15 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
           {/* Curl Tab - Float Right */}
           <div>
             <button
-              onClick={() => setActiveTab(curlTab.id)}
+              onClick={() => setActiveTab('curl')}
               className={`flex items-center gap-2 px-4 py-2 text-sm font-medium transition-colors border-b-2 ${
-                activeTab === curlTab.id 
+                activeTab === 'curl' 
                   ? 'text-0xdps-400 border-0xdps-400' 
                   : 'text-gray-400 hover:text-gray-200 border-transparent'
               }`}
             >
-              <curlTab.icon className="w-4 h-4" />
-              {curlTab.label}
+              <Terminal className="w-4 h-4" />
+              cURL
             </button>
           </div>
         </div>
@@ -313,201 +324,246 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
 
       {/* Tab Content */}
       <div className="flex-1 overflow-auto">
-        {activeTab === 'params' && (
+        {activeTab === 'request' && (
           <div className="p-6">
             <div className="space-y-2">
-              {Object.entries(requestData.params).map(([key, value]) => (
-                <div key={key} className="flex items-center gap-2">
-                  <input
-                    type="text"
-                    value={key}
-                    onChange={(e) => handleParamChange(key, e.target.value, value)}
-                    className="input-field flex-1 text-sm"
-                    placeholder="Parameter name"
-                  />
-                  <input
-                    type="text"
-                    value={value}
-                    onChange={(e) => handleParamValueChange(key, e.target.value)}
-                    className="input-field flex-1 text-sm"
-                    placeholder="Parameter value"
-                  />
-                  <button
-                    onClick={() => handleRemoveParam(key)}
-                    className="flex items-center justify-center px-3 py-2 text-red-400 hover:text-red-300 hover:bg-red-400/10 border border-gray-600 rounded-md transition-colors"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-              ))}
-              
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  placeholder="Parameter name"
-                  value={newParamKey}
-                  onChange={(e) => setNewParamKey(e.target.value)}
-                  onKeyDown={(e) => handleKeyDown(e, handleAddParam)}
-                  className="input-field flex-1 text-sm"
-                />
-                <input
-                  type="text"
-                  placeholder="Parameter value"
-                  value={newParamValue}
-                  onChange={(e) => setNewParamValue(e.target.value)}
-                  onKeyDown={(e) => handleKeyDown(e, handleAddParam)}
-                  className="input-field flex-1 text-sm"
-                />
-                <button
-                  onClick={handleAddParam}
-                  disabled={!newParamKey || !newParamValue}
-                  className="flex items-center justify-center px-3 py-2 bg-gray-700 hover:bg-gray-600 text-white border border-gray-600 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  <Plus className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {activeTab === 'auth' && (
-          <div className="p-6">
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-400 mb-2">Type</label>
-                <div className="custom-select max-w-xs">
-                  <select
-                    value={requestData.auth.type}
-                    onChange={(e) => handleAuthChange({ type: e.target.value as 'none' | 'basic' | 'bearer' })}
-                  >
-                    <option value="none">No Auth</option>
-                    <option value="basic">Basic Auth</option>
-                    <option value="bearer">Bearer Token</option>
-                  </select>
+              {/* Params Section */}
+              <div 
+                onClick={() => setExpandedSections(prev => ({ ...prev, params: !prev.params }))}
+                className="flex items-center justify-between cursor-pointer hover:bg-gray-700/30 p-2 rounded transition-colors"
+              >
+                <div className="flex items-center gap-2">
+                  <ChevronDown className={`w-4 h-4 text-gray-500 transition-transform ${expandedSections.params ? 'rotate-0' : 'rotate-90'}`} />
+                  <span className="text-sm font-medium text-gray-400">
+                    Parameters
+                    {Object.keys(requestData.params).length > 0 && (
+                      <span className="ml-2 bg-gray-700 text-xs px-2 py-0.5 rounded-full">{Object.keys(requestData.params).length}</span>
+                    )}
+                  </span>
                 </div>
               </div>
-
-              {requestData.auth.type === 'basic' && (
-                <div className="space-y-3">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-400 mb-2">Username</label>
+              {expandedSections.params && (
+                <div className="space-y-2">
+                  {Object.entries(requestData.params).map(([key, value]) => (
+                    <div key={key} className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={key}
+                        onChange={(e) => handleParamChange(key, e.target.value, value)}
+                        className="input-field flex-1 text-sm"
+                        placeholder="Parameter name"
+                      />
+                      <input
+                        type="text"
+                        value={value}
+                        onChange={(e) => handleParamValueChange(key, e.target.value)}
+                        className="input-field flex-1 text-sm"
+                        placeholder="Parameter value"
+                      />
+                      <button
+                        onClick={() => handleRemoveParam(key)}
+                        className="flex items-center justify-center px-3 py-2 text-red-400 hover:text-red-300 hover:bg-red-400/10 border border-gray-600 rounded-md transition-colors"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ))}
+                  
+                  <div className="flex items-center gap-2">
                     <input
                       type="text"
-                      value={requestData.auth.username || ''}
-                      onChange={(e) => handleAuthChange({ username: e.target.value })}
-                      className="input-field max-w-xs"
-                      placeholder="Enter username"
+                      placeholder="Parameter name"
+                      value={newParamKey}
+                      onChange={(e) => setNewParamKey(e.target.value)}
+                      onKeyDown={(e) => handleKeyDown(e, handleAddParam)}
+                      className="input-field flex-1 text-sm"
                     />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-400 mb-2">Password</label>
                     <input
-                      type="password"
-                      value={requestData.auth.password || ''}
-                      onChange={(e) => handleAuthChange({ password: e.target.value })}
-                      className="input-field max-w-xs"
-                      placeholder="Enter password"
+                      type="text"
+                      placeholder="Parameter value"
+                      value={newParamValue}
+                      onChange={(e) => setNewParamValue(e.target.value)}
+                      onKeyDown={(e) => handleKeyDown(e, handleAddParam)}
+                      className="input-field flex-1 text-sm"
                     />
+                    <button
+                      onClick={handleAddParam}
+                      disabled={!newParamKey || !newParamValue}
+                      className="flex items-center justify-center px-3 py-2 bg-gray-700 hover:bg-gray-600 text-white border border-gray-600 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      <Plus className="w-4 h-4" />
+                    </button>
                   </div>
                 </div>
               )}
 
-              {requestData.auth.type === 'bearer' && (
-                <div>
-                  <label className="block text-sm font-medium text-gray-400 mb-2">Token</label>
-                  <input
-                    type="text"
-                    value={requestData.auth.token || ''}
-                    onChange={(e) => handleAuthChange({ token: e.target.value })}
-                    className="input-field"
-                    placeholder="Enter bearer token"
-                  />
+              {/* Headers Section */}
+              <div 
+                onClick={() => setExpandedSections(prev => ({ ...prev, headers: !prev.headers }))}
+                className="flex items-center justify-between cursor-pointer hover:bg-gray-700/30 p-2 rounded transition-colors"
+              >
+                <div className="flex items-center gap-2">
+                  <ChevronDown className={`w-4 h-4 text-gray-500 transition-transform ${expandedSections.headers ? 'rotate-0' : 'rotate-90'}`} />
+                  <span className="text-sm font-medium text-gray-400">
+                    Headers
+                    {Object.keys(requestData.headers).length > 0 && (
+                      <span className="ml-2 bg-gray-700 text-xs px-2 py-0.5 rounded-full">{Object.keys(requestData.headers).length}</span>
+                    )}
+                  </span>
+                </div>
+              </div>
+              {expandedSections.headers && (
+                <div className="space-y-2">
+                  {Object.entries(requestData.headers).map(([key, value]) => (
+                    <div key={key} className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={key}
+                        onChange={(e) => {
+                          const newHeaders = { ...requestData.headers };
+                          delete newHeaders[key];
+                          newHeaders[e.target.value] = value;
+                          setRequestData({ ...requestData, headers: newHeaders });
+                        }}
+                        className="input-field flex-1 text-sm"
+                        placeholder="Header name"
+                      />
+                      <input
+                        type="text"
+                        value={value}
+                        onChange={(e) => {
+                          setRequestData({
+                            ...requestData,
+                            headers: { ...requestData.headers, [key]: e.target.value }
+                          });
+                        }}
+                        className="input-field flex-1 text-sm"
+                        placeholder="Header value"
+                      />
+                      <button
+                        onClick={() => handleRemoveHeader(key)}
+                        className="flex items-center justify-center px-3 py-2 text-red-400 hover:text-red-300 hover:bg-red-400/10 border border-gray-600 rounded-md transition-colors"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ))}
+                  
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      placeholder="Header name"
+                      value={newHeaderKey}
+                      onChange={(e) => setNewHeaderKey(e.target.value)}
+                      onKeyDown={(e) => handleKeyDown(e, handleAddHeader)}
+                      className="input-field flex-1 text-sm"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Header value"
+                      value={newHeaderValue}
+                      onChange={(e) => setNewHeaderValue(e.target.value)}
+                      onKeyDown={(e) => handleKeyDown(e, handleAddHeader)}
+                      className="input-field flex-1 text-sm"
+                    />
+                    <button
+                      onClick={handleAddHeader}
+                      disabled={!newHeaderKey || !newHeaderValue}
+                      className="flex items-center justify-center px-3 py-2 bg-gray-700 hover:bg-gray-600 text-white border border-gray-600 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      <Plus className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
               )}
-            </div>
-          </div>
-        )}
 
-        {activeTab === 'headers' && (
-          <div className="p-6">
-            <div className="space-y-2">
-              {Object.entries(requestData.headers).map(([key, value]) => (
-                <div key={key} className="flex items-center gap-2">
-                  <input
-                    type="text"
-                    value={key}
-                    onChange={(e) => {
-                      const newHeaders = { ...requestData.headers };
-                      delete newHeaders[key];
-                      newHeaders[e.target.value] = value;
-                      setRequestData({ ...requestData, headers: newHeaders });
-                    }}
-                    className="input-field flex-1 text-sm"
-                    placeholder="Header name"
-                  />
-                  <input
-                    type="text"
-                    value={value}
-                    onChange={(e) => {
-                      setRequestData({
-                        ...requestData,
-                        headers: { ...requestData.headers, [key]: e.target.value }
-                      });
-                    }}
-                    className="input-field flex-1 text-sm"
-                    placeholder="Header value"
-                  />
-                  <button
-                    onClick={() => handleRemoveHeader(key)}
-                    className="flex items-center justify-center px-3 py-2 text-red-400 hover:text-red-300 hover:bg-red-400/10 border border-gray-600 rounded-md transition-colors"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
+              {/* Authorization Section */}
+              <div 
+                onClick={() => setExpandedSections(prev => ({ ...prev, auth: !prev.auth }))}
+                className="flex items-center justify-between cursor-pointer hover:bg-gray-700/30 p-2 rounded transition-colors"
+              >
+                <div className="flex items-center gap-2">
+                  <ChevronDown className={`w-4 h-4 text-gray-500 transition-transform ${expandedSections.auth ? 'rotate-0' : 'rotate-90'}`} />
+                  <span className="text-sm font-medium text-gray-400">
+                    Authorization
+                    {requestData.auth.type !== 'none' && (
+                      <span className="ml-2 bg-gray-700 text-xs px-2 py-0.5 rounded-full">{requestData.auth.type}</span>
+                    )}
+                  </span>
                 </div>
-              ))}
-              
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  placeholder="Header name"
-                  value={newHeaderKey}
-                  onChange={(e) => setNewHeaderKey(e.target.value)}
-                  onKeyDown={(e) => handleKeyDown(e, handleAddHeader)}
-                  className="input-field flex-1 text-sm"
-                />
-                <input
-                  type="text"
-                  placeholder="Header value"
-                  value={newHeaderValue}
-                  onChange={(e) => setNewHeaderValue(e.target.value)}
-                  onKeyDown={(e) => handleKeyDown(e, handleAddHeader)}
-                  className="input-field flex-1 text-sm"
-                />
-                <button
-                  onClick={handleAddHeader}
-                  disabled={!newHeaderKey || !newHeaderValue}
-                  className="flex items-center justify-center px-3 py-2 bg-gray-700 hover:bg-gray-600 text-white border border-gray-600 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  <Plus className="w-4 h-4" />
-                </button>
               </div>
+              {expandedSections.auth && (
+                <div className="space-y-4">
+                  <div className="flex items-end gap-4">
+                    <div className="flex-1">
+                      <label className="block text-sm font-medium text-gray-400 mb-2">Type</label>
+                      <div className="custom-select">
+                        <select
+                          value={requestData.auth.type}
+                          onChange={(e) => handleAuthChange({ type: e.target.value as 'none' | 'basic' | 'bearer' })}
+                        >
+                          <option value="none">No Auth</option>
+                          <option value="basic">Basic Auth</option>
+                          <option value="bearer">Bearer Token</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+
+                  {requestData.auth.type === 'basic' && (
+                    <div className="flex items-end gap-4">
+                      <div className="flex-1">
+                        <label className="block text-sm font-medium text-gray-400 mb-2">Username</label>
+                        <input
+                          type="text"
+                          value={requestData.auth.username || ''}
+                          onChange={(e) => handleAuthChange({ username: e.target.value })}
+                          className="input-field w-full"
+                          placeholder="Enter username"
+                        />
+                      </div>
+                      <div className="flex-1">
+                        <label className="block text-sm font-medium text-gray-400 mb-2">Password</label>
+                        <input
+                          type="password"
+                          value={requestData.auth.password || ''}
+                          onChange={(e) => handleAuthChange({ password: e.target.value })}
+                          className="input-field w-full"
+                          placeholder="Enter password"
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {requestData.auth.type === 'bearer' && (
+                    <div>
+                      <label className="block text-sm font-medium text-gray-400 mb-2">Token</label>
+                      <input
+                        type="text"
+                        value={requestData.auth.token || ''}
+                        onChange={(e) => handleAuthChange({ token: e.target.value })}
+                        className="input-field"
+                        placeholder="Enter bearer token"
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         )}
 
         {activeTab === 'body' && (
-          <div className="px-6 pt-6">
-            <div className="space-y-3">
-              <div className="text-xs text-gray-500">
-                Add request body content (JSON, XML, text, etc.)
-              </div>
-              <textarea
-                placeholder="Enter request body content..."
-                value={requestData.body}
-                onChange={(e) => setRequestData({ ...requestData, body: e.target.value })}
-                className="input-field w-full h-64 resize-none font-mono text-sm"
-              />
+          <div className="h-full flex flex-col px-6 pt-6 pb-6">
+            <div className="text-xs text-gray-500 mb-3">
+              Add request body content (JSON, XML, text, etc.)
             </div>
+            <textarea
+              placeholder="Enter request body content..."
+              value={requestData.body}
+              onChange={(e) => setRequestData({ ...requestData, body: e.target.value })}
+              className="input-field flex-1 resize-none font-mono text-sm"
+            />
           </div>
         )}
 
