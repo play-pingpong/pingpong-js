@@ -3,27 +3,29 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ==================== DARK THEME ONLY STYLES ==================== */
+/* All styles use dark theme - no light theme support */
+
 /* Custom component styles */
 @layer components {
-  /* Input styles */
+  /* ==================== INPUT STYLES ==================== */
   .input,
   .input-field {
-    @apply w-full px-3 py-2 bg-gray-800 border border-gray-600 rounded-md text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-0xdps-500 focus:border-transparent;
+    @apply w-full px-3 py-2 bg-gray-800 border border-gray-600 rounded-md text-gray-100 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-0xdps-500 focus:border-transparent transition-colors;
   }
 
-  /* Select styles - Custom dropdown */
+  /* ==================== SELECT STYLES ==================== */
   .select,
   .select-field {
-    @apply px-3 py-2 pr-10 bg-gray-800 border border-gray-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-0xdps-500 focus:border-transparent appearance-none cursor-pointer relative;
+    @apply px-3 py-2 pr-10 bg-gray-800 border border-gray-600 rounded-md text-gray-100 focus:outline-none focus:ring-2 focus:ring-0xdps-500 focus:border-transparent appearance-none cursor-pointer relative transition-colors;
   }
 
-  /* Custom dropdown container */
   .custom-select {
     @apply relative inline-block w-full;
   }
 
   .custom-select select {
-    @apply w-full px-3 py-2 pr-10 bg-gray-800 border border-gray-600 rounded-md text-white focus:outline-none focus:ring-2 focus:ring-0xdps-500 focus:border-transparent appearance-none cursor-pointer;
+    @apply w-full px-3 py-2 pr-10 bg-gray-800 border border-gray-600 rounded-md text-gray-100 focus:outline-none focus:ring-2 focus:ring-0xdps-500 focus:border-transparent appearance-none cursor-pointer transition-colors;
   }
 
   .custom-select::after {
@@ -49,34 +51,34 @@
     border-top-color: #60a5fa;
   }
 
-  /* Textarea styles */
+  /* ==================== TEXTAREA STYLES ==================== */
   .textarea-field {
-    @apply w-full px-3 py-2 bg-gray-800 border border-gray-600 rounded-md text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-0xdps-500 focus:border-transparent resize-none;
+    @apply w-full px-3 py-2 bg-gray-800 border border-gray-600 rounded-md text-gray-100 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-0xdps-500 focus:border-transparent resize-none transition-colors;
   }
 
-  /* Button styles */
+  /* ==================== BUTTON STYLES ==================== */
   .btn-primary {
     @apply px-4 py-2 bg-0xdps-600 hover:bg-0xdps-700 text-white rounded-md transition-colors font-medium cursor-pointer;
   }
 
   .btn-secondary {
-    @apply px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-md transition-colors font-medium cursor-pointer;
+    @apply px-4 py-2 bg-gray-700 hover:bg-gray-600 text-gray-100 rounded-md transition-colors font-medium cursor-pointer;
   }
 
   .btn-danger {
     @apply px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-md transition-colors font-medium cursor-pointer;
   }
 
-  /* Tab styles */
+  /* ==================== TAB STYLES ==================== */
   .tab-active {
     @apply text-0xdps-400 border-b-2 border-0xdps-400 cursor-pointer;
   }
 
   .tab-inactive {
-    @apply text-gray-400 hover:text-gray-200 cursor-pointer;
+    @apply text-gray-400 hover:text-gray-200 cursor-pointer transition-colors;
   }
 
-  /* Status colors */
+  /* ==================== STATUS COLORS ==================== */
   .status-success {
     @apply text-green-400;
   }
@@ -93,7 +95,7 @@
     @apply text-red-400;
   }
 
-  /* Switch toggle */
+  /* ==================== SWITCH TOGGLE ==================== */
   .switch {
     @apply relative inline-block w-12 h-6;
   }
@@ -118,7 +120,7 @@
     @apply transform translate-x-6;
   }
 
-  /* Custom scrollbar */
+  /* ==================== CUSTOM SCROLLBAR ==================== */
   .scrollbar-thin {
     scrollbar-width: thin;
     scrollbar-color: #4B5563 #1F2937;
@@ -141,7 +143,7 @@
     background: #6B7280;
   }
 
-  /* Line clamp utility for text overflow */
+  /* ==================== LINE CLAMP UTILITY ==================== */
   .line-clamp-2 {
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -150,18 +152,16 @@
   }
 }
 
-/* Base styles */
+/* ==================== BASE STYLES ==================== */
 @layer base {
   body {
-    @apply bg-gray-900 text-white font-sans;
+    @apply bg-gray-900 text-gray-100 font-sans;
   }
 
-  /* Prevent text selection on UI elements */
   .select-none {
     user-select: none;
   }
 
-  /* Custom color for gray-750 */
   .bg-gray-750 {
     background-color: #374151;
   }
@@ -171,7 +171,7 @@
   }
 }
 
-/* Animation keyframes */
+/* ==================== ANIMATIONS ==================== */
 @keyframes spin {
   to {
     transform: rotate(360deg);

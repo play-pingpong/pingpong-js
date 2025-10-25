@@ -139,25 +139,25 @@ function App() {
 
   return (
     <ThemeProvider>
-      <div className="h-screen bg-gray-900 dark:bg-gray-900 bg-white dark:text-gray-100 text-gray-900 flex flex-col">
+      <div className="h-screen bg-gray-900 text-gray-100 flex flex-col">
         {/* Header */}
-        <header className="bg-gray-800 dark:bg-gray-800 bg-gray-100 border-b border-gray-700 dark:border-gray-700 border-gray-300 px-6 py-3 select-none flex-shrink-0">
+        <header className="bg-gray-800 border-b border-gray-700 px-6 py-3 select-none flex-shrink-0">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="w-8 h-8 flex items-center justify-center">
                 <img src="icons/icon-32.png" alt="0xPingPong" className="w-6 h-6" />
               </div>
               <div className="flex items-center gap-2">
-                <h1 className="text-lg font-bold">0xPingPong</h1>
-                <span className="text-xs text-gray-400 dark:text-gray-400 bg-gray-700 dark:bg-gray-700 bg-gray-200 text-gray-600 rounded px-2 py-0.5 ml-1 align-middle">v{pkg.version}</span>
+                <h1 className="text-lg font-bold text-gray-100">0xPingPong</h1>
+                <span className="text-xs text-gray-400 bg-gray-700 rounded px-2 py-0.5 ml-1 align-middle">v{pkg.version}</span>
               </div>
-              <p className="text-xs text-gray-400 dark:text-gray-400 text-gray-600">API Testing Tool</p>
+              <p className="text-xs text-gray-400">API Testing Tool</p>
             </div>
             
             <div className="flex items-center gap-2">
               <button
                 onClick={openGitHub}
-                className="flex items-center gap-1 px-3 py-1.5 text-xs text-gray-400 dark:text-gray-400 text-gray-600 hover:text-white dark:hover:text-white hover:text-gray-900 hover:bg-gray-700 dark:hover:bg-gray-700 hover:bg-gray-200 rounded-md transition-colors cursor-pointer"
+                className="flex items-center gap-1 px-3 py-1.5 text-xs text-gray-400 hover:text-white hover:bg-gray-700 rounded-md transition-colors cursor-pointer"
                 title="GitHub Repository"
               >
                 <Github className="w-4 h-4" />
@@ -165,7 +165,7 @@ function App() {
               </button>
               <button
                 onClick={openWebsite}
-                className="flex items-center gap-1 px-3 py-1.5 text-xs text-gray-400 dark:text-gray-400 text-gray-600 hover:text-white dark:hover:text-white hover:text-gray-900 hover:bg-gray-700 dark:hover:bg-gray-700 hover:bg-gray-200 rounded-md transition-colors cursor-pointer"
+                className="flex items-center gap-1 px-3 py-1.5 text-xs text-gray-400 hover:text-white hover:bg-gray-700 rounded-md transition-colors cursor-pointer"
                 title="Visit Website"
               >
                 <ExternalLink className="w-4 h-4" />
@@ -184,7 +184,7 @@ function App() {
         </header>
 
         {/* Navigation */}
-        <nav className="bg-gray-800 dark:bg-gray-800 bg-gray-100 border-b border-gray-700 dark:border-gray-700 border-gray-300 select-none flex-shrink-0">
+        <nav className="bg-gray-800 border-b border-gray-700 select-none flex-shrink-0">
           <div className="flex">
             {tabs.map((tab) => {
               const IconComponent = tab.icon;

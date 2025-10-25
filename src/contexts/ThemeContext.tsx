@@ -1,11 +1,10 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 
-type Theme = 'light' | 'dark' | 'auto';
+type Theme = 'dark';
 
 interface ThemeContextType {
   theme: Theme;
   setTheme: (theme: Theme) => void;
-  resolvedTheme: 'light' | 'dark';
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
@@ -23,50 +22,29 @@ interface ThemeProviderProps {
 }
 
 export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
-  const [theme, setTheme] = useState<Theme>('dark');
-  const [resolvedTheme, setResolvedTheme] = useState<'light' | 'dark'>('dark');
+  const [theme, setThemeState] = useState<Theme>('dark');
+  const [isInitialized, setIsInitialized] = useState(false);
 
-  // Load theme from storage on mount
+  // Load theme from storage on mount (for future use with light theme)
   useEffect(() => {
     const loadTheme = async () => {
       try {
         const result = await chrome.storage.local.get('appSettings');
-        if (result.appSettings?.theme) {
-          setTheme(result.appSettings.theme);
-        }
+        // Always use dark theme for now
+        setThemeState('dark');
       } catch (error) {
         console.error('Failed to load theme:', error);
+        setThemeState('dark');
+      } finally {
+        setIsInitialized(true);
       }
     };
     loadTheme();
   }, []);
 
-  // Resolve theme based on current setting
-  useEffect(() => {
-    if (theme === 'auto') {
-      // Use system preference
-      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      setResolvedTheme(prefersDark ? 'dark' : 'light');
-    } else {
-      setResolvedTheme(theme);
-    }
-  }, [theme]);
-
-  // Apply theme to document
-  useEffect(() => {
-    const root = document.documentElement;
-    if (resolvedTheme === 'dark') {
-      root.classList.add('dark');
-      root.classList.remove('light');
-    } else {
-      root.classList.add('light');
-      root.classList.remove('dark');
-    }
-  }, [resolvedTheme]);
-
-  // Save theme to storage when it changes
+  // Save theme to storage (for future use with light theme)
   const handleSetTheme = async (newTheme: Theme) => {
-    setTheme(newTheme);
+    setThemeState(newTheme);
     try {
       const result = await chrome.storage.local.get('appSettings');
       const settings = result.appSettings || {};
@@ -78,7 +56,7 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
   };
 
   return (
-    <ThemeContext.Provider value={{ theme, setTheme: handleSetTheme, resolvedTheme }}>
+    <ThemeContext.Provider value={{ theme, setTheme: handleSetTheme }}>
       {children}
     </ThemeContext.Provider>
   );

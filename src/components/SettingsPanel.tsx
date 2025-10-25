@@ -134,32 +134,32 @@ const SettingsPanel: React.FC = () => {
   };
 
   return (
-    <div className="h-full bg-gray-900 dark:bg-gray-900 bg-white overflow-auto">
+    <div className="h-full bg-gray-900 overflow-auto">
       <div className="max-w-4xl mx-auto p-6">
         <div className="flex items-center gap-3 mb-6">
           <Settings className="w-6 h-6 text-0xdps-500" />
-          <h2 className="text-lg font-semibold text-gray-100 dark:text-gray-100 text-gray-900">Settings</h2>
+          <h2 className="text-lg font-semibold text-gray-100">Settings</h2>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {/* General Settings */}
           <div className="space-y-6">
-            <h3 className="text-md font-medium mb-4 text-gray-300 dark:text-gray-300 text-gray-700">General</h3>
+            <h3 className="text-md font-medium mb-4 text-gray-300">General</h3>
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-400 mb-2">
-                  Theme
+                  Theme (Dark mode only)
                 </label>
                 <div className="custom-select max-w-xs">
                   <select
                     value={theme}
-                    onChange={(e) => setTheme(e.target.value as 'light' | 'dark' | 'auto')}
+                    onChange={(e) => setTheme(e.target.value as 'dark')}
+                    disabled
                   >
                     <option value="dark">Dark</option>
-                    <option value="light">Light</option>
-                    <option value="auto">Auto</option>
                   </select>
                 </div>
+                <p className="text-xs text-gray-500 mt-2">Light theme support coming soon</p>
               </div>
 
               <div>

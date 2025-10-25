@@ -1,6 +1,8 @@
 import React from 'react';
 import { RequestData } from '../pages/App';
-import { ChevronDown, Plus, X, Key, Shield, Settings, FileText, Terminal } from 'lucide-react';
+import { ChevronDown, Plus, X, Key, Shield, Settings, FileText, Terminal, Download } from 'lucide-react';
+import CurlImportModal from './CurlImportModal';
+import { ParsedCurl } from '../utils/curlParser';
 
 interface RequestPanelProps {
   requestData: RequestData;
@@ -22,6 +24,7 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
   const [newParamValue, setNewParamValue] = React.useState('');
   const [newHeaderKey, setNewHeaderKey] = React.useState('');
   const [newHeaderValue, setNewHeaderValue] = React.useState('');
+  const [showCurlImport, setShowCurlImport] = React.useState(false);
   const updatingUrl = React.useRef(false);
 
   const httpMethods = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS'];
@@ -75,6 +78,20 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
       ...requestData, 
       url,
       params: { ...params }
+    });
+  };
+
+  // Handle curl import
+  const handleCurlImport = (parsed: ParsedCurl) => {
+    const { baseUrl, params: urlParams } = parseUrlParams(parsed.url);
+    
+    setRequestData({
+      ...requestData,
+      url: baseUrl,
+      method: parsed.method as any,
+      headers: { ...parsed.headers },
+      params: { ...urlParams, ...parsed.params },
+      body: parsed.body
     });
   };
 
@@ -232,13 +249,23 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
         </div>
 
         {/* Send Button */}
-        <button
-          onClick={onSendRequest}
-          disabled={!requestData.url || isLoading}
-          className="btn-primary w-full disabled:opacity-50 disabled:cursor-not-allowed mb-4"
-        >
-          {isLoading ? 'Sending...' : 'Send Request'}
-        </button>
+        <div className="flex gap-2 mb-4">
+          <button
+            onClick={onSendRequest}
+            disabled={!requestData.url || isLoading}
+            className="btn-primary flex-1 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {isLoading ? 'Sending...' : 'Send Request'}
+          </button>
+          <button
+            onClick={() => setShowCurlImport(true)}
+            title="Import curl command"
+            className="btn-secondary px-4 py-2 flex items-center gap-2 hover:bg-gray-600"
+          >
+            <Download className="w-4 h-4" />
+            <span className="hidden sm:inline">Import</span>
+          </button>
+        </div>
 
         {/* Tabs */}
         <div className="flex justify-between items-center mb-4">
@@ -258,7 +285,7 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                   <IconComponent className="w-4 h-4" />
                   {tab.label}
                   {tab.count > 0 && (
-                    <span className="bg-gray-600 text-xs px-2 py-0.5 rounded-full">
+                    <span className="bg-gray-600 text-xs px-2 py-0.5 rounded-full text-white">
                       {tab.count}
                     </span>
                   )}
@@ -507,6 +534,13 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
           </div>
         )}
       </div>
+      
+      {/* Curl Import Modal */}
+      <CurlImportModal
+        isOpen={showCurlImport}
+        onClose={() => setShowCurlImport(false)}
+        onImport={handleCurlImport}
+      />
     </div>
   );
 };

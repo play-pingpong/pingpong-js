@@ -3,13 +3,12 @@
   "version": "1.0.0",
   "description": "A local-first, lightweight browser extension for API testing",
   "scripts": {
-    "dev:chrome": "TARGET_BROWSER=chrome webpack --config webpack.extension.config.js --mode=development --watch",
-    "dev:firefox": "TARGET_BROWSER=firefox webpack --config webpack.extension.config.js --mode=development --watch",
     "build:chrome": "TARGET_BROWSER=chrome NODE_ENV=production webpack --config webpack.extension.config.js --mode=production",
     "build:firefox": "TARGET_BROWSER=firefox NODE_ENV=production webpack --config webpack.extension.config.js --mode=production",
-    "build:all": "npm run build:chrome && npm run build:firefox",
-    "dev": "npm run dev:chrome",
-    "build": "npm run build:all",
+    "build": "npm run build:chrome & npm run build:firefox & wait",
+    "build:all": "npm run build",
+    "dev:chrome": "TARGET_BROWSER=chrome webpack --config webpack.extension.config.js --mode=development --watch",
+    "dev:firefox": "TARGET_BROWSER=firefox webpack --config webpack.extension.config.js --mode=development --watch",
     "type-check": "tsc --noEmit"
   },
   "devDependencies": {

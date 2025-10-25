@@ -150,7 +150,7 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({ onLoadRequest }) => {
   return (
     <div className="h-full flex bg-gray-900">
       {/* Left Panel - History List */}
-  <div className="w-1/2 flex flex-col border-r border-gray-700" style={{height: '100vh'}}> {/* 50% width */}
+      <div className="w-1/2 flex flex-col border-r border-gray-700 overflow-hidden">
         {/* Search and Filter */}
         <div className="px-4 py-4 border-b border-gray-700">
           <div className="flex gap-3">
@@ -251,7 +251,7 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({ onLoadRequest }) => {
       </div>
 
   {/* Right Panel - Details */}
-  <div className="flex-1 flex flex-col">
+  <div className="w-1/2 flex flex-col overflow-hidden">
         {selectedHistory ? (
           <div className="h-full flex flex-col">
             {/* Header */}

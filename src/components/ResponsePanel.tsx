@@ -69,7 +69,7 @@ const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading }
     <div className="h-full flex flex-col bg-gray-900">
       {/* Response Status */}
       <div className="p-6 border-b border-gray-700">
-        <h2 className="text-lg font-semibold mb-4">Response</h2>
+        <h2 className="text-lg font-semibold mb-4 text-gray-100">Response</h2>
         
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-4">
@@ -140,7 +140,7 @@ const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading }
               </div>
             </div>
             
-            <div className="flex-1 p-4 overflow-auto">
+            <div className="flex-1 p-4 overflow-auto bg-gray-900">
               <pre className="text-sm text-gray-200 font-mono whitespace-pre-wrap">
                 {formatBody(responseData.body) || <span className="text-gray-500 italic">No response body</span>}
               </pre>
