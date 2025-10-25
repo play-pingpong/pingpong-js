@@ -699,9 +699,9 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
         )}
 
         {activeTab === 'body' && (
-          <div className="h-full flex flex-col px-6 pt-6 pb-6">
+          <div className="flex-1 flex flex-col overflow-hidden px-6 pt-6 pb-6">
             {/* Content Type Radio Selection - Single Line */}
-            <div className="mb-6">
+            <div className="mb-6 flex-shrink-0">
               <div className="text-xs text-gray-500 mb-3">Body Content Type</div>
               <div className="flex items-center gap-4 flex-wrap">
                 {(['none', 'form-data', 'x-www-form-urlencoded', 'binary', 'raw'] as const).map((type) => (
@@ -981,9 +981,9 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
 
             {/* Raw Content with Format Selector */}
             {bodyContentType === 'raw' && (
-              <div className="flex-1 flex flex-col overflow-hidden">
+              <div className="flex-1 flex flex-col overflow-hidden w-full">
                 <CodeMirror
-                value={requestData.body}
+                  value={requestData.body}
                   onChange={(value) => setRequestData({ ...requestData, body: value || '' })}
                   extensions={getBodyExtension()}
                   theme={oneDark}
@@ -999,9 +999,9 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                   }}
                   indentWithTab={true}
                   height="100%"
-                  className="h-full"
+                  className="h-full w-full flex-1 overflow-auto"
               />
-            </div>
+              </div>
             )}
 
             {/* None - Hide body */}

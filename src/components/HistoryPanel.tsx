@@ -43,12 +43,21 @@ interface HistoryPanelProps {
   }) => void;
 }
 
+declare const browser: any;
+
 const HistoryPanel: React.FC<HistoryPanelProps> = ({ onLoadRequest }) => {
   const [history, setHistory] = React.useState<RequestHistory[]>([]);
   const [searchTerm, setSearchTerm] = React.useState('');
   const [filterMethod, setFilterMethod] = React.useState<string>('all');
   const [selectedHistory, setSelectedHistory] = React.useState<RequestHistory | null>(null);
   const [copiedText, setCopiedText] = React.useState<string>('');
+
+  const getStorageAPI = () => {
+    if (typeof chrome !== 'undefined' && chrome.storage) {
+      return chrome.storage.local;
+    }
+    return null;
+  };
 
   React.useEffect(() => {
     loadHistory();
@@ -60,17 +69,50 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({ onLoadRequest }) => {
       }
     };
     
-    if (chrome.storage && chrome.storage.onChanged) {
+    const storageAPI = getStorageAPI();
+    if (storageAPI && chrome && chrome.storage && chrome.storage.onChanged) {
       chrome.storage.onChanged.addListener(handleStorageChange);
-      return () => chrome.storage.onChanged.removeListener(handleStorageChange);
     }
+
+    // Add visibility change listener to reload history when tab becomes visible
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        loadHistory();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    // Add focus listener as additional fallback
+    const handleFocus = () => {
+      loadHistory();
+    };
+    window.addEventListener('focus', handleFocus);
+
+    // Periodic reload as fallback (every 2 seconds)
+    const intervalId = setInterval(() => {
+      loadHistory();
+    }, 2000);
+
+    return () => {
+      if (chrome.storage && chrome.storage.onChanged) {
+        chrome.storage.onChanged.removeListener(handleStorageChange);
+      }
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('focus', handleFocus);
+      clearInterval(intervalId);
+    };
   }, []);
 
   const loadHistory = async () => {
     try {
-      const result = await chrome.storage.local.get('history');
-      if (result.history) {
-        setHistory(result.history);
+      const storageAPI = getStorageAPI();
+      if (storageAPI) {
+        const result = await new Promise<any>((resolve) => {
+          storageAPI.get('history', (result) => resolve(result));
+        });
+        if (result.history) {
+          setHistory(result.history);
+        }
       }
     } catch (error) {
       console.error('Failed to load history:', error);
@@ -87,7 +129,12 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({ onLoadRequest }) => {
     }
     
     try {
-      await chrome.storage.local.set({ history: updatedHistory });
+      const storageAPI = getStorageAPI();
+      if (storageAPI) {
+        await new Promise<void>((resolve) => {
+          storageAPI.set({ history: updatedHistory }, () => resolve());
+        });
+      }
     } catch (error) {
       console.error('Failed to delete history item:', error);
     }

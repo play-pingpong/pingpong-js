@@ -115,16 +115,35 @@ function App() {
         response: responseResult
       };
 
-      // Save to chrome.storage.local
-      if (typeof chrome !== 'undefined' && chrome.storage) {
-        chrome.storage.local.get(['history'], (result) => {
+      // Save to chrome.storage.local with proper error handling
+      try {
+        const getStorageAPI = () => {
+          if (typeof chrome !== 'undefined' && chrome.storage) {
+            return chrome.storage.local;
+          }
+          return null;
+        };
+
+        const storageAPI = getStorageAPI();
+        if (storageAPI) {
+          const result = await new Promise<any>((resolve) => {
+            storageAPI.get(['history'], (result) => resolve(result));
+          });
+          
           const history = result.history || [];
           history.unshift(historyItem);
           if (history.length > 100) {
             history.splice(100);
           }
-          chrome.storage.local.set({ history });
-        });
+          
+          await new Promise<void>((resolve) => {
+            storageAPI.set({ history }, () => {
+              resolve();
+            });
+          });
+        }
+      } catch (storageError: any) {
+        console.error('Failed to save history:', storageError);
       }
 
     } catch (error: any) {
@@ -217,23 +236,27 @@ function App() {
         {/* Main Content */}
         <main className="flex-1 overflow-hidden">
           {activeTab === 'request' && (
-            <div className="grid grid-cols-1 lg:grid-cols-2 h-full">
-              <RequestPanel
-                requestData={requestData}
-                setRequestData={setRequestData}
-                onSendRequest={handleSendRequest}
-                isLoading={isLoading}
-                enabledParams={enabledParams}
-                setEnabledParams={setEnabledParams}
-                enabledHeaders={enabledHeaders}
-                setEnabledHeaders={setEnabledHeaders}
-                enabledFormFields={enabledFormFields}
-                setEnabledFormFields={setEnabledFormFields}
-              />
-              <ResponsePanel
-                responseData={responseData}
-                isLoading={isLoading}
-              />
+            <div className="grid grid-cols-1 lg:grid-cols-2 h-full gap-0 auto-rows-fr">
+              <div className="h-full overflow-hidden">
+                <RequestPanel
+                  requestData={requestData}
+                  setRequestData={setRequestData}
+                  onSendRequest={handleSendRequest}
+                  isLoading={isLoading}
+                  enabledParams={enabledParams}
+                  setEnabledParams={setEnabledParams}
+                  enabledHeaders={enabledHeaders}
+                  setEnabledHeaders={setEnabledHeaders}
+                  enabledFormFields={enabledFormFields}
+                  setEnabledFormFields={setEnabledFormFields}
+                />
+              </div>
+              <div className="h-full overflow-hidden">
+                <ResponsePanel
+                  responseData={responseData}
+                  isLoading={isLoading}
+                />
+              </div>
             </div>
           )}
           

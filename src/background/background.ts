@@ -1,19 +1,33 @@
 // Background service worker for 0xPingPong
 // Compatible with both Chrome (Manifest V3) and Firefox (Manifest V2)
 
+// Declare browser global for Firefox
+declare const browser: any;
+
 // Handle extension icon click
 const handleIconClick = (tab: any) => {
-  // Use chrome APIs directly for Manifest V3
-  if (chrome && chrome.tabs && chrome.runtime) {
-    const url = chrome.runtime.getURL('index.html');
-    
+  // Get the URL for the extension page
+  let extensionUrl: string;
+  
+  // Try to get URL using chrome API first (works in both Chrome and Firefox)
+  if (chrome && chrome.runtime && chrome.runtime.getURL) {
+    extensionUrl = chrome.runtime.getURL('index.html');
+  } else if (typeof browser !== 'undefined' && browser.runtime && browser.runtime.getURL) {
+    extensionUrl = browser.runtime.getURL('index.html');
+  } else {
+    return;
+  }
+
+  // Open in a new tab
+  if (chrome && chrome.tabs && chrome.tabs.create) {
     chrome.tabs.create({
-      url: url,
+      url: extensionUrl,
       active: true
-    }).then((newTab) => {
-      // Successfully created new tab
-    }).catch((error) => {
-      // Error creating tab
+    });
+  } else if (typeof browser !== 'undefined' && browser.tabs && browser.tabs.create) {
+    browser.tabs.create({
+      url: extensionUrl,
+      active: true
     });
   }
 };
@@ -21,6 +35,11 @@ const handleIconClick = (tab: any) => {
 // Register click listener for Chrome Manifest V3
 if (chrome && chrome.action) {
   chrome.action.onClicked.addListener(handleIconClick);
+}
+
+// Register click listener for Firefox Manifest V2
+if (typeof browser !== 'undefined' && browser.browserAction) {
+  browser.browserAction.onClicked.addListener(handleIconClick);
 }
 
 // Handle extension installation
