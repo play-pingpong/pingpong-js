@@ -1,6 +1,6 @@
 {
   "manifest_version": 2,
-  "name": "0xReqRes",
+  "name": "0xCURL",
   "version": "1.0.0",
   "description": "A powerful API testing tool for developers - test HTTP requests, inspect responses, and manage your API workflow",
   "permissions": [
@@ -14,7 +14,7 @@
     "persistent": false
   },
   "browser_action": {
-    "default_title": "Open 0xReqRes",
+  "default_title": "Open 0xCURL",
     "default_icon": {
       "16": "icons/icon-16.png",
       "32": "icons/icon-32.png",
@@ -31,7 +31,7 @@
   "content_security_policy": "script-src 'self'; object-src 'self'",
   "applications": {
     "gecko": {
-      "id": "0xreqres@0xdps.dev",
+  "id": "0xcurl@0xdps.dev",
       "strict_min_version": "91.0"
     }
   }

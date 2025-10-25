@@ -4,6 +4,7 @@ import RequestPanel from '../components/RequestPanel';
 import ResponsePanel from '../components/ResponsePanel';
 import HistoryPanel from '../components/HistoryPanel';
 import SettingsPanel from '../components/SettingsPanel';
+import pkg from '../../../package.json';
 
 type Tab = 'request' | 'history' | 'settings';
 
@@ -141,12 +142,13 @@ function App() {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 flex items-center justify-center">
-              <img src="icons/icon-32.png" alt="0xReqRes" className="w-6 h-6" />
+              <img src="icons/icon-32.png" alt="0xCURL" className="w-6 h-6" />
             </div>
-            <div>
-              <h1 className="text-lg font-bold">0xReqRes</h1>
-              <p className="text-xs text-gray-400">API Testing Tool</p>
+            <div className="flex items-center gap-2">
+              <h1 className="text-lg font-bold">0xCURL</h1>
+              <span className="text-xs text-gray-400 bg-gray-700 rounded px-2 py-0.5 ml-1 align-middle">v{pkg.version}</span>
             </div>
+            <p className="text-xs text-gray-400">API Testing Tool</p>
           </div>
           
           <div className="flex items-center gap-2">

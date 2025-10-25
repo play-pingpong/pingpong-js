@@ -1,5 +1,6 @@
 import React from 'react';
 import { Settings, Trash2, Download, Upload, Save, RotateCcw, Info } from 'lucide-react';
+import pkg from '../../../package.json';
 
 const SettingsPanel: React.FC = () => {
   const [theme, setTheme] = React.useState('dark');
@@ -57,7 +58,7 @@ const SettingsPanel: React.FC = () => {
       const url = URL.createObjectURL(dataBlob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `0xreqres-data-${new Date().toISOString().split('T')[0]}.json`;
+  a.download = `0xcurl-data-${new Date().toISOString().split('T')[0]}.json`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -305,13 +306,14 @@ const SettingsPanel: React.FC = () => {
           <div className="flex items-start gap-3">
             <Info className="w-5 h-5 text-0xdps-500 mt-0.5" />
             <div>
-              <h4 className="font-medium text-gray-300">About 0xReqRes</h4>
+              <h4 className="font-medium text-gray-300">About 0xCURL</h4>
               <p className="text-sm text-gray-500 mt-1">
                 A powerful API testing tool built for developers. Test HTTP requests,
                 inspect responses, and manage your API workflow efficiently.
               </p>
-              <p className="text-xs text-gray-600 mt-2">
-                Version 1.0.0 | Built with React & TypeScript
+              {/* Version removed from here, now shown in top bar */}
+              <p className="text-xs text-gray-600 mt-1">
+                © {new Date().getFullYear()} <span className="text-white font-semibold">0xCURL</span> — All rights reserved. Powered by <a href="https://0xdps.xyz" target="_blank" rel="noopener noreferrer" className="text-0xdps-500 underline hover:text-0xdps-400">0xdps</a>
               </p>
             </div>
           </div>
