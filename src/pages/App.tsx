@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
 import { Send, History, Settings, ExternalLink, Github, Coffee } from 'lucide-react';
+import { Toaster } from 'react-hot-toast';
 import RequestPanel from '../components/RequestPanel';
 import ResponsePanel from '../components/ResponsePanel';
 import HistoryPanel from '../components/HistoryPanel';
 import SettingsPanel from '../components/SettingsPanel';
+import { ThemeProvider } from '../contexts/ThemeContext';
 import pkg from '../../package.json';
 
 type Tab = 'request' | 'history' | 'settings';
@@ -136,109 +138,138 @@ function App() {
   ];
 
   return (
-    <div className="h-screen bg-gray-900 text-gray-100 flex flex-col">
-      {/* Header */}
-      <header className="bg-gray-800 border-b border-gray-700 px-6 py-3 select-none flex-shrink-0">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 flex items-center justify-center">
-              <img src="icons/icon-32.png" alt="0xPingPong" className="w-6 h-6" />
+    <ThemeProvider>
+      <div className="h-screen bg-gray-900 dark:bg-gray-900 bg-white dark:text-gray-100 text-gray-900 flex flex-col">
+        {/* Header */}
+        <header className="bg-gray-800 dark:bg-gray-800 bg-gray-100 border-b border-gray-700 dark:border-gray-700 border-gray-300 px-6 py-3 select-none flex-shrink-0">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 flex items-center justify-center">
+                <img src="icons/icon-32.png" alt="0xPingPong" className="w-6 h-6" />
+              </div>
+              <div className="flex items-center gap-2">
+                <h1 className="text-lg font-bold">0xPingPong</h1>
+                <span className="text-xs text-gray-400 dark:text-gray-400 bg-gray-700 dark:bg-gray-700 bg-gray-200 text-gray-600 rounded px-2 py-0.5 ml-1 align-middle">v{pkg.version}</span>
+              </div>
+              <p className="text-xs text-gray-400 dark:text-gray-400 text-gray-600">API Testing Tool</p>
             </div>
+            
             <div className="flex items-center gap-2">
-              <h1 className="text-lg font-bold">0xPingPong</h1>
-              <span className="text-xs text-gray-400 bg-gray-700 rounded px-2 py-0.5 ml-1 align-middle">v{pkg.version}</span>
-            </div>
-            <p className="text-xs text-gray-400">API Testing Tool</p>
-          </div>
-          
-          <div className="flex items-center gap-2">
-            <button
-              onClick={openGitHub}
-              className="flex items-center gap-1 px-3 py-1.5 text-xs text-gray-400 hover:text-white hover:bg-gray-700 rounded-md transition-colors cursor-pointer"
-              title="GitHub Repository"
-            >
-              <Github className="w-4 h-4" />
-              <span>GitHub</span>
-            </button>
-            <button
-              onClick={openWebsite}
-              className="flex items-center gap-1 px-3 py-1.5 text-xs text-gray-400 hover:text-white hover:bg-gray-700 rounded-md transition-colors cursor-pointer"
-              title="Visit Website"
-            >
-              <ExternalLink className="w-4 h-4" />
-              <span>Website</span>
-            </button>
-            <button
-              onClick={openBuyMeACoffee}
-              className="flex items-center gap-1 px-3 py-1.5 text-xs bg-yellow-600 hover:bg-yellow-700 text-white rounded-md transition-colors cursor-pointer"
-              title="Support the project"
-            >
-              <Coffee className="w-4 h-4" />
-              <span>Support</span>
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* Navigation */}
-      <nav className="bg-gray-800 border-b border-gray-700 select-none flex-shrink-0">
-        <div className="flex">
-          {tabs.map((tab) => {
-            const IconComponent = tab.icon;
-            return (
               <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 px-6 py-3 text-sm font-medium transition-colors cursor-pointer ${
-                  activeTab === tab.id ? 'tab-active' : 'tab-inactive'
-                }`}
+                onClick={openGitHub}
+                className="flex items-center gap-1 px-3 py-1.5 text-xs text-gray-400 dark:text-gray-400 text-gray-600 hover:text-white dark:hover:text-white hover:text-gray-900 hover:bg-gray-700 dark:hover:bg-gray-700 hover:bg-gray-200 rounded-md transition-colors cursor-pointer"
+                title="GitHub Repository"
               >
-                <IconComponent className="w-4 h-4" />
-                {tab.label}
+                <Github className="w-4 h-4" />
+                <span>GitHub</span>
               </button>
-            );
-          })}
-        </div>
-      </nav>
-
-      {/* Main Content */}
-      <main className="flex-1 overflow-hidden">
-        {activeTab === 'request' && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 h-full">
-            <RequestPanel
-              requestData={requestData}
-              setRequestData={setRequestData}
-              onSendRequest={handleSendRequest}
-              isLoading={isLoading}
-            />
-            <ResponsePanel
-              responseData={responseData}
-              isLoading={isLoading}
-            />
+              <button
+                onClick={openWebsite}
+                className="flex items-center gap-1 px-3 py-1.5 text-xs text-gray-400 dark:text-gray-400 text-gray-600 hover:text-white dark:hover:text-white hover:text-gray-900 hover:bg-gray-700 dark:hover:bg-gray-700 hover:bg-gray-200 rounded-md transition-colors cursor-pointer"
+                title="Visit Website"
+              >
+                <ExternalLink className="w-4 h-4" />
+                <span>Website</span>
+              </button>
+              <button
+                onClick={openBuyMeACoffee}
+                className="flex items-center gap-1 px-3 py-1.5 text-xs bg-yellow-600 hover:bg-yellow-700 text-white rounded-md transition-colors cursor-pointer"
+                title="Support the project"
+              >
+                <Coffee className="w-4 h-4" />
+                <span>Support</span>
+              </button>
+            </div>
           </div>
-        )}
+        </header>
+
+        {/* Navigation */}
+        <nav className="bg-gray-800 dark:bg-gray-800 bg-gray-100 border-b border-gray-700 dark:border-gray-700 border-gray-300 select-none flex-shrink-0">
+          <div className="flex">
+            {tabs.map((tab) => {
+              const IconComponent = tab.icon;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`flex items-center gap-2 px-6 py-3 text-sm font-medium transition-colors cursor-pointer ${
+                    activeTab === tab.id ? 'tab-active' : 'tab-inactive'
+                  }`}
+                >
+                  <IconComponent className="w-4 h-4" />
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+
+        {/* Main Content */}
+        <main className="flex-1 overflow-hidden">
+          {activeTab === 'request' && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 h-full">
+              <RequestPanel
+                requestData={requestData}
+                setRequestData={setRequestData}
+                onSendRequest={handleSendRequest}
+                isLoading={isLoading}
+              />
+              <ResponsePanel
+                responseData={responseData}
+                isLoading={isLoading}
+              />
+            </div>
+          )}
+          
+          {activeTab === 'history' && (
+            <HistoryPanel
+              onLoadRequest={(request) => {
+                setRequestData({
+                  method: request.method,
+                  url: request.url,
+                  headers: request.headers,
+                  params: request.params || {},
+                  auth: request.auth || { type: 'none' },
+                  body: request.body || ''
+                });
+                setActiveTab('request');
+              }}
+            />
+          )}
+          
+          {activeTab === 'settings' && (
+            <SettingsPanel />
+          )}
+        </main>
         
-        {activeTab === 'history' && (
-          <HistoryPanel
-            onLoadRequest={(request) => {
-              setRequestData({
-                method: request.method,
-                url: request.url,
-                headers: request.headers,
-                params: request.params || {},
-                auth: request.auth || { type: 'none' },
-                body: request.body || ''
-              });
-              setActiveTab('request');
-            }}
-          />
-        )}
-        
-        {activeTab === 'settings' && (
-          <SettingsPanel />
-        )}
-      </main>
-    </div>
+        {/* Toaster */}
+        <Toaster
+          position="top-right"
+          toastOptions={{
+            duration: 4000,
+            style: {
+              background: '#1f2937',
+              color: '#f9fafb',
+              border: '1px solid #374151',
+            },
+            success: {
+              style: {
+                background: '#065f46',
+                color: '#f9fafb',
+                border: '1px solid #047857',
+              },
+            },
+            error: {
+              style: {
+                background: '#7f1d1d',
+                color: '#f9fafb',
+                border: '1px solid #991b1b',
+              },
+            },
+          }}
+        />
+      </div>
+    </ThemeProvider>
   );
 }
 

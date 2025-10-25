@@ -1,8 +1,13 @@
 import React from 'react';
 import { Settings, Trash2, Download, Upload, Save, RotateCcw, Info } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { useTheme } from '../contexts/ThemeContext';
+import ConfirmationPopup from './ConfirmationPopup';
+import { useConfirmation } from '../hooks/useConfirmation';
 
 const SettingsPanel: React.FC = () => {
-  const [theme, setTheme] = React.useState('dark');
+  const { theme, setTheme } = useTheme();
+  const { isOpen, options, showConfirmation, hideConfirmation, handleConfirm } = useConfirmation();
   const [autoSaveHistory, setAutoSaveHistory] = React.useState(true);
   const [maxHistoryItems, setMaxHistoryItems] = React.useState(100);
   const [defaultTimeout, setDefaultTimeout] = React.useState(30000);
@@ -18,7 +23,6 @@ const SettingsPanel: React.FC = () => {
       const result = await chrome.storage.local.get('appSettings');
       if (result.appSettings) {
         const settings = result.appSettings;
-        setTheme(settings.theme || 'dark');
         setAutoSaveHistory(settings.autoSaveHistory !== false);
         setMaxHistoryItems(settings.maxHistoryItems || 100);
         setDefaultTimeout(settings.defaultTimeout || 30000);
@@ -41,10 +45,10 @@ const SettingsPanel: React.FC = () => {
         showRequestSize
       };
       await chrome.storage.local.set({ appSettings: settings });
-      alert('Settings saved successfully!');
+      toast.success('Settings saved successfully!');
     } catch (error) {
       console.error('Failed to save settings:', error);
-      alert('Failed to save settings');
+      toast.error('Failed to save settings');
     }
   };
 
@@ -57,14 +61,15 @@ const SettingsPanel: React.FC = () => {
       const url = URL.createObjectURL(dataBlob);
       const a = document.createElement('a');
       a.href = url;
-  a.download = `0xPingPong-data-${new Date().toISOString().split('T')[0]}.json`;
+      a.download = `0xPingPong-data-${new Date().toISOString().split('T')[0]}.json`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
+      toast.success('Data exported successfully!');
     } catch (error) {
       console.error('Failed to export data:', error);
-      alert('Failed to export data');
+      toast.error('Failed to export data');
     }
   };
 
@@ -77,52 +82,69 @@ const SettingsPanel: React.FC = () => {
       try {
         const data = JSON.parse(e.target?.result as string);
         await chrome.storage.local.set(data);
-        alert('Data imported successfully! Please reload the extension.');
+        toast.success('Data imported successfully! Please reload the extension.');
         loadSettings();
       } catch (error) {
         console.error('Failed to import data:', error);
-        alert('Failed to import data. Please check the file format.');
+        toast.error('Failed to import data. Please check the file format.');
       }
     };
     reader.readAsText(file);
   };
 
-  const clearAllData = async () => {
-    if (confirm('Are you sure you want to clear all data? This action cannot be undone.')) {
-      try {
-        await chrome.storage.local.clear();
-        alert('All data cleared successfully!');
-        loadSettings();
-      } catch (error) {
-        console.error('Failed to clear data:', error);
-        alert('Failed to clear data');
+  const clearAllData = () => {
+    showConfirmation(
+      {
+        title: 'Clear All Data',
+        message: 'Are you sure you want to clear all data? This action cannot be undone.',
+        confirmText: 'Clear All',
+        type: 'danger'
+      },
+      async () => {
+        try {
+          await chrome.storage.local.clear();
+          toast.success('All data cleared successfully!');
+          loadSettings();
+        } catch (error) {
+          console.error('Failed to clear data:', error);
+          toast.error('Failed to clear data');
+        }
       }
-    }
+    );
   };
 
   const resetSettings = () => {
-    if (confirm('Reset all settings to default values?')) {
-      setTheme('dark');
-      setAutoSaveHistory(true);
-      setMaxHistoryItems(100);
-      setDefaultTimeout(30000);
-      setShowResponseTime(true);
-      setShowRequestSize(true);
-    }
+    showConfirmation(
+      {
+        title: 'Reset Settings',
+        message: 'Reset all settings to default values?',
+        confirmText: 'Reset',
+        type: 'warning'
+      },
+      () => {
+        setTheme('dark');
+        setAutoSaveHistory(true);
+        setMaxHistoryItems(100);
+        setDefaultTimeout(30000);
+        setShowResponseTime(true);
+        setShowRequestSize(true);
+        toast.success('Settings reset to defaults!');
+      }
+    );
   };
 
   return (
-    <div className="h-full bg-gray-900 overflow-auto">
+    <div className="h-full bg-gray-900 dark:bg-gray-900 bg-white overflow-auto">
       <div className="max-w-4xl mx-auto p-6">
         <div className="flex items-center gap-3 mb-6">
           <Settings className="w-6 h-6 text-0xdps-500" />
-          <h2 className="text-lg font-semibold">Settings</h2>
+          <h2 className="text-lg font-semibold text-gray-100 dark:text-gray-100 text-gray-900">Settings</h2>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {/* General Settings */}
           <div className="space-y-6">
-            <h3 className="text-md font-medium mb-4 text-gray-300">General</h3>
+            <h3 className="text-md font-medium mb-4 text-gray-300 dark:text-gray-300 text-gray-700">General</h3>
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-400 mb-2">
@@ -131,7 +153,7 @@ const SettingsPanel: React.FC = () => {
                 <div className="custom-select max-w-xs">
                   <select
                     value={theme}
-                    onChange={(e) => setTheme(e.target.value)}
+                    onChange={(e) => setTheme(e.target.value as 'light' | 'dark' | 'auto')}
                   >
                     <option value="dark">Dark</option>
                     <option value="light">Light</option>
@@ -318,6 +340,18 @@ const SettingsPanel: React.FC = () => {
           </div>
         </div>
       </div>
+      
+      {/* Confirmation Popup */}
+      <ConfirmationPopup
+        isOpen={isOpen}
+        onClose={hideConfirmation}
+        onConfirm={handleConfirm}
+        title={options?.title || ''}
+        message={options?.message || ''}
+        confirmText={options?.confirmText}
+        cancelText={options?.cancelText}
+        type={options?.type}
+      />
     </div>
   );
 };
