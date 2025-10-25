@@ -1,6 +1,6 @@
 # 0xPingPong - Cross-Browser API Testing Extension
 
-A powerful API testing tool built as a browser extension for both Chrome and Firefox, featuring React, TypeScript, and Tailwind CSS.
+A powerful API testing tool built as a browser extension for both Chrome and Firefox, featuring React, TypeScript, Tailwind CSS, and CodeMirror for an IDE-like experience.
 
 ## 🌐 Browser Support
 
@@ -10,14 +10,35 @@ A powerful API testing tool built as a browser extension for both Chrome and Fir
 
 ## ✨ Features
 
-- **HTTP Request Builder**: Support for GET, POST, PUT, PATCH, DELETE, and custom methods
-- **Headers Management**: Add, edit, and remove request headers with collapsible interface
-- **Request Body Editor**: Send JSON, text, or form data with syntax highlighting
-- **Response Viewer**: View formatted responses with status codes, headers, and body content
-- **Request History**: Save and browse previous requests with search and filtering
-- **Settings Panel**: Customize extension behavior and manage data
-- **Cross-Browser Storage**: Persistent storage works in both Chrome and Firefox
-- **Modern UI**: Dark theme with responsive design using Tailwind CSS
+### Request Building
+- **HTTP Methods**: Support for GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS, and custom methods
+- **URL Management**: Direct URL editing with automatic query parameter parsing and synchronization
+- **Parameters**: Add query parameters via URL or dedicated form with visual management
+- **Headers Management**: Add, edit, disable, and manage custom headers with collapsible interface
+- **Authentication**: Built-in support for Basic Auth with easy configuration
+- **Request Body**: 
+  - Multiple content types: `none`, `form-data`, `x-www-form-urlencoded`, `binary`, `raw`
+  - Full-featured code editor with syntax highlighting (JSON, XML, HTML, Text)
+  - IDE-like behavior with smart indentation and tab support
+  - File upload for binary content
+  - Automatic `Content-Type` header updates based on selected type
+
+### Request Management
+- **cURL Import**: Paste cURL commands and auto-fill the entire request form
+- **Field Checkboxes**: Enable/disable headers, parameters, and form fields without deletion
+- **Request History**: Save and browse previous requests with detailed information
+- **History Sync**: Automatic history synchronization across browser tabs and sessions
+
+### Response Viewing
+- **Formatted Responses**: View status codes, headers, and body content
+- **Response Headers**: Inspect all response headers
+- **Status Indicators**: Visual indicators for different HTTP status codes
+
+### UI/UX
+- **Dark Theme Only**: Optimized dark theme for developer comfort
+- **Responsive Design**: Works seamlessly on different window sizes
+- **Collapsible Sections**: Toggle Request (parameters, headers, auth) sections for better organization
+- **Modern UI**: Clean, intuitive interface using Tailwind CSS
 
 ## 🚀 Quick Start
 
@@ -33,7 +54,7 @@ npm install
 npm run build:firefox
 ```
 
-### Build for Both Browsers
+### Build for Both Browsers (Parallel)
 ```bash
 npm install
 npm run build:all
@@ -47,6 +68,7 @@ npm run build:all
 3. Enable "Developer mode" in the top right
 4. Click "Load unpacked" and select the `builds/chrome` folder
 5. The extension will appear in your toolbar
+6. Click the icon to open as a full-page tab
 
 ### Firefox Installation
 1. Build the extension: `npm run build:firefox`
@@ -55,16 +77,17 @@ npm run build:all
 4. Click "Load Temporary Add-on"
 5. Select the `manifest.json` file from `builds/firefox` folder
 6. The extension will appear in your toolbar
+7. Click the icon to open as a full-page tab
 
 ## 🛠️ Development
 
 ### Available Scripts
 
-- `npm run dev:chrome` - Development mode for Chrome (with watch)
-- `npm run dev:firefox` - Development mode for Firefox (with watch)
+- `npm run dev:chrome` - Development mode for Chrome (with file watching)
+- `npm run dev:firefox` - Development mode for Firefox (with file watching)
 - `npm run build:chrome` - Production build for Chrome
 - `npm run build:firefox` - Production build for Firefox
-- `npm run build:all` - Build for both browsers
+- `npm run build:all` - Build for both browsers in parallel
 - `npm run type-check` - Run TypeScript type checking
 
 ### Development Workflow
@@ -75,7 +98,7 @@ npm run build:all
    npm run dev:firefox  # For Firefox development
    ```
 
-2. **Make your changes** to files in the `extension/src/` directory
+2. **Make your changes** to files in the `src/` directory
 
 3. **Reload the extension** in your browser:
    - **Chrome**: Go to `chrome://extensions/` and click the reload icon
@@ -86,23 +109,30 @@ npm run build:all
 ```
 0xPingPong/
 ├── src/                        # Source code
-│   ├── background/             # Background script
-│   │   └── background.ts
+│   ├── background/
+│   │   └── background.ts       # Background script for both Chrome & Firefox
 │   ├── components/             # React components
-│   │   ├── RequestPanel.tsx
-│   │   ├── ResponsePanel.tsx
-│   │   ├── HistoryPanel.tsx
-│   │   └── SettingsPanel.tsx
+│   │   ├── RequestPanel.tsx    # Request builder with tabs and content types
+│   │   ├── ResponsePanel.tsx   # Response viewer
+│   │   ├── HistoryPanel.tsx    # Request history browser
+│   │   ├── SettingsPanel.tsx   # Settings management
+│   │   ├── ConfirmationPopup.tsx # Custom confirmation modal
+│   │   └── CurlImportModal.tsx # cURL import interface
 │   ├── pages/                  # Main pages
 │   │   ├── App.tsx             # Main application
-│   │   └── index.tsx           # React entry point
+│   │   ├── index.tsx           # React entry point
 │   ├── utils/                  # Utilities
-│   │   └── browserAPI.ts       # Cross-browser API wrapper
+│   │   ├── browserAPI.ts       # Cross-browser API wrapper
+│   │   └── curlParser.ts       # cURL command parser
+│   ├── hooks/                  # Custom React hooks
+│   │   └── useConfirmation.ts  # Confirmation dialog hook
+│   ├── contexts/               # React contexts
+│   │   └── ThemeContext.tsx    # Theme management (dark-only)
 │   ├── types/                  # TypeScript types
 │   │   └── global.d.ts
 │   └── styles.css              # Tailwind CSS styles
 ├── assets/                     # Static assets
-│   ├── icons/                  # Extension icons
+│   ├── icons/                  # Extension icons (16, 32, 48, 128px)
 │   └── index.html              # HTML template
 ├── manifests/                  # Browser manifests
 │   ├── chrome-manifest.json    # Chrome Manifest V3
@@ -115,7 +145,7 @@ npm run build:all
 ├── postcss.config.js           # PostCSS configuration
 ├── tsconfig.json               # TypeScript configuration
 ├── package.json                # Project configuration
-├── README.md                   # Project documentation
+├── README.md                   # This file
 ├── LICENSE                     # MIT License
 ├── CONTRIBUTING.md             # Contribution guidelines
 ├── PRIVACY.md                  # Privacy policy
@@ -129,7 +159,9 @@ npm run build:all
 The extension uses a **multi-manifest approach** with separate configurations:
 
 - **Chrome**: Manifest V3 with service worker background script
-- **Firefox**: Manifest V2 with background script (better compatibility)
+- **Firefox**: Manifest V2 with background script (Manifest V2 compatibility)
+
+Both manifests are automatically selected during build based on the `TARGET_BROWSER` environment variable.
 
 ### Browser API Abstraction
 
@@ -147,103 +179,175 @@ browser.tabs.create({ url: 'page.html' });
 
 **Webpack 5** with environment-based builds:
 
-- Different manifests copied based on `TARGET_BROWSER`
+- Different manifests copied based on `TARGET_BROWSER` environment variable
+- Parallel builds for Chrome and Firefox using shell job control (`&` and `wait`)
 - Code splitting for optimal loading
 - TypeScript compilation
 - PostCSS/Tailwind processing
+- Source maps in development mode
+
+### Permissions
+
+The extension requests the following permissions:
+
+- `storage` - For saving settings and request history
+- `tabs` - For opening the extension in a full tab
+- `activeTab` - For accessing the current tab
+- `http://*/*` and `https://*/*` - For making HTTP/HTTPS requests to any URL (necessary for API testing)
 
 ### Key Technologies
 
 - **React 18** - Modern React with hooks
-- **TypeScript** - Type safety and better DX
+- **TypeScript** - Type safety and better developer experience
 - **Tailwind CSS** - Utility-first styling
+- **CodeMirror 6** - Professional code editor with syntax highlighting
 - **Webextension Polyfill** - Cross-browser API compatibility
 - **Lucide React** - Consistent iconography
+- **React Hot Toast** - Beautiful toast notifications
 - **Webpack 5** - Modern bundling and optimization
 
-## 🎯 Browser-Specific Features
+## 🎯 Browser-Specific Implementation
 
 ### Chrome (Manifest V3)
-- Service worker background script
+- Service worker background script (always available)
 - `chrome.action` API for toolbar button
-- Enhanced security with CSP
+- Enhanced security with Content Security Policy
 - Modern extension architecture
 
 ### Firefox (Manifest V2)  
-- Background script (non-persistent)
-- `browser.browserAction` API
-- WebExtensions compatibility
-- Legacy API support for broader compatibility
+- Background script (non-persistent, event-driven)
+- `browser.browserAction` API for toolbar button
+- WebExtensions API compatibility
+- Broader compatibility with legacy Firefox versions
 
-## 🚦 Usage
+### Open as Full Tab
 
-1. Click the 0xPingPong icon in your browser toolbar
-2. Extension opens as a full-page tab (not a popup)
-3. Build HTTP requests using the interface:
-   - Select HTTP method (GET, POST, etc.)
-   - Enter the API URL
-   - Add headers if needed
-   - Include request body for POST/PUT/PATCH requests
-4. Click "Send Request" to execute
-5. View the response in the Response panel
-6. Check Request History to see previous requests
-7. Configure settings in the Settings panel
+Both browsers open the extension as a full-page tab (not a popup) for better usability and more screen real estate for testing.
+
+## 📖 Usage Guide
+
+### Building a Request
+
+1. **Select HTTP Method**: Choose from dropdown (GET, POST, PUT, DELETE, etc.)
+2. **Enter URL**: Type your API endpoint directly in the URL field
+3. **Add Query Parameters** (optional):
+   - Type them directly in the URL (e.g., `?key=value&key2=value2`)
+   - Or use the Parameters section for easier management
+   - Changes sync bidirectionally between URL and form
+4. **Configure Headers** (optional):
+   - Click the Headers section to expand
+   - Add custom headers with key-value pairs
+   - Disable specific headers without deleting them
+5. **Add Authentication** (optional):
+   - Select authentication type (None or Basic)
+   - Enter credentials if using Basic Auth
+6. **Set Request Body** (optional):
+   - Select content type: `none`, `form-data`, `x-www-form-urlencoded`, `binary`, or `raw`
+   - For `form-data`/`x-www-form-urlencoded`: Add fields like parameters
+   - For `binary`: Upload a file
+   - For `raw`: Write code with syntax highlighting (JSON, XML, HTML, Text)
+   - The `Content-Type` header updates automatically
+7. **Send Request**: Click "Send Request" button or use keyboard shortcut
+
+### Importing cURL Commands
+
+1. Click the **cURL** button in the Request tab (top right)
+2. Paste your cURL command in the modal
+3. Click "Import" to auto-fill all request fields
+4. Supports multi-line cURL commands and various auth methods
+
+### Managing Request History
+
+1. Click the **History** tab to view previous requests
+2. Click any history item to load it back into the form
+3. History automatically syncs across tabs and sessions
+4. Use the search feature to find specific requests
+
+### Configuring Settings
+
+1. Click the **Settings** tab
+2. Manage your extension preferences
+3. Settings persist across browser sessions
+
+### Keyboard Tips
+
+- **Tab in Body**: Inserts a tab character instead of jumping to next element
+- **Auto-indentation**: When editing JSON/XML, pressing Enter maintains indentation
+
+## 🐛 Troubleshooting
+
+### Build Issues
+- Run `npm run type-check` to identify TypeScript issues
+- Ensure Node.js version is 16 or higher
+- Delete `node_modules` and run `npm install` to reset dependencies
+
+### Chrome Issues
+- Verify the extension is loaded from `builds/chrome` folder
+- Check that Developer mode is enabled in `chrome://extensions/`
+- Look for errors in the extension's service worker console (Chrome DevTools)
+
+### Firefox Issues
+- Verify the extension is loaded from `builds/firefox` folder
+- Check `about:debugging` for error messages
+- Ensure Firefox version is 91 or higher
+- Check browser console for any errors
+
+### Request Sending Issues
+- Ensure the URL is valid and complete (include `http://` or `https://`)
+- Check that required headers are included
+- Verify the request body format matches the selected content type
+- Look at the Response section for specific error messages
+
+### History Not Syncing
+- History syncs automatically, but may have a slight delay
+- Try switching tabs and returning to the extension
+- Close and reopen the extension to force a refresh
+- Check browser console for storage errors
 
 ## 🤝 Contributing
 
 1. Fork the repository
-2. Create a feature branch
-3. Make your changes in the `extension/src/` directory
+2. Create a feature branch from `trunk`
+3. Make your changes in the `src/` directory
 4. Test with both browsers:
    ```bash
    npm run dev:chrome
    npm run dev:firefox
    ```
-5. Build for production:
+5. Run type checking:
+   ```bash
+   npm run type-check
+   ```
+6. Build for production:
    ```bash
    npm run build:all
    ```
-6. Test the built extensions in both browsers
-7. Submit a pull request
+7. Test the built extensions in both browsers
+8. Submit a pull request with a clear description of changes
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for detailed guidelines.
 
 ## 📋 Browser Testing Checklist
 
 ### Chrome Testing
 - [ ] Extension loads without errors
 - [ ] Toolbar icon appears and responds to clicks
-- [ ] API requests work correctly
-- [ ] Storage persistence works
-- [ ] All UI components render properly
+- [ ] Extension opens as full-page tab
+- [ ] HTTP requests work correctly
+- [ ] cURL import works properly
+- [ ] Storage and history persistence work
+- [ ] All UI components render and are interactive
+- [ ] Request history syncs across tabs
 
 ### Firefox Testing  
 - [ ] Extension loads without errors
 - [ ] Toolbar icon appears and responds to clicks
-- [ ] API requests work correctly
-- [ ] Storage persistence works
-- [ ] All UI components render properly
-
-## 🐛 Troubleshooting
-
-### Build Issues
-- Run `npm run type-check` to see TypeScript issues
-- Check that Node.js version is 16+ 
-- Ensure all dependencies are installed: `npm install`
-
-### Chrome Issues
-- Verify the extension is loaded from `builds/chrome` folder
-- Check Developer mode is enabled in `chrome://extensions/`
-- Look for errors in the extension's service worker console
-
-### Firefox Issues
-- Verify the extension is loaded from `builds/firefox` folder
-- Check `about:debugging` for error messages
-- Ensure Firefox version is 91 or higher
-
-### Cross-Browser Issues
-- Check that `webextension-polyfill` is working correctly
-- Verify API calls use the browser polyfill, not direct Chrome APIs
-- Test storage operations in both browsers
-
+- [ ] Extension opens as full-page tab
+- [ ] HTTP requests work correctly
+- [ ] cURL import works properly
+- [ ] Storage and history persistence work
+- [ ] All UI components render and are interactive
+- [ ] Request history syncs across tabs
 
 ## 📄 License
 
@@ -265,126 +369,8 @@ For help or questions, see [SUPPORT.md](SUPPORT.md).
 
 **Built with ❤️ for developers who need powerful API testing tools in their browser.** 🚀
 
-A local-first, lightweight browser extension for API testing. Send HTTP requests, view responses, and manage your testing history - all offline and synced across your devices.
+A local-first browser extension for HTTP API testing. Send requests, inspect responses, manage history, and import cURL commands - all with the comfort of a dark theme optimized for developers.
 
 ![0xPingPong](https://img.shields.io/badge/version-1.0.0-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
-![Platform](https://img.shields.io/badge/platform-Chrome%20|%20Firefox-orange)
-
-## ✨ Features
-
-- **🌐 HTTP Methods**: Support for GET, POST, PUT, DELETE, PATCH, HEAD, OPTIONS
-- **📋 Custom Headers**: Add and manage custom headers for your requests
-- **📝 Request Body**: Send JSON, XML, or plain text payloads
-- **🎨 Response Viewer**: Pretty-printed JSON/XML with syntax highlighting
-- **📚 Request History**: Save and search through your request history
-- **🔄 Cross-Device Sync**: Sync your history across devices using Chrome sync
-- **🌙 Dark Mode**: Beautiful dark theme optimized for developers
-- **💾 Local-First**: Works completely offline, no external dependencies
-- **⚡ Fast & Lightweight**: Minimal footprint, maximum performance
-
-## 🚀 Installation
-
-### Development
-1. Clone this repository
-2. Install dependencies: `npm install`
-3. Start development server: `npm run dev`
-4. Load the extension from `build/chrome-mv3-dev` in Chrome
-5. Load the extension from `build/firefox-mv2-dev` in Firefox
-
-### Production Build
-1. Build for production: `npm run build`
-2. Package the extension: `npm run package`
-3. Install the generated package in your browser
-
-## 🎯 Usage
-
-### Making Requests
-1. **Select HTTP Method**: Choose from GET, POST, PUT, DELETE, etc.
-2. **Enter URL**: Type your API endpoint URL
-3. **Add Headers** (optional): Click the headers section to add custom headers
-4. **Add Body** (optional): For POST/PUT requests, add JSON or text payload
-5. **Send Request**: Click the "Send Request" button
-
-### Viewing Responses
-- **Status**: See HTTP status code and message
-- **Headers**: View all response headers
-- **Body**: Pretty-printed response body with formatting
-- **Timing**: Request duration and response size
-
-### Managing History
-- **Search**: Filter requests by URL or method
-- **Filter by Status**: Filter by 2xx, 3xx, 4xx, 5xx responses
-- **Load Previous**: Click any history item to load it back into the request form
-- **Clear History**: Remove all saved requests
-
-### Settings & Sync
-- **Enable Sync**: Sync your history across devices
-- **Export Data**: Download your history and settings as JSON
-- **Import Data**: Restore from a previous export
-
-
-## 🛠️ Tech Stack
-
-- **UI**: React + TypeScript
-- **Styling**: Tailwind CSS with custom 0xdps branding
-- **Storage**: Chrome Storage API (local + sync)
-- **Manifest**: V3 (Chrome) / V2 (Firefox)
-
-## 🎨 Design Philosophy
-
-0xPingPong follows a **local-first** approach:
-- ✅ No external API calls required
-- ✅ Works completely offline
-- ✅ Your data stays private
-- ✅ Fast and responsive
-- ✅ Cross-device sync optional
-
-## 📋 Keyboard Shortcuts
-
-- `Ctrl/Cmd + Enter`: Send request
-- `Ctrl/Cmd + K`: Focus URL input
-- `Ctrl/Cmd + H`: Switch to history tab
-- `Esc`: Clear current request
-
-## 🔧 Configuration
-
-### Default Headers
-Add commonly used headers in Settings to automatically include them in new requests.
-
-### Sync Settings
-Enable cross-device sync to keep your request history synchronized across all your browsers.
-
-## 🚦 Status Codes
-
-0xPingPong provides visual indicators for different response types:
-- 🟢 **2xx Success** - Green
-- 🟡 **3xx Redirect** - Yellow  
-- 🟠 **4xx Client Error** - Orange
-- 🔴 **5xx Server Error** - Red
-
-## 📱 Browser Support
-
-- ✅ Chrome (Manifest V3)
-- ✅ Firefox (Manifest V2)
-- ✅ Edge (Chromium-based)
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Add tests if applicable
-5. Submit a pull request
-
-## 📄 License
-
-MIT License - see [LICENSE](LICENSE) file for details.
-
-## 👨‍💻 Author
-
-Built with ❤️ by [0xdps](https://github.com/0xdps)
-
----
-
-**Happy API Testing! 🎉**
+![Platform](https://img.shields.io/badge/platform-Chrome%20%7C%20Firefox-orange)
