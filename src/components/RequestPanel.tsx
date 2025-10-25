@@ -1,6 +1,10 @@
 import React from 'react';
 import { RequestData } from '../pages/App';
 import { ChevronDown, ChevronRight, Plus, X, Key, Shield, Settings, FileText, Terminal, Download } from 'lucide-react';
+import CodeMirror from '@uiw/react-codemirror';
+import { json } from '@codemirror/lang-json';
+import { xml } from '@codemirror/lang-xml';
+import { oneDark } from '@codemirror/theme-one-dark';
 import CurlImportModal from './CurlImportModal';
 import { ParsedCurl } from '../utils/curlParser';
 
@@ -9,6 +13,12 @@ interface RequestPanelProps {
   setRequestData: (data: RequestData) => void;
   onSendRequest: () => void;
   isLoading: boolean;
+  enabledParams: Record<string, boolean>;
+  setEnabledParams: (data: Record<string, boolean>) => void;
+  enabledHeaders: Record<string, boolean>;
+  setEnabledHeaders: (data: Record<string, boolean>) => void;
+  enabledFormFields: Record<string, boolean>;
+  setEnabledFormFields: (data: Record<string, boolean>) => void;
 }
 
 type RequestTab = 'request' | 'body' | 'curl';
@@ -17,7 +27,13 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
   requestData,
   setRequestData,
   onSendRequest,
-  isLoading
+  isLoading,
+  enabledParams,
+  setEnabledParams,
+  enabledHeaders,
+  setEnabledHeaders,
+  enabledFormFields,
+  setEnabledFormFields
 }) => {
   const [activeTab, setActiveTab] = React.useState<RequestTab>('request');
   const [newParamKey, setNewParamKey] = React.useState('');
@@ -25,6 +41,11 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
   const [newHeaderKey, setNewHeaderKey] = React.useState('');
   const [newHeaderValue, setNewHeaderValue] = React.useState('');
   const [showCurlImport, setShowCurlImport] = React.useState(false);
+  const [bodyContentType, setBodyContentType] = React.useState<'none' | 'form-data' | 'x-www-form-urlencoded' | 'raw' | 'binary'>('raw');
+  const [rawFormat, setRawFormat] = React.useState<'text' | 'json' | 'xml' | 'html'>('json');
+  const [formDataFields, setFormDataFields] = React.useState<Record<string, string>>({});
+  const [newFormKey, setNewFormKey] = React.useState('');
+  const [newFormValue, setNewFormValue] = React.useState('');
   // Collapse states for request tab sections
   const [expandedSections, setExpandedSections] = React.useState({
     params: true,
@@ -34,6 +55,79 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
   const updatingUrl = React.useRef(false);
 
   const httpMethods = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS'];
+
+  // Update Content-Type header based on body type
+  const updateContentTypeHeader = (type: typeof bodyContentType, format?: typeof rawFormat) => {
+    const contentTypeMap: Record<string, string> = {
+      'none': '',
+      'form-data': 'multipart/form-data',
+      'x-www-form-urlencoded': 'application/x-www-form-urlencoded',
+      'raw-text': 'text/plain',
+      'raw-json': 'application/json',
+      'raw-xml': 'application/xml',
+      'raw-html': 'text/html',
+      'binary': 'application/octet-stream'
+    };
+
+    const key = format ? `${type}-${format}` : type;
+    const contentType = contentTypeMap[key];
+
+    const newHeaders = { ...requestData.headers };
+    
+    // Remove existing Content-Type header
+    Object.keys(newHeaders).forEach(k => {
+      if (k.toLowerCase() === 'content-type') {
+        delete newHeaders[k];
+      }
+    });
+
+    // Add new Content-Type if not empty
+    if (contentType) {
+      newHeaders['Content-Type'] = contentType;
+    }
+
+    setRequestData({ ...requestData, headers: newHeaders });
+  };
+
+  // Get the appropriate language extension based on content type
+  const getBodyExtension = () => {
+    if (bodyContentType === 'raw') {
+      switch (rawFormat) {
+        case 'json':
+          return [json()];
+        case 'xml':
+          return [xml()];
+        case 'html':
+          // For HTML, we can use xml() or just return empty
+          return [];
+        case 'text':
+        default:
+          return [];
+      }
+    }
+    return [json()];
+  };
+
+  // Get only enabled params for URL building
+  const getEnabledParams = () => {
+    return Object.fromEntries(
+      Object.entries(requestData.params).filter(([key]) => enabledParams[key] !== false)
+    );
+  };
+
+  // Get only enabled headers for request
+  const getEnabledHeaders = () => {
+    return Object.fromEntries(
+      Object.entries(requestData.headers).filter(([key]) => enabledHeaders[key] !== false)
+    );
+  };
+
+  // Get only enabled form fields
+  const getEnabledFormFields = () => {
+    return Object.fromEntries(
+      Object.entries(formDataFields).filter(([key]) => enabledFormFields[key] !== false)
+    );
+  };
 
   // Parse URL to extract query parameters
   const parseUrlParams = (url: string) => {
@@ -112,16 +206,17 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
   React.useEffect(() => {
     if (updatingUrl.current) return;
     
-    // Build URL with current params and keep it updated
-    const { baseUrl } = parseUrlParams(requestData.url);
-    const newUrl = buildUrlWithParams(baseUrl, requestData.params);
-    
-    if (newUrl !== requestData.url) {
-      updatingUrl.current = true;
-      setRequestData({ ...requestData, url: newUrl });
-      setTimeout(() => { updatingUrl.current = false; }, 0);
-    }
-  }, [requestData.params]);
+    // Build URL with only enabled params
+      const { baseUrl } = parseUrlParams(requestData.url);
+    const enabledParams = getEnabledParams();
+    const newUrl = buildUrlWithParams(baseUrl, enabledParams);
+      
+      if (newUrl !== requestData.url) {
+        updatingUrl.current = true;
+        setRequestData({ ...requestData, url: newUrl });
+        setTimeout(() => { updatingUrl.current = false; }, 0);
+      }
+  }, [requestData.params, enabledParams]);
 
   const handleAddParam = () => {
     if (newParamKey && newParamValue) {
@@ -161,6 +256,21 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
     if (e.key === 'Enter') {
       e.preventDefault();
       action();
+    }
+  };
+
+  const handleBodyKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      const textarea = e.currentTarget;
+      const start = textarea.selectionStart;
+      const end = textarea.selectionEnd;
+      const newBody = requestData.body.substring(0, start) + '\t' + requestData.body.substring(end);
+      setRequestData({ ...requestData, body: newBody });
+      // Move cursor after the inserted tab
+      setTimeout(() => {
+        textarea.selectionStart = textarea.selectionEnd = start + 1;
+      }, 0);
     }
   };
 
@@ -229,9 +339,10 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
 
   const mainTabs = [
     { id: 'request' as RequestTab, label: 'Request', icon: Settings, count: 0 },
-    { id: 'body' as RequestTab, label: 'Body', icon: FileText, count: requestData.body.trim() ? 1 : 0 },
-    { id: 'curl' as RequestTab, label: 'cURL', icon: Terminal, count: 0 }
+    { id: 'body' as RequestTab, label: 'Body', icon: FileText, count: requestData.body.trim() ? 1 : 0 }
   ];
+
+  const curlTab = { id: 'curl' as RequestTab, label: 'cURL', icon: Terminal, count: 0 };
 
   return (
     <div className="h-full flex flex-col bg-gray-800 border-r border-gray-700">
@@ -261,13 +372,13 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
 
         {/* Send Button */}
         <div className="flex gap-2 mb-4">
-          <button
-            onClick={onSendRequest}
-            disabled={!requestData.url || isLoading}
+        <button
+          onClick={onSendRequest}
+          disabled={!requestData.url || isLoading}
             className="btn-primary flex-1 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {isLoading ? 'Sending...' : 'Send Request'}
-          </button>
+        >
+          {isLoading ? 'Sending...' : 'Send Request'}
+        </button>
           <button
             onClick={() => setShowCurlImport(true)}
             title="Import curl command"
@@ -304,19 +415,23 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
               );
             })}
           </div>
-          
-          {/* Curl Tab - Float Right */}
-          <div>
+          <div className="flex">
             <button
-              onClick={() => setActiveTab('curl')}
+              key={curlTab.id}
+              onClick={() => setActiveTab(curlTab.id)}
               className={`flex items-center gap-2 px-4 py-2 text-sm font-medium transition-colors border-b-2 ${
-                activeTab === 'curl' 
+                activeTab === curlTab.id 
                   ? 'text-0xdps-400 border-0xdps-400' 
                   : 'text-gray-400 hover:text-gray-200 border-transparent'
               }`}
             >
               <Terminal className="w-4 h-4" />
-              cURL
+              {curlTab.label}
+              {curlTab.count > 0 && (
+                <span className="bg-gray-600 text-xs px-2 py-0.5 rounded-full text-white">
+                  {curlTab.count}
+                </span>
+              )}
             </button>
           </div>
         </div>
@@ -343,59 +458,74 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                 </div>
               </div>
               {expandedSections.params && (
-                <div className="space-y-2">
-                  {Object.entries(requestData.params).map(([key, value]) => (
-                    <div key={key} className="flex items-center gap-2">
-                      <input
-                        type="text"
-                        value={key}
-                        onChange={(e) => handleParamChange(key, e.target.value, value)}
-                        className="input-field flex-1 text-sm"
-                        placeholder="Parameter name"
-                      />
-                      <input
-                        type="text"
-                        value={value}
-                        onChange={(e) => handleParamValueChange(key, e.target.value)}
-                        className="input-field flex-1 text-sm"
-                        placeholder="Parameter value"
-                      />
-                      <button
-                        onClick={() => handleRemoveParam(key)}
-                        className="flex items-center justify-center px-3 py-2 text-red-400 hover:text-red-300 hover:bg-red-400/10 border border-gray-600 rounded-md transition-colors"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                    </div>
-                  ))}
-                  
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="text"
-                      placeholder="Parameter name"
-                      value={newParamKey}
-                      onChange={(e) => setNewParamKey(e.target.value)}
-                      onKeyDown={(e) => handleKeyDown(e, handleAddParam)}
-                      className="input-field flex-1 text-sm"
-                    />
-                    <input
-                      type="text"
-                      placeholder="Parameter value"
-                      value={newParamValue}
-                      onChange={(e) => setNewParamValue(e.target.value)}
-                      onKeyDown={(e) => handleKeyDown(e, handleAddParam)}
-                      className="input-field flex-1 text-sm"
-                    />
-                    <button
-                      onClick={handleAddParam}
-                      disabled={!newParamKey || !newParamValue}
-                      className="flex items-center justify-center px-3 py-2 bg-gray-700 hover:bg-gray-600 text-white border border-gray-600 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      <Plus className="w-4 h-4" />
-                    </button>
-                  </div>
+            <div className="space-y-2">
+              {Object.entries(requestData.params).map(([key, value]) => (
+                <div key={key} className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={enabledParams[key] !== false}
+                    onChange={(e) => setEnabledParams({ ...enabledParams, [key]: e.target.checked })}
+                    className="w-4 h-4 cursor-pointer"
+                    title={enabledParams[key] === false ? 'Disabled - not included in request' : 'Enabled - included in request'}
+                  />
+                  <input
+                    type="text"
+                    value={key}
+                    onChange={(e) => handleParamChange(key, e.target.value, value)}
+                    className="input-field flex-1 text-sm"
+                    placeholder="Parameter name"
+                  />
+                  <input
+                    type="text"
+                    value={value}
+                    onChange={(e) => handleParamValueChange(key, e.target.value)}
+                    className="input-field flex-1 text-sm"
+                    placeholder="Parameter value"
+                  />
+                  <button
+                    onClick={() => handleRemoveParam(key)}
+                    className="flex items-center justify-center px-3 py-2 text-red-400 hover:text-red-300 hover:bg-red-400/10 border border-gray-600 rounded-md transition-colors"
+                    title="Delete parameter"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
                 </div>
-              )}
+              ))}
+              
+              <div className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={false}
+                  disabled
+                  className="w-4 h-4 cursor-not-allowed opacity-50"
+                  title="Enable after adding"
+                />
+                <input
+                  type="text"
+                  placeholder="Parameter name"
+                  value={newParamKey}
+                  onChange={(e) => setNewParamKey(e.target.value)}
+                  onKeyDown={(e) => handleKeyDown(e, handleAddParam)}
+                  className="input-field flex-1 text-sm"
+                />
+                <input
+                  type="text"
+                  placeholder="Parameter value"
+                  value={newParamValue}
+                  onChange={(e) => setNewParamValue(e.target.value)}
+                  onKeyDown={(e) => handleKeyDown(e, handleAddParam)}
+                  className="input-field flex-1 text-sm"
+                />
+                <button
+                  onClick={handleAddParam}
+                  disabled={!newParamKey || !newParamValue}
+                  className="flex items-center justify-center px-3 py-2 bg-gray-700 hover:bg-gray-600 text-white border border-gray-600 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <Plus className="w-4 h-4" />
+                </button>
+            </div>
+          </div>
+        )}
 
               {/* Headers Section */}
               <div 
@@ -413,67 +543,82 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                 </div>
               </div>
               {expandedSections.headers && (
-                <div className="space-y-2">
-                  {Object.entries(requestData.headers).map(([key, value]) => (
-                    <div key={key} className="flex items-center gap-2">
-                      <input
-                        type="text"
-                        value={key}
-                        onChange={(e) => {
-                          const newHeaders = { ...requestData.headers };
-                          delete newHeaders[key];
-                          newHeaders[e.target.value] = value;
-                          setRequestData({ ...requestData, headers: newHeaders });
-                        }}
-                        className="input-field flex-1 text-sm"
-                        placeholder="Header name"
-                      />
-                      <input
-                        type="text"
-                        value={value}
-                        onChange={(e) => {
-                          setRequestData({
-                            ...requestData,
-                            headers: { ...requestData.headers, [key]: e.target.value }
-                          });
-                        }}
-                        className="input-field flex-1 text-sm"
-                        placeholder="Header value"
-                      />
-                      <button
-                        onClick={() => handleRemoveHeader(key)}
-                        className="flex items-center justify-center px-3 py-2 text-red-400 hover:text-red-300 hover:bg-red-400/10 border border-gray-600 rounded-md transition-colors"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                    </div>
-                  ))}
-                  
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="text"
-                      placeholder="Header name"
-                      value={newHeaderKey}
-                      onChange={(e) => setNewHeaderKey(e.target.value)}
-                      onKeyDown={(e) => handleKeyDown(e, handleAddHeader)}
-                      className="input-field flex-1 text-sm"
-                    />
-                    <input
-                      type="text"
-                      placeholder="Header value"
-                      value={newHeaderValue}
-                      onChange={(e) => setNewHeaderValue(e.target.value)}
-                      onKeyDown={(e) => handleKeyDown(e, handleAddHeader)}
-                      className="input-field flex-1 text-sm"
-                    />
-                    <button
-                      onClick={handleAddHeader}
-                      disabled={!newHeaderKey || !newHeaderValue}
-                      className="flex items-center justify-center px-3 py-2 bg-gray-700 hover:bg-gray-600 text-white border border-gray-600 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      <Plus className="w-4 h-4" />
-                    </button>
-                  </div>
+            <div className="space-y-2">
+              {Object.entries(requestData.headers).map(([key, value]) => (
+                <div key={key} className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={enabledHeaders[key] !== false}
+                    onChange={(e) => setEnabledHeaders({ ...enabledHeaders, [key]: e.target.checked })}
+                    className="w-4 h-4 cursor-pointer"
+                    title={enabledHeaders[key] === false ? 'Disabled - not included in request' : 'Enabled - included in request'}
+                  />
+                  <input
+                    type="text"
+                    value={key}
+                    onChange={(e) => {
+                      const newHeaders = { ...requestData.headers };
+                      delete newHeaders[key];
+                      newHeaders[e.target.value] = value;
+                      setRequestData({ ...requestData, headers: newHeaders });
+                    }}
+                    className="input-field flex-1 text-sm"
+                    placeholder="Header name"
+                  />
+                  <input
+                    type="text"
+                    value={value}
+                    onChange={(e) => {
+                      setRequestData({
+                        ...requestData,
+                        headers: { ...requestData.headers, [key]: e.target.value }
+                      });
+                    }}
+                    className="input-field flex-1 text-sm"
+                    placeholder="Header value"
+                  />
+                  <button
+                    onClick={() => handleRemoveHeader(key)}
+                    className="flex items-center justify-center px-3 py-2 text-red-400 hover:text-red-300 hover:bg-red-400/10 border border-gray-600 rounded-md transition-colors"
+                    title="Delete header"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              ))}
+              
+              <div className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={false}
+                  disabled
+                  className="w-4 h-4 cursor-not-allowed opacity-50"
+                  title="Enable after adding"
+                />
+                <input
+                  type="text"
+                  placeholder="Header name"
+                  value={newHeaderKey}
+                  onChange={(e) => setNewHeaderKey(e.target.value)}
+                  onKeyDown={(e) => handleKeyDown(e, handleAddHeader)}
+                  className="input-field flex-1 text-sm"
+                />
+                <input
+                  type="text"
+                  placeholder="Header value"
+                  value={newHeaderValue}
+                  onChange={(e) => setNewHeaderValue(e.target.value)}
+                  onKeyDown={(e) => handleKeyDown(e, handleAddHeader)}
+                  className="input-field flex-1 text-sm"
+                />
+                <button
+                  onClick={handleAddHeader}
+                  disabled={!newHeaderKey || !newHeaderValue}
+                  className="flex items-center justify-center px-3 py-2 bg-gray-700 hover:bg-gray-600 text-white border border-gray-600 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <Plus className="w-4 h-4" />
+                </button>
+              </div>
                 </div>
               )}
 
@@ -555,15 +700,316 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
 
         {activeTab === 'body' && (
           <div className="h-full flex flex-col px-6 pt-6 pb-6">
-            <div className="text-xs text-gray-500 mb-3">
-              Add request body content (JSON, XML, text, etc.)
+            {/* Content Type Radio Selection - Single Line */}
+            <div className="mb-6">
+              <div className="text-xs text-gray-500 mb-3">Body Content Type</div>
+              <div className="flex items-center gap-4 flex-wrap">
+                {(['none', 'form-data', 'x-www-form-urlencoded', 'binary', 'raw'] as const).map((type) => (
+                  <label key={type} className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="bodyContentType"
+                      value={type}
+                      checked={bodyContentType === type}
+                      onChange={(e) => {
+                        setBodyContentType(e.target.value as typeof bodyContentType);
+                        updateContentTypeHeader(e.target.value as typeof bodyContentType, rawFormat);
+                      }}
+                      className="w-4 h-4"
+                    />
+                    <span className="text-sm text-gray-300">
+                      {type === 'none' ? 'none' :
+                       type === 'form-data' ? 'form-data' :
+                       type === 'x-www-form-urlencoded' ? 'x-www-form-urlencoded' :
+                       type === 'binary' ? 'binary' :
+                       'raw'}
+                    </span>
+                  </label>
+                ))}
+                
+                {/* Raw Format Selector - On Same Line */}
+                {bodyContentType === 'raw' && (
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm text-gray-400">|</span>
+                    <label className="text-sm text-gray-400">Format:</label>
+                    <div className="custom-select w-32">
+                      <select
+                        value={rawFormat}
+                        onChange={(e) => {
+                          setRawFormat(e.target.value as typeof rawFormat);
+                          updateContentTypeHeader('raw', e.target.value as typeof rawFormat);
+                        }}
+                      >
+                        <option value="text">Text</option>
+                        <option value="json">JSON</option>
+                        <option value="xml">XML</option>
+                        <option value="html">HTML</option>
+                      </select>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
-            <textarea
-              placeholder="Enter request body content..."
-              value={requestData.body}
-              onChange={(e) => setRequestData({ ...requestData, body: e.target.value })}
-              className="input-field flex-1 resize-none font-mono text-sm"
-            />
+
+            {/* Form-Data Fields */}
+            {bodyContentType === 'form-data' && (
+              <div className="flex-1 overflow-auto">
+                <div className="space-y-2">
+                  {Object.entries(formDataFields).map(([key, value]) => (
+                    <div key={key} className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={enabledFormFields[key] !== false}
+                        onChange={(e) => setEnabledFormFields({ ...enabledFormFields, [key]: e.target.checked })}
+                        className="w-4 h-4 cursor-pointer"
+                        title={enabledFormFields[key] === false ? 'Disabled - not included in request' : 'Enabled - included in request'}
+                      />
+                      <input
+                        type="text"
+                        value={key}
+                        onChange={(e) => {
+                          const newFields = { ...formDataFields };
+                          delete newFields[key];
+                          newFields[e.target.value] = value;
+                          setFormDataFields(newFields);
+                        }}
+                        className="input-field flex-1 text-sm"
+                        placeholder="Field name"
+                      />
+                      <input
+                        type="text"
+                        value={value}
+                        onChange={(e) => {
+                          setFormDataFields({ ...formDataFields, [key]: e.target.value });
+                        }}
+                        className="input-field flex-1 text-sm"
+                        placeholder="Field value"
+                      />
+                      <button
+                        onClick={() => {
+                          const newFields = { ...formDataFields };
+                          delete newFields[key];
+                          setFormDataFields(newFields);
+                        }}
+                        className="flex items-center justify-center px-3 py-2 text-red-400 hover:text-red-300 hover:bg-red-400/10 border border-gray-600 rounded-md transition-colors"
+                        title="Delete field"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ))}
+
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={false}
+                      disabled
+                      className="w-4 h-4 cursor-not-allowed opacity-50"
+                      title="Enable after adding"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Field name"
+                      value={newFormKey}
+                      onChange={(e) => setNewFormKey(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && newFormKey && newFormValue) {
+                          setFormDataFields({ ...formDataFields, [newFormKey]: newFormValue });
+                          setNewFormKey('');
+                          setNewFormValue('');
+                        }
+                      }}
+                      className="input-field flex-1 text-sm"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Field value"
+                      value={newFormValue}
+                      onChange={(e) => setNewFormValue(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && newFormKey && newFormValue) {
+                          setFormDataFields({ ...formDataFields, [newFormKey]: newFormValue });
+                          setNewFormKey('');
+                          setNewFormValue('');
+                        }
+                      }}
+                      className="input-field flex-1 text-sm"
+                    />
+                    <button
+                      onClick={() => {
+                        if (newFormKey && newFormValue) {
+                          setFormDataFields({ ...formDataFields, [newFormKey]: newFormValue });
+                          setNewFormKey('');
+                          setNewFormValue('');
+                        }
+                      }}
+                      disabled={!newFormKey || !newFormValue}
+                      className="flex items-center justify-center px-3 py-2 bg-gray-700 hover:bg-gray-600 text-white border border-gray-600 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      <Plus className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* x-www-form-urlencoded Fields */}
+            {bodyContentType === 'x-www-form-urlencoded' && (
+              <div className="flex-1 overflow-auto">
+                <div className="space-y-2">
+                  {Object.entries(formDataFields).map(([key, value]) => (
+                    <div key={key} className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={enabledFormFields[key] !== false}
+                        onChange={(e) => setEnabledFormFields({ ...enabledFormFields, [key]: e.target.checked })}
+                        className="w-4 h-4 cursor-pointer"
+                        title={enabledFormFields[key] === false ? 'Disabled - not included in request' : 'Enabled - included in request'}
+                      />
+                      <input
+                        type="text"
+                        value={key}
+                        onChange={(e) => {
+                          const newFields = { ...formDataFields };
+                          delete newFields[key];
+                          newFields[e.target.value] = value;
+                          setFormDataFields(newFields);
+                        }}
+                        className="input-field flex-1 text-sm"
+                        placeholder="Field name"
+                      />
+                      <input
+                        type="text"
+                        value={value}
+                        onChange={(e) => {
+                          setFormDataFields({ ...formDataFields, [key]: e.target.value });
+                        }}
+                        className="input-field flex-1 text-sm"
+                        placeholder="Field value"
+                      />
+                      <button
+                        onClick={() => {
+                          const newFields = { ...formDataFields };
+                          delete newFields[key];
+                          setFormDataFields(newFields);
+                        }}
+                        className="flex items-center justify-center px-3 py-2 text-red-400 hover:text-red-300 hover:bg-red-400/10 border border-gray-600 rounded-md transition-colors"
+                        title="Delete field"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ))}
+
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={false}
+                      disabled
+                      className="w-4 h-4 cursor-not-allowed opacity-50"
+                      title="Enable after adding"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Field name"
+                      value={newFormKey}
+                      onChange={(e) => setNewFormKey(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && newFormKey && newFormValue) {
+                          setFormDataFields({ ...formDataFields, [newFormKey]: newFormValue });
+                          setNewFormKey('');
+                          setNewFormValue('');
+                        }
+                      }}
+                      className="input-field flex-1 text-sm"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Field value"
+                      value={newFormValue}
+                      onChange={(e) => setNewFormValue(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && newFormKey && newFormValue) {
+                          setFormDataFields({ ...formDataFields, [newFormKey]: newFormValue });
+                          setNewFormKey('');
+                          setNewFormValue('');
+                        }
+                      }}
+                      className="input-field flex-1 text-sm"
+                    />
+                    <button
+                      onClick={() => {
+                        if (newFormKey && newFormValue) {
+                          setFormDataFields({ ...formDataFields, [newFormKey]: newFormValue });
+                          setNewFormKey('');
+                          setNewFormValue('');
+                        }
+                      }}
+                      disabled={!newFormKey || !newFormValue}
+                      className="flex items-center justify-center px-3 py-2 bg-gray-700 hover:bg-gray-600 text-white border border-gray-600 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      <Plus className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Binary File Upload */}
+            {bodyContentType === 'binary' && (
+              <div className="flex-1 flex flex-col items-center justify-center">
+                <div className="text-center">
+                  <FileText className="w-16 h-16 text-gray-500 mx-auto mb-4" />
+                  <p className="text-gray-300 mb-2">Select a file to upload</p>
+                  <input
+                    type="file"
+                    onChange={(e) => {
+                      if (e.target.files?.[0]) {
+                        const file = e.target.files[0];
+                        const reader = new FileReader();
+                        reader.onload = (event) => {
+                          setRequestData({ ...requestData, body: event.target?.result as string });
+                        };
+                        reader.readAsDataURL(file);
+                      }
+                    }}
+                    className="block mx-auto"
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Raw Content with Format Selector */}
+            {bodyContentType === 'raw' && (
+              <div className="flex-1 flex flex-col overflow-hidden">
+                <CodeMirror
+                value={requestData.body}
+                  onChange={(value) => setRequestData({ ...requestData, body: value || '' })}
+                  extensions={getBodyExtension()}
+                  theme={oneDark}
+                  basicSetup={{
+                    lineNumbers: true,
+                    highlightActiveLine: true,
+                    highlightSpecialChars: true,
+                    foldGutter: true,
+                    drawSelection: true,
+                    dropCursor: true,
+                    allowMultipleSelections: true,
+                    indentOnInput: true,
+                  }}
+                  indentWithTab={true}
+                  height="100%"
+                  className="h-full"
+              />
+            </div>
+            )}
+
+            {/* None - Hide body */}
+            {bodyContentType === 'none' && (
+              <div className="flex-1 flex items-center justify-center text-gray-500">
+                <p>No request body</p>
+              </div>
+            )}
           </div>
         )}
 

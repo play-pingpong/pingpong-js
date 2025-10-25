@@ -46,8 +46,13 @@ function App() {
   const [responseData, setResponseData] = useState<ResponseData | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
+  // State for enabled/disabled items
+  const [enabledParams, setEnabledParams] = useState<Record<string, boolean>>({});
+  const [enabledHeaders, setEnabledHeaders] = useState<Record<string, boolean>>({});
+  const [enabledFormFields, setEnabledFormFields] = useState<Record<string, boolean>>({});
+
   const openGitHub = () => {
-  chrome.tabs.create({ url: 'https://github.com/0xdps/0xPingPong' });
+  chrome.tabs.create({ url: 'https://github.com/0xdps/pingpong-extension' });
   };
 
   const openWebsite = () => {
@@ -64,11 +69,16 @@ function App() {
     try {
       const startTime = Date.now();
       
+      // Filter enabled headers
+      const enabledHeadersData = Object.fromEntries(
+        Object.entries(requestData.headers).filter(([key]) => enabledHeaders[key] !== false)
+      );
+      
       const fetchOptions: RequestInit = {
         method: requestData.method,
         headers: {
           'Content-Type': 'application/json',
-          ...requestData.headers
+          ...enabledHeadersData
         }
       };
 
@@ -213,6 +223,12 @@ function App() {
                 setRequestData={setRequestData}
                 onSendRequest={handleSendRequest}
                 isLoading={isLoading}
+                enabledParams={enabledParams}
+                setEnabledParams={setEnabledParams}
+                enabledHeaders={enabledHeaders}
+                setEnabledHeaders={setEnabledHeaders}
+                enabledFormFields={enabledFormFields}
+                setEnabledFormFields={setEnabledFormFields}
               />
               <ResponsePanel
                 responseData={responseData}
