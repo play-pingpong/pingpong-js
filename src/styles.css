@@ -241,6 +241,40 @@ html.light {
     color: var(--text-primary);
   }
 
+  /* Disable text selection globally */
+  * {
+    user-select: none;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+  }
+
+  /* Enable text selection for inputs and textareas */
+  input,
+  textarea {
+    user-select: text;
+    -webkit-user-select: text;
+    -moz-user-select: text;
+    -ms-user-select: text;
+  }
+
+  /* Enable text selection for content areas (response panels, code blocks, etc.) */
+  pre,
+  code,
+  .cm-editor,
+  .cm-content,
+  .response-content,
+  [role="tabpanel"],
+  div[class*="panel"],
+  div[class*="response"],
+  div[class*="history"],
+  div[class*="header"] {
+    user-select: text;
+    -webkit-user-select: text;
+    -moz-user-select: text;
+    -ms-user-select: text;
+  }
+
   .select-none {
     user-select: none;
   }

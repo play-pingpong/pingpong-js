@@ -13,6 +13,7 @@ const SettingsPanel: React.FC = () => {
   const [defaultTimeout, setDefaultTimeout] = React.useState(30000);
   const [showResponseTime, setShowResponseTime] = React.useState(true);
   const [showRequestSize, setShowRequestSize] = React.useState(true);
+  const [headersViewFormat, setHeadersViewFormat] = React.useState<'list' | 'table'>('list');
 
   React.useEffect(() => {
     loadSettings();
@@ -28,6 +29,7 @@ const SettingsPanel: React.FC = () => {
         setDefaultTimeout(settings.defaultTimeout || 30000);
         setShowResponseTime(settings.showResponseTime !== false);
         setShowRequestSize(settings.showRequestSize !== false);
+        setHeadersViewFormat(settings.headersViewFormat || 'list');
       }
     } catch (error) {
       console.error('Failed to load settings:', error);
@@ -42,7 +44,8 @@ const SettingsPanel: React.FC = () => {
         maxHistoryItems,
         defaultTimeout,
         showResponseTime,
-        showRequestSize
+        showRequestSize,
+        headersViewFormat
       };
       await chrome.storage.local.set({ appSettings: settings });
       toast.success('Settings saved successfully!');
@@ -128,6 +131,7 @@ const SettingsPanel: React.FC = () => {
         setDefaultTimeout(30000);
         setShowResponseTime(true);
         setShowRequestSize(true);
+        setHeadersViewFormat('list');
         toast.success('Settings reset to defaults!');
       }
     );
@@ -281,6 +285,25 @@ const SettingsPanel: React.FC = () => {
                 />
                 <span className="slider"></span>
               </label>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
+                Response Headers View Format
+              </label>
+              <div className="custom-select max-w-xs">
+                <select
+                  value={headersViewFormat}
+                  onChange={(e) => setHeadersViewFormat(e.target.value as 'list' | 'table')}
+                  className="text-sm"
+                >
+                  <option value="list">📋 List View</option>
+                  <option value="table">📊 Table View</option>
+                </select>
+              </div>
+              <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+                Choose how to display response headers
+              </p>
             </div>
           </div>
         </div>

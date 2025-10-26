@@ -10,6 +10,22 @@ interface ResponsePanelProps {
 const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading }) => {
   const [activeTab, setActiveTab] = React.useState<'body' | 'headers'>('body');
   const [bodyFormat, setBodyFormat] = React.useState<'formatted' | 'raw'>('formatted');
+  const [headersViewFormat, setHeadersViewFormat] = React.useState<'list' | 'table'>('list');
+
+  React.useEffect(() => {
+    // Load headers view format from settings
+    const loadHeadersViewFormat = async () => {
+      try {
+        const result = await chrome.storage.local.get('appSettings');
+        if (result.appSettings?.headersViewFormat) {
+          setHeadersViewFormat(result.appSettings.headersViewFormat);
+        }
+      } catch (error) {
+        console.error('Failed to load headers view format:', error);
+      }
+    };
+    loadHeadersViewFormat();
+  }, []);
 
   const getStatusColor = (status: number) => {
     if (status >= 200 && status < 300) return 'status-success';
@@ -155,7 +171,29 @@ const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading }
           <div className="h-full overflow-auto scrollbar-thin">
             <div className="p-4">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>Response Headers</h3>
+                <div className="flex items-center gap-4">
+                  <h3 className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>Response Headers</h3>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => setHeadersViewFormat('list')}
+                      className={`px-2 py-1 text-xs rounded transition-colors ${
+                        headersViewFormat === 'list' ? 'bg-0xdps-600 text-white' : 'text-gray-300'
+                      }`}
+                      style={headersViewFormat !== 'list' ? { backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-primary)' } : undefined}
+                    >
+                      List
+                    </button>
+                    <button
+                      onClick={() => setHeadersViewFormat('table')}
+                      className={`px-2 py-1 text-xs rounded transition-colors ${
+                        headersViewFormat === 'table' ? 'bg-0xdps-600 text-white' : 'text-gray-300'
+                      }`}
+                      style={headersViewFormat !== 'table' ? { backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-primary)' } : undefined}
+                    >
+                      Table
+                    </button>
+                  </div>
+                </div>
                 <button
                   onClick={() => copyToClipboard(
                     Object.entries(responseData.headers)
@@ -172,7 +210,8 @@ const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading }
               
               {Object.entries(responseData.headers).length === 0 ? (
                 <p style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>No headers</p>
-              ) : (
+              ) : headersViewFormat === 'list' ? (
+                // List View
                 <div className="space-y-3">
                   {Object.entries(responseData.headers).map(([key, value]) => (
                     <div key={key} className="pb-2" style={{ borderBottomColor: 'var(--border-color)', borderBottomWidth: '1px' }}>
@@ -180,6 +219,28 @@ const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading }
                       <div className="text-sm break-all" style={{ color: 'var(--text-secondary)' }}>{value}</div>
                     </div>
                   ))}
+                </div>
+              ) : (
+                // Table View
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm" style={{ color: 'var(--text-secondary)' }}>
+                    <thead style={{ borderBottomColor: 'var(--border-color)', borderBottomWidth: '1px' }}>
+                      <tr>
+                        <th className="text-left px-3 py-2 font-semibold" style={{ color: 'var(--text-primary)' }}>Header</th>
+                        <th className="text-left px-3 py-2 font-semibold" style={{ color: 'var(--text-primary)' }}>Value</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {Object.entries(responseData.headers).map(([key, value], index) => (
+                        <tr key={key} style={{ borderBottomColor: 'var(--border-color)', borderBottomWidth: index < Object.entries(responseData.headers).length - 1 ? '1px' : '0px' }}>
+                          <td className="px-3 py-2" style={{ color: 'text-0xdps-400' }}>
+                            <span className="text-0xdps-400">{key}</span>
+                          </td>
+                          <td className="px-3 py-2 break-all">{value}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               )}
             </div>

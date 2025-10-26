@@ -8,6 +8,7 @@ import { oneDark } from '@codemirror/theme-one-dark';
 import { useTheme } from '../contexts/ThemeContext';
 import CurlImportModal from './CurlImportModal';
 import { ParsedCurl } from '../utils/curlParser';
+import { detectBodyType, detectRawFormat } from '../utils/bodyTypeDetector';
 import { useState } from 'react';
 
 interface RequestPanelProps {
@@ -24,6 +25,97 @@ interface RequestPanelProps {
 }
 
 type RequestTab = 'request' | 'body' | 'curl';
+
+// Reusable KeyValueInput component
+interface KeyValueInputProps {
+  keyValue: string;
+  value: string;
+  keyPlaceholder: string;
+  valuePlaceholder: string;
+  onKeyChange: (newKey: string) => void;
+  onValueChange: (newValue: string) => void;
+  onDelete?: () => void;
+  onAdd?: () => void;
+  isNew?: boolean;
+  isEnabled?: boolean;
+  onEnabledChange?: (enabled: boolean) => void;
+  keyInputRef?: React.RefObject<HTMLInputElement>;
+  showDeleteButton?: boolean;
+}
+
+const KeyValueInput: React.FC<KeyValueInputProps> = ({
+  keyValue,
+  value,
+  keyPlaceholder,
+  valuePlaceholder,
+  onKeyChange,
+  onValueChange,
+  onDelete,
+  onAdd,
+  isNew = false,
+  isEnabled = true,
+  onEnabledChange,
+  keyInputRef,
+  showDeleteButton = false,
+}) => {
+  return (
+    <div className="flex items-center gap-2">
+      <input
+        type="checkbox"
+        checked={isEnabled}
+        disabled={isNew}
+        onChange={(e) => onEnabledChange?.(e.target.checked)}
+        className={`w-4 h-4 ${isNew ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}
+        title={isNew ? 'Enable after adding' : (isEnabled ? 'Enabled - included in request' : 'Disabled - not included in request')}
+      />
+      <input
+        ref={keyInputRef}
+        type="text"
+        placeholder={keyPlaceholder}
+        value={keyValue}
+        onChange={(e) => onKeyChange(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && keyValue && value && onAdd) {
+            onAdd();
+          }
+        }}
+        className="input-field flex-1 text-sm"
+      />
+      <input
+        type="text"
+        placeholder={valuePlaceholder}
+        value={value}
+        onChange={(e) => onValueChange(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && keyValue && value && onAdd) {
+            onAdd();
+            // After adding, focus the key input
+            setTimeout(() => keyInputRef?.current?.focus(), 0);
+          }
+        }}
+        className="input-field flex-1 text-sm"
+      />
+      {showDeleteButton && onDelete ? (
+        <button
+          onClick={onDelete}
+          className="flex items-center justify-center px-3 py-2 text-red-400 hover:text-red-300 hover:bg-red-400/10 rounded-md transition-colors"
+          style={{ borderColor: 'var(--border-color)', borderWidth: '1px' }}
+          title="Delete"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      ) : onAdd ? (
+        <button
+          onClick={onAdd}
+          disabled={!keyValue || !value}
+          className="btn-secondary flex items-center justify-center px-3 py-2 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          <Plus className="w-4 h-4" />
+        </button>
+      ) : null}
+    </div>
+  );
+};
 
 const RequestPanel: React.FC<RequestPanelProps> = ({
   requestData,
@@ -57,6 +149,9 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
     auth: false, // Collapsed by default
   });
   const updatingUrl = React.useRef(false);
+  const newParamKeyRef = React.useRef<HTMLInputElement>(null);
+  const newHeaderKeyRef = React.useRef<HTMLInputElement>(null);
+  const newFormKeyRef = React.useRef<HTMLInputElement>(null);
 
   const httpMethods = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS'];
 
@@ -229,18 +324,9 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
       newEnabledHeaders[key] = true;
     });
     
-    // Detect body type from Content-Type header
-    let newBodyContentType: typeof bodyContentType = 'none';
-    if (parsed.body) {
-      const contentType = parsed.headers['Content-Type'] || '';
-      if (contentType.includes('multipart/form-data')) {
-        newBodyContentType = 'form-data';
-      } else if (contentType.includes('application/x-www-form-urlencoded')) {
-        newBodyContentType = 'x-www-form-urlencoded';
-      } else {
-        newBodyContentType = 'raw';
-      }
-    }
+    // Detect body type and format from Content-Type header
+    const newBodyContentType = detectBodyType(parsed.body, parsed.headers['Content-Type']);
+    const newRawFormat = detectRawFormat(parsed.headers['Content-Type']);
     
     setRequestData({
       ...requestData,
@@ -251,6 +337,7 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
       body: parsed.body
     });
     setBodyContentType(newBodyContentType);
+    setRawFormat(newRawFormat);
     setEnabledParams(newEnabledParams);
     setEnabledHeaders(newEnabledHeaders);
   };
@@ -270,6 +357,20 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
         setTimeout(() => { updatingUrl.current = false; }, 0);
       }
   }, [requestData.params, enabledParams]);
+
+  // Auto-detect body type when body is loaded (e.g., from history)
+  React.useEffect(() => {
+    // Only auto-detect if body changed externally (not from curl import)
+    const contentType = requestData.headers['Content-Type'];
+    if (requestData.body && bodyContentType === 'none') {
+      const detectedType = detectBodyType(requestData.body, contentType);
+      const detectedFormat = detectRawFormat(contentType);
+      setBodyContentType(detectedType);
+      if (detectedType === 'raw') {
+        setRawFormat(detectedFormat);
+      }
+    }
+  }, [requestData.body]);
 
   const handleAddParam = () => {
     if (newParamKey && newParamValue) {
@@ -546,7 +647,7 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                 style={{ backgroundColor: 'var(--bg-secondary)' }}
               >
                 <div className="flex items-center gap-2">
-                  <ChevronDown className={`w-4 h-4 transition-transform ${expandedSections.params ? 'rotate-0' : 'rotate-90'}`} style={{ color: 'var(--text-muted)' }} />
+                  <ChevronDown className={`w-4 h-4 transition-transform ${expandedSections.params ? 'rotate-0' : '-rotate-90'}`} style={{ color: 'var(--text-muted)' }} />
                   <span style={{ color: 'var(--text-primary)', fontSize: '0.875rem', fontWeight: '500' }}>
                     Parameters
                     {Object.keys(requestData.params).length > 0 && (
@@ -560,73 +661,34 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
               {expandedSections.params && (
             <div className="space-y-2">
               {Object.entries(requestData.params).map(([key, value]) => (
-                <div key={key} className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={enabledParams[key] !== false}
-                    onChange={(e) => setEnabledParams({ ...enabledParams, [key]: e.target.checked })}
-                    className="w-4 h-4 cursor-pointer"
-                    title={enabledParams[key] === false ? 'Disabled - not included in request' : 'Enabled - included in request'}
-                  />
-                  <input
-                    type="text"
-                    value={key}
-                    onChange={(e) => handleParamChange(key, e.target.value, value)}
-                    className="input-field flex-1 text-sm"
-                    placeholder="Parameter name"
-                  />
-                  <input
-                    type="text"
+                <KeyValueInput
+                  key={key}
+                  keyValue={key}
                     value={value}
-                    onChange={(e) => handleParamValueChange(key, e.target.value)}
-                    className="input-field flex-1 text-sm"
-                    placeholder="Parameter value"
-                  />
-                  <button
-                    onClick={() => handleRemoveParam(key)}
-                    className="flex items-center justify-center px-3 py-2 text-red-400 hover:text-red-300 hover:bg-red-400/10 rounded-md transition-colors"
-                    style={{ borderColor: 'var(--border-color)', borderWidth: '1px' }}
-                    title="Delete parameter"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
+                  keyPlaceholder="Parameter name"
+                  valuePlaceholder="Parameter value"
+                  onKeyChange={(newKey) => handleParamChange(key, newKey, value)}
+                  onValueChange={(newValue) => handleParamValueChange(key, newValue)}
+                  onDelete={() => handleRemoveParam(key)}
+                  isEnabled={enabledParams[key] !== false}
+                  onEnabledChange={(enabled) => setEnabledParams({ ...enabledParams, [key]: enabled })}
+                  showDeleteButton={true}
+                />
               ))}
               
-              <div className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={false}
-                  disabled
-                  className="w-4 h-4 cursor-not-allowed opacity-50"
-                  title="Enable after adding"
-                />
-                <input
-                  type="text"
-                  placeholder="Parameter name"
-                  value={newParamKey}
-                  onChange={(e) => setNewParamKey(e.target.value)}
-                  onKeyDown={(e) => handleKeyDown(e, handleAddParam)}
-                  className="input-field flex-1 text-sm"
-                />
-                <input
-                  type="text"
-                  placeholder="Parameter value"
+              <KeyValueInput
+                keyValue={newParamKey}
                   value={newParamValue}
-                  onChange={(e) => setNewParamValue(e.target.value)}
-                  onKeyDown={(e) => handleKeyDown(e, handleAddParam)}
-                  className="input-field flex-1 text-sm"
-                />
-                <button
-                  onClick={handleAddParam}
-                  disabled={!newParamKey || !newParamValue}
-                  className="btn-secondary flex items-center justify-center px-3 py-2 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  <Plus className="w-4 h-4" />
-                </button>
+                keyPlaceholder="Parameter name"
+                valuePlaceholder="Parameter value"
+                onKeyChange={setNewParamKey}
+                onValueChange={setNewParamValue}
+                onAdd={handleAddParam}
+                isNew={true}
+                keyInputRef={newParamKeyRef}
+              />
             </div>
-          </div>
-        )}
+          )}
 
               {/* Headers Section */}
               <div 
@@ -635,7 +697,7 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                 style={{ backgroundColor: 'var(--bg-secondary)' }}
               >
                 <div className="flex items-center gap-2">
-                  <ChevronDown className={`w-4 h-4 transition-transform ${expandedSections.headers ? 'rotate-0' : 'rotate-90'}`} style={{ color: 'var(--text-muted)' }} />
+                  <ChevronDown className={`w-4 h-4 transition-transform ${expandedSections.headers ? 'rotate-0' : '-rotate-90'}`} style={{ color: 'var(--text-muted)' }} />
                   <span style={{ color: 'var(--text-primary)', fontSize: '0.875rem', fontWeight: '500' }}>
                     Headers
                     {Object.keys(requestData.headers).length > 0 && (
@@ -649,83 +711,44 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
               {expandedSections.headers && (
             <div className="space-y-2">
               {Object.entries(requestData.headers).map(([key, value]) => (
-                <div key={key} className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={enabledHeaders[key] !== false}
-                    onChange={(e) => setEnabledHeaders({ ...enabledHeaders, [key]: e.target.checked })}
-                    className="w-4 h-4 cursor-pointer"
-                    title={enabledHeaders[key] === false ? 'Disabled - not included in request' : 'Enabled - included in request'}
-                  />
-                  <input
-                    type="text"
-                    value={key}
-                    onChange={(e) => {
-                      const newHeaders = { ...requestData.headers };
-                      delete newHeaders[key];
-                      newHeaders[e.target.value] = value;
-                      setRequestData({ ...requestData, headers: newHeaders });
-                    }}
-                    className="input-field flex-1 text-sm"
-                    placeholder="Header name"
-                  />
-                  <input
-                    type="text"
-                    value={value}
-                    onChange={(e) => {
-                      setRequestData({
-                        ...requestData,
-                        headers: { ...requestData.headers, [key]: e.target.value }
-                      });
-                    }}
-                    className="input-field flex-1 text-sm"
-                    placeholder="Header value"
-                  />
-                  <button
-                    onClick={() => handleRemoveHeader(key)}
-                    className="flex items-center justify-center px-3 py-2 text-red-400 hover:text-red-300 hover:bg-red-400/10 rounded-md transition-colors"
-                    style={{ borderColor: 'var(--border-color)', borderWidth: '1px' }}
-                    title="Delete header"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
+                <KeyValueInput
+                  key={key}
+                  keyValue={key}
+                  value={value}
+                  keyPlaceholder="Header name"
+                  valuePlaceholder="Header value"
+                  onKeyChange={(newKey) => {
+                    const newHeaders = { ...requestData.headers };
+                    delete newHeaders[key];
+                    newHeaders[newKey] = value;
+                    setRequestData({ ...requestData, headers: newHeaders });
+                  }}
+                  onValueChange={(newValue) => {
+                    setRequestData({
+                      ...requestData,
+                      headers: { ...requestData.headers, [key]: newValue }
+                    });
+                  }}
+                  onDelete={() => handleRemoveHeader(key)}
+                  isEnabled={enabledHeaders[key] !== false}
+                  onEnabledChange={(enabled) => setEnabledHeaders({ ...enabledHeaders, [key]: enabled })}
+                  showDeleteButton={true}
+                />
               ))}
               
-              <div className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={false}
-                  disabled
-                  className="w-4 h-4 cursor-not-allowed opacity-50"
-                  title="Enable after adding"
-                />
-                <input
-                  type="text"
-                  placeholder="Header name"
-                  value={newHeaderKey}
-                  onChange={(e) => setNewHeaderKey(e.target.value)}
-                  onKeyDown={(e) => handleKeyDown(e, handleAddHeader)}
-                  className="input-field flex-1 text-sm"
-                />
-                <input
-                  type="text"
-                  placeholder="Header value"
-                  value={newHeaderValue}
-                  onChange={(e) => setNewHeaderValue(e.target.value)}
-                  onKeyDown={(e) => handleKeyDown(e, handleAddHeader)}
-                  className="input-field flex-1 text-sm"
-                />
-                <button
-                  onClick={handleAddHeader}
-                  disabled={!newHeaderKey || !newHeaderValue}
-                  className="btn-secondary flex items-center justify-center px-3 py-2 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  <Plus className="w-4 h-4" />
-                </button>
-              </div>
-                </div>
-              )}
+              <KeyValueInput
+                keyValue={newHeaderKey}
+                value={newHeaderValue}
+                keyPlaceholder="Header name"
+                valuePlaceholder="Header value"
+                onKeyChange={setNewHeaderKey}
+                onValueChange={setNewHeaderValue}
+                onAdd={handleAddHeader}
+                isNew={true}
+                keyInputRef={newHeaderKeyRef}
+              />
+          </div>
+        )}
 
               {/* Authorization Section */}
               <div 
@@ -734,7 +757,7 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                 style={{ backgroundColor: 'var(--bg-secondary)' }}
               >
                 <div className="flex items-center gap-2">
-                  <ChevronDown className={`w-4 h-4 transition-transform ${expandedSections.auth ? 'rotate-0' : 'rotate-90'}`} style={{ color: 'var(--text-muted)' }} />
+                  <ChevronDown className={`w-4 h-4 transition-transform ${expandedSections.auth ? 'rotate-0' : '-rotate-90'}`} style={{ color: 'var(--text-muted)' }} />
                   <span style={{ color: 'var(--text-primary)', fontSize: '0.875rem', fontWeight: '500' }}>
                     Authorization
                     {requestData.auth.type !== 'none' && (
@@ -744,58 +767,58 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                 </div>
               </div>
               {expandedSections.auth && (
-                <div className="space-y-4">
+            <div className="space-y-4">
                   <div className="flex items-end gap-4">
                     <div className="flex-1">
                       <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '500', marginBottom: '0.5rem', color: 'var(--text-primary)' }}>Type</label>
                       <div className="custom-select">
-                        <select
-                          value={requestData.auth.type}
-                          onChange={(e) => handleAuthChange({ type: e.target.value as 'none' | 'basic' | 'bearer' })}
-                        >
-                          <option value="none">No Auth</option>
-                          <option value="basic">Basic Auth</option>
-                          <option value="bearer">Bearer Token</option>
-                        </select>
+                  <select
+                    value={requestData.auth.type}
+                    onChange={(e) => handleAuthChange({ type: e.target.value as 'none' | 'basic' | 'bearer' })}
+                  >
+                    <option value="none">No Auth</option>
+                    <option value="basic">Basic Auth</option>
+                    <option value="bearer">Bearer Token</option>
+                  </select>
                       </div>
-                    </div>
-                  </div>
+                </div>
+              </div>
 
-                  {requestData.auth.type === 'basic' && (
+              {requestData.auth.type === 'basic' && (
                     <div className="flex items-end gap-4">
                       <div className="flex-1">
                         <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '500', marginBottom: '0.5rem', color: 'var(--text-primary)' }}>Username</label>
-                        <input
-                          type="text"
-                          value={requestData.auth.username || ''}
-                          onChange={(e) => handleAuthChange({ username: e.target.value })}
+                    <input
+                      type="text"
+                      value={requestData.auth.username || ''}
+                      onChange={(e) => handleAuthChange({ username: e.target.value })}
                           className="input-field w-full"
-                          placeholder="Enter username"
-                        />
-                      </div>
+                      placeholder="Enter username"
+                    />
+                  </div>
                       <div className="flex-1">
                         <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '500', marginBottom: '0.5rem', color: 'var(--text-primary)' }}>Password</label>
-                        <input
-                          type="password"
-                          value={requestData.auth.password || ''}
-                          onChange={(e) => handleAuthChange({ password: e.target.value })}
+                    <input
+                      type="password"
+                      value={requestData.auth.password || ''}
+                      onChange={(e) => handleAuthChange({ password: e.target.value })}
                           className="input-field w-full"
-                          placeholder="Enter password"
-                        />
-                      </div>
-                    </div>
-                  )}
+                      placeholder="Enter password"
+                    />
+                  </div>
+                </div>
+              )}
 
-                  {requestData.auth.type === 'bearer' && (
-                    <div>
+              {requestData.auth.type === 'bearer' && (
+                <div>
                       <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '500', marginBottom: '0.5rem', color: 'var(--text-primary)' }}>Token</label>
-                      <input
-                        type="text"
-                        value={requestData.auth.token || ''}
-                        onChange={(e) => handleAuthChange({ token: e.target.value })}
-                        className="input-field"
-                        placeholder="Enter bearer token"
-                      />
+                  <input
+                    type="text"
+                    value={requestData.auth.token || ''}
+                    onChange={(e) => handleAuthChange({ token: e.target.value })}
+                    className="input-field"
+                    placeholder="Enter bearer token"
+                  />
                     </div>
                   )}
                 </div>
@@ -812,7 +835,7 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
               <div className="flex items-center gap-4 flex-wrap">
                 {(['none', 'form-data', 'x-www-form-urlencoded', 'binary', 'raw'] as const).map((type) => (
                   <label key={type} className="flex items-center gap-2 cursor-pointer">
-                    <input
+                  <input
                       type="radio"
                       name="bodyContentType"
                       value={type}
@@ -833,27 +856,25 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                   </label>
                 ))}
                 
-                {/* Raw Format Selector - On Same Line */}
-                {bodyContentType === 'raw' && (
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm" style={{ color: 'var(--text-primary)' }}>|</span>
-                    <label className="text-sm" style={{ color: 'var(--text-primary)' }}>Format:</label>
-                    <div className="custom-select w-32">
-                      <select
-                        value={rawFormat}
-                        onChange={(e) => {
-                          setRawFormat(e.target.value as typeof rawFormat);
-                          updateContentTypeHeader('raw', e.target.value as typeof rawFormat);
-                        }}
-                      >
-                        <option value="text">Text</option>
-                        <option value="json">JSON</option>
-                        <option value="xml">XML</option>
-                        <option value="html">HTML</option>
-                      </select>
-                    </div>
+                {/* Raw Format Selector - Always Reserve Space */}
+                <div className={`flex items-center gap-2 ${bodyContentType === 'raw' ? 'visible' : 'invisible'}`}>
+                  <span className="text-sm" style={{ color: 'var(--text-primary)' }}>|</span>
+                  <label className="text-sm" style={{ color: 'var(--text-primary)' }}>Format:</label>
+                  <div className="custom-select w-32">
+                    <select
+                      value={rawFormat}
+                    onChange={(e) => {
+                        setRawFormat(e.target.value as typeof rawFormat);
+                        updateContentTypeHeader('raw', e.target.value as typeof rawFormat);
+                      }}
+                    >
+                      <option value="text">Text</option>
+                      <option value="json">JSON</option>
+                      <option value="xml">XML</option>
+                      <option value="html">HTML</option>
+                    </select>
                   </div>
-                )}
+                </div>
               </div>
             </div>
 
@@ -862,100 +883,49 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
               <div className="flex-1 overflow-auto px-6">
                 <div className="space-y-2 py-4">
                   {Object.entries(formDataFields).map(([key, value]) => (
-                    <div key={key} className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        checked={enabledFormFields[key] !== false}
-                        onChange={(e) => setEnabledFormFields({ ...enabledFormFields, [key]: e.target.checked })}
-                        className="w-4 h-4 cursor-pointer"
-                        title={enabledFormFields[key] === false ? 'Disabled - not included in request' : 'Enabled - included in request'}
-                      />
-                      <input
-                        type="text"
-                        value={key}
-                        onChange={(e) => {
-                          const newFields = { ...formDataFields };
-                          delete newFields[key];
-                          newFields[e.target.value] = value;
-                          setFormDataFields(newFields);
-                        }}
-                        className="input-field flex-1 text-sm"
-                        placeholder="Field name"
-                      />
-                      <input
-                        type="text"
-                        value={value}
-                        onChange={(e) => {
-                          setFormDataFields({ ...formDataFields, [key]: e.target.value });
-                        }}
-                        className="input-field flex-1 text-sm"
-                        placeholder="Field value"
-                      />
-                      <button
-                        onClick={() => {
-                          const newFields = { ...formDataFields };
-                          delete newFields[key];
-                          setFormDataFields(newFields);
-                        }}
-                        className="flex items-center justify-center px-3 py-2 text-red-400 hover:text-red-300 hover:bg-red-400/10 rounded-md transition-colors"
-                        style={{ borderColor: 'var(--border-color)', borderWidth: '1px' }}
-                        title="Delete field"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                    </div>
+                    <KeyValueInput
+                      key={key}
+                      keyValue={key}
+                      value={value}
+                      keyPlaceholder="form-data-key"
+                      valuePlaceholder="form-data-value"
+                      onKeyChange={(newKey) => {
+                        const newFields = { ...formDataFields };
+                        delete newFields[key];
+                        newFields[newKey] = value;
+                        setFormDataFields(newFields);
+                      }}
+                      onValueChange={(newValue) => {
+                        setFormDataFields({ ...formDataFields, [key]: newValue });
+                      }}
+                      onDelete={() => {
+                        const newFields = { ...formDataFields };
+                        delete newFields[key];
+                        setFormDataFields(newFields);
+                      }}
+                      isEnabled={enabledFormFields[key] !== false}
+                      onEnabledChange={(enabled) => setEnabledFormFields({ ...enabledFormFields, [key]: enabled })}
+                      showDeleteButton={true}
+                    />
                   ))}
 
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={false}
-                      disabled
-                      className="w-4 h-4 cursor-not-allowed opacity-50"
-                      title="Enable after adding"
-                    />
-                    <input
-                      type="text"
-                      placeholder="Field name"
-                      value={newFormKey}
-                      onChange={(e) => setNewFormKey(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' && newFormKey && newFormValue) {
-                          setFormDataFields({ ...formDataFields, [newFormKey]: newFormValue });
-                          setNewFormKey('');
-                          setNewFormValue('');
-                        }
-                      }}
-                      className="input-field flex-1 text-sm"
-                    />
-                    <input
-                      type="text"
-                      placeholder="Field value"
-                      value={newFormValue}
-                      onChange={(e) => setNewFormValue(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' && newFormKey && newFormValue) {
-                          setFormDataFields({ ...formDataFields, [newFormKey]: newFormValue });
-                          setNewFormKey('');
-                          setNewFormValue('');
-                        }
-                      }}
-                      className="input-field flex-1 text-sm"
-                    />
-                    <button
-                      onClick={() => {
-                        if (newFormKey && newFormValue) {
-                          setFormDataFields({ ...formDataFields, [newFormKey]: newFormValue });
-                          setNewFormKey('');
-                          setNewFormValue('');
-                        }
-                      }}
-                      disabled={!newFormKey || !newFormValue}
-                      className="btn-secondary flex items-center justify-center px-3 py-2 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      <Plus className="w-4 h-4" />
-                    </button>
-                  </div>
+                  <KeyValueInput
+                    keyValue={newFormKey}
+                    value={newFormValue}
+                    keyPlaceholder="form-data-key"
+                    valuePlaceholder="form-data-value"
+                    onKeyChange={setNewFormKey}
+                    onValueChange={setNewFormValue}
+                    onAdd={() => {
+                      if (newFormKey && newFormValue) {
+                        setFormDataFields({ ...formDataFields, [newFormKey]: newFormValue });
+                        setNewFormKey('');
+                        setNewFormValue('');
+                      }
+                    }}
+                    isNew={true}
+                    keyInputRef={newFormKeyRef}
+                  />
                 </div>
               </div>
             )}
@@ -965,100 +935,49 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
               <div className="flex-1 overflow-auto px-6">
                 <div className="space-y-2 py-4">
                   {Object.entries(xwwwFormFields).map(([key, value]) => (
-                    <div key={key} className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        checked={enabledFormFields[key] !== false}
-                        onChange={(e) => setEnabledFormFields({ ...enabledFormFields, [key]: e.target.checked })}
-                        className="w-4 h-4 cursor-pointer"
-                        title={enabledFormFields[key] === false ? 'Disabled - not included in request' : 'Enabled - included in request'}
-                      />
-                      <input
-                        type="text"
-                        value={key}
-                        onChange={(e) => {
-                          const newFields = { ...xwwwFormFields };
-                          delete newFields[key];
-                          newFields[e.target.value] = value;
-                          setXwwwFormFields(newFields);
-                        }}
-                        className="input-field flex-1 text-sm"
-                        placeholder="Field name"
-                      />
-                      <input
-                        type="text"
-                        value={value}
-                        onChange={(e) => {
-                          setXwwwFormFields({ ...xwwwFormFields, [key]: e.target.value });
-                        }}
-                        className="input-field flex-1 text-sm"
-                        placeholder="Field value"
-                      />
-                      <button
-                        onClick={() => {
-                          const newFields = { ...xwwwFormFields };
-                          delete newFields[key];
-                          setXwwwFormFields(newFields);
-                        }}
-                        className="flex items-center justify-center px-3 py-2 text-red-400 hover:text-red-300 hover:bg-red-400/10 rounded-md transition-colors"
-                        style={{ borderColor: 'var(--border-color)', borderWidth: '1px' }}
-                        title="Delete field"
-                      >
-                        <X className="w-4 h-4" />
-                      </button>
-                    </div>
+                    <KeyValueInput
+                      key={key}
+                      keyValue={key}
+                      value={value}
+                      keyPlaceholder="x-form-key"
+                      valuePlaceholder="x-form-value"
+                      onKeyChange={(newKey) => {
+                        const newFields = { ...xwwwFormFields };
+                        delete newFields[key];
+                        newFields[newKey] = value;
+                        setXwwwFormFields(newFields);
+                      }}
+                      onValueChange={(newValue) => {
+                        setXwwwFormFields({ ...xwwwFormFields, [key]: newValue });
+                      }}
+                      onDelete={() => {
+                        const newFields = { ...xwwwFormFields };
+                        delete newFields[key];
+                        setXwwwFormFields(newFields);
+                      }}
+                      isEnabled={enabledFormFields[key] !== false}
+                      onEnabledChange={(enabled) => setEnabledFormFields({ ...enabledFormFields, [key]: enabled })}
+                      showDeleteButton={true}
+                    />
                   ))}
 
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
-                      checked={false}
-                      disabled
-                      className="w-4 h-4 cursor-not-allowed opacity-50"
-                      title="Enable after adding"
-                    />
-                    <input
-                      type="text"
-                      placeholder="Field name"
-                      value={newFormKey}
-                      onChange={(e) => setNewFormKey(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' && newFormKey && newFormValue) {
-                          setXwwwFormFields({ ...xwwwFormFields, [newFormKey]: newFormValue });
-                          setNewFormKey('');
-                          setNewFormValue('');
-                        }
-                      }}
-                      className="input-field flex-1 text-sm"
-                    />
-                    <input
-                      type="text"
-                      placeholder="Field value"
-                      value={newFormValue}
-                      onChange={(e) => setNewFormValue(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' && newFormKey && newFormValue) {
-                          setXwwwFormFields({ ...xwwwFormFields, [newFormKey]: newFormValue });
-                          setNewFormKey('');
-                          setNewFormValue('');
-                        }
-                      }}
-                      className="input-field flex-1 text-sm"
-                    />
-                    <button
-                      onClick={() => {
-                        if (newFormKey && newFormValue) {
-                          setXwwwFormFields({ ...xwwwFormFields, [newFormKey]: newFormValue });
-                          setNewFormKey('');
-                          setNewFormValue('');
-                        }
-                      }}
-                      disabled={!newFormKey || !newFormValue}
-                      className="btn-secondary flex items-center justify-center px-3 py-2 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      <Plus className="w-4 h-4" />
-                    </button>
-                  </div>
+                  <KeyValueInput
+                    keyValue={newFormKey}
+                    value={newFormValue}
+                    keyPlaceholder="x-form-key"
+                    valuePlaceholder="x-form-value"
+                    onKeyChange={setNewFormKey}
+                    onValueChange={setNewFormValue}
+                    onAdd={() => {
+                      if (newFormKey && newFormValue) {
+                        setXwwwFormFields({ ...xwwwFormFields, [newFormKey]: newFormValue });
+                        setNewFormKey('');
+                        setNewFormValue('');
+                      }
+                    }}
+                    isNew={true}
+                    keyInputRef={newFormKeyRef}
+                  />
                 </div>
               </div>
             )}
@@ -1083,9 +1002,9 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                     }}
                     className="block mx-auto"
                   />
-                </div>
-              </div>
-            )}
+            </div>
+          </div>
+        )}
 
             {/* Raw Content with Format Selector */}
             {bodyContentType === 'raw' && (

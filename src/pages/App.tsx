@@ -177,7 +177,7 @@ function App() {
                 <img src="icons/icon-32.png" alt="0xPingPong" className="w-6 h-6" />
               </div>
               <div className="flex items-center gap-2">
-                <h1 className="text-lg font-bold" style={{ color: 'var(--text-primary)' }}>0xPingPong</h1>
+                <h1 className="text-lg font-bold" style={{ color: 'var(--text-primary)', cursor: 'pointer' }}>0xPingPong</h1>
                 <span className="text-xs rounded px-2 py-0.5 ml-1 align-middle" style={{ color: 'var(--text-muted)', backgroundColor: 'var(--bg-tertiary)' }}>v{pkg.version}</span>
               </div>
               <p className="text-xs" style={{ color: 'var(--text-muted)' }}>API Testing Tool</p>
@@ -277,6 +277,23 @@ function App() {
                   auth: request.auth || { type: 'none' },
                   body: request.body || ''
                 });
+                
+                // Auto-enable all loaded params
+                const loadedParams = request.params || {};
+                const newEnabledParams: Record<string, boolean> = {};
+                Object.keys(loadedParams).forEach(key => {
+                  newEnabledParams[key] = true;
+                });
+                setEnabledParams(newEnabledParams);
+                
+                // Auto-enable all loaded headers
+                const loadedHeaders = request.headers || {};
+                const newEnabledHeaders: Record<string, boolean> = {};
+                Object.keys(loadedHeaders).forEach(key => {
+                  newEnabledHeaders[key] = true;
+                });
+                setEnabledHeaders(newEnabledHeaders);
+                
                 setActiveTab('request');
               }}
             />
