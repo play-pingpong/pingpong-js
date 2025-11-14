@@ -13,7 +13,8 @@ const SettingsPanel: React.FC = () => {
   const [defaultTimeout, setDefaultTimeout] = React.useState(30000);
   const [showResponseTime, setShowResponseTime] = React.useState(true);
   const [showRequestSize, setShowRequestSize] = React.useState(true);
-  const [headersViewFormat, setHeadersViewFormat] = React.useState<'list' | 'table'>('list');
+  const [headersViewFormat, setHeadersViewFormat] = React.useState<'list' | 'table'>('table');
+  const [panelRatio, setPanelRatio] = React.useState<'25-75' | '30-70' | '40-60' | '50-50' | '60-40' | '70-30' | '75-25'>('40-60');
 
   React.useEffect(() => {
     loadSettings();
@@ -21,15 +22,27 @@ const SettingsPanel: React.FC = () => {
 
   const loadSettings = async () => {
     try {
-      const result = await chrome.storage.local.get('appSettings');
+      const result = await new Promise<any>((resolve) => {
+        chrome.storage.local.get(['appSettings', 'themeMode'], (result) => {
+          resolve(result);
+        });
+      });
+      
+      // Load theme from standalone key (used by ThemeContext)
+      if (result.themeMode) {
+        setMode(result.themeMode);
+      }
+      
+      // Load settings from appSettings (migration handled in App.tsx)
       if (result.appSettings) {
         const settings = result.appSettings;
-        setAutoSaveHistory(settings.autoSaveHistory !== false);
-        setMaxHistoryItems(settings.maxHistoryItems || 100);
-        setDefaultTimeout(settings.defaultTimeout || 30000);
-        setShowResponseTime(settings.showResponseTime !== false);
-        setShowRequestSize(settings.showRequestSize !== false);
-        setHeadersViewFormat(settings.headersViewFormat || 'list');
+        setAutoSaveHistory(settings.autoSaveHistory ?? true);
+        setMaxHistoryItems(settings.maxHistoryItems ?? 100);
+        setDefaultTimeout(settings.defaultTimeout ?? 30000);
+        setShowResponseTime(settings.showResponseTime ?? true);
+        setShowRequestSize(settings.showRequestSize ?? true);
+        setHeadersViewFormat(settings.headersViewFormat ?? 'table');
+        setPanelRatio(settings.panelRatio ?? '40-60');
       }
     } catch (error) {
       console.error('Failed to load settings:', error);
@@ -38,16 +51,34 @@ const SettingsPanel: React.FC = () => {
 
   const saveSettings = async () => {
     try {
+      const SETTINGS_VERSION = 1; // Keep in sync with App.tsx
+      
       const settings = {
-        themeMode: mode,
-        autoSaveHistory,
-        maxHistoryItems,
-        defaultTimeout,
-        showResponseTime,
-        showRequestSize,
-        headersViewFormat
+        autoSaveHistory: autoSaveHistory,
+        maxHistoryItems: maxHistoryItems,
+        defaultTimeout: defaultTimeout,
+        showResponseTime: showResponseTime,
+        showRequestSize: showRequestSize,
+        headersViewFormat: headersViewFormat,
+        panelRatio: panelRatio
       };
-      await chrome.storage.local.set({ appSettings: settings });
+      
+      // Save settings with version and theme separately
+      // Theme is saved to standalone key so ThemeContext can access it
+      await new Promise<void>((resolve, reject) => {
+        chrome.storage.local.set({ 
+          appSettings: settings,
+          settingsVersion: SETTINGS_VERSION,
+          themeMode: mode 
+        }, () => {
+          if (chrome.runtime.lastError) {
+            reject(chrome.runtime.lastError);
+          } else {
+            resolve();
+          }
+        });
+      });
+      
       toast.success('Settings saved successfully!');
     } catch (error) {
       console.error('Failed to save settings:', error);
@@ -124,26 +155,46 @@ const SettingsPanel: React.FC = () => {
         confirmText: 'Reset',
         type: 'warning'
       },
-      () => {
+      async () => {
+        // Reset theme (this will trigger save through setMode)
         setMode('dark');
+        
+        // Reset other settings
         setAutoSaveHistory(true);
         setMaxHistoryItems(100);
         setDefaultTimeout(30000);
         setShowResponseTime(true);
         setShowRequestSize(true);
-        setHeadersViewFormat('list');
-        toast.success('Settings reset to defaults!');
+        setHeadersViewFormat('table');
+        setPanelRatio('40-60');
+        
+        // Save the reset settings
+        try {
+          const settings = {
+            autoSaveHistory: true,
+            maxHistoryItems: 100,
+            defaultTimeout: 30000,
+            showResponseTime: true,
+            showRequestSize: true,
+            headersViewFormat: 'table' as 'list' | 'table',
+            panelRatio: '40-60' as '25-75' | '30-70' | '40-60' | '50-50' | '60-40' | '70-30' | '75-25'
+          };
+          await chrome.storage.local.set({ 
+            appSettings: settings,
+            themeMode: 'dark'
+          });
+          toast.success('Settings reset to defaults!');
+        } catch (error) {
+          console.error('Failed to reset settings:', error);
+          toast.error('Failed to reset settings');
+        }
       }
     );
   };
 
   return (
-    <div className="h-full overflow-auto transition-colors" style={{ backgroundColor: 'var(--bg-primary)' }}>
-      <div className="max-w-4xl mx-auto p-6">
-        <div className="flex items-center gap-3 mb-6">
-          <Settings className="w-6 h-6 text-0xdps-500" />
-          <h2 className="text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>Settings</h2>
-        </div>
+    <div className="transition-colors">
+      <div className="max-w-4xl mx-auto">
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {/* General Settings */}
@@ -305,6 +356,46 @@ const SettingsPanel: React.FC = () => {
                 Choose how to display response headers
               </p>
             </div>
+
+            <div>
+              <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
+                Panel Ratio (Request : Response)
+              </label>
+              <div className="max-w-xs">
+                <input
+                  type="range"
+                  min="0"
+                  max="6"
+                  step="1"
+                  value={['25-75', '30-70', '40-60', '50-50', '60-40', '70-30', '75-25'].indexOf(panelRatio)}
+                  onChange={(e) => {
+                    const ratios: Array<'25-75' | '30-70' | '40-60' | '50-50' | '60-40' | '70-30' | '75-25'> = 
+                      ['25-75', '30-70', '40-60', '50-50', '60-40', '70-30', '75-25'];
+                    setPanelRatio(ratios[parseInt(e.target.value)]);
+                  }}
+                  className="w-full h-2 rounded-lg cursor-pointer"
+                  style={{
+                    background: 'var(--bg-tertiary)',
+                    accentColor: 'var(--color-primary)'
+                  }}
+                />
+                <div className="flex justify-between text-xs mt-2" style={{ color: 'var(--text-muted)' }}>
+                  <span>25:75</span>
+                  <span>30:70</span>
+                  <span>40:60</span>
+                  <span className="font-semibold" style={{ color: 'var(--text-secondary)' }}>50:50</span>
+                  <span>60:40</span>
+                  <span>70:30</span>
+                  <span>75:25</span>
+                </div>
+                <p className="text-center text-sm mt-2 font-medium" style={{ color: 'var(--color-primary)' }}>
+                  {panelRatio.replace('-', ' : ')}
+                </p>
+              </div>
+              <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+                Adjust the width ratio between panels
+              </p>
+            </div>
           </div>
         </div>
 
@@ -357,6 +448,20 @@ const SettingsPanel: React.FC = () => {
           >
             <RotateCcw className="w-4 h-4" />
             Reset to Defaults
+          </button>
+          <button
+            onClick={async () => {
+              const all = await chrome.storage.local.get(null);
+              console.log('=== ALL STORAGE DATA ===');
+              console.log('Full storage:', JSON.stringify(all, null, 2));
+              console.log('appSettings:', all.appSettings);
+              console.log('themeMode:', all.themeMode);
+              console.log('history items:', all.history?.length || 0);
+            }}
+            className="flex items-center gap-2 btn-secondary"
+          >
+            <Info className="w-4 h-4" />
+            Debug Storage
           </button>
         </div>
 

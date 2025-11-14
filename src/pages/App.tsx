@@ -1,14 +1,11 @@
 import React, { useState } from 'react';
-import { Send, History, Settings, ExternalLink, Github, Coffee } from 'lucide-react';
+import { ExternalLink, Github, Coffee, Settings } from 'lucide-react';
 import { Toaster } from 'react-hot-toast';
-import RequestPanel from '../components/RequestPanel';
-import ResponsePanel from '../components/ResponsePanel';
-import HistoryPanel from '../components/HistoryPanel';
+import TabManager, { TabManagerRef } from '../components/TabManager';
+import SidebarHistory from '../components/SidebarHistory';
 import SettingsPanel from '../components/SettingsPanel';
 import { ThemeProvider } from '../contexts/ThemeContext';
 import pkg from '../../package.json';
-
-type Tab = 'request' | 'history' | 'settings';
 
 export interface RequestData {
   method: string;
@@ -34,22 +31,70 @@ export interface ResponseData {
 }
 
 function App() {
-  const [activeTab, setActiveTab] = useState<Tab>('request');
-  const [requestData, setRequestData] = useState<RequestData>({
-    method: 'GET',
-    url: '',
-    headers: {},
-    params: {},
-    auth: { type: 'none' },
-    body: ''
-  });
-  const [responseData, setResponseData] = useState<ResponseData | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
+  const [panelRatio, setPanelRatio] = useState<'25-75' | '30-70' | '40-60' | '50-50' | '60-40' | '70-30' | '75-25'>('40-60');
+  const tabManagerRef = React.useRef<TabManagerRef>(null);
 
-  // State for enabled/disabled items
-  const [enabledParams, setEnabledParams] = useState<Record<string, boolean>>({});
-  const [enabledHeaders, setEnabledHeaders] = useState<Record<string, boolean>>({});
-  const [enabledFormFields, setEnabledFormFields] = useState<Record<string, boolean>>({});
+  // Load settings and run migration if needed
+  React.useEffect(() => {
+    const SETTINGS_VERSION = 1; // Increment this when settings structure changes
+    
+    const initializeSettings = async () => {
+      try {
+        const result = await chrome.storage.local.get(['appSettings', 'settingsVersion']);
+        const settings = result.appSettings;
+        const storedVersion = result.settingsVersion || 0;
+
+        // Check if migration is needed
+        if (storedVersion < SETTINGS_VERSION) {
+          console.log(`🔄 Migrating settings from version ${storedVersion} to ${SETTINGS_VERSION}...`);
+          
+          // Create new settings preserving existing values
+          const migratedSettings = {
+            autoSaveHistory: settings?.autoSaveHistory ?? true,
+            maxHistoryItems: settings?.maxHistoryItems ?? 100,
+            defaultTimeout: settings?.defaultTimeout ?? 30000,
+            showResponseTime: settings?.showResponseTime ?? true,
+            showRequestSize: settings?.showRequestSize ?? true,
+            headersViewFormat: settings?.headersViewFormat ?? ('table' as const),
+            panelRatio: settings?.panelRatio ?? ('40-60' as const)
+          };
+
+          // Save migrated settings with version
+          await new Promise<void>((resolve) => {
+            chrome.storage.local.set({ 
+              appSettings: migratedSettings,
+              settingsVersion: SETTINGS_VERSION 
+            }, () => {
+              console.log('✅ Settings migrated successfully');
+              resolve();
+            });
+          });
+
+          // Apply panel ratio
+          setPanelRatio(migratedSettings.panelRatio);
+        } else if (settings?.panelRatio) {
+          // Normal load - settings are up to date
+          setPanelRatio(settings.panelRatio);
+        }
+      } catch (error) {
+        console.error('Failed to initialize settings:', error);
+      }
+    };
+    
+    initializeSettings();
+
+    // Listen for settings changes
+    const handleStorageChange = (changes: any, areaName: string) => {
+      if (areaName === 'local' && changes.appSettings?.newValue?.panelRatio) {
+        setPanelRatio(changes.appSettings.newValue.panelRatio);
+      }
+    };
+    chrome.storage.onChanged.addListener(handleStorageChange);
+    return () => {
+      chrome.storage.onChanged.removeListener(handleStorageChange);
+    };
+  }, []);
 
   const openGitHub = () => {
   chrome.tabs.create({ url: 'https://github.com/0xdps/pingpong-extension' });
@@ -63,22 +108,15 @@ function App() {
     chrome.tabs.create({ url: 'https://www.buymeacoffee.com/0xdps' });
   };
 
-  const handleSendRequest = async () => {
-    setIsLoading(true);
-    
+  const handleSendRequest = async (tabId: string, requestData: RequestData) => {
     try {
       const startTime = Date.now();
-      
-      // Filter enabled headers
-      const enabledHeadersData = Object.fromEntries(
-        Object.entries(requestData.headers).filter(([key]) => enabledHeaders[key] !== false)
-      );
       
       const fetchOptions: RequestInit = {
         method: requestData.method,
         headers: {
           'Content-Type': 'application/json',
-          ...enabledHeadersData
+          ...requestData.headers
         }
       };
 
@@ -105,7 +143,10 @@ function App() {
         time: endTime - startTime
       };
 
-      setResponseData(responseResult);
+      // Update tab response
+      if (tabManagerRef.current) {
+        tabManagerRef.current.updateTabResponseData(tabId, responseResult);
+      }
 
       // Save to history
       const historyItem = {
@@ -115,7 +156,7 @@ function App() {
         response: responseResult
       };
 
-      // Save to chrome.storage.local with proper error handling
+      // Save to chrome.storage.local
       try {
         const getStorageAPI = () => {
           if (typeof chrome !== 'undefined' && chrome.storage) {
@@ -147,24 +188,26 @@ function App() {
       }
 
     } catch (error: any) {
-      setResponseData({
+      const errorResponse: ResponseData = {
         status: 0,
         statusText: 'Network Error',
         headers: {},
         body: JSON.stringify({ error: error.message }, null, 2),
         size: 0,
         time: 0
-      });
-    } finally {
-      setIsLoading(false);
+      };
+      
+      if (tabManagerRef.current) {
+        tabManagerRef.current.updateTabResponseData(tabId, errorResponse);
+      }
     }
   };
 
-  const tabs = [
-    { id: 'request' as Tab, label: 'Request', icon: Send },
-    { id: 'history' as Tab, label: 'History', icon: History },
-    { id: 'settings' as Tab, label: 'Settings', icon: Settings }
-  ];
+  const handleLoadRequest = (request: RequestData, response: ResponseData) => {
+    if (tabManagerRef.current) {
+      tabManagerRef.current.loadHistoryIntoActiveTab(request, response);
+    }
+  };
 
   return (
     <ThemeProvider>
@@ -218,90 +261,101 @@ function App() {
           </div>
         </header>
 
-        {/* Navigation */}
-        <nav className="select-none flex-shrink-0" style={{ backgroundColor: 'var(--bg-secondary)', borderBottomColor: 'var(--border-color)', borderBottomWidth: '1px' }}>
-          <div className="flex">
-            {tabs.map((tab) => {
-              const IconComponent = tab.icon;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center gap-2 px-6 py-3 text-sm font-medium transition-colors cursor-pointer ${
-                    activeTab === tab.id ? 'tab-active' : 'tab-inactive'
-                  }`}
-                >
-                  <IconComponent className="w-4 h-4" />
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
-        </nav>
-
-        {/* Main Content */}
-        <main className="flex-1 overflow-hidden">
-          {activeTab === 'request' && (
-            <div className="grid grid-cols-1 lg:grid-cols-2 h-full gap-0 auto-rows-fr">
-              <div className="h-full overflow-hidden">
-                <RequestPanel
-                  requestData={requestData}
-                  setRequestData={setRequestData}
-                  onSendRequest={handleSendRequest}
-                  isLoading={isLoading}
-                  enabledParams={enabledParams}
-                  setEnabledParams={setEnabledParams}
-                  enabledHeaders={enabledHeaders}
-                  setEnabledHeaders={setEnabledHeaders}
-                  enabledFormFields={enabledFormFields}
-                  setEnabledFormFields={setEnabledFormFields}
-                />
-              </div>
-              <div className="h-full overflow-hidden">
-                <ResponsePanel
-                  responseData={responseData}
-                  isLoading={isLoading}
-                />
-              </div>
+        {/* Main Content - Sidebar + Tabs Layout */}
+        <main className="flex-1 flex overflow-hidden">
+          {/* Left Sidebar - History (hidden when settings open) */}
+          {!showSettings && (
+            <div className="w-64 flex-shrink-0">
+              <SidebarHistory
+                onLoadRequest={handleLoadRequest}
+                onOpenSettings={() => setShowSettings(true)}
+              />
             </div>
           )}
-          
-          {activeTab === 'history' && (
-            <HistoryPanel
-              onLoadRequest={(request) => {
-                setRequestData({
-                  method: request.method,
-                  url: request.url,
-                  headers: request.headers,
-                  params: request.params || {},
-                  auth: request.auth || { type: 'none' },
-                  body: request.body || ''
-                });
-                
-                // Auto-enable all loaded params
-                const loadedParams = request.params || {};
-                const newEnabledParams: Record<string, boolean> = {};
-                Object.keys(loadedParams).forEach(key => {
-                  newEnabledParams[key] = true;
-                });
-                setEnabledParams(newEnabledParams);
-                
-                // Auto-enable all loaded headers
-                const loadedHeaders = request.headers || {};
-                const newEnabledHeaders: Record<string, boolean> = {};
-                Object.keys(loadedHeaders).forEach(key => {
-                  newEnabledHeaders[key] = true;
-                });
-                setEnabledHeaders(newEnabledHeaders);
-                
-                setActiveTab('request');
-              }}
-            />
-          )}
-          
-          {activeTab === 'settings' && (
-            <SettingsPanel />
-          )}
+
+          {/* Main Area - Tabs or Settings */}
+          <div className="flex-1 overflow-hidden">
+            {showSettings ? (
+              <div className="h-full flex flex-col">
+                {/* Settings Header - Sticky with scroll-based background */}
+                <div 
+                  className="settings-header sticky top-0 z-10 py-4 transition-all duration-200"
+                  style={{ 
+                    backgroundColor: 'transparent'
+                  }}
+                  onScroll={(e) => {
+                    const target = e.currentTarget.parentElement?.querySelector('.settings-content');
+                    if (target) {
+                      const scrollTop = target.scrollTop;
+                      const header = e.currentTarget;
+                      if (scrollTop > 10) {
+                        header.style.backgroundColor = 'var(--bg-secondary)';
+                        header.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.1)';
+                      } else {
+                        header.style.backgroundColor = 'transparent';
+                        header.style.boxShadow = 'none';
+                      }
+                    }
+                  }}
+                >
+                  <div className="flex">
+                    <div className="flex-[25%] flex justify-start items-center">
+                      <button
+                        onClick={() => setShowSettings(false)}
+                        className="flex items-center gap-2 px-4 py-2 text-sm rounded-md transition-colors cursor-pointer"
+                        style={{ color: 'var(--text-secondary)' }}
+                        onMouseEnter={(e) => { 
+                          e.currentTarget.style.color = '#60a5fa';
+                        }}
+                        onMouseLeave={(e) => { 
+                          e.currentTarget.style.color = 'var(--text-secondary)';
+                        }}
+                      >
+                        ← Back to Requests
+                      </button>
+                    </div>
+
+                    <div className="flex-[50%] flex items-center gap-3" style={{ marginLeft: '-2rem' }}>
+                      <Settings className="w-6 h-6 text-0xdps-500" />
+                      <h2 className="text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>Settings</h2>
+                    </div>
+
+                    <div className="flex-[25%]">
+                      {}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Settings Content - Scrollable */}
+                <div 
+                  className="settings-content flex-1 overflow-auto"
+                  onScroll={(e) => {
+                    const scrollTop = e.currentTarget.scrollTop;
+                    const header = e.currentTarget.parentElement?.querySelector('.settings-header') as HTMLElement;
+                    if (header) {
+                      if (scrollTop > 10) {
+                        header.style.backgroundColor = 'var(--bg-secondary)';
+                        header.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.1)';
+                      } else {
+                        header.style.backgroundColor = 'transparent';
+                        header.style.boxShadow = 'none';
+                      }
+                    }
+                  }}
+                >
+                  <div className="p-6 pt-0">
+                    <SettingsPanel />
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <TabManager
+                ref={tabManagerRef}
+                onSendRequest={handleSendRequest}
+                panelRatio={panelRatio}
+              />
+            )}
+          </div>
         </main>
         
         {/* Toaster */}
