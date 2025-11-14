@@ -400,66 +400,66 @@ const SettingsPanel: React.FC = () => {
         {/* Data Management */}
         <div className="mt-8">
           <h3 className="text-md font-medium mb-4" style={{ color: 'var(--text-secondary)' }}>Data Management</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-w-md">
+          <div className="flex justify-between items-center gap-3">
+            <div className="flex gap-3">
+              <button
+                onClick={exportData}
+                className="flex items-center justify-center gap-2 btn-secondary"
+              >
+                <Download className="w-4 h-4" />
+                Export Data
+              </button>
+              <label className="flex items-center justify-center gap-2 btn-secondary cursor-pointer">
+                <Upload className="w-4 h-4" />
+                Import Data
+                <input
+                  type="file"
+                  accept=".json"
+                  onChange={importData}
+                  className="hidden"
+                />
+              </label>
+            </div>
+            
             <button
-              onClick={exportData}
-              className="flex items-center justify-center gap-2 btn-secondary"
+              onClick={clearAllData}
+              className="flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-md transition-colors"
             >
-              <Download className="w-4 h-4" />
-              Export Data
+              <Trash2 className="w-4 h-4" />
+              Clear All Data
             </button>
-            <label className="flex items-center justify-center gap-2 btn-secondary cursor-pointer">
-              <Upload className="w-4 h-4" />
-              Import Data
-              <input
-                type="file"
-                accept=".json"
-                onChange={importData}
-                className="hidden"
-              />
-            </label>
           </div>
         </div>
 
         {/* Actions */}
-        <div className="flex justify-between items-center gap-3 pt-6 mt-8" style={{ borderTopColor: 'var(--border-color)', borderTopWidth: '1px' }}>
-          <div className="flex gap-3">
-            <button
-              onClick={saveSettings}
-              className="flex items-center gap-2 btn-primary"
-            >
-              <Save className="w-4 h-4" />
-              Save Settings
-            </button>
-            <button
-              onClick={resetSettings}
-              className="flex items-center gap-2 btn-secondary"
-            >
-              <RotateCcw className="w-4 h-4" />
-              Reset to Defaults
-            </button>
-            <button
-              onClick={async () => {
-                const all = await chrome.storage.local.get(null);
-                console.log('=== ALL STORAGE DATA ===');
-                console.log('Full storage:', JSON.stringify(all, null, 2));
-                console.log('appSettings:', all.appSettings);
-                console.log('themeMode:', all.themeMode);
-                console.log('history items:', all.history?.length || 0);
-              }}
-              className="flex items-center gap-2 btn-secondary"
-            >
-              <Info className="w-4 h-4" />
-              Debug Storage
-            </button>
-          </div>
-          
+        <div className="flex gap-3 pt-6 mt-8" style={{ borderTopColor: 'var(--border-color)', borderTopWidth: '1px' }}>
           <button
-            onClick={clearAllData}
-            className="flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-md transition-colors"
+            onClick={saveSettings}
+            className="flex items-center gap-2 btn-primary"
           >
-            <Trash2 className="w-4 h-4" />
-            Clear All Data
+            <Save className="w-4 h-4" />
+            Save Settings
+          </button>
+          <button
+            onClick={resetSettings}
+            className="flex items-center gap-2 btn-secondary"
+          >
+            <RotateCcw className="w-4 h-4" />
+            Reset to Defaults
+          </button>
+          <button
+            onClick={async () => {
+              const all = await chrome.storage.local.get(null);
+              console.log('=== ALL STORAGE DATA ===');
+              console.log('Full storage:', JSON.stringify(all, null, 2));
+              console.log('appSettings:', all.appSettings);
+              console.log('themeMode:', all.themeMode);
+              console.log('history items:', all.history?.length || 0);
+            }}
+            className="flex items-center gap-2 btn-secondary"
+          >
+            <Info className="w-4 h-4" />
+            Debug Storage
           </button>
         </div>
 
