@@ -28,21 +28,21 @@ const SettingsPanel: React.FC = () => {
         });
       });
       
-      // Load theme from standalone key (used by ThemeContext)
+      // Load theme
       if (result.themeMode) {
         setMode(result.themeMode);
       }
       
-      // Load settings from appSettings (migration handled in App.tsx)
+      // Load settings with defaults as fallback
       if (result.appSettings) {
-        const settings = result.appSettings;
-        setAutoSaveHistory(settings.autoSaveHistory ?? true);
-        setMaxHistoryItems(settings.maxHistoryItems ?? 100);
-        setDefaultTimeout(settings.defaultTimeout ?? 30000);
-        setShowResponseTime(settings.showResponseTime ?? true);
-        setShowRequestSize(settings.showRequestSize ?? true);
-        setHeadersViewFormat(settings.headersViewFormat ?? 'table');
-        setPanelRatio(settings.panelRatio ?? '40-60');
+        const s = result.appSettings;
+        setAutoSaveHistory(s.autoSaveHistory ?? true);
+        setMaxHistoryItems(s.maxHistoryItems ?? 100);
+        setDefaultTimeout(s.defaultTimeout ?? 30000);
+        setShowResponseTime(s.showResponseTime ?? true);
+        setShowRequestSize(s.showRequestSize ?? true);
+        setHeadersViewFormat(s.headersViewFormat ?? 'table');
+        setPanelRatio(s.panelRatio ?? '40-60');
       }
     } catch (error) {
       console.error('Failed to load settings:', error);
@@ -51,20 +51,18 @@ const SettingsPanel: React.FC = () => {
 
   const saveSettings = async () => {
     try {
-      const SETTINGS_VERSION = 1; // Keep in sync with App.tsx
+      const SETTINGS_VERSION = 1;
       
       const settings = {
-        autoSaveHistory: autoSaveHistory,
-        maxHistoryItems: maxHistoryItems,
-        defaultTimeout: defaultTimeout,
-        showResponseTime: showResponseTime,
-        showRequestSize: showRequestSize,
-        headersViewFormat: headersViewFormat,
-        panelRatio: panelRatio
+        autoSaveHistory,
+        maxHistoryItems,
+        defaultTimeout,
+        showResponseTime,
+        showRequestSize,
+        headersViewFormat,
+        panelRatio
       };
       
-      // Save settings with version and theme separately
-      // Theme is saved to standalone key so ThemeContext can access it
       await new Promise<void>((resolve, reject) => {
         chrome.storage.local.set({ 
           appSettings: settings,
@@ -402,66 +400,66 @@ const SettingsPanel: React.FC = () => {
         {/* Data Management */}
         <div className="mt-8">
           <h3 className="text-md font-medium mb-4" style={{ color: 'var(--text-secondary)' }}>Data Management</h3>
-          <div className="space-y-4">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-w-md">
-              <button
-                onClick={exportData}
-                className="flex items-center justify-center gap-2 btn-secondary"
-              >
-                <Download className="w-4 h-4" />
-                Export Data
-              </button>
-              <label className="flex items-center justify-center gap-2 btn-secondary cursor-pointer">
-                <Upload className="w-4 h-4" />
-                Import Data
-                <input
-                  type="file"
-                  accept=".json"
-                  onChange={importData}
-                  className="hidden"
-                />
-              </label>
-            </div>
-            
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 max-w-md">
             <button
-              onClick={clearAllData}
-              className="max-w-md flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-md transition-colors"
+              onClick={exportData}
+              className="flex items-center justify-center gap-2 btn-secondary"
             >
-              <Trash2 className="w-4 h-4" />
-              Clear All Data
+              <Download className="w-4 h-4" />
+              Export Data
             </button>
+            <label className="flex items-center justify-center gap-2 btn-secondary cursor-pointer">
+              <Upload className="w-4 h-4" />
+              Import Data
+              <input
+                type="file"
+                accept=".json"
+                onChange={importData}
+                className="hidden"
+              />
+            </label>
           </div>
         </div>
 
         {/* Actions */}
-        <div className="flex gap-3 pt-6 mt-8" style={{ borderTopColor: 'var(--border-color)', borderTopWidth: '1px' }}>
+        <div className="flex justify-between items-center gap-3 pt-6 mt-8" style={{ borderTopColor: 'var(--border-color)', borderTopWidth: '1px' }}>
+          <div className="flex gap-3">
+            <button
+              onClick={saveSettings}
+              className="flex items-center gap-2 btn-primary"
+            >
+              <Save className="w-4 h-4" />
+              Save Settings
+            </button>
+            <button
+              onClick={resetSettings}
+              className="flex items-center gap-2 btn-secondary"
+            >
+              <RotateCcw className="w-4 h-4" />
+              Reset to Defaults
+            </button>
+            <button
+              onClick={async () => {
+                const all = await chrome.storage.local.get(null);
+                console.log('=== ALL STORAGE DATA ===');
+                console.log('Full storage:', JSON.stringify(all, null, 2));
+                console.log('appSettings:', all.appSettings);
+                console.log('themeMode:', all.themeMode);
+                console.log('history items:', all.history?.length || 0);
+              }}
+              className="flex items-center gap-2 btn-secondary"
+            >
+              <Info className="w-4 h-4" />
+              Debug Storage
+            </button>
+          </div>
+          
           <button
-            onClick={saveSettings}
-            className="flex items-center gap-2 btn-primary"
+            onClick={clearAllData}
+            className="flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-md transition-colors"
           >
-            <Save className="w-4 h-4" />
-            Save Settings
-          </button>
-          <button
-            onClick={resetSettings}
-            className="flex items-center gap-2 btn-secondary"
-          >
-            <RotateCcw className="w-4 h-4" />
-            Reset to Defaults
-          </button>
-          <button
-            onClick={async () => {
-              const all = await chrome.storage.local.get(null);
-              console.log('=== ALL STORAGE DATA ===');
-              console.log('Full storage:', JSON.stringify(all, null, 2));
-              console.log('appSettings:', all.appSettings);
-              console.log('themeMode:', all.themeMode);
-              console.log('history items:', all.history?.length || 0);
-            }}
-            className="flex items-center gap-2 btn-secondary"
-          >
-            <Info className="w-4 h-4" />
-            Debug Storage
+            <Trash2 className="w-4 h-4" />
+            Clear All Data
           </button>
         </div>
 

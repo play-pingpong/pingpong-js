@@ -74,7 +74,6 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
         const result = await new Promise<{themeMode?: string}>(
           (resolve) => {
             chrome.storage.local.get('themeMode', (result) => {
-              console.log('Raw storage result:', result);
               resolve(result);
             });
           }
@@ -83,7 +82,14 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
         const savedMode = result.themeMode as ThemeMode | undefined;
         const themeMode = savedMode || 'dark';
         
-        console.log('Theme loaded from storage:', themeMode);
+        // If no theme saved, save the default
+        if (!savedMode) {
+          await new Promise<void>((resolve) => {
+            chrome.storage.local.set({ themeMode: 'dark' }, () => {
+              resolve();
+            });
+          });
+        }
         
         // Store in ref for next reload
         savedModeRef.current = themeMode;

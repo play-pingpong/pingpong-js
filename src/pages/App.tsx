@@ -35,50 +35,40 @@ function App() {
   const [panelRatio, setPanelRatio] = useState<'25-75' | '30-70' | '40-60' | '50-50' | '60-40' | '70-30' | '75-25'>('40-60');
   const tabManagerRef = React.useRef<TabManagerRef>(null);
 
-  // Load settings and run migration if needed
+  // Load settings on mount
   React.useEffect(() => {
-    const SETTINGS_VERSION = 1; // Increment this when settings structure changes
+    const SETTINGS_VERSION = 1;
     
     const initializeSettings = async () => {
       try {
         const result = await chrome.storage.local.get(['appSettings', 'settingsVersion']);
-        const settings = result.appSettings;
-        const storedVersion = result.settingsVersion || 0;
-
-        // Check if migration is needed
-        if (storedVersion < SETTINGS_VERSION) {
-          console.log(`🔄 Migrating settings from version ${storedVersion} to ${SETTINGS_VERSION}...`);
-          
-          // Create new settings preserving existing values
-          const migratedSettings = {
-            autoSaveHistory: settings?.autoSaveHistory ?? true,
-            maxHistoryItems: settings?.maxHistoryItems ?? 100,
-            defaultTimeout: settings?.defaultTimeout ?? 30000,
-            showResponseTime: settings?.showResponseTime ?? true,
-            showRequestSize: settings?.showRequestSize ?? true,
-            headersViewFormat: settings?.headersViewFormat ?? ('table' as const),
-            panelRatio: settings?.panelRatio ?? ('40-60' as const)
+        
+        // If no settings exist, create default settings
+        if (!result.appSettings) {
+          const defaultSettings = {
+            autoSaveHistory: true,
+            maxHistoryItems: 100,
+            defaultTimeout: 30000,
+            showResponseTime: true,
+            showRequestSize: true,
+            headersViewFormat: 'table' as const,
+            panelRatio: '40-60' as const
           };
 
-          // Save migrated settings with version
           await new Promise<void>((resolve) => {
             chrome.storage.local.set({ 
-              appSettings: migratedSettings,
+              appSettings: defaultSettings,
               settingsVersion: SETTINGS_VERSION 
-            }, () => {
-              console.log('✅ Settings migrated successfully');
-              resolve();
-            });
+            }, () => resolve());
           });
 
-          // Apply panel ratio
-          setPanelRatio(migratedSettings.panelRatio);
-        } else if (settings?.panelRatio) {
-          // Normal load - settings are up to date
-          setPanelRatio(settings.panelRatio);
+          setPanelRatio(defaultSettings.panelRatio);
+        } else {
+          // Load existing settings
+          setPanelRatio(result.appSettings.panelRatio || '40-60');
         }
       } catch (error) {
-        console.error('Failed to initialize settings:', error);
+        console.error('Failed to load settings:', error);
       }
     };
     
