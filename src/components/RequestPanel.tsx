@@ -829,52 +829,48 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
 
         {activeTab === 'body' && (
           <div className="flex-1 flex flex-col overflow-hidden px-6 pt-6 pb-6">
-            {/* Content Type Radio Selection - Single Line */}
+            {/* Content Type Dropdown Selection */}
             <div className="mb-6 flex-shrink-0">
               <div className="text-xs mb-3" style={{ color: 'var(--text-muted)' }}>Body Content Type</div>
-              <div className="flex items-center gap-4 flex-wrap">
-                {(['none', 'form-data', 'x-www-form-urlencoded', 'binary', 'raw'] as const).map((type) => (
-                  <label key={type} className="flex items-center gap-2 cursor-pointer">
-                  <input
-                      type="radio"
-                      name="bodyContentType"
-                      value={type}
-                      checked={bodyContentType === type}
-                      onChange={(e) => {
-                        setBodyContentType(e.target.value as typeof bodyContentType);
-                        updateContentTypeHeader(e.target.value as typeof bodyContentType, rawFormat);
-                      }}
-                      className="w-4 h-4"
-                    />
-                    <span className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-                      {type === 'none' ? 'none' :
-                       type === 'form-data' ? 'form-data' :
-                       type === 'x-www-form-urlencoded' ? 'x-www-form-urlencoded' :
-                       type === 'binary' ? 'binary' :
-                       'raw'}
-                    </span>
-                  </label>
-                ))}
-                
-                {/* Raw Format Selector - Always Reserve Space */}
-                <div className={`flex items-center gap-2 ${bodyContentType === 'raw' ? 'visible' : 'invisible'}`}>
-                  <span className="text-sm" style={{ color: 'var(--text-primary)' }}>|</span>
-                  <label className="text-sm" style={{ color: 'var(--text-primary)' }}>Format:</label>
-                  <div className="custom-select w-32">
-                    <select
-                      value={rawFormat}
+              <div className="flex items-center gap-4">
+                <div className="custom-select w-64">
+                  <select
+                    value={bodyContentType}
                     onChange={(e) => {
-                        setRawFormat(e.target.value as typeof rawFormat);
-                        updateContentTypeHeader('raw', e.target.value as typeof rawFormat);
-                      }}
-                    >
-                      <option value="text">Text</option>
-                      <option value="json">JSON</option>
-                      <option value="xml">XML</option>
-                      <option value="html">HTML</option>
-                    </select>
-                  </div>
+                      const newType = e.target.value as typeof bodyContentType;
+                      setBodyContentType(newType);
+                      updateContentTypeHeader(newType, rawFormat);
+                    }}
+                  >
+                    <option value="none">none</option>
+                    <option value="form-data">form-data</option>
+                    <option value="x-www-form-urlencoded">x-www-form-urlencoded</option>
+                    <option value="binary">binary</option>
+                    <option value="raw">raw</option>
+                  </select>
                 </div>
+                
+                {/* Raw Format Selector */}
+                {bodyContentType === 'raw' && (
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm" style={{ color: 'var(--text-primary)' }}>|</span>
+                    <label className="text-sm" style={{ color: 'var(--text-primary)' }}>Format:</label>
+                    <div className="custom-select w-32">
+                      <select
+                        value={rawFormat}
+                        onChange={(e) => {
+                          setRawFormat(e.target.value as typeof rawFormat);
+                          updateContentTypeHeader('raw', e.target.value as typeof rawFormat);
+                        }}
+                      >
+                        <option value="text">Text</option>
+                        <option value="json">JSON</option>
+                        <option value="xml">XML</option>
+                        <option value="html">HTML</option>
+                      </select>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -1002,13 +998,13 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                     }}
                     className="block mx-auto"
                   />
-            </div>
-          </div>
-        )}
+                </div>
+              </div>
+            )}
 
             {/* Raw Content with Format Selector */}
             {bodyContentType === 'raw' && (
-              <div className="flex-1 flex flex-col overflow-hidden w-full">
+              <div className="flex-1 overflow-hidden w-full">
                 <CodeMirror
                 value={requestData.body}
                   onChange={(value) => setRequestData({ ...requestData, body: value || '' })}
@@ -1025,8 +1021,8 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                     indentOnInput: true,
                   }}
                   indentWithTab={true}
-                  height="100%"
-                  className="h-full w-full flex-1 overflow-auto"
+                  height="500px"
+                  className="w-full"
               />
             </div>
             )}
