@@ -1,0 +1,366 @@
+name: Publish Pipeline
+
+on:
+  push:
+    tags:
+      - 'core-v*.*.*'   # Triggers on core tags like core-v1.0.0
+      - 'cli-v*.*.*'    # Triggers on CLI tags like cli-v1.0.0
+  workflow_dispatch:  # Allows manual trigger from GitHub UI
+    inputs:
+      package:
+        description: 'Package to publish (core, cli, or both)'
+        required: true
+        type: choice
+        options:
+          - both
+          - core
+          - cli
+      version:
+        description: 'Version to publish (e.g., 1.0.0)'
+        required: true
+        type: string
+
+jobs:
+  # Run tests first
+  test:
+    name: Run Tests
+    uses: ./.github/workflows/test.yml
+
+  # Detect which packages to publish
+  detect-changes:
+    name: Detect Package Changes
+    runs-on: ubuntu-latest
+    needs: test
+    outputs:
+      publish-core: ${{ steps.determine.outputs.publish-core }}
+      publish-cli: ${{ steps.determine.outputs.publish-cli }}
+      core-version: ${{ steps.versions.outputs.core }}
+      cli-version: ${{ steps.versions.outputs.cli }}
+      release-tag: ${{ steps.determine.outputs.release-tag }}
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      
+      - name: Determine what to publish
+        id: determine
+        run: |
+          TAG="${{ github.ref_name }}"
+          MANUAL_PACKAGE="${{ github.event.inputs.package }}"
+          
+          # Default: don't publish anything
+          PUBLISH_CORE="false"
+          PUBLISH_CLI="false"
+          RELEASE_TAG="$TAG"
+          
+          # Manual trigger
+          if [ -n "$MANUAL_PACKAGE" ]; then
+            echo "🎯 Manual trigger: $MANUAL_PACKAGE"
+            if [ "$MANUAL_PACKAGE" = "both" ] || [ "$MANUAL_PACKAGE" = "core" ]; then
+              PUBLISH_CORE="true"
+            fi
+            if [ "$MANUAL_PACKAGE" = "both" ] || [ "$MANUAL_PACKAGE" = "cli" ]; then
+              PUBLISH_CLI="true"
+            fi
+            RELEASE_TAG="v${{ github.event.inputs.version }}"
+          # Tag-based trigger
+          elif [[ "$TAG" =~ ^core-v ]]; then
+            echo "🎯 Core tag detected: $TAG"
+            PUBLISH_CORE="true"
+          elif [[ "$TAG" =~ ^cli-v ]]; then
+            echo "🎯 CLI tag detected: $TAG"
+            PUBLISH_CLI="true"
+          fi
+          
+          echo "publish-core=$PUBLISH_CORE" >> $GITHUB_OUTPUT
+          echo "publish-cli=$PUBLISH_CLI" >> $GITHUB_OUTPUT
+          echo "release-tag=$RELEASE_TAG" >> $GITHUB_OUTPUT
+          
+          echo "📦 Publish Core: $PUBLISH_CORE"
+          echo "📦 Publish CLI: $PUBLISH_CLI"
+          echo "🏷️  Release Tag: $RELEASE_TAG"
+      
+      - name: Extract package versions
+        id: versions
+        run: |
+          CORE_VERSION=$(node -p "require('./packages/core/package.json').version")
+          CLI_VERSION=$(node -p "require('./packages/cli/package.json').version")
+          echo "core=$CORE_VERSION" >> $GITHUB_OUTPUT
+          echo "cli=$CLI_VERSION" >> $GITHUB_OUTPUT
+          echo "📦 Core version: $CORE_VERSION"
+          echo "📦 CLI version: $CLI_VERSION"
+
+  # Package browser extensions
+  package-extensions:
+    name: Package Browser Extensions
+    runs-on: ubuntu-latest
+    needs: test
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20.x
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Build extensions
+        run: npm run build:all
+      
+      - name: Create Chrome ZIP
+        run: |
+          cd builds/chrome
+          zip -r ../../pingpong-chrome-extension.zip .
+      
+      - name: Create Firefox ZIP
+        run: |
+          cd builds/firefox
+          zip -r ../../pingpong-firefox-extension.zip .
+      
+      - name: Upload Chrome Extension
+        uses: actions/upload-artifact@v4
+        with:
+          name: chrome-extension
+          path: pingpong-chrome-extension.zip
+      
+      - name: Upload Firefox Extension
+        uses: actions/upload-artifact@v4
+        with:
+          name: firefox-extension
+          path: pingpong-firefox-extension.zip
+
+  # Publish Core to npm (commented out for now)
+  # publish-core-npm:
+  #   name: Publish Core to npm
+  #   runs-on: ubuntu-latest
+  #   needs: detect-changes
+  #   if: needs.detect-changes.outputs.publish-core == 'true'
+  #   
+  #   steps:
+  #     - name: Checkout code
+  #       uses: actions/checkout@v4
+  #     
+  #     - name: Setup Node.js
+  #       uses: actions/setup-node@v4
+  #       with:
+  #         node-version: 20.x
+  #         registry-url: 'https://registry.npmjs.org'
+  #         cache: 'npm'
+  #     
+  #     - name: Install dependencies
+  #       run: npm ci
+  #     
+  #     - name: Build Core package
+  #       run: npm run build:core
+  #     
+  #     - name: Publish Core to npm
+  #       run: |
+  #         cd packages/core
+  #         echo "📦 Publishing pingpong-core@${{ needs.detect-changes.outputs.core-version }}"
+  #         npm publish
+  #       env:
+  #         NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+  # Publish CLI to npm (commented out for now)
+  # publish-cli-npm:
+  #   name: Publish CLI to npm
+  #   runs-on: ubuntu-latest
+  #   needs: [detect-changes, publish-core-npm]  # CLI depends on Core
+  #   if: needs.detect-changes.outputs.publish-cli == 'true'
+  #   
+  #   steps:
+  #     - name: Checkout code
+  #       uses: actions/checkout@v4
+  #     
+  #     - name: Setup Node.js
+  #       uses: actions/setup-node@v4
+  #       with:
+  #         node-version: 20.x
+  #         registry-url: 'https://registry.npmjs.org'
+  #         cache: 'npm'
+  #     
+  #     - name: Install dependencies
+  #       run: npm ci
+  #     
+  #     - name: Build CLI package
+  #       run: npm run build:cli
+  #     
+  #     - name: Publish CLI to npm
+  #       run: |
+  #         cd packages/cli
+  #         echo "📦 Publishing pingpong-cli@${{ needs.detect-changes.outputs.cli-version }}"
+  #         npm publish
+  #       env:
+  #         NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+  # Publish Core to GitHub Packages (commented out for now)
+  # publish-core-github:
+  #   name: Publish Core to GitHub Packages
+  #   runs-on: ubuntu-latest
+  #   needs: detect-changes
+  #   if: needs.detect-changes.outputs.publish-core == 'true'
+  #   permissions:
+  #     contents: read
+  #     packages: write
+  #   
+  #   steps:
+  #     - name: Checkout code
+  #       uses: actions/checkout@v4
+  #     
+  #     - name: Setup Node.js
+  #       uses: actions/setup-node@v4
+  #       with:
+  #         node-version: 20.x
+  #         registry-url: 'https://npm.pkg.github.com'
+  #         scope: '@0xdps'
+  #         cache: 'npm'
+  #     
+  #     - name: Install dependencies
+  #       run: npm ci
+  #     
+  #     - name: Build Core package
+  #       run: npm run build:core
+  #     
+  #     - name: Configure Core for GitHub
+  #       run: |
+  #         cd packages/core
+  #         npm pkg set name='@0xdps/pingpong-core'
+  #     
+  #     - name: Publish Core to GitHub Packages
+  #       run: |
+  #         cd packages/core
+  #         echo "📦 Publishing @0xdps/pingpong-core@${{ needs.detect-changes.outputs.core-version }} to GitHub"
+  #         npm publish
+  #       env:
+  #         NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # Publish CLI to GitHub Packages (commented out for now)
+  # publish-cli-github:
+  #   name: Publish CLI to GitHub Packages
+  #   runs-on: ubuntu-latest
+  #   needs: [detect-changes, publish-core-github]  # CLI depends on Core
+  #   if: needs.detect-changes.outputs.publish-cli == 'true'
+  #   permissions:
+  #     contents: read
+  #     packages: write
+  #   
+  #   steps:
+  #     - name: Checkout code
+  #       uses: actions/checkout@v4
+  #     
+  #     - name: Setup Node.js
+  #       uses: actions/setup-node@v4
+  #       with:
+  #         node-version: 20.x
+  #         registry-url: 'https://npm.pkg.github.com'
+  #         scope: '@0xdps'
+  #         cache: 'npm'
+  #     
+  #     - name: Install dependencies
+  #       run: npm ci
+  #     
+  #     - name: Build CLI package
+  #       run: npm run build:cli
+  #     
+  #     - name: Configure CLI for GitHub
+  #       run: |
+  #         cd packages/cli
+  #         npm pkg set name='@0xdps/pingpong-cli'
+  #     
+  #     - name: Publish CLI to GitHub Packages
+  #       run: |
+  #         cd packages/cli
+  #         echo "📦 Publishing @0xdps/pingpong-cli@${{ needs.detect-changes.outputs.cli-version }} to GitHub"
+  #         npm publish
+  #       env:
+  #         NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # Create GitHub Release (commented out for now)
+  # create-release:
+  #   name: Create GitHub Release
+  #   runs-on: ubuntu-latest
+  #   needs: [detect-changes, package-extensions]  # Add publish-core-npm, publish-cli-npm when uncommented
+  #   permissions:
+  #     contents: write
+  #   
+  #   steps:
+  #     - name: Checkout code
+  #       uses: actions/checkout@v4
+  #     
+  #     - name: Download Chrome Extension
+  #       uses: actions/download-artifact@v4
+  #       with:
+  #         name: chrome-extension
+  #     
+  #     - name: Download Firefox Extension
+  #       uses: actions/download-artifact@v4
+  #       with:
+  #         name: firefox-extension
+  #     
+  #     - name: Build release notes
+  #       id: notes
+  #       run: |
+  #         PUBLISH_CORE="${{ needs.detect-changes.outputs.publish-core }}"
+  #         PUBLISH_CLI="${{ needs.detect-changes.outputs.publish-cli }}"
+  #         CORE_VERSION="${{ needs.detect-changes.outputs.core-version }}"
+  #         CLI_VERSION="${{ needs.detect-changes.outputs.cli-version }}"
+  #         RELEASE_TAG="${{ needs.detect-changes.outputs.release-tag }}"
+  #         
+  #         NOTES="## PingPong ${RELEASE_TAG}\n\n"
+  #         NOTES+="### 🌐 Browser Extension\n"
+  #         NOTES+="- ✅ Chrome extension (manual installation)\n"
+  #         NOTES+="- ✅ Firefox extension (manual installation)\n\n"
+  #         
+  #         if [ "$PUBLISH_CLI" = "true" ]; then
+  #           NOTES+="### ⚡ CLI v${CLI_VERSION}\n"
+  #           NOTES+="- 🆕 Published to npm: \`npm install -g pingpong-cli\`\n"
+  #           NOTES+="- Available as \`pingpong\` or \`pp\` command\n\n"
+  #         fi
+  #         
+  #         if [ "$PUBLISH_CORE" = "true" ]; then
+  #           NOTES+="### 📦 Core Library v${CORE_VERSION}\n"
+  #           NOTES+="- 🆕 Published to npm: \`npm install pingpong-core\`\n\n"
+  #         fi
+  #         
+  #         NOTES+="### 📋 Changelog\n"
+  #         NOTES+="See [CHANGELOG.md](https://github.com/0xdps/pingpong-extension/blob/trunk/CHANGELOG.md) for detailed changes.\n\n"
+  #         NOTES+="---\n\n"
+  #         NOTES+="**Installation:**\n"
+  #         NOTES+="\`\`\`bash\n"
+  #         
+  #         if [ "$PUBLISH_CLI" = "true" ]; then
+  #           NOTES+="# CLI\n"
+  #           NOTES+="npm install -g pingpong-cli\n\n"
+  #         fi
+  #         
+  #         if [ "$PUBLISH_CORE" = "true" ]; then
+  #           NOTES+="# Core Library\n"
+  #           NOTES+="npm install pingpong-core\n"
+  #         fi
+  #         
+  #         NOTES+="\`\`\`"
+  #         
+  #         echo "notes<<EOF" >> $GITHUB_OUTPUT
+  #         echo -e "$NOTES" >> $GITHUB_OUTPUT
+  #         echo "EOF" >> $GITHUB_OUTPUT
+  #     
+  #     - name: Create Release
+  #       uses: softprops/action-gh-release@v1
+  #       with:
+  #         tag_name: ${{ needs.detect-changes.outputs.release-tag }}
+  #         name: Release ${{ needs.detect-changes.outputs.release-tag }}
+  #         body: ${{ steps.notes.outputs.notes }}
+  #         files: |
+  #           pingpong-chrome-extension.zip
+  #           pingpong-firefox-extension.zip
+  #         draft: false
+  #         prerelease: false
+  #       env:
+  #         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
