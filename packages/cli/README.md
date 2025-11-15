@@ -12,9 +12,12 @@ Fast, beautiful, and powerful command-line API testing tool.
 - 📝 **Interactive mode** - Build requests with guided prompts
 - 📁 **Collections** - Organize requests and reuse them
 - 🌍 **Environments** - Switch between dev/staging/prod with variables
+- 🔗 **Request chaining** - Extract values from responses, use in next requests
+- 🍪 **Cookie management** - Automatic cookie handling with persistent storage
 - 📤 **File uploads** - Multipart form data support
 - ✅ **Assertions** - Validate responses for CI/CD pipelines
 - 🔒 **Proxy support** - Route requests through HTTP proxies
+- ⚡ **Load testing** - Performance testing with concurrent requests and detailed metrics
 - 📜 **Request history** - Auto-saves requests with full history management
 - ⚙️ **Configurable** - Customize timeout, history size, and more
 - 💾 **Export/Import** - Backup and share collections & history
@@ -133,10 +136,15 @@ pingpong collection:add <collection> <request-name> \
   --method <METHOD> \
   --url <url> \
   [-H <headers...>] \
-  [-d <body>]
+  [-d <body>] \
+  [-e <extracts...>] \
+  [-a <assertions...>]
 
-# Run requests from collection
+# Run requests from collection (with variable chaining)
 pingpong collection:run <collection> [request-name] [-e <environment>]
+
+# Run from JSON file
+pingpong collection:run <file.json> --file [-e <environment>]
 
 # Export/Import collections
 pingpong collection:export <name> <file>
@@ -149,17 +157,36 @@ Examples:
   # Create a collection for your API
   pingpong collection:create my-api --base-url https://api.example.com
   
-  # Add requests
-  pingpong collection:add my-api get-users --method GET --url /users
-  pingpong collection:add my-api create-user --method POST --url /users \
+  # Add requests with chaining
+  pingpong collection:add my-api login --method POST --url /auth/login \
     -H "Content-Type: application/json" \
-    -d '{"name":"{{USER_NAME}}"}'
+    -d '{"email":"user@example.com","password":"pass"}' \
+    -e "token=$.token" \
+    -a "status == 200"
   
-  # Run with environment
+  pingpong collection:add my-api get-profile --method GET --url /users/me \
+    -H "Authorization: Bearer {{token}}" \
+    -e "userId=$.id" \
+    -a "status == 200"
+  
+  pingpong collection:add my-api update-profile --method PATCH --url /users/{{userId}} \
+    -H "Authorization: Bearer {{token}}" \
+    -H "Content-Type: application/json" \
+    -d '{"bio":"Updated via PingPong"}' \
+    -a "status == 200"
+  
+  # Run collection - variables chain automatically between requests
   pingpong collection:run my-api -e dev
   
   # Run specific request
   pingpong collection:run my-api get-users
+  
+  # Run from exported JSON file
+  pingpong collection:export my-api collection.json
+  pingpong collection:run collection.json --file -e prod
+  
+  # Load test from JSON file
+  pingpong collection:run collection.json --file --load -n 50 -c 10
 ```
 
 ### `env` - Manage Environments
@@ -243,6 +270,235 @@ Examples:
 - Clean tabular view of past requests
 - Method, URL, status, and timing
 - Shows last 20 requests
+
+## 🔗 Request Chaining
+
+Extract values from responses and use them in subsequent requests:
+
+### Basic Extraction
+
+```bash
+# Extract a single value
+pingpong send POST https://api.example.com/auth/login \
+  -d '{"email":"user@example.com","password":"pass"}' \
+  --extract "token=$.token"
+
+# Extract multiple values
+pingpong send GET https://api.example.com/users/me \
+  -H "Authorization: Bearer {{token}}" \
+  --extract "userId=$.id" \
+  --extract "userName=$.name"
+```
+
+### JSONPath Syntax
+
+- `$.property` - Extract property from root
+- `$.nested.value` - Extract nested property
+- `$.array[0]` - Extract array element
+- `$.items[*]` - Extract all array items
+- `$.data.users[0].id` - Complex nested path
+
+### Chaining in Collections
+
+Variables extracted in one request are automatically available in the next:
+
+```bash
+# 1. Login and extract token
+pingpong collection:add auth-flow login \
+  -m POST -u /auth/login \
+  -d '{"email":"user@example.com","password":"pass"}' \
+  -e "token=$.token" \
+  -a "status == 200"
+
+# 2. Get profile using token, extract user ID
+pingpong collection:add auth-flow get-profile \
+  -m GET -u /users/me \
+  -H "Authorization: Bearer {{token}}" \
+  -e "userId=$.id" \
+  -a "status == 200"
+
+# 3. Update profile using both token and user ID
+pingpong collection:add auth-flow update-profile \
+  -m PATCH -u "/users/{{userId}}" \
+  -H "Authorization: Bearer {{token}}" \
+  -d '{"bio":"Updated via PingPong"}' \
+  -a "status == 200"
+
+# Run all requests in sequence (token → userId flow automatically)
+pingpong collection:run auth-flow -e dev
+```
+
+### Cookie Management
+
+Cookies are automatically captured and sent:
+
+```bash
+# List all cookies
+pingpong cookies
+
+# Clear cookies for a domain
+pingpong cookies:clear example.com
+
+# Clear all cookies
+pingpong cookies:clear
+
+# Export/import cookies
+pingpong cookies:export cookies.json
+pingpong cookies:import cookies.json
+
+# Disable cookie handling for a request
+pingpong send GET https://api.example.com --no-cookies
+```
+
+## ⚡ Load Testing
+
+Run performance tests with concurrent requests and detailed metrics:
+
+### Basic Load Test
+
+```bash
+# Simple load test
+pingpong load https://api.example.com/users \
+  -n 100 \          # Total requests
+  -c 10 \           # Concurrency
+  -m GET
+
+# With duration and rate limiting
+pingpong load https://api.example.com/health \
+  --duration 60 \   # Run for 60 seconds
+  --rate 20 \       # 20 requests per second
+  -c 20             # Max 20 concurrent users
+```
+
+### Load Test Options
+
+```bash
+pingpong load <url> [options]
+
+Options:
+  -m, --method <method>         HTTP method (default: GET)
+  -H, --header <headers...>     Headers
+  -d, --data <body>             Request body
+  -n, --requests <number>       Total requests (default: 100)
+  -c, --concurrency <number>    Concurrent requests (default: 10)
+  -t, --duration <seconds>      Test duration in seconds
+  -r, --ramp-up <seconds>       Ramp-up time (default: 0)
+  --rate <rps>                  Requests per second
+  --timeout <ms>                Request timeout (default: 30000)
+  -o, --output <file>           Export results to JSON
+  -q, --quiet                   Minimal output
+```
+
+### Collection Load Testing
+
+Test entire workflows under load:
+
+```bash
+# Run collection as load test
+pingpong collection:run my-api --load \
+  -n 50 \           # 50 iterations
+  -c 5              # 5 concurrent users
+
+# With duration
+pingpong collection:run auth-flow --load \
+  --duration 120 \  # Run for 2 minutes
+  -c 10 \           # 10 concurrent users
+  -e prod           # Use prod environment
+
+# Load test from JSON file
+pingpong collection:run collection.json --file --load \
+  -n 100 \          # 100 iterations
+  -c 20             # 20 concurrent users
+```
+
+### Metrics Provided
+
+**Real-time Display:**
+- Current requests completed
+- Requests per second (RPS)
+- Average latency
+- Success rate
+- Active virtual users
+
+**Summary Report:**
+- Total/Completed/Failed requests
+- Latency statistics (min/mean/median/p95/p99/max)
+- Throughput (req/s and bytes/s)
+- Status code distribution
+- Error breakdown
+- Virtual users (min/max/peak)
+
+### Load Test Indicators
+
+- ✓ **Green**: Excellent performance (>99% success, <500ms p95)
+- ⚠ **Yellow**: Acceptable performance (>95% success, <1000ms p95)
+- ✗ **Red**: Poor performance (<95% success or >1000ms p95)
+
+### Example Output
+
+```
+🏓 Starting Load Test
+
+Target: https://api.example.com/users
+Method: GET
+Phases: 1
+Requests: 100
+Concurrency: 10
+
+[10.20s] 100/100 reqs • 9.80 req/s • 245ms avg • 100.0% success • 0 VUs
+
+══════════════════════════════════════════════════════════════════════
+  LOAD TEST RESULTS (10.20s)
+══════════════════════════════════════════════════════════════════════
+
+┌────────────────┬─────────────────┐
+│ Metric         │ Value           │
+├────────────────┼─────────────────┤
+│ Total Requests │ 100             │
+│ Completed      │ 100 (100.00%)   │
+│ Failed         │ 0               │
+│ Requests/sec   │ 9.80            │
+│ Throughput     │ 98.5 KB         │
+│ Virtual Users  │ 1 - 10 (peak:10)│
+└────────────────┴─────────────────┘
+
+┌─────────┬───────┐
+│ Latency │ Time  │
+├─────────┼───────┤
+│ Min     │ 89ms  │
+│ Mean    │ 245ms │
+│ Median  │ 234ms │
+│ P95     │ 389ms │
+│ P99     │ 456ms │
+│ Max     │ 567ms │
+└─────────┴───────┘
+
+✓ Excellent success rate  ✓ Fast response times
+```
+
+### Best Practices
+
+1. **Start Small**: Begin with low concurrency and gradually increase
+2. **Monitor Resources**: Watch server CPU, memory, and database connections
+3. **Use Realistic Data**: Test with production-like payloads
+4. **Test in Stages**: Ramp up load to find breaking points
+5. **Check Logs**: Review server logs for errors during tests
+6. **Baseline First**: Run tests on known-good builds for comparison
+
+### Export Results
+
+```bash
+# Export to JSON for analysis
+pingpong load https://api.example.com/users \
+  -n 1000 -c 50 \
+  -o results.json
+
+# Results include:
+# - Complete metrics (latency, throughput, status codes)
+# - Error details with timestamps
+# - Configuration used
+# - Virtual user statistics
+```
 
 ## ✅ Assertions
 

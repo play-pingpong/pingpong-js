@@ -52,6 +52,8 @@ export interface SavedRequest {
   body?: string;
   description?: string;
   folder?: string;
+  extracts?: string[]; // Array of "varName=$.path" strings
+  assertions?: string[]; // Array of assertion strings
 }
 
 export interface Cookie {
@@ -146,20 +148,76 @@ export interface CacheConfig {
   strategy?: 'memory' | 'file';
 }
 
+export interface LoadTestPhase {
+  duration: number; // seconds
+  arrivalRate?: number; // requests per second
+  rampTo?: number; // ramp up to this rate
+  pause?: number; // pause before phase (seconds)
+}
+
 export interface LoadTestConfig {
-  requests: number;
-  concurrency: number;
-  duration?: number;
-  rampUp?: number;
+  target?: string; // base URL
+  phases: LoadTestPhase[];
+  timeout?: number;
+  maxVusers?: number; // max virtual users
+}
+
+export interface LoadTestScenario {
+  name: string;
+  weight?: number; // for weighted distribution
+  flow: SavedRequest[];
+}
+
+export interface LoadTestMetrics {
+  startTime: number;
+  endTime?: number;
+  duration: number;
+  
+  requests: {
+    total: number;
+    completed: number;
+    failed: number;
+    errors: Record<string, number>;
+  };
+  
+  latency: {
+    min: number;
+    max: number;
+    mean: number;
+    median: number;
+    p95: number;
+    p99: number;
+    values: number[];
+  };
+  
+  throughput: {
+    requestsPerSecond: number;
+    bytesPerSecond: number;
+  };
+  
+  statusCodes: Record<number, number>;
+  
+  virtualUsers: {
+    min: number;
+    max: number;
+    current: number;
+  };
 }
 
 export interface LoadTestResult {
-  totalRequests: number;
-  successfulRequests: number;
-  failedRequests: number;
-  averageTime: number;
-  minTime: number;
-  maxTime: number;
-  requestsPerSecond: number;
-  statusCodes: Record<number, number>;
+  config: LoadTestConfig;
+  metrics: LoadTestMetrics;
+  scenarios?: Record<string, LoadTestMetrics>;
+  errors: Array<{
+    timestamp: number;
+    message: string;
+    request?: string;
+  }>;
+}
+
+export interface LoadTestOptions {
+  quiet?: boolean;
+  json?: boolean;
+  output?: string;
+  stopOnError?: boolean;
 }
