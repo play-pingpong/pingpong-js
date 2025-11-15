@@ -1,8 +1,8 @@
 {
-  "name": "0xpingpong-monorepo",
+  "name": "pingpong-monorepo",
   "version": "1.0.0",
   "private": true,
-  "description": "0xPingPong - API Testing Tools (Browser Extension & CLI)",
+  "description": "PingPong - API Testing Tools (Browser Extension & CLI)",
   "workspaces": [
     "packages/cli",
     "packages/core"

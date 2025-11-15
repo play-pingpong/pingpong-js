@@ -4,7 +4,7 @@
 
 import chalk from 'chalk';
 import Table from 'cli-table3';
-import type { LoadTestMetrics, LoadTestResult } from '@0xdps/pingpong-core';
+import type { LoadTestMetrics, LoadTestResult } from 'pingpong-core';
 
 export class LoadTestReporter {
   /**

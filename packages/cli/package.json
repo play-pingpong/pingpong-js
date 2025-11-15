@@ -1,10 +1,11 @@
 {
-  "name": "@0xdps/pingpong-cli",
+  "name": "pingpong-cli",
   "version": "1.0.0",
   "description": "Fast & Beautiful CLI API Testing Tool",
   "main": "dist/index.js",
   "bin": {
-    "pingpong": "./dist/index.js"
+    "pingpong": "./dist/index.js",
+    "pp": "./dist/index.js"
   },
   "keywords": [
     "api",
@@ -18,7 +19,7 @@
     "api-testing",
     "http-client"
   ],
-  "author": "0xdps <https://0xdps.xyz>",
+  "author": "dps <https://0xdps.xyz>",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -44,7 +45,7 @@
     "LICENSE"
   ],
   "dependencies": {
-    "@0xdps/pingpong-core": "^1.0.0",
+    "pingpong-core": "^1.0.0",
     "undici": "^6.0.0",
     "commander": "^11.1.0",
     "chalk": "^4.1.2",

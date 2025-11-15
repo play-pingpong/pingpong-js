@@ -1,5 +1,5 @@
 {
-  "name": "@0xdps/pingpong-core",
+  "name": "pingpong-core",
   "version": "1.0.0",
   "description": "Core utilities and types for PingPong HTTP client",
   "main": "dist/index.js",
@@ -15,7 +15,7 @@
     "api",
     "rest"
   ],
-  "author": "0xdps",
+  "author": "dps",
   "license": "MIT",
   "devDependencies": {
     "@types/node": "^20.0.0",

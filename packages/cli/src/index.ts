@@ -9,8 +9,8 @@ import { Formatter } from './formatter';
 import { HttpRequest, HistoryItem } from './types';
 import { collectionStorage } from './collectionStorage';
 import { cookieStorage } from './cookieStorage';
-import { VariableResolver, AssertionEngine, JSONPath, LoadTester } from '@0xdps/pingpong-core';
-import type { Collection, Environment, SavedRequest, LoadTestConfig, HttpRequest as CoreHttpRequest } from '@0xdps/pingpong-core';
+import { VariableResolver, AssertionEngine, JSONPath, LoadTester } from 'pingpong-core';
+import type { Collection, Environment, SavedRequest, LoadTestConfig, HttpRequest as CoreHttpRequest } from 'pingpong-core';
 import { MultipartBuilder } from './multipart';
 import { LoadTestReporter } from './loadTestReporter';
 
