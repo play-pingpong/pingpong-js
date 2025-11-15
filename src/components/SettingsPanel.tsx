@@ -50,18 +50,14 @@ const SettingsPanel: React.FC = () => {
 
   const loadSettings = async () => {
     try {
-      const result = await new Promise<any>((resolve) => {
-        chrome.storage.local.get(['appSettings', 'themeMode'], (result) => {
-          resolve(result);
-        });
-      });
+      const result = await chrome.storage.local.get(['appSettings', 'themeMode']);
       
       // Load theme
       if (result.themeMode) {
         setMode(result.themeMode);
       }
       
-      // Load settings with defaults as fallback
+      // Load settings (defaults/migration handled by background.ts)
       if (result.appSettings) {
         const s = result.appSettings;
         setAutoSaveHistory(s.autoSaveHistory ?? true);
@@ -79,8 +75,6 @@ const SettingsPanel: React.FC = () => {
 
   const saveSettings = async () => {
     try {
-      const SETTINGS_VERSION = 1;
-      
       const settings = {
         autoSaveHistory,
         maxHistoryItems,
@@ -91,18 +85,9 @@ const SettingsPanel: React.FC = () => {
         panelRatio
       };
       
-      await new Promise<void>((resolve, reject) => {
-        chrome.storage.local.set({ 
-          appSettings: settings,
-          settingsVersion: SETTINGS_VERSION,
-          themeMode: mode 
-        }, () => {
-          if (chrome.runtime.lastError) {
-            reject(chrome.runtime.lastError);
-          } else {
-            resolve();
-          }
-        });
+      await chrome.storage.local.set({ 
+        appSettings: settings,
+        themeMode: mode 
       });
       
       toast.success('Settings saved successfully!');
@@ -287,17 +272,9 @@ const SettingsPanel: React.FC = () => {
                 <div className="custom-select max-w-xs">
                   <select
                     value={mode}
-                    onChange={async (e) => {
+                    onChange={(e) => {
                       const newMode = e.target.value as 'light' | 'dark' | 'system';
                       setMode(newMode);
-                      // Auto-save theme immediately
-                      try {
-                        await chrome.storage.local.set({ themeMode: newMode });
-                        toast.success(`Theme changed to ${newMode}!`);
-                      } catch (error) {
-                        console.error('Failed to save theme:', error);
-                        toast.error('Failed to save theme');
-                      }
                     }}
                     className="text-sm"
                   >

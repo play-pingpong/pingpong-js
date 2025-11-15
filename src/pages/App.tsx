@@ -41,6 +41,8 @@ export interface ResponseData {
 function AppContent() {
   const [showSettings, setShowSettings] = useState(false);
   const [panelRatio, setPanelRatio] = useState<'25-75' | '30-70' | '40-60' | '50-50' | '60-40' | '70-30' | '75-25'>('40-60');
+  const [maxHistoryItems, setMaxHistoryItems] = useState(100);
+  const [autoSaveHistory, setAutoSaveHistory] = useState(true);
   const tabManagerRef = React.useRef<TabManagerRef>(null);
   const [showPassphraseSetup, setShowPassphraseSetup] = useState(false);
   const { isPassphraseSet, setPassphrase, currentPassphrase } = usePassphrase();
@@ -58,35 +60,15 @@ function AppContent() {
 
   // Load settings on mount
   React.useEffect(() => {
-    const SETTINGS_VERSION = 1;
-    
     const initializeSettings = async () => {
       try {
-        const result = await chrome.storage.local.get(['appSettings', 'settingsVersion']);
+        const result = await chrome.storage.local.get('appSettings');
         
-        // If no settings exist, create default settings
-        if (!result.appSettings) {
-          const defaultSettings = {
-            autoSaveHistory: true,
-            maxHistoryItems: 100,
-            defaultTimeout: 30000,
-            showResponseTime: true,
-            showRequestSize: true,
-            headersViewFormat: 'table' as const,
-            panelRatio: '40-60' as const
-          };
-
-          await new Promise<void>((resolve) => {
-            chrome.storage.local.set({ 
-              appSettings: defaultSettings,
-              settingsVersion: SETTINGS_VERSION 
-            }, () => resolve());
-          });
-
-          setPanelRatio(defaultSettings.panelRatio);
-        } else {
-          // Load existing settings
+        // Load settings (defaults are handled by background.ts on install/update)
+        if (result.appSettings) {
           setPanelRatio(result.appSettings.panelRatio || '40-60');
+          setMaxHistoryItems(result.appSettings.maxHistoryItems || 100);
+          setAutoSaveHistory(result.appSettings.autoSaveHistory ?? true);
         }
       } catch (error) {
         console.error('Failed to load settings:', error);
@@ -97,8 +79,11 @@ function AppContent() {
 
     // Listen for settings changes
     const handleStorageChange = (changes: any, areaName: string) => {
-      if (areaName === 'local' && changes.appSettings?.newValue?.panelRatio) {
-        setPanelRatio(changes.appSettings.newValue.panelRatio);
+      if (areaName === 'local' && changes.appSettings?.newValue) {
+        const newSettings = changes.appSettings.newValue;
+        if (newSettings.panelRatio) setPanelRatio(newSettings.panelRatio);
+        if (newSettings.maxHistoryItems !== undefined) setMaxHistoryItems(newSettings.maxHistoryItems);
+        if (newSettings.autoSaveHistory !== undefined) setAutoSaveHistory(newSettings.autoSaveHistory);
       }
     };
     chrome.storage.onChanged.addListener(handleStorageChange);
@@ -169,7 +154,8 @@ function AppContent() {
         response: responseResult
       };
 
-      // Save to chrome.storage.local
+      // Save to chrome.storage.local (only if autoSaveHistory is enabled)
+      if (autoSaveHistory) {
       try {
         const getStorageAPI = () => {
           if (typeof chrome !== 'undefined' && chrome.storage) {
@@ -203,8 +189,8 @@ function AppContent() {
           }
           
           history.unshift(itemToStore);
-          if (history.length > 100) {
-            history.splice(100);
+          if (history.length > maxHistoryItems) {
+            history.splice(maxHistoryItems);
           }
           
           // Save to local storage
@@ -225,6 +211,7 @@ function AppContent() {
         }
       } catch (storageError: any) {
         console.error('Failed to save history:', storageError);
+      }
       }
 
     } catch (error: any) {

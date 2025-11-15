@@ -42,20 +42,51 @@ if (typeof browser !== 'undefined' && browser.browserAction) {
   browser.browserAction.onClicked.addListener(handleIconClick);
 }
 
-// Handle extension installation
-const handleInstall = () => {
-  // Set default settings
-  const defaultSettings = {
-    theme: 'dark',
-    autoSaveHistory: true,
-    maxHistoryItems: 100,
-    defaultTimeout: 30000,
-    showResponseTime: true,
-    showRequestSize: true
-  };
+// Current settings version - increment when adding new settings
+const SETTINGS_VERSION = 1;
+
+// Default settings (single source of truth)
+const getDefaultSettings = () => ({
+  autoSaveHistory: true,
+  maxHistoryItems: 100,
+  defaultTimeout: 30000,
+  showResponseTime: true,
+  showRequestSize: true,
+  headersViewFormat: 'table',
+  panelRatio: '40-60'
+});
+
+// Handle extension installation and updates
+const handleInstall = async (details: { reason: string }) => {
+  if (!chrome || !chrome.storage) return;
   
-  if (chrome && chrome.storage) {
-    chrome.storage.local.set({ appSettings: defaultSettings });
+  try {
+    // Get current settings and version
+    const result = await chrome.storage.local.get(['appSettings', 'settingsVersion', 'themeMode']);
+    const currentVersion = result.settingsVersion || 0;
+    const defaultSettings = getDefaultSettings();
+    
+    if (details.reason === 'install') {
+      // Fresh install - set defaults
+      await chrome.storage.local.set({
+        appSettings: defaultSettings,
+        settingsVersion: SETTINGS_VERSION,
+        themeMode: result.themeMode || 'dark'
+      });
+    } else if (details.reason === 'update' || currentVersion < SETTINGS_VERSION) {
+      // Extension updated or settings version changed - merge existing with defaults
+      const existingSettings = result.appSettings || {};
+      const mergedSettings = { ...defaultSettings, ...existingSettings };
+      
+      await chrome.storage.local.set({
+        appSettings: mergedSettings,
+        settingsVersion: SETTINGS_VERSION,
+        themeMode: result.themeMode || 'dark'
+      });
+    }
+    // On 'chrome_update' or 'shared_module_update', do nothing (keep existing settings)
+  } catch (error) {
+    console.error('Failed to initialize/migrate settings:', error);
   }
 };
 
