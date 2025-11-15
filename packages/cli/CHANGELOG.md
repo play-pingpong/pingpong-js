@@ -1,0 +1,103 @@
+# Changelog
+
+All notable changes to @0xdps/pingpong-cli will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+- Initial stable release
+
+## [1.0.0] - 2024-11-15
+
+### Added
+- Fast HTTP client built with Undici (2-3x faster than native fetch)
+- Interactive request mode with guided prompts
+- Collections management for organizing requests
+- Environments with variable substitution ({{VAR}}, ${VAR}, $VAR)
+- Request chaining with JSONPath extraction (--extract flag)
+- Cookie management with persistent storage and domain/path handling
+- Response assertions for CI/CD pipelines (--assert flag)
+- Load testing with detailed metrics and real-time display
+  - Concurrent request handling (-c flag)
+  - Duration-based testing (--duration flag)
+  - Rate limiting (--rate flag)
+  - Ramp-up support (-r flag)
+  - Collection load testing (--load flag)
+  - Percentile latency calculations (p95, p99)
+  - Virtual user simulation
+  - Status code distribution
+  - Error breakdown
+  - JSON export (-o flag)
+- File upload support with multipart form data (-f flag)
+- Proxy support for routing requests (-x flag)
+- Request history with auto-save and management
+- JSON file support for collections (--file flag)
+- Export/Import functionality for collections and history
+- Beautiful, colorful output with syntax highlighting
+- Configuration management (timeout, history size, theme)
+
+### Features
+- **Commands**: send, request, collection, env, load, history, cookies, config
+- **Request Options**: headers (-H), body (-d), files (-f), timeout (-t), proxy (-x)
+- **Chaining**: Extract values with JSONPath, use in subsequent requests
+- **Assertions**: Validate status, headers, body, response time
+- **Collections**: Base URLs, request templates, variable chaining
+- **Environments**: Switch between dev/staging/prod configurations
+- **Load Testing**: Real-time metrics, performance indicators, detailed reports
+- **Cookie Jar**: Automatic cookie capture and sending
+- **History**: Last 100 requests with full details
+- **Interactive Mode**: Build requests with CLI prompts
+
+### Technical
+- Built with TypeScript
+- Uses Undici for HTTP client
+- Conf for persistent storage
+- Commander for CLI framework
+- Chalk, Ora, Inquirer for beautiful UI
+- CLI Table3 for formatted output
+- Zero telemetry or tracking
+
+### Storage
+- Collections: `~/.config/0xpingpong-collections/`
+- Environments: `~/.config/0xpingpong-environments/`
+- History: `~/.config/0xpingpong-history/`
+- Cookies: `~/.config/0xpingpong-cookies/`
+- Config: `~/.config/0xpingpong-config/`
+
+### Documentation
+- Complete CLI usage guide
+- Request chaining examples
+- Load testing best practices
+- CI/CD integration examples
+- Collection workflow examples
+
+---
+
+## Future Plans
+
+### Planned for v1.1.0
+- [ ] GraphQL introspection
+- [ ] WebSocket support
+- [ ] Request templates
+- [ ] Custom scripts (pre-request, post-request)
+- [ ] HTML/XML response formatting
+- [ ] CSV export for load test results
+
+### Planned for v2.0.0
+- [ ] Cloud sync (optional)
+- [ ] Team collaboration features
+- [ ] Mock server
+- [ ] API documentation generation
+- [ ] Contract testing
+
+---
+
+## Links
+
+- [npm Package](https://www.npmjs.com/package/@0xdps/pingpong-cli)
+- [GitHub Repository](https://github.com/0xdps/pingpong-extension)
+- [Issues](https://github.com/0xdps/pingpong-extension/issues)
+- [Discussions](https://github.com/0xdps/pingpong-extension/discussions)

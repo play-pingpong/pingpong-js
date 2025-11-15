@@ -1,376 +1,725 @@
-# 0xPingPong - Cross-Browser API Testing Extension
+# 🏓 0xPingPong
 
-A powerful API testing tool built as a browser extension for both Chrome and Firefox, featuring React, TypeScript, Tailwind CSS, and CodeMirror for an IDE-like experience.
+**Modern API Testing Toolkit** - Browser Extension + CLI + Core Library
 
-## 🌐 Browser Support
+![License](https://img.shields.io/badge/license-MIT-green)
+![Platform](https://img.shields.io/badge/platform-Chrome%20%7C%20Firefox%20%7C%20CLI-orange)
+[![npm version](https://img.shields.io/npm/v/@0xdps/pingpong-cli.svg)](https://www.npmjs.com/package/@0xdps/pingpong-cli)
 
-- **Chrome**: Manifest V3 (Chrome 88+)
-- **Firefox**: Manifest V2 (Firefox 91+)
-- **Cross-browser compatibility** using webextension-polyfill
+A powerful, fast, and beautiful API testing solution available as a browser extension, command-line tool, and reusable library.
 
-## ✨ Features
+---
 
-### Request Building
-- **HTTP Methods**: Support for GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS, and custom methods
-- **URL Management**: Direct URL editing with automatic query parameter parsing and synchronization
-- **Parameters**: Add query parameters via URL or dedicated form with visual management
-- **Headers Management**: Add, edit, disable, and manage custom headers with collapsible interface
-- **Authentication**: Built-in support for Basic Auth with easy configuration
-- **Request Body**: 
-  - Multiple content types: `none`, `form-data`, `x-www-form-urlencoded`, `binary`, `raw`
-  - Full-featured code editor with syntax highlighting (JSON, XML, HTML, Text)
-  - IDE-like behavior with smart indentation and tab support
-  - File upload for binary content
-  - Automatic `Content-Type` header updates based on selected type
+## 📦 Quick Links
 
-### Request Management
-- **cURL Import**: Paste cURL commands and auto-fill the entire request form
-- **Field Checkboxes**: Enable/disable headers, parameters, and form fields without deletion
-- **Request History**: Save and browse previous requests with detailed information
-- **History Sync**: Automatic history synchronization across browser tabs and sessions
+Looking for specific package documentation?
 
-### Response Viewing
-- **Formatted Responses**: View status codes, headers, and body content
-- **Response Headers**: Inspect all response headers
-- **Status Indicators**: Visual indicators for different HTTP status codes
+- **[CLI Documentation](packages/cli/README.md)** - Command-line tool docs
+- **[Core Library Documentation](packages/core/README.md)** - API reference for utilities
+- **[CLI Changelog](packages/cli/CHANGELOG.md)** - CLI version history
+- **[Core Changelog](packages/core/CHANGELOG.md)** - Core version history
+- **[Extension Changelog](CHANGELOG.md)** - Browser extension history
 
-### UI/UX
-- **Dark Theme Only**: Optimized dark theme for developer comfort
-- **Responsive Design**: Works seamlessly on different window sizes
-- **Collapsible Sections**: Toggle Request (parameters, headers, auth) sections for better organization
-- **Modern UI**: Clean, intuitive interface using Tailwind CSS
+---
+
+## 🎯 What is PingPong?
+
+PingPong is a comprehensive API testing toolkit with three products:
+
+| Product | Description | Best For |
+|---------|-------------|----------|
+| **🌐 Browser Extension** | Full-featured API client in Chrome/Firefox | Interactive testing, debugging, quick experiments |
+| **⚡ CLI Tool** | Fast command-line API testing | CI/CD, automation, scripting, load testing |
+| **📦 Core Library** | Reusable TypeScript utilities | Building custom tools, integrations |
+
+---
 
 ## 🚀 Quick Start
 
-### Build for Chrome
+### Browser Extension (Chrome/Firefox)
+
 ```bash
+# Install dependencies
 npm install
+
+# Build for Chrome
 npm run build:chrome
-```
 
-### Build for Firefox  
-```bash
-npm install
+# Build for Firefox
 npm run build:firefox
+
+# Load extension from builds/chrome or builds/firefox
 ```
 
-### Build for Both Browsers (Parallel)
+Then install the unpacked extension in your browser.
+
+### CLI Tool
+
 ```bash
-npm install
-npm run build:all
+# Install globally
+npm install -g @0xdps/pingpong-cli
+
+# Simple GET request
+pingpong send GET https://api.github.com/users/octocat
+
+# POST with JSON
+pingpong send POST https://api.example.com/users \
+  -H "Content-Type: application/json" \
+  -d '{"name":"John","email":"john@example.com"}'
+
+# Interactive mode
+pingpong request
+
+# Load testing
+pingpong load https://api.example.com/health -n 100 -c 10
 ```
 
-## 📦 Installation
+### Core Library
 
-### Chrome Installation
-1. Build the extension: `npm run build:chrome`
-2. Open Chrome and go to `chrome://extensions/`
-3. Enable "Developer mode" in the top right
-4. Click "Load unpacked" and select the `builds/chrome` folder
-5. The extension will appear in your toolbar
-6. Click the icon to open as a full-page tab
+```bash
+npm install @0xdps/pingpong-core
+```
 
-### Firefox Installation
-1. Build the extension: `npm run build:firefox`
-2. Open Firefox and go to `about:debugging`
-3. Click "This Firefox" in the sidebar
-4. Click "Load Temporary Add-on"
-5. Select the `manifest.json` file from `builds/firefox` folder
-6. The extension will appear in your toolbar
-7. Click the icon to open as a full-page tab
+```typescript
+import { VariableResolver, JSONPath, AssertionEngine } from '@0xdps/pingpong-core';
+
+const resolver = new VariableResolver({ API_KEY: 'secret' });
+const url = resolver.resolve('https://api.example.com?key={{API_KEY}}');
+```
+
+---
+
+## 🌐 Browser Extension
+
+### Features
+
+**Request Building:**
+- HTTP Methods: GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS
+- URL editing with automatic query parameter parsing
+- Headers management with enable/disable toggles
+- Multiple content types: form-data, x-www-form-urlencoded, binary, raw
+- Full-featured code editor with syntax highlighting (JSON, XML, HTML)
+- File upload for binary content
+- Authentication: Basic Auth support
+
+**Request Management:**
+- **cURL Import** - Paste cURL commands to auto-fill requests
+- Request history with automatic sync across tabs
+- Field checkboxes to enable/disable without deletion
+- Collapsible sections for better organization
+
+**Response Viewing:**
+- Formatted responses with status indicators
+- Response headers inspection
+- Syntax highlighting for JSON/XML/HTML
+
+**UI/UX:**
+- Dark theme optimized for developers
+- Responsive design for different window sizes
+- Modern, clean interface with Tailwind CSS
+
+### Browser Support
+
+- **Chrome**: Manifest V3 (Chrome 88+)
+- **Firefox**: Manifest V2 (Firefox 91+)
+- Cross-browser compatibility via webextension-polyfill
+
+### Build Commands
+
+```bash
+# Development with file watching
+npm run dev:chrome
+npm run dev:firefox
+
+# Production builds
+npm run build:chrome
+npm run build:firefox
+npm run build:all
+
+# Type checking
+npm run type-check
+```
+
+### Technologies
+
+- React 18, TypeScript, Tailwind CSS
+- CodeMirror 6 (code editor)
+- Lucide React (icons)
+- Webextension Polyfill (cross-browser)
+- Webpack 5 (bundling)
+
+---
+
+## ⚡ CLI Tool
+
+### Features
+
+- 🚀 **Blazing fast** - Built with Undici (2-3x faster than native fetch)
+- 🎨 **Beautiful output** - Colorful responses with syntax highlighting
+- 📝 **Interactive mode** - Build requests with guided prompts
+- 📁 **Collections** - Organize and reuse requests
+- 🌍 **Environments** - Switch between dev/staging/prod with variables
+- 🔗 **Request chaining** - Extract values from responses, use in next requests
+- 🍪 **Cookie management** - Automatic cookie handling with persistent storage
+- ✅ **Assertions** - Validate responses for CI/CD pipelines
+- ⚡ **Load testing** - Performance testing with concurrent requests and detailed metrics
+- 📤 **File uploads** - Multipart form data support
+- 🔒 **Proxy support** - Route requests through HTTP proxies
+- 📜 **Request history** - Auto-saves with full management
+- 💾 **Export/Import** - Backup and share collections & history
+
+### Installation
+
+```bash
+# Global installation
+npm install -g @0xdps/pingpong-cli
+
+# Or use with npx (no install needed)
+npx @0xdps/pingpong-cli send GET https://api.github.com/users/octocat
+```
+
+### Core Commands
+
+#### `send` - Send HTTP Request
+
+```bash
+pingpong send <METHOD> <URL> [options]
+
+Options:
+  -H, --header <key:value>   Headers (repeatable)
+  -d, --data <body>          Request body (JSON or @file)
+  -f, --file <name=@path>    Upload files
+  -t, --timeout <ms>         Request timeout
+  -x, --proxy <url>          HTTP proxy URL
+  -a, --assert <assertion>   Response assertions
+  -e, --extract <var=path>   Extract variables from response
+  --no-redirect              Don't follow redirects
+  --no-cookies               Disable cookie handling
+  --no-save                  Don't save to history
+
+Examples:
+  pingpong send GET https://httpbin.org/get
+  pingpong send POST https://api.example.com/users -d @body.json
+  pingpong send POST https://api.example.com/upload -f "avatar=@photo.jpg"
+  
+  # With assertions for CI/CD
+  pingpong send GET https://api.example.com/health \
+    --assert "status == 200" \
+    --assert "time < 1000" \
+    --assert "body.status == 'ok'"
+```
+
+#### `request` - Interactive Mode
+
+Build requests with guided prompts:
+
+```bash
+pingpong request
+# or shorthand
+pingpong i
+```
+
+#### `collection` - Manage Collections
+
+Organize and reuse requests:
+
+```bash
+# List collections
+pingpong collection
+
+# Create collection
+pingpong collection:create <name> [--base-url <url>]
+
+# Add request to collection
+pingpong collection:add <collection> <request-name> \
+  --method <METHOD> --url <url> \
+  [-H <headers...>] [-d <body>] \
+  [-e <extracts...>] [-a <assertions...>]
+
+# Run collection
+pingpong collection:run <collection> [request-name] [-e <environment>]
+
+# Run from JSON file
+pingpong collection:run <file.json> --file [-e <environment>]
+
+# Export/Import
+pingpong collection:export <name> <file>
+pingpong collection:import <file>
+
+Examples:
+  # Create API collection with chaining
+  pingpong collection:create my-api --base-url https://api.example.com
+  
+  # Add login request that extracts token
+  pingpong collection:add my-api login --method POST --url /auth/login \
+    -d '{"email":"user@example.com","password":"pass"}' \
+    -e "token=$.token" \
+    -a "status == 200"
+  
+  # Add profile request using token
+  pingpong collection:add my-api get-profile --method GET --url /users/me \
+    -H "Authorization: Bearer {{token}}" \
+    -e "userId=$.id"
+  
+  # Run entire flow (variables chain automatically)
+  pingpong collection:run my-api -e dev
+  
+  # Run from exported file
+  pingpong collection:run collection.json --file
+```
+
+#### `env` - Manage Environments
+
+Create environments with variables:
+
+```bash
+# List environments
+pingpong env
+
+# Create and set variables
+pingpong env:create dev
+pingpong env:set dev BASE_URL http://localhost:3000
+pingpong env:set dev API_KEY dev_key_123
+
+pingpong env:create prod
+pingpong env:set prod BASE_URL https://api.example.com
+pingpong env:set prod API_KEY prod_key_456
+
+# Activate environment
+pingpong env:use dev
+
+# Use variables in requests
+pingpong send GET "{{BASE_URL}}/users" -H "X-API-Key: {{API_KEY}}"
+```
+
+#### `load` - Load Testing
+
+Performance testing with detailed metrics:
+
+```bash
+# Simple load test
+pingpong load https://api.example.com/users -n 100 -c 10
+
+# Duration-based test
+pingpong load https://api.example.com/health \
+  --duration 60 \
+  --rate 20 \
+  -c 20
+
+# Collection load test
+pingpong collection:run my-api --load -n 50 -c 5 -e prod
+
+# Load test from JSON file
+pingpong collection:run collection.json --file --load -n 100 -c 20
+
+Options:
+  -n, --requests <number>       Total requests (default: 100)
+  -c, --concurrency <number>    Concurrent requests (default: 10)
+  -t, --duration <seconds>      Test duration in seconds
+  -r, --ramp-up <seconds>       Ramp-up time
+  --rate <rps>                  Requests per second
+  --timeout <ms>                Request timeout
+  -o, --output <file>           Export results to JSON
+  -q, --quiet                   Minimal output
+```
+
+**Metrics Provided:**
+- Requests: total, completed, failed, errors
+- Latency: min, mean, median, p95, p99, max
+- Throughput: requests/sec, bytes/sec
+- Status code distribution
+- Virtual user statistics
+
+**Example Output:**
+```
+🏓 Starting Load Test
+
+[10.2s] 100/100 reqs • 9.8 req/s • 245ms avg • 100.0% success
+
+┌────────────────┬─────────────────┐
+│ Metric         │ Value           │
+├────────────────┼─────────────────┤
+│ Total Requests │ 100             │
+│ Completed      │ 100 (100.00%)   │
+│ Failed         │ 0               │
+│ Requests/sec   │ 9.80            │
+│ Throughput     │ 98.5 KB         │
+└────────────────┴─────────────────┘
+
+┌─────────┬───────┐
+│ Latency │ Time  │
+├─────────┼───────┤
+│ Min     │ 89ms  │
+│ Mean    │ 245ms │
+│ Median  │ 234ms │
+│ P95     │ 389ms │
+│ P99     │ 456ms │
+│ Max     │ 567ms │
+└─────────┴───────┘
+
+✓ Excellent success rate  ✓ Fast response times
+```
+
+#### `history` - Request History
+
+```bash
+# View recent requests
+pingpong history
+
+# Export/Import
+pingpong history --export backup.json
+pingpong history --import backup.json
+
+# Clear history
+pingpong history --clear
+```
+
+#### `cookies` - Cookie Management
+
+```bash
+# List cookies
+pingpong cookies
+
+# Clear cookies
+pingpong cookies:clear [domain]
+
+# Export/Import
+pingpong cookies:export cookies.json
+pingpong cookies:import cookies.json
+```
+
+### Request Chaining
+
+Extract values from responses and use them in subsequent requests:
+
+```bash
+# Extract token from login
+pingpong send POST https://api.example.com/auth/login \
+  -d '{"email":"user@example.com","password":"pass"}' \
+  --extract "token=$.token"
+
+# Use token in next request
+pingpong send GET https://api.example.com/users/me \
+  -H "Authorization: Bearer {{token}}" \
+  --extract "userId=$.id"
+```
+
+**JSONPath Syntax:**
+- `$.property` - Root property
+- `$.nested.value` - Nested property
+- `$.array[0]` - Array element
+- `$.items[*]` - All array items
+
+### Assertions
+
+Validate responses for CI/CD:
+
+```bash
+# Status and timing
+pingpong send GET https://api.example.com/health \
+  -a "status == 200" \
+  -a "time < 1000"
+
+# Headers
+pingpong send GET https://api.example.com \
+  -a "header.content-type == 'application/json'" \
+  -a "header.server contains 'nginx'"
+
+# JSON body
+pingpong send GET https://api.example.com/users/1 \
+  -a "body.id == 1" \
+  -a "body.email exists" \
+  -a "body.name startsWith 'John'"
+```
+
+### CI/CD Integration
+
+```yaml
+# .github/workflows/api-tests.yml
+name: API Tests
+
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v2
+      
+      - name: Install PingPong CLI
+        run: npm install -g @0xdps/pingpong-cli
+      
+      - name: Run API tests
+        run: |
+          pingpong send GET ${{ secrets.API_URL }}/health \
+            --assert "status == 200" \
+            --assert "time < 2000" \
+            --no-save
+```
+
+### CLI vs Alternatives
+
+| Feature | 0xPingPong | curl | httpie | Postman CLI |
+|---------|-----------|------|--------|-------------|
+| Speed | ⚡⚡⚡ | ⚡⚡ | ⚡⚡ | ⚡⚡ |
+| Beautiful output | ✅ | ❌ | ✅ | ✅ |
+| Interactive mode | ✅ | ❌ | ❌ | ❌ |
+| Collections | ✅ | ❌ | ❌ | ✅ |
+| Load testing | ✅ | ❌ | ❌ | ⚠️ |
+| Request chaining | ✅ | ❌ | ❌ | ✅ |
+| Assertions | ✅ | ❌ | ❌ | ✅ |
+| Lightweight | ✅ | ✅ | ✅ | ❌ |
+| Free & Open Source | ✅ | ✅ | ✅ | ⚠️ Limited |
+
+---
+
+## 📦 Core Library
+
+Reusable TypeScript utilities for building HTTP testing tools.
+
+### Installation
+
+```bash
+npm install @0xdps/pingpong-core
+```
+
+### Utilities
+
+**VariableResolver** - Environment variable substitution
+```typescript
+import { VariableResolver } from '@0xdps/pingpong-core';
+
+const resolver = new VariableResolver({ API_KEY: 'secret123' });
+const url = resolver.resolve('https://api.example.com?key={{API_KEY}}');
+```
+
+**CookieJar** - Cookie management
+```typescript
+import { CookieJar } from '@0xdps/pingpong-core';
+
+const jar = new CookieJar();
+jar.setCookie('session=abc123; Domain=example.com; Path=/');
+const cookies = jar.getCookiesForRequest('https://example.com/api');
+```
+
+**JSONPath** - Extract values from JSON
+```typescript
+import { JSONPath } from '@0xdps/pingpong-core';
+
+const data = { auth: { token: 'abc123' } };
+const token = JSONPath.extract(data, '$.auth.token');
+```
+
+**AssertionEngine** - Response validation
+```typescript
+import { AssertionEngine } from '@0xdps/pingpong-core';
+
+const assertions = AssertionEngine.runAssertions(response, [
+  'status == 200',
+  'body.user.email exists',
+  'time < 1000'
+]);
+```
+
+**LoadTester** - Performance testing
+```typescript
+import { LoadTester } from '@0xdps/pingpong-core';
+
+const tester = new LoadTester();
+const results = await tester.run({
+  url: 'https://api.example.com/users',
+  method: 'GET',
+  totalRequests: 100,
+  concurrency: 10
+});
+```
+
+---
 
 ## 🛠️ Development
 
-### Available Scripts
-
-- `npm run dev:chrome` - Development mode for Chrome (with file watching)
-- `npm run dev:firefox` - Development mode for Firefox (with file watching)
-- `npm run build:chrome` - Production build for Chrome
-- `npm run build:firefox` - Production build for Firefox
-- `npm run build:all` - Build for both browsers in parallel
-- `npm run type-check` - Run TypeScript type checking
-
-### Development Workflow
-
-1. **Start development mode**:
-   ```bash
-   npm run dev:chrome   # For Chrome development
-   npm run dev:firefox  # For Firefox development
-   ```
-
-2. **Make your changes** to files in the `src/` directory
-
-3. **Reload the extension** in your browser:
-   - **Chrome**: Go to `chrome://extensions/` and click the reload icon
-   - **Firefox**: Go to `about:debugging` and click "Reload"
-
-## 📁 Project Structure
+### Project Structure
 
 ```
-0xPingPong/
-├── src/                        # Source code
-│   ├── background/
-│   │   └── background.ts       # Background script for both Chrome & Firefox
-│   ├── components/             # React components
-│   │   ├── RequestPanel.tsx    # Request builder with tabs and content types
-│   │   ├── ResponsePanel.tsx   # Response viewer
-│   │   ├── HistoryPanel.tsx    # Request history browser
-│   │   ├── SettingsPanel.tsx   # Settings management
-│   │   ├── ConfirmationPopup.tsx # Custom confirmation modal
-│   │   └── CurlImportModal.tsx # cURL import interface
-│   ├── pages/                  # Main pages
-│   │   ├── App.tsx             # Main application
-│   │   ├── index.tsx           # React entry point
-│   ├── utils/                  # Utilities
-│   │   ├── browserAPI.ts       # Cross-browser API wrapper
-│   │   └── curlParser.ts       # cURL command parser
-│   ├── hooks/                  # Custom React hooks
-│   │   └── useConfirmation.ts  # Confirmation dialog hook
-│   ├── contexts/               # React contexts
-│   │   └── ThemeContext.tsx    # Theme management (dark-only)
-│   ├── types/                  # TypeScript types
-│   │   └── global.d.ts
-│   └── styles.css              # Tailwind CSS styles
-├── assets/                     # Static assets
-│   ├── icons/                  # Extension icons (16, 32, 48, 128px)
-│   └── index.html              # HTML template
-├── manifests/                  # Browser manifests
-│   ├── chrome-manifest.json    # Chrome Manifest V3
-│   └── firefox-manifest.json   # Firefox Manifest V2
-├── builds/                     # Built extensions (generated)
-│   ├── chrome/                 # Chrome extension build
-│   └── firefox/                # Firefox extension build
-├── webpack.extension.config.js # Webpack configuration
-├── tailwind.config.js          # Tailwind CSS configuration
-├── postcss.config.js           # PostCSS configuration
-├── tsconfig.json               # TypeScript configuration
-├── package.json                # Project configuration
-├── README.md                   # This file
-├── LICENSE                     # MIT License
-├── CONTRIBUTING.md             # Contribution guidelines
-├── PRIVACY.md                  # Privacy policy
-└── SUPPORT.md                  # Support information
+pingpong-extension/
+├── src/                    # Browser extension source
+│   ├── background/         # Background scripts
+│   ├── components/         # React components
+│   ├── pages/              # Main pages
+│   └── utils/              # Utilities
+├── packages/
+│   ├── cli/                # CLI tool
+│   │   ├── src/
+│   │   │   ├── index.ts    # Main CLI entry
+│   │   │   ├── httpClient.ts
+│   │   │   ├── storage.ts
+│   │   │   ├── formatter.ts
+│   │   │   └── loadTestReporter.ts
+│   │   └── package.json
+│   └── core/               # Core library
+│       ├── src/
+│       │   ├── types.ts    # TypeScript types
+│       │   └── utils/      # Utilities
+│       └── package.json
+├── builds/                 # Built extensions
+├── assets/                 # Static assets
+└── manifests/              # Browser manifests
 ```
 
-## 🔧 Technical Architecture
+### Setup
 
-### Cross-Browser Compatibility
+```bash
+# Install dependencies
+npm install
 
-The extension uses a **multi-manifest approach** with separate configurations:
+# Build CLI
+npm run build --workspace=@0xdps/pingpong-cli
 
-- **Chrome**: Manifest V3 with service worker background script
-- **Firefox**: Manifest V2 with background script (Manifest V2 compatibility)
+# Build Core
+npm run build --workspace=@0xdps/pingpong-core
 
-Both manifests are automatically selected during build based on the `TARGET_BROWSER` environment variable.
+# Build browser extension
+npm run build:chrome
+npm run build:firefox
+npm run build:all
 
-### Browser API Abstraction
-
-Uses `webextension-polyfill` for consistent API access across browsers:
-
-```typescript
-import browser from 'webextension-polyfill';
-
-// Works in both Chrome and Firefox
-browser.storage.local.get(['data']);
-browser.tabs.create({ url: 'page.html' });
+# Type checking
+npm run type-check
 ```
 
-### Build System
+### Technologies
 
-**Webpack 5** with environment-based builds:
+**Browser Extension:**
+- React 18, TypeScript, Tailwind CSS
+- CodeMirror 6, Lucide React
+- Webextension Polyfill, Webpack 5
 
-- Different manifests copied based on `TARGET_BROWSER` environment variable
-- Parallel builds for Chrome and Firefox using shell job control (`&` and `wait`)
-- Code splitting for optimal loading
-- TypeScript compilation
-- PostCSS/Tailwind processing
-- Source maps in development mode
+**CLI:**
+- TypeScript, Commander
+- Undici (HTTP client)
+- Chalk, Ora, Inquirer (UI)
+- Conf (storage), CLI Table3
 
-### Permissions
+**Core:**
+- TypeScript (strict mode)
+- Zero external dependencies
+- Pure utilities
 
-The extension requests the following permissions:
+---
 
-- `storage` - For saving settings and request history
-- `tabs` - For opening the extension in a full tab
-- `activeTab` - For accessing the current tab
-- `http://*/*` and `https://*/*` - For making HTTP/HTTPS requests to any URL (necessary for API testing)
+## 💡 Complete Example: Authentication Flow
 
-### Key Technologies
+```bash
+# 1. Create collection
+pingpong collection:create my-api --base-url https://api.example.com
 
-- **React 18** - Modern React with hooks
-- **TypeScript** - Type safety and better developer experience
-- **Tailwind CSS** - Utility-first styling
-- **CodeMirror 6** - Professional code editor with syntax highlighting
-- **Webextension Polyfill** - Cross-browser API compatibility
-- **Lucide React** - Consistent iconography
-- **React Hot Toast** - Beautiful toast notifications
-- **Webpack 5** - Modern bundling and optimization
+# 2. Add login (extracts token)
+pingpong collection:add my-api login \
+  -m POST -u /auth/login \
+  -d '{"email":"user@example.com","password":"pass"}' \
+  -e "token=$.token" \
+  -a "status == 200"
 
-## 🎯 Browser-Specific Implementation
+# 3. Add profile request (uses token, extracts userId)
+pingpong collection:add my-api get-profile \
+  -m GET -u /users/me \
+  -H "Authorization: Bearer {{token}}" \
+  -e "userId=$.id" \
+  -a "status == 200"
 
-### Chrome (Manifest V3)
-- Service worker background script (always available)
-- `chrome.action` API for toolbar button
-- Enhanced security with Content Security Policy
-- Modern extension architecture
+# 4. Add update (uses token and userId)
+pingpong collection:add my-api update-profile \
+  -m PATCH -u "/users/{{userId}}" \
+  -H "Authorization: Bearer {{token}}" \
+  -d '{"bio":"Updated"}' \
+  -a "status == 200"
 
-### Firefox (Manifest V2)  
-- Background script (non-persistent, event-driven)
-- `browser.browserAction` API for toolbar button
-- WebExtensions API compatibility
-- Broader compatibility with legacy Firefox versions
+# 5. Run entire flow
+pingpong collection:run my-api -e dev
 
-### Open as Full Tab
+# 6. Load test the flow
+pingpong collection:run my-api --load -n 50 -c 5 -e prod
 
-Both browsers open the extension as a full-page tab (not a popup) for better usability and more screen real estate for testing.
+# 7. Export and share
+pingpong collection:export my-api my-api.json
 
-## 📖 Usage Guide
+# 8. Run from JSON
+pingpong collection:run my-api.json --file
+```
 
-### Building a Request
+---
 
-1. **Select HTTP Method**: Choose from dropdown (GET, POST, PUT, DELETE, etc.)
-2. **Enter URL**: Type your API endpoint directly in the URL field
-3. **Add Query Parameters** (optional):
-   - Type them directly in the URL (e.g., `?key=value&key2=value2`)
-   - Or use the Parameters section for easier management
-   - Changes sync bidirectionally between URL and form
-4. **Configure Headers** (optional):
-   - Click the Headers section to expand
-   - Add custom headers with key-value pairs
-   - Disable specific headers without deleting them
-5. **Add Authentication** (optional):
-   - Select authentication type (None or Basic)
-   - Enter credentials if using Basic Auth
-6. **Set Request Body** (optional):
-   - Select content type: `none`, `form-data`, `x-www-form-urlencoded`, `binary`, or `raw`
-   - For `form-data`/`x-www-form-urlencoded`: Add fields like parameters
-   - For `binary`: Upload a file
-   - For `raw`: Write code with syntax highlighting (JSON, XML, HTML, Text)
-   - The `Content-Type` header updates automatically
-7. **Send Request**: Click "Send Request" button or use keyboard shortcut
+## 🔧 Configuration
 
-### Importing cURL Commands
+### CLI Config
 
-1. Click the **cURL** button in the Request tab (top right)
-2. Paste your cURL command in the modal
-3. Click "Import" to auto-fill all request fields
-4. Supports multi-line cURL commands and various auth methods
+```bash
+# View config
+pingpong config
 
-### Managing Request History
+# Set values
+pingpong config --set defaultTimeout=5000
+pingpong config --set maxHistoryItems=200
+```
 
-1. Click the **History** tab to view previous requests
-2. Click any history item to load it back into the form
-3. History automatically syncs across tabs and sessions
-4. Use the search feature to find specific requests
+**Config Keys:**
+- `defaultTimeout` - Request timeout (default: 30000ms)
+- `maxHistoryItems` - Max history entries (default: 100)
+- `autoSaveHistory` - Auto-save (default: true)
+- `theme` - Color theme (default: 'dark')
 
-### Configuring Settings
+### Storage Locations
 
-1. Click the **Settings** tab
-2. Manage your extension preferences
-3. Settings persist across browser sessions
+CLI data stored in `~/.config/`:
+- Collections: `~/.config/0xpingpong-collections/`
+- Environments: `~/.config/0xpingpong-environments/`
+- History: `~/.config/0xpingpong-history/`
+- Cookies: `~/.config/0xpingpong-cookies/`
+- Config: `~/.config/0xpingpong-config/`
 
-### Keyboard Tips
-
-- **Tab in Body**: Inserts a tab character instead of jumping to next element
-- **Auto-indentation**: When editing JSON/XML, pressing Enter maintains indentation
-
-## 🐛 Troubleshooting
-
-### Build Issues
-- Run `npm run type-check` to identify TypeScript issues
-- Ensure Node.js version is 16 or higher
-- Delete `node_modules` and run `npm install` to reset dependencies
-
-### Chrome Issues
-- Verify the extension is loaded from `builds/chrome` folder
-- Check that Developer mode is enabled in `chrome://extensions/`
-- Look for errors in the extension's service worker console (Chrome DevTools)
-
-### Firefox Issues
-- Verify the extension is loaded from `builds/firefox` folder
-- Check `about:debugging` for error messages
-- Ensure Firefox version is 91 or higher
-- Check browser console for any errors
-
-### Request Sending Issues
-- Ensure the URL is valid and complete (include `http://` or `https://`)
-- Check that required headers are included
-- Verify the request body format matches the selected content type
-- Look at the Response section for specific error messages
-
-### History Not Syncing
-- History syncs automatically, but may have a slight delay
-- Try switching tabs and returning to the extension
-- Close and reopen the extension to force a refresh
-- Check browser console for storage errors
+---
 
 ## 🤝 Contributing
 
 1. Fork the repository
 2. Create a feature branch from `trunk`
-3. Make your changes in the `src/` directory
-4. Test with both browsers:
-   ```bash
-   npm run dev:chrome
-   npm run dev:firefox
-   ```
-5. Run type checking:
-   ```bash
-   npm run type-check
-   ```
-6. Build for production:
-   ```bash
-   npm run build:all
-   ```
-7. Test the built extensions in both browsers
-8. Submit a pull request with a clear description of changes
+3. Make your changes
+4. Test thoroughly (browser + CLI + core)
+5. Run `npm run type-check`
+6. Submit a pull request
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for detailed guidelines.
-
-## 📋 Browser Testing Checklist
-
-### Chrome Testing
-- [ ] Extension loads without errors
-- [ ] Toolbar icon appears and responds to clicks
-- [ ] Extension opens as full-page tab
-- [ ] HTTP requests work correctly
-- [ ] cURL import works properly
-- [ ] Storage and history persistence work
-- [ ] All UI components render and are interactive
-- [ ] Request history syncs across tabs
-
-### Firefox Testing  
-- [ ] Extension loads without errors
-- [ ] Toolbar icon appears and responds to clicks
-- [ ] Extension opens as full-page tab
-- [ ] HTTP requests work correctly
-- [ ] cURL import works properly
-- [ ] Storage and history persistence work
-- [ ] All UI components render and are interactive
-- [ ] Request history syncs across tabs
+---
 
 ## 📄 License
 
 MIT License - see [LICENSE](LICENSE) file for details.
 
-## 🔒 Privacy
+---
 
-See [PRIVACY.md](PRIVACY.md) for details on how your data is handled.
+## 🌟 Why PingPong?
 
-## 🤝 Contributing
+**Browser Extension:**
+- ✅ Local-first (no data sent to servers)
+- ✅ Dark theme for developers
+- ✅ Full-featured request builder
+- ✅ cURL import for easy migration
+- ✅ Cross-browser (Chrome & Firefox)
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines.
+**CLI Tool:**
+- ✅ Faster than Postman CLI (Undici-powered)
+- ✅ Beautiful output (better than curl)
+- ✅ Advanced features (collections, chaining, load testing)
+- ✅ CI/CD ready (assertions, exit codes)
+- ✅ Local storage (no cloud dependencies)
 
-## 🆘 Support
-
-For help or questions, see [SUPPORT.md](SUPPORT.md).
+**Core Library:**
+- ✅ Reusable TypeScript utilities
+- ✅ Zero dependencies
+- ✅ Type-safe
+- ✅ Easy to integrate
 
 ---
 
-**Built with ❤️ for developers who need powerful API testing tools in their browser.** 🚀
+**Made with ❤️ by [0xdps](https://0xdps.xyz)**
 
-A local-first browser extension for HTTP API testing. Send requests, inspect responses, manage history, and import cURL commands - all with the comfort of a dark theme optimized for developers.
-
-![0xPingPong](https://img.shields.io/badge/version-1.0.0-blue)
-![License](https://img.shields.io/badge/license-MIT-green)
-![Platform](https://img.shields.io/badge/platform-Chrome%20%7C%20Firefox-orange)
+🏓 **PingPong - The complete API testing toolkit** 🚀

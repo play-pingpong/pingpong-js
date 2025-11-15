@@ -1,311 +1,333 @@
-# Support & Troubleshooting
+# Support
 
-Need help with 0xPingPong? This page contains common issues, solutions, and ways to get support.
-
-## 🆘 Getting Help
-
-### Reporting Issues
-- **GitHub Issues**: [0xPingPong Issues](https://github.com/0xdps/pingpong-extension/issues)
-- **Email**: support@0xdps.dev (if available)
-- **Discussions**: [GitHub Discussions](https://github.com/0xdps/pingpong-extension/discussions)
-
-When reporting an issue, please include:
-- Browser name and version
-- Extension version
-- Steps to reproduce the problem
-- Expected vs actual behavior
-- Any error messages from the browser console
-- Screenshots if relevant
-
-## 🔧 Common Issues and Solutions
-
-### Installation Issues
-
-#### ❌ "Extension fails to load" or "Invalid manifest"
-**Chrome:**
-- Ensure you're loading from the `builds/chrome` folder, not `builds/firefox`
-- Check that Developer mode is enabled in `chrome://extensions/`
-- Try refreshing the extension or reloading it
-
-**Firefox:**
-- Ensure you're selecting the `manifest.json` from `builds/firefox`
-- Check that you're loading a temporary add-on, not a permanent one
-- Verify Firefox version is 91 or higher
-
-#### ❌ "Extension icon not appearing in toolbar"
-**Solution:**
-- Try disabling and re-enabling the extension
-- Close and reopen the browser
-- Check that the extension loaded without errors in the management page
-
-### Usage Issues
-
-#### ❌ "Nothing happens when I click the extension icon"
-**Solution:**
-1. Check the browser console for errors:
-   - **Chrome**: Right-click extension icon → Inspect → check Console tab
-   - **Firefox**: Click the extension → Inspect → check Console tab
-2. Try reloading the extension
-3. Verify the extension loaded successfully in the management page
-
-#### ❌ "Requests are not sending"
-**Troubleshooting:**
-- Verify the URL is complete (include `http://` or `https://`)
-- Check that the HTTP method is selected
-- Ensure no required headers are missing
-- Look at the Response section for error details
-- Check browser console for network errors
-- Verify the target URL is accessible (try in a regular browser tab)
-
-#### ❌ "Getting 'Failed to parse URL' error"
-**Solution:**
-- Ensure the URL starts with `http://` or `https://`
-- Check for invalid characters in the URL
-- Remove any spaces or special characters
-- If the URL contains query parameters, they will be automatically moved to the URL bar
-
-#### ❌ "Response not showing"
-**Troubleshooting:**
-- Check that the request was actually sent (look for status code)
-- Verify the target server is responding
-- Check browser console for CORS or security errors
-- Try a simple request to test (e.g., `https://httpbin.org/get`)
-- Ensure the Response panel is visible (scroll if needed)
-
-### cURL Import Issues
-
-#### ❌ "cURL import showing 'invalid curl format'"
-**Possible causes:**
-- cURL command is incomplete or malformed
-- Missing the `curl` keyword at the start
-- Unclosed quotes in the command
-- Invalid escape sequences
-
-**Solution:**
-- Copy the entire cURL command including `curl` at the beginning
-- Verify the command runs correctly in a terminal first
-- Check for properly closed quotes and brackets
-- Multi-line commands with backslashes should work - try pasting the full command
-
-#### ❌ "URL not parsing correctly from cURL"
-**Solution:**
-- Ensure the URL is quoted in the cURL command
-- Check that the URL contains `http://` or `https://`
-- Try copying the cURL from the browser's Network tab (usually most reliable)
-
-#### ❌ "Headers not importing from cURL"
-**Solution:**
-- Verify headers are specified with `-H` or `--header` flags
-- Check that header format is `"Key: Value"`
-- Ensure quotes are properly closed
-
-### History Issues
-
-#### ❌ "History not appearing"
-**Troubleshooting:**
-- Send a request first - history only saves after a successful request
-- Check that storage is enabled in your browser
-- Try switching tabs and returning to the extension
-- Close and reopen the extension to force a refresh
-
-#### ❌ "History not persisting between sessions"
-**Solution:**
-- Check that browser storage is not being cleared on exit
-- Verify the extension has permission to use storage
-- Try clearing browser cache and restarting the browser
-- Reinstall the extension if storage seems corrupted
-
-#### ❌ "History items not syncing across tabs"
-**Solution:**
-- History syncs automatically but may have a slight delay
-- Try clicking on different tabs and returning
-- Close all extension tabs and reopen one
-- Check browser console for storage errors
-
-### Settings Issues
-
-#### ❌ "Settings not persisting"
-**Solution:**
-- Verify the extension has storage permission
-- Check browser's storage settings aren't blocking extensions
-- Try clearing browser cache and restarting
-- Ensure you're using the same browser profile
-
-### Content Type & Body Issues
-
-#### ❌ "Body content type changes not updating Content-Type header"
-**Solution:**
-- The header should update automatically when you select a content type
-- If not, try reloading the extension
-- Manually add/edit the `Content-Type` header if needed
-
-#### ❌ "Tab key not working in body editor"
-**Solution:**
-- This should insert a tab character, not jump to next element
-- If not working, try reloading the extension
-- Use `Shift+Tab` to dedent
-
-#### ❌ "JSON/XML syntax highlighting not showing"
-**Solution:**
-- Select the correct content type or raw format
-- The editor should automatically highlight based on selection
-- Try typing a few characters to trigger syntax highlighting
-
-### Parameters & Headers Issues
-
-#### ❌ "Can't edit URL parameters directly"
-**Solution:**
-- You can add parameters directly in the URL (e.g., `?key=value`)
-- Changes in the URL will sync to the Parameters section
-- Use the Parameters section for easier visual management
-
-#### ❌ "New parameters/headers appearing unchecked"
-**Solution:**
-- This is by design - new fields default to unchecked (disabled)
-- Check the checkbox to enable the field in your request
-- This prevents unexpected layout shifts and accidental field inclusion
-
-#### ❌ "Parameters not appearing in the URL"
-**Solution:**
-- Parameters are synced bidirectionally between URL and form
-- Changes should appear immediately
-- Try typing slowly if experiencing lag
-- Reload the extension if sync seems broken
-
-### Dark Theme Issues
-
-#### ❌ "Some elements still showing in light colors"
-**Solution:**
-- The extension is dark-theme only
-- All elements should be dark by default
-- Try reloading the extension
-- Check browser zoom level (100% recommended)
-- Clear browser cache and restarting might help
-
-## 🐛 Browser-Specific Issues
-
-### Chrome-Specific
-
-#### ❌ Service worker errors in Chrome DevTools
-**Solution:**
-- Check the service worker console at `chrome://extensions/`
-- Click on "Errors" link under the extension
-- Look for specific error messages
-- Reload the extension
-
-#### ❌ "Load unpacked" button not appearing
-**Solution:**
-- Ensure Developer mode is enabled in top-right of `chrome://extensions/`
-- If still missing, toggle Developer mode off and on again
-
-### Firefox-Specific
-
-#### ❌ Extension showing as temporary in Firefox
-**Solution:**
-- This is normal for temporary add-ons
-- If you want permanent installation, package it as an .xpi file
-- For development, temporary installation is fine
-
-#### ❌ "about:debugging" shows no add-ons
-**Solution:**
-- Click "This Firefox" in the left sidebar
-- Ensure you're in the correct Firefox instance
-- Try reloading the page
-
-## 📊 Enabling Debug Mode
-
-To get more information for troubleshooting:
-
-1. **Open the extension**
-2. **Open browser Developer Tools** (`F12` or `Ctrl+Shift+I`)
-3. **Go to Console tab**
-4. **Look for any errors or warnings**
-5. **Take note of error messages to include when reporting issues**
-
-### Chrome DevTools
-- Background script errors: Go to `chrome://extensions/` → Click "Errors"
-- Extension console: Right-click extension icon → Inspect → Console tab
-
-### Firefox DevTools
-- Browser console: `Ctrl+Shift+K` (or `Cmd+Shift+K`)
-- Extension console: `about:debugging` → Inspect extension
-
-## 🔍 Checking Browser Console
-
-**Chrome:**
-```
-1. Click extension icon → "Inspect popup" (or "Inspect")
-2. Or press F12 while extension is open
-3. Go to Console tab
-4. Check for red error messages
-```
-
-**Firefox:**
-```
-1. Press Ctrl+Shift+K (or Cmd+Shift+K)
-2. Check for red error messages
-3. Copy error text for support request
-```
-
-## 📝 Creating a Support Request
-
-When creating a support request, please provide:
-
-```
-Browser: Chrome / Firefox
-Version: X.X.X
-Extension Version: 1.0.0
-
-Issue Description:
-[Clear description of the problem]
-
-Steps to Reproduce:
-1. [First step]
-2. [Second step]
-3. [etc.]
-
-Expected Behavior:
-[What should happen]
-
-Actual Behavior:
-[What actually happens]
-
-Browser Console Errors:
-[Copy-paste any errors from developer console]
-
-Screenshots:
-[If applicable]
-```
-
-## 💬 FAQ
-
-**Q: Is my data stored securely?**
-A: All data is stored locally in your browser's storage. No data is sent to external servers. See [PRIVACY.md](PRIVACY.md) for details.
-
-**Q: Can I export my request history?**
-A: This feature may be added in future versions. Currently, history is stored locally.
-
-**Q: Why do I need to allow extension permissions?**
-A: The extension needs to make HTTP requests to any URL (that's why you see `http://*/*` and `https://*/*`). This is necessary for an API testing tool.
-
-**Q: Does this work offline?**
-A: Yes! The extension works offline for building requests. API requests require internet connectivity to reach the target server.
-
-**Q: Can I use this on mobile?**
-A: Chrome and Firefox mobile don't support extensions, so this only works on desktop browsers.
-
-## 🔗 Useful Resources
-
-- [GitHub Issues](https://github.com/0xdps/pingpong-extension/issues)
-- [GitHub Discussions](https://github.com/0xdps/pingpong-extension/discussions)
-- [Chrome Extension Troubleshooting](https://support.google.com/chrome_webstore/answer/2811969)
-- [Firefox Extension Troubleshooting](https://support.mozilla.org/en-US/kb/troubleshoot-extensions-themes)
-
-## 📞 Contact
-
-- **Email**: support@0xdps.dev (if available)
-- **GitHub**: [@0xdps](https://github.com/0xdps)
+Need help with 0xPingPong? We're here to assist! This guide will help you get support for any of our products: Browser Extension, CLI, or Core Library.
 
 ---
 
-Still need help? Open an issue on [GitHub](https://github.com/0xdps/pingpong-extension/issues) or email support!
+## 📚 Documentation
+
+Before seeking support, check our comprehensive documentation:
+
+- **[Main README](README.md)** - Complete guide for all three products
+- **[CHANGELOG](CHANGELOG.md)** - Recent changes and version history
+- **[CONTRIBUTING](CONTRIBUTING.md)** - Development and contribution guidelines
+
+---
+
+## 🐛 Bug Reports
+
+Found a bug? We want to fix it!
+
+### Before Reporting
+
+1. **Search existing issues**: Your bug might already be reported
+   - [Search issues](https://github.com/0xdps/pingpong-extension/issues)
+2. **Update to latest version**: Bug might be fixed
+   - Extension: Reload extension in browser
+   - CLI: `npm update -g @0xdps/pingpong-cli`
+3. **Reproduce consistently**: Ensure the bug happens reliably
+
+### How to Report
+
+[Create a new issue](https://github.com/0xdps/pingpong-extension/issues/new) with:
+
+**Required information:**
+- Product (Browser Extension / CLI / Core)
+- Version (extension: check manifest, CLI: `pingpong --version`)
+- Operating System (macOS 14.0, Windows 11, Ubuntu 22.04)
+- Browser (if extension bug: Chrome 120, Firefox 121)
+- Node.js version (if CLI bug: `node --version`)
+
+**Steps to reproduce:**
+1. Clear step-by-step instructions
+2. Exact commands or actions
+3. Expected vs. actual behavior
+
+**Additional context:**
+- Error messages (full text)
+- Screenshots or recordings
+- Console logs (if applicable)
+
+**Example:**
+```markdown
+## Bug: CLI load test crashes with large concurrency
+
+**Environment:**
+- Product: CLI v1.0.0
+- OS: macOS 14.0
+- Node.js: v18.17.0
+
+**Steps:**
+1. Run: `pingpong load https://httpbin.org/get -n 1000 -c 500`
+2. Wait ~5 seconds
+
+**Expected:** Load test completes successfully
+**Actual:** Process crashes with "MaxListenersExceededWarning"
+
+**Error:**
+```
+(node:12345) MaxListenersExceededWarning: Possible EventEmitter memory leak detected
+```
+```
+
+---
+
+## 💡 Feature Requests
+
+Have an idea? We'd love to hear it!
+
+### Before Requesting
+
+1. **Search existing issues**: Feature might be planned
+2. **Check CHANGELOG**: Feature might already exist
+3. **Consider scope**: Does it fit the product vision?
+
+### How to Request
+
+[Create a feature request](https://github.com/0xdps/pingpong-extension/issues/new) with:
+
+- **Problem**: What problem are you trying to solve?
+- **Solution**: How would this feature help?
+- **Alternatives**: Have you considered other approaches?
+- **Use case**: Real-world example of usage
+- **Impact**: Who would benefit from this?
+
+**Example:**
+```markdown
+## Feature: Export load test results to CSV
+
+**Problem:**
+I need to import load test results into Excel/Google Sheets for reporting.
+
+**Solution:**
+Add `--output-csv` flag to export results in CSV format.
+
+**Use case:**
+```bash
+pingpong load https://api.example.com -n 100 --output-csv results.csv
+```
+
+**Impact:**
+- Teams using Excel for reporting
+- Integration with BI tools
+- Historical performance tracking
+```
+
+---
+
+## ❓ Questions
+
+### Quick Questions
+
+For quick questions, use:
+
+- **[GitHub Discussions](https://github.com/0xdps/pingpong-extension/discussions)** - Q&A, ideas, show & tell
+- **[Stack Overflow](https://stackoverflow.com/questions/tagged/0xpingpong)** - Tag: `0xpingpong`
+
+### Common Questions
+
+#### Browser Extension
+
+**Q: Extension not appearing after installation?**
+A: Check if you loaded the unpacked extension from `builds/chrome` or `builds/firefox`. Click the extensions icon (puzzle piece) to pin it.
+
+**Q: cURL import not working?**
+A: Ensure the cURL command is complete and properly formatted. Try copying just the `curl` command without shell variables.
+
+**Q: Request history not syncing?**
+A: History syncs via browser storage. If multiple tabs are open, refresh them after sending requests.
+
+**Q: How to clear all data?**
+A: Right-click extension icon → Manage Extension → Remove. Or use browser's extension settings to clear storage.
+
+#### CLI
+
+**Q: `command not found: pingpong`**
+A: Install globally with `npm install -g @0xdps/pingpong-cli` or use `npx @0xdps/pingpong-cli`.
+
+**Q: How to use variables in requests?**
+A: Create an environment with `pingpong env:create dev`, set variables with `pingpong env:set dev API_KEY xxx`, use `{{API_KEY}}` in requests.
+
+**Q: Load test failing with connection errors?**
+A: Reduce concurrency (`-c`), increase timeout (`--timeout`), or check if target server has rate limiting.
+
+**Q: Where is my data stored?**
+A: `~/.config/0xpingpong-*/` directories. See [PRIVACY.md](PRIVACY.md) for details.
+
+**Q: How to reset everything?**
+A: Delete config directories:
+```bash
+rm -rf ~/.config/0xpingpong-*
+```
+
+**Q: Can I use in CI/CD?**
+A: Yes! Use `--assert` flags and check exit codes. Example:
+```bash
+pingpong send GET $API_URL/health --assert "status == 200" --no-save
+if [ $? -eq 0 ]; then echo "✓ Passed"; else echo "✗ Failed"; exit 1; fi
+```
+
+#### Core Library
+
+**Q: How to use in my project?**
+A: Install with `npm install @0xdps/pingpong-core`, then:
+```typescript
+import { JSONPath } from '@0xdps/pingpong-core';
+const value = JSONPath.extract(data, '$.path.to.value');
+```
+
+**Q: TypeScript types not working?**
+A: Ensure `@0xdps/pingpong-core` is in `dependencies` and rebuild your project.
+
+---
+
+## 🚨 Critical Issues
+
+### Security Vulnerabilities
+
+**DO NOT** open public issues for security vulnerabilities.
+
+**Report privately to:**
+- 📧 Email: **security@0xdps.xyz**
+- GitHub: [Private security advisory](https://github.com/0xdps/pingpong-extension/security/advisories/new)
+
+We'll respond within 48 hours.
+
+### Service Disruptions
+
+If you experience widespread issues:
+
+1. Check [GitHub Issues](https://github.com/0xdps/pingpong-extension/issues) for reports
+2. Check npm status (for CLI): [status.npmjs.org](https://status.npmjs.org)
+3. Report if no existing issue found
+
+---
+
+## 📧 Contact
+
+### Support Channels (in order of preference)
+
+1. **🐛 [GitHub Issues](https://github.com/0xdps/pingpong-extension/issues)** - Bugs, feature requests
+2. **💬 [GitHub Discussions](https://github.com/0xdps/pingpong-extension/discussions)** - Q&A, ideas, feedback
+3. **📧 Email: dev@0xdps.xyz** - General inquiries, partnership
+4. **🔒 Email: security@0xdps.xyz** - Security vulnerabilities only
+
+### Response Times
+
+We're an open-source project maintained by volunteers:
+
+- **Critical bugs**: 24-48 hours
+- **Regular bugs**: 2-5 days
+- **Feature requests**: 1-2 weeks
+- **Questions**: 1-3 days
+
+**Note:** Response times are estimates, not guarantees.
+
+---
+
+## 🌍 Community
+
+### Discussions
+
+Join our community:
+
+- **[GitHub Discussions](https://github.com/0xdps/pingpong-extension/discussions)** - Best place for community help
+- **Show & Tell** - Share your workflows and use cases
+- **Ideas** - Discuss future directions
+- **Q&A** - Get help from the community
+
+### Contributing
+
+Want to help others? Consider:
+
+- Answering questions in Discussions
+- Improving documentation
+- Fixing bugs
+- Adding features
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+
+---
+
+## 📖 Resources
+
+### Learning Resources
+
+- **[README.md](README.md)** - Complete feature documentation
+- **Examples** - See README for real-world examples
+- **Sample Collections** - Coming soon
+
+### Video Tutorials
+
+Coming soon! Subscribe to stay updated:
+- YouTube: [0xPingPong Channel](https://youtube.com/@0xpingpong) (planned)
+
+### Blog Posts
+
+- [Building a Fast CLI with Undici](https://0xdps.xyz/blog/fast-cli-undici) (planned)
+- [Load Testing Best Practices](https://0xdps.xyz/blog/load-testing) (planned)
+
+---
+
+## 🔄 Updates
+
+Stay informed about updates:
+
+- **GitHub Releases**: [Watch releases](https://github.com/0xdps/pingpong-extension/releases)
+- **npm**: [CLI releases](https://www.npmjs.com/package/@0xdps/pingpong-cli)
+- **CHANGELOG**: [CHANGELOG.md](CHANGELOG.md)
+
+---
+
+## 🤝 Professional Support
+
+Currently, we don't offer paid professional support. For enterprise needs:
+
+- 📧 Email: **enterprise@0xdps.xyz**
+- Describe your requirements
+- We'll explore options
+
+---
+
+## 💖 Sponsorship
+
+Love 0xPingPong? Consider sponsoring development:
+
+- **[GitHub Sponsors](https://github.com/sponsors/0xdps)** (planned)
+- **[Open Collective](https://opencollective.com/0xpingpong)** (planned)
+
+Sponsors get:
+- Priority support
+- Feature request influence
+- Name in README
+- Warm fuzzy feelings 🥰
+
+---
+
+## 📊 Status
+
+### Current Status
+
+- **Browser Extension**: ✅ Stable
+- **CLI**: ✅ Stable
+- **Core Library**: ✅ Stable
+
+### Known Issues
+
+Check [open issues](https://github.com/0xdps/pingpong-extension/issues) for current known issues.
+
+### Roadmap
+
+See [Discussions - Roadmap](https://github.com/0xdps/pingpong-extension/discussions/categories/roadmap) for planned features.
+
+---
+
+## 🙏 Thank You
+
+Thank you for using 0xPingPong! Your feedback helps make this project better for everyone.
+
+**Need help?** Don't hesitate to reach out. We're here to help! 🏓
+
+---
+
+**Support-first. Community-driven. Open-source. Always.**

@@ -1,221 +1,373 @@
 # Contributing to 0xPingPong
 
-Thank you for your interest in contributing to 0xPingPong! We appreciate all contributions, whether it's bug reports, feature suggestions, or code improvements.
+Thank you for your interest in contributing! This document provides guidelines for contributing to any of the three PingPong products: Browser Extension, CLI, or Core Library.
+
+## 🌟 Ways to Contribute
+
+- 🐛 **Report bugs** - Open an issue with detailed reproduction steps
+- 💡 **Suggest features** - Propose new functionality or improvements
+- 📖 **Improve documentation** - Fix typos, add examples, clarify instructions
+- 🔧 **Submit code** - Fix bugs, implement features, add tests
+- 🎨 **Improve UI/UX** - Enhance the browser extension or CLI output
+- 🧪 **Write tests** - Increase test coverage
+- 🌍 **Localization** - Help translate (future feature)
 
 ## 🚀 Getting Started
 
 ### Prerequisites
-- Node.js 16 or higher
-- npm or yarn
-- A code editor (VS Code recommended)
-- Chrome and/or Firefox for testing
 
-### Development Setup
+- Node.js 18+ and npm
+- Git
+- For browser extension: Chrome or Firefox
+- For CLI: Basic terminal knowledge
 
-1. **Fork and clone the repository**:
+### Setup
+
+```bash
+# Fork and clone the repository
+git clone https://github.com/YOUR_USERNAME/pingpong-extension.git
+cd pingpong-extension
+
+# Install dependencies
+npm install
+
+# Build all packages
+npm run build:all
+
+# For browser extension development
+npm run dev:chrome    # Chrome with file watching
+npm run dev:firefox   # Firefox with file watching
+
+# For CLI development
+cd packages/cli
+npm run build
+npm link              # Test CLI globally
+
+# For core library development
+cd packages/core
+npm run build
+npm test
+```
+
+## 📁 Project Structure
+
+```
+pingpong-extension/
+├── src/                    # Browser extension source
+│   ├── background/         # Background scripts
+│   ├── components/         # React components
+│   ├── pages/              # Main pages
+│   └── utils/              # Utilities
+├── packages/
+│   ├── cli/                # CLI tool
+│   │   └── src/
+│   └── core/               # Core library
+│       └── src/
+├── builds/                 # Built extensions
+├── assets/                 # Static assets
+└── manifests/              # Browser manifests
+```
+
+## 🔀 Git Workflow
+
+### Branching Strategy
+
+We use `trunk` as our main branch (instead of `main`/`master`).
+
+1. **Fork** the repository
+2. **Create a branch** from `trunk`:
    ```bash
-   git clone https://github.com/YOUR_USERNAME/pingpong-extension.git
-   cd pingpong-extension
-   ```
-
-2. **Install dependencies**:
-   ```bash
-   npm install
-   ```
-
-3. **Start development for your target browser**:
-   ```bash
-   npm run dev:chrome   # For Chrome development with watch mode
-   npm run dev:firefox  # For Firefox development with watch mode
-   ```
-
-4. **Load the extension in your browser**:
-   - **Chrome**: Go to `chrome://extensions/`, enable Developer mode, click "Load unpacked", select `builds/chrome`
-   - **Firefox**: Go to `about:debugging`, click "Load Temporary Add-on", select `manifest.json` from `builds/firefox`
-
-5. **Make changes** to files in the `src/` directory and reload the extension to test
-
-## 📋 Development Guidelines
-
-### Code Style
-- Write clear, readable code with meaningful variable names
-- Use TypeScript for type safety
-- Follow existing code patterns and structure
-- Use Tailwind CSS classes for styling (no inline styles)
-- Add comments for complex logic
-
-### Project Structure
-- Components go in `src/components/`
-- Pages go in `src/pages/`
-- Utilities go in `src/utils/`
-- Hooks go in `src/hooks/`
-- Context providers go in `src/contexts/`
-- Keep files focused and single-responsibility
-
-### React & TypeScript
-- Use functional components with hooks
-- Properly type all props and state
-- Avoid `any` types - use proper TypeScript types
-- Use descriptive names for custom hooks (prefix with `use`)
-
-### Styling
-- Use Tailwind CSS utility classes
-- Maintain consistency with existing styles
-- Dark theme is the only supported theme
-- Use semantic colors: `bg-gray-900` (dark background), `text-white` (light text)
-
-### Browser Compatibility
-- Test changes in both Chrome and Firefox
-- Use `webextension-polyfill` for cross-browser API calls
-- Check for Manifest V3 (Chrome) vs V2 (Firefox) differences
-- Use the `browserAPI.ts` wrapper for consistent API access
-
-## 🔄 Making Changes
-
-### Workflow
-1. Create a new branch from `trunk`:
-   ```bash
+   git checkout trunk
+   git pull origin trunk
    git checkout -b feature/your-feature-name
    ```
 
-2. Make your changes in the `src/` directory
-
-3. Test thoroughly in both browsers:
+3. **Make your changes** with clear, atomic commits:
    ```bash
-   npm run dev:chrome
-   npm run dev:firefox
+   git add .
+   git commit -m "feat(cli): add JSON export for load test results"
    ```
 
-4. Run type checking:
+4. **Push** to your fork:
    ```bash
-   npm run type-check
+   git push origin feature/your-feature-name
    ```
 
-5. Build for production to verify the build works:
-   ```bash
-   npm run build:all
-   ```
+5. **Open a Pull Request** against `trunk`
 
-6. Commit with clear, descriptive messages:
-   ```bash
-   git commit -m "feat: add feature description"
-   git commit -m "fix: resolve issue description"
-   ```
+### Commit Message Convention
 
-7. Push to your fork and create a pull request
+We follow [Conventional Commits](https://www.conventionalcommits.org/):
 
-### Commit Message Format
-- Use descriptive commit messages
-- Prefix with: `feat:` (feature), `fix:` (bug fix), `docs:` (documentation), `style:` (formatting), `refactor:` (code reorganization), `test:` (tests), `chore:` (build/dependencies)
-- Examples:
-  - `feat: add cURL import with multi-line support`
-  - `fix: resolve URL parsing issue for query params`
-  - `docs: update README with new features`
+```
+<type>(<scope>): <description>
+
+[optional body]
+
+[optional footer]
+```
+
+**Types:**
+- `feat`: New feature
+- `fix`: Bug fix
+- `docs`: Documentation changes
+- `style`: Code style changes (formatting, semicolons, etc.)
+- `refactor`: Code refactoring
+- `test`: Adding or updating tests
+- `chore`: Maintenance tasks (dependencies, build, etc.)
+- `perf`: Performance improvements
+
+**Scopes:**
+- `extension`: Browser extension
+- `cli`: CLI tool
+- `core`: Core library
+- `build`: Build system
+- `deps`: Dependencies
+
+**Examples:**
+```
+feat(cli): add load testing with concurrent requests
+fix(extension): resolve cURL import parsing issue
+docs(readme): add collection chaining examples
+refactor(core): improve JSONPath extraction performance
+test(cli): add assertion engine unit tests
+chore(deps): update undici to v6.0.0
+```
 
 ## 🧪 Testing
 
-### Manual Testing
-- **Chrome**: Load unpacked from `builds/chrome`, test all features
-- **Firefox**: Load temporary add-on from `builds/firefox`, test all features
-- Test with both HTTP and HTTPS URLs
-- Test with various request types (GET, POST, PUT, DELETE, etc.)
-- Test with different content types (JSON, XML, form-data, etc.)
-- Test with file uploads for binary content
-- Import various cURL commands to ensure parsing works
-- Test that history persists across browser sessions
+### Browser Extension
 
-### What to Test
-- [ ] Extension loads without errors
-- [ ] All UI components render correctly
-- [ ] Request building works (all methods, headers, body types)
-- [ ] cURL import correctly parses commands
-- [ ] Responses display properly
-- [ ] History saves and loads
-- [ ] History syncs across tabs
-- [ ] Settings persist
-- [ ] Collapsible sections work correctly
-- [ ] Field checkboxes disable/enable items properly
-- [ ] Dark theme is consistent across all components
+Manual testing required:
+1. Build extension: `npm run build:chrome`
+2. Load unpacked extension in Chrome
+3. Test all features manually
+4. Check console for errors
 
-## 🐛 Reporting Issues
+### CLI
 
-When reporting bugs, please include:
-- Browser and version
-- Steps to reproduce
-- Expected behavior
-- Actual behavior
-- Screenshots or error messages if applicable
-- Browser console errors (if any)
+```bash
+cd packages/cli
 
-## 💡 Suggesting Features
+# Run manual tests
+npm run build
+node dist/index.js send GET https://httpbin.org/get
 
-When suggesting features, please:
-- Describe the feature clearly
-- Explain the use case
-- Suggest how it might be implemented (if you have ideas)
-- Consider how it affects browser performance
+# Test load testing
+node dist/index.js load https://httpbin.org/get -n 50 -c 10
 
-## 📝 Pull Request Process
-
-1. **Update documentation** if your changes affect user-facing features
-2. **Test in both browsers** before submitting
-3. **Include a clear description** of what your PR does
-4. **Reference any related issues** (e.g., "Fixes #123")
-5. **Keep commits organized** and meaningful
-6. **Be responsive** to feedback and review comments
-7. **Squash commits** if requested during review
-
-### PR Description Template
+# Test collections
+node dist/index.js collection:create test
+node dist/index.js collection:run test
 ```
+
+### Core Library
+
+```bash
+cd packages/core
+npm test                 # Run all tests
+npm test -- --watch      # Watch mode
+npm run test:coverage    # Coverage report
+```
+
+## 📝 Pull Request Guidelines
+
+### Before Submitting
+
+- ✅ Code builds without errors
+- ✅ TypeScript type checking passes (`npm run type-check`)
+- ✅ Manual testing completed
+- ✅ Documentation updated (if applicable)
+- ✅ Commit messages follow convention
+- ✅ Branch is up-to-date with `trunk`
+
+### PR Template
+
+When opening a PR, include:
+
+```markdown
 ## Description
-Brief description of the changes.
+Brief description of what this PR does.
 
 ## Type of Change
 - [ ] Bug fix
 - [ ] New feature
-- [ ] Documentation update
 - [ ] Breaking change
+- [ ] Documentation update
+
+## Product(s) Affected
+- [ ] Browser Extension
+- [ ] CLI
+- [ ] Core Library
 
 ## Testing
-Describe how you tested these changes.
-
-## Browsers Tested
-- [ ] Chrome (version: X.X.X)
-- [ ] Firefox (version: X.X.X)
+Describe how you tested this change.
 
 ## Screenshots (if applicable)
-Add screenshots of UI changes.
+For UI changes, include before/after screenshots.
 
 ## Checklist
-- [ ] Code follows the style guidelines
-- [ ] Changes tested in both browsers
-- [ ] Type checking passes (`npm run type-check`)
-- [ ] Build succeeds (`npm run build:all`)
+- [ ] Code builds successfully
+- [ ] Type checking passes
+- [ ] Manually tested
 - [ ] Documentation updated
+- [ ] Follows commit message convention
 ```
 
-## 📚 Resources
+### Review Process
 
-- [React Documentation](https://react.dev/)
-- [TypeScript Documentation](https://www.typescriptlang.org/docs/)
-- [Tailwind CSS Documentation](https://tailwindcss.com/docs)
-- [WebExtensions API](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions)
-- [Chrome Extension Documentation](https://developer.chrome.com/docs/extensions/)
-- [Webpack Documentation](https://webpack.js.org/concepts/)
+1. **Automated checks** - Must pass (type checking, build)
+2. **Code review** - Maintainer will review within 2-3 days
+3. **Changes requested** - Address feedback and update PR
+4. **Approval** - Once approved, maintainer will merge
 
-## 🤝 Code of Conduct
+## 🎨 Code Style
 
-- Be respectful and inclusive
-- Welcome diverse perspectives and experiences
-- Focus on constructive feedback
-- Harassment, discrimination, or abusive behavior will not be tolerated
+### TypeScript
 
-## ❓ Questions?
+- Use TypeScript strict mode
+- Prefer `interface` over `type` for object shapes
+- Use explicit return types for functions
+- Avoid `any` - use `unknown` when type is truly unknown
 
-- Open an issue on GitHub
-- Check [SUPPORT.md](SUPPORT.md) for help
-- Review existing issues and discussions
+### React (Browser Extension)
+
+- Use functional components with hooks
+- Use TypeScript for props
+- Keep components small and focused
+- Use proper semantic HTML
+
+### Naming Conventions
+
+- **Files**: camelCase (`httpClient.ts`, `loadTester.ts`)
+- **Components**: PascalCase (`RequestPanel.tsx`, `ResponsePanel.tsx`)
+- **Functions**: camelCase (`sendRequest()`, `parseHeaders()`)
+- **Classes**: PascalCase (`HttpClient`, `CookieJar`)
+- **Constants**: UPPER_SNAKE_CASE (`MAX_RETRIES`, `DEFAULT_TIMEOUT`)
+- **Interfaces/Types**: PascalCase (`RequestOptions`, `LoadTestConfig`)
+
+### Formatting
+
+We use consistent formatting:
+- 2 spaces indentation
+- Single quotes for strings
+- Semicolons required
+- Max line length: 100 characters (flexible)
+
+## 🐛 Bug Reports
+
+### Before Submitting
+
+1. **Search existing issues** - Your bug may already be reported
+2. **Update to latest version** - Bug might be fixed
+3. **Reproduce the bug** - Ensure it's consistent
+
+### Bug Report Template
+
+```markdown
+## Bug Description
+Clear description of the bug.
+
+## Product
+- [ ] Browser Extension (Chrome/Firefox)
+- [ ] CLI
+- [ ] Core Library
+
+## Steps to Reproduce
+1. Step one
+2. Step two
+3. Step three
+
+## Expected Behavior
+What should happen.
+
+## Actual Behavior
+What actually happens.
+
+## Environment
+- OS: [e.g., macOS 14.0, Windows 11, Ubuntu 22.04]
+- Browser: [if extension bug: Chrome 120, Firefox 121]
+- Node.js: [if CLI/Core bug: v18.17.0]
+- Package version: [e.g., CLI v1.0.0]
+
+## Screenshots/Logs
+If applicable, add screenshots or error logs.
+
+## Additional Context
+Any other relevant information.
+```
+
+## 💡 Feature Requests
+
+We love feature ideas! When suggesting features:
+
+1. **Check existing issues** - Feature might be planned
+2. **Describe the problem** - What are you trying to solve?
+3. **Propose a solution** - How would you implement it?
+4. **Consider alternatives** - Are there other approaches?
+5. **Think about impact** - How does this affect existing users?
+
+## 📚 Documentation
+
+Good documentation is crucial! When contributing:
+
+- Keep README.md updated
+- Add inline code comments for complex logic
+- Update CHANGELOG.md for user-facing changes
+- Include examples for new features
+
+## 🔒 Security
+
+Found a security vulnerability? **DO NOT** open a public issue.
+
+Please email: **security@0xdps.xyz** (or create a private security advisory)
+
+We take security seriously and will respond promptly.
+
+## 📜 Code of Conduct
+
+### Our Standards
+
+- **Be respectful** - Treat everyone with respect
+- **Be constructive** - Provide helpful feedback
+- **Be collaborative** - Work together toward goals
+- **Be patient** - Remember everyone is learning
+
+### Unacceptable Behavior
+
+- Harassment, discrimination, or offensive comments
+- Trolling, insulting, or derogatory comments
+- Personal or political attacks
+- Publishing others' private information
+
+### Enforcement
+
+Violations will result in:
+1. Warning
+2. Temporary ban
+3. Permanent ban (for severe or repeated violations)
+
+Report issues to: **conduct@0xdps.xyz**
+
+## 🎁 Recognition
+
+Contributors will be:
+- Listed in release notes
+- Credited in README (for significant contributions)
+- Given GitHub contributor badge
+
+## 📞 Questions?
+
+- 💬 **Discussions**: [GitHub Discussions](https://github.com/0xdps/pingpong-extension/discussions)
+- 🐛 **Issues**: [GitHub Issues](https://github.com/0xdps/pingpong-extension/issues)
+- 📧 **Email**: dev@0xdps.xyz
+
+## 📄 License
+
+By contributing, you agree that your contributions will be licensed under the MIT License.
 
 ---
 
-Thank you for contributing to making 0xPingPong even better! 🚀
+**Thank you for contributing to 0xPingPong! 🏓**
+
+Every contribution, big or small, makes this project better for everyone.
