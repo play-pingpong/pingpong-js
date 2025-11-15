@@ -1,0 +1,74 @@
+import Conf from 'conf';
+import { HistoryItem, Config } from './types';
+
+export class Storage {
+  private config: Conf<any>;
+  private historyStore: Conf<any>;
+
+  constructor() {
+    this.config = new Conf({
+      projectName: '0xpingpong',
+      defaults: {
+        defaultTimeout: 30000,
+        maxHistoryItems: 100,
+        theme: 'dark',
+        autoSaveHistory: true
+      }
+    });
+
+    this.historyStore = new Conf({
+      projectName: '0xpingpong-history',
+      defaults: {
+        items: []
+      }
+    });
+  }
+
+  // Config methods
+  getConfig(): Config {
+    return {
+      defaultTimeout: this.config.get('defaultTimeout') as number,
+      maxHistoryItems: this.config.get('maxHistoryItems') as number,
+      theme: this.config.get('theme') as 'light' | 'dark',
+      autoSaveHistory: this.config.get('autoSaveHistory') as boolean
+    };
+  }
+
+  setConfig(key: keyof Config, value: any): void {
+    this.config.set(key, value);
+  }
+
+  // History methods
+  getHistory(): HistoryItem[] {
+    return (this.historyStore.get('items') as HistoryItem[]) || [];
+  }
+
+  addHistory(item: HistoryItem): void {
+    const items = this.getHistory();
+    items.unshift(item);
+    
+    const maxItems = this.config.get('maxHistoryItems') as number;
+    if (items.length > maxItems) {
+      items.splice(maxItems);
+    }
+    
+    this.historyStore.set('items', items);
+  }
+
+  clearHistory(): void {
+    this.historyStore.set('items', []);
+  }
+
+  exportHistory(filePath: string): void {
+    const fs = require('fs');
+    const items = this.getHistory();
+    fs.writeFileSync(filePath, JSON.stringify(items, null, 2));
+  }
+
+  importHistory(filePath: string): void {
+    const fs = require('fs');
+    const data = fs.readFileSync(filePath, 'utf-8');
+    const items = JSON.parse(data);
+    this.historyStore.set('items', items);
+  }
+}

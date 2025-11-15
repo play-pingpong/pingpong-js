@@ -1,0 +1,62 @@
+{
+  "name": "@0xdps/pingpong-cli",
+  "version": "1.0.0",
+  "description": "Fast & Beautiful CLI API Testing Tool",
+  "main": "dist/index.js",
+  "bin": {
+    "pingpong": "./dist/index.js"
+  },
+  "keywords": [
+    "api",
+    "testing",
+    "cli",
+    "http",
+    "rest",
+    "curl",
+    "httpie",
+    "api-client",
+    "api-testing",
+    "http-client"
+  ],
+  "author": "0xdps <https://0xdps.xyz>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/0xdps/pingpong-extension.git",
+    "directory": "packages/cli"
+  },
+  "bugs": {
+    "url": "https://github.com/0xdps/pingpong-extension/issues"
+  },
+  "homepage": "https://github.com/0xdps/pingpong-extension#readme",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "prepublishOnly": "npm run build",
+    "test": "node dist/index.js send GET https://httpbin.org/get"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "dependencies": {
+    "undici": "^6.0.0",
+    "commander": "^11.1.0",
+    "chalk": "^4.1.2",
+    "ora": "^5.4.1",
+    "inquirer": "^8.2.6",
+    "cli-table3": "^0.6.3",
+    "boxen": "^5.1.2",
+    "conf": "^10.2.0",
+    "pretty-ms": "^7.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "@types/inquirer": "^8.2.10",
+    "typescript": "^5.4.5"
+  }
+}
