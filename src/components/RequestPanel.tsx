@@ -24,7 +24,7 @@ interface RequestPanelProps {
   setEnabledFormFields: (data: Record<string, boolean>) => void;
 }
 
-type RequestTab = 'request' | 'body' | 'curl';
+type RequestTab = 'request' | 'body' | 'settings' | 'curl';
 
 // Reusable KeyValueInput component
 interface KeyValueInputProps {
@@ -142,6 +142,10 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
   const [xwwwFormFields, setXwwwFormFields] = React.useState<Record<string, string>>({});
   const [newFormKey, setNewFormKey] = React.useState('');
   const [newFormValue, setNewFormValue] = React.useState('');
+  // Request settings
+  const [userAgent, setUserAgent] = React.useState('Mozilla/5.0 (0xPingPong API Client)');
+  const [followRedirects, setFollowRedirects] = React.useState(true);
+  const [httpVersion, setHttpVersion] = React.useState<'1.1' | '2'>('1.1');
   // Collapse states for request tab sections
   const [expandedSections, setExpandedSections] = useState({
     params: true,
@@ -535,7 +539,8 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
 
   const mainTabs = [
     { id: 'request' as RequestTab, label: 'Request', icon: Settings, count: 0 },
-    { id: 'body' as RequestTab, label: 'Body', icon: FileText, count: requestData.body.trim() ? 1 : 0 }
+    { id: 'body' as RequestTab, label: 'Body', icon: FileText, count: requestData.body.trim() ? 1 : 0 },
+    { id: 'settings' as RequestTab, label: 'Settings', icon: Shield, count: 0 }
   ];
 
   const curlTab = { id: 'curl' as RequestTab, label: 'cURL', icon: Terminal, count: 0 };
@@ -1033,6 +1038,84 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                 <p>No request body</p>
               </div>
             )}
+          </div>
+        )}
+
+        {activeTab === 'settings' && (
+          <div className="px-6 pt-6">
+            <div className="space-y-6">
+              {/* User-Agent */}
+              <div>
+                <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
+                  User-Agent
+                </label>
+                <div className="custom-select w-full">
+                  <select
+                    value={userAgent}
+                    onChange={(e) => setUserAgent(e.target.value)}
+                  >
+                    <option value="Mozilla/5.0 (0xPingPong API Client)">0xPingPong API Client</option>
+                    <option value="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36">Chrome (Windows)</option>
+                    <option value="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36">Chrome (macOS)</option>
+                    <option value="Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:121.0) Gecko/20100101 Firefox/121.0">Firefox (Windows)</option>
+                    <option value="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Safari/605.1.15">Safari (macOS)</option>
+                    <option value="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36">Chrome (Linux)</option>
+                    <option value="Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Mobile/15E148 Safari/604.1">Mobile Safari (iOS)</option>
+                    <option value="Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.43 Mobile Safari/537.36">Chrome Mobile (Android)</option>
+                  </select>
+                </div>
+                <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+                  User-Agent string sent with the request
+                </p>
+              </div>
+
+              {/* Follow Redirects */}
+              <div className="flex items-center justify-between">
+                <div>
+                  <label className="block text-sm font-medium mb-1" style={{ color: 'var(--text-secondary)' }}>
+                    Follow Redirects
+                  </label>
+                  <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                    Automatically follow HTTP 3xx redirects
+                  </p>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={followRedirects}
+                    onChange={(e) => setFollowRedirects(e.target.checked)}
+                    className="sr-only peer"
+                  />
+                  <div className="w-11 h-6 bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-0xdps-500"></div>
+                </label>
+              </div>
+
+              {/* HTTP Version */}
+              <div>
+                <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
+                  HTTP Version
+                </label>
+                <div className="custom-select w-48">
+                  <select
+                    value={httpVersion}
+                    onChange={(e) => setHttpVersion(e.target.value as '1.1' | '2')}
+                  >
+                    <option value="1.1">HTTP/1.1</option>
+                    <option value="2">HTTP/2</option>
+                  </select>
+                </div>
+                <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+                  Protocol version to use for the request
+                </p>
+              </div>
+
+              {/* Info Note */}
+              <div className="p-4 rounded-md" style={{ backgroundColor: 'var(--bg-secondary)', borderColor: 'var(--border-color)', borderWidth: '1px' }}>
+                <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+                  <strong style={{ color: 'var(--text-secondary)' }}>Note:</strong> These settings apply to the current request only. They will be saved with the request in history.
+                </p>
+              </div>
+            </div>
           </div>
         )}
 

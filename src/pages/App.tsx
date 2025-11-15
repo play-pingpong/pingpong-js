@@ -106,6 +106,7 @@ function App() {
         method: requestData.method,
         headers: {
           'Content-Type': 'application/json',
+          'User-Agent': 'Mozilla/5.0 (0xPingPong API Client)',
           ...requestData.headers
         }
       };
