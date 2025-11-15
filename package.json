@@ -4,14 +4,16 @@
   "private": true,
   "description": "0xPingPong - API Testing Tools (Browser Extension & CLI)",
   "workspaces": [
-    "packages/cli"
+    "packages/cli",
+    "packages/core"
   ],
   "scripts": {
     "build:chrome": "TARGET_BROWSER=chrome NODE_ENV=production webpack --config webpack.extension.config.js --mode=production",
     "build:firefox": "TARGET_BROWSER=firefox NODE_ENV=production webpack --config webpack.extension.config.js --mode=production",
     "build:extension": "npm run build:chrome && npm run build:firefox",
+    "build:core": "npm run build --workspace=packages/core",
     "build:cli": "npm run build --workspace=packages/cli",
-    "build:all": "npm run build:extension && npm run build:cli",
+    "build:all": "npm run build:extension && npm run build:core && npm run build:cli",
     "dev:chrome": "TARGET_BROWSER=chrome webpack --config webpack.extension.config.js --mode=development --watch",
     "dev:firefox": "TARGET_BROWSER=firefox webpack --config webpack.extension.config.js --mode=development --watch",
     "dev:cli": "npm run dev --workspace=packages/cli",

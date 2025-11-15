@@ -12,6 +12,12 @@ export class HttpClient {
       bodyTimeout: options?.timeout || 30000,
       headersTimeout: 10000,
     };
+
+    // Add proxy support
+    if (options?.proxy) {
+      const proxyUrl = new URL(options.proxy);
+      undiciOptions.dispatcher = new (require('undici').ProxyAgent)(options.proxy);
+    }
     
     try {
       const response = await request(req.url, undiciOptions);

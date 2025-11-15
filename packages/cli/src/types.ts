@@ -19,6 +19,7 @@ export interface RequestOptions {
   timeout?: number;
   followRedirects?: boolean;
   maxRedirects?: number;
+  proxy?: string;
 }
 
 export interface HistoryItem {
