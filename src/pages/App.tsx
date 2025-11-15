@@ -48,7 +48,7 @@ function AppContent() {
   // Check if first launch (no passphrase setup shown before)
   React.useEffect(() => {
     const checkFirstLaunch = async () => {
-      const result = await chrome.storage.local.get('passphrase SetupShown');
+      const result = await chrome.storage.local.get('passphraseSetupShown');
       if (!result.passphraseSetupShown) {
         setShowPassphraseSetup(true);
       }
