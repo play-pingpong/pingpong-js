@@ -190,6 +190,7 @@ program
   .option('--no-redirect', 'Do not follow redirects')
   .option('--no-cookies', 'Disable automatic cookie handling')
   .option('--no-save', 'Do not save to history')
+  .option('--show-headers', 'Display response headers')
   .action(async (method: string, url: string, options: any) => {
     try {
       // Parse headers
@@ -280,7 +281,7 @@ program
       spinner.stop();
 
       // Display response
-      console.log('\n' + Formatter.formatResponse(response));
+      console.log('\n' + Formatter.formatResponse(response, options.showHeaders));
 
       // Run assertions
       if (options.assert && options.assert.length > 0) {
@@ -444,7 +445,7 @@ program
         });
       }
 
-      console.log('\n' + Formatter.formatResponse(response));
+      console.log('\n' + Formatter.formatResponse(response, false));
 
     } catch (error: any) {
       Formatter.error(`Request failed: ${error.message}`);
@@ -614,6 +615,7 @@ program
   .option('-c, --concurrency <number>', 'Concurrent requests (load test)', '5')
   .option('-d, --duration <seconds>', 'Test duration in seconds (load test)')
   .option('-o, --output <file>', 'Export load test results to JSON')
+  .option('--show-headers', 'Display response headers')
   .action(async (collectionName: string, requestName: string | undefined, options: any) => {
     let collection: Collection;
 
@@ -710,7 +712,7 @@ program
         spinner.stop();
         
         console.log(`\n${chalk.bold(savedReq.name)}`);
-        console.log(Formatter.formatResponse(response));
+        console.log(Formatter.formatResponse(response, options.showHeaders));
 
         // Run assertions if defined
         if (savedReq.assertions && savedReq.assertions.length > 0) {

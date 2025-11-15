@@ -65,11 +65,13 @@ Options:
   --no-redirect              Don't follow redirects
   --no-cookies               Disable cookies
   --no-save                  Don't save to history
+  --show-headers             Display response headers (hidden by default)
 
 Examples:
   pingpong send GET https://httpbin.org/get
   pingpong send POST https://api.example.com/users -d @body.json
   pingpong send POST https://api.example.com/upload -f "avatar=@photo.jpg"
+  pingpong send GET https://api.example.com/users --show-headers
 ```
 
 ### `collection` - Manage Collections
@@ -95,6 +97,9 @@ pingpong collection:run my-api -e dev
 
 # Run from JSON file
 pingpong collection:run collection.json --file
+
+# Show response headers
+pingpong collection:run my-api --show-headers
 ```
 
 ### `env` - Manage Environments

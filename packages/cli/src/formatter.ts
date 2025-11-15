@@ -5,7 +5,7 @@ import prettyMs from 'pretty-ms';
 import { HttpResponse, HistoryItem } from './types';
 
 export class Formatter {
-  static formatResponse(response: HttpResponse): string {
+  static formatResponse(response: HttpResponse, showHeaders = false): string {
     const lines: string[] = [];
     
     // Status line with color
@@ -19,9 +19,19 @@ export class Formatter {
     lines.push(chalk.gray(`⏱  ${prettyMs(response.time)} • 📦 ${this.formatBytes(response.size)}`));
     lines.push('');
     
-    // Headers table
-    if (Object.keys(response.headers).length > 0) {
-      lines.push(chalk.cyan.bold('Headers:'));
+    // Body (show first - most important)
+    lines.push(chalk.cyan.bold('Body:'));
+    try {
+      const parsed = JSON.parse(response.body);
+      lines.push(this.formatJSON(parsed));
+    } catch {
+      lines.push(response.body);
+    }
+    
+    // Headers table (only if --show-headers flag is used)
+    if (showHeaders && Object.keys(response.headers).length > 0) {
+      lines.push('');
+      lines.push(chalk.cyan.bold('Response Headers:'));
       const table = new Table({
         head: [chalk.white('Key'), chalk.white('Value')],
         colWidths: [30, 70],
@@ -36,16 +46,6 @@ export class Formatter {
       });
       
       lines.push(table.toString());
-      lines.push('');
-    }
-    
-    // Body
-    lines.push(chalk.cyan.bold('Body:'));
-    try {
-      const parsed = JSON.parse(response.body);
-      lines.push(this.formatJSON(parsed));
-    } catch {
-      lines.push(response.body);
     }
     
     return lines.join('\n');
