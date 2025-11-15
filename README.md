@@ -1,12 +1,14 @@
-# 🏓 0xPingPong
+# 🏓 PingPong
 
 **Modern API Testing Toolkit** - Browser Extension + CLI + Core Library
 
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Platform](https://img.shields.io/badge/platform-Chrome%20%7C%20Firefox%20%7C%20CLI-orange)
-[![npm version](https://img.shields.io/npm/v/@0xdps/pingpong-cli.svg)](https://www.npmjs.com/package/@0xdps/pingpong-cli)
+[![npm version](https://img.shields.io/npm/v/pingpong-cli.svg)](https://www.npmjs.com/package/pingpong-cli)
 
 A powerful, fast, and beautiful API testing solution available as a browser extension, command-line tool, and reusable library.
+
+**🌐 [Visit the Official Website](http://localhost:3000)** - Comprehensive documentation, guides, and blog
 
 ---
 
@@ -14,11 +16,21 @@ A powerful, fast, and beautiful API testing solution available as a browser exte
 
 Looking for specific package documentation?
 
-- **[CLI Documentation](packages/cli/README.md)** - Command-line tool docs
-- **[Core Library Documentation](packages/core/README.md)** - API reference for utilities
+### Documentation & Website
+- **[Official Website](http://localhost:3000)** - Homepage and guides
+- **[Extension Docs](http://localhost:3000/docs/extension)** - Browser extension documentation
+- **[CLI Docs](http://localhost:3000/docs/cli)** - Command-line tool documentation
+- **[Core Docs](http://localhost:3000/docs/core)** - Library API reference
+
+### Package READMEs
+- **[CLI README](packages/cli/README.md)** - CLI package details
+- **[Core README](packages/core/README.md)** - Core library details
+- **[Website README](website/README.md)** - Website development
+
+### Changelogs
+- **[Extension Changelog](CHANGELOG.md)** - Browser extension history
 - **[CLI Changelog](packages/cli/CHANGELOG.md)** - CLI version history
 - **[Core Changelog](packages/core/CHANGELOG.md)** - Core version history
-- **[Extension Changelog](CHANGELOG.md)** - Browser extension history
 
 ---
 
