@@ -1,10 +1,13 @@
 import React from 'react';
 import { Search, Trash2, Clock, Settings } from 'lucide-react';
 import { RequestData } from '../pages/App';
+import { usePassphrase } from '../contexts/PassphraseContext';
+import { decryptData } from '../utils/encryption';
 
 interface RequestHistory {
   id: string;
   timestamp: string;
+  encrypted?: boolean;
   request: RequestData;
   response: {
     status: number;
@@ -25,6 +28,7 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({ onLoadRequest, onOpenSe
   const [history, setHistory] = React.useState<RequestHistory[]>([]);
   const [searchTerm, setSearchTerm] = React.useState('');
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
+  const { currentPassphrase, isPassphraseSet } = usePassphrase();
 
   const getStorageAPI = () => {
     if (typeof chrome !== 'undefined' && chrome.storage) {
@@ -69,7 +73,29 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({ onLoadRequest, onOpenSe
           storageAPI.get('history', (result) => resolve(result));
         });
         if (result.history) {
-          setHistory(result.history);
+          // Decrypt encrypted history items if passphrase available
+          const decryptedHistory = await Promise.all(
+            result.history.map(async (item: any) => {
+              if (item.encrypted && currentPassphrase) {
+                try {
+                  return {
+                    ...item,
+                    request: JSON.parse(await decryptData(item.request, currentPassphrase)),
+                    response: JSON.parse(await decryptData(item.response, currentPassphrase))
+                  };
+                } catch (error) {
+                  console.error('Failed to decrypt history item:', error);
+                  return null;
+                }
+              } else if (item.encrypted && !currentPassphrase) {
+                // Can't decrypt without passphrase
+                return null;
+              }
+              return item;
+            })
+          );
+          // Filter out any failed decryptions
+          setHistory(decryptedHistory.filter(Boolean) as RequestHistory[]);
         }
       }
     } catch (error) {

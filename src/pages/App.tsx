@@ -4,7 +4,10 @@ import { Toaster } from 'react-hot-toast';
 import TabManager, { TabManagerRef } from '../components/TabManager';
 import SidebarHistory from '../components/SidebarHistory';
 import SettingsPanel from '../components/SettingsPanel';
+import PassphraseModal from '../components/PassphraseModal';
 import { ThemeProvider } from '../contexts/ThemeContext';
+import { PassphraseProvider, usePassphrase } from '../contexts/PassphraseContext';
+import { encryptData, hasPassphrase } from '../utils/encryption';
 import pkg from '../../package.json';
 
 export interface RequestData {
@@ -35,10 +38,23 @@ export interface ResponseData {
   time: number;
 }
 
-function App() {
+function AppContent() {
   const [showSettings, setShowSettings] = useState(false);
   const [panelRatio, setPanelRatio] = useState<'25-75' | '30-70' | '40-60' | '50-50' | '60-40' | '70-30' | '75-25'>('40-60');
   const tabManagerRef = React.useRef<TabManagerRef>(null);
+  const [showPassphraseSetup, setShowPassphraseSetup] = useState(false);
+  const { isPassphraseSet, setPassphrase, currentPassphrase } = usePassphrase();
+
+  // Check if first launch (no passphrase setup shown before)
+  React.useEffect(() => {
+    const checkFirstLaunch = async () => {
+      const result = await chrome.storage.local.get('passphrase SetupShown');
+      if (!result.passphraseSetupShown) {
+        setShowPassphraseSetup(true);
+      }
+    };
+    checkFirstLaunch();
+  }, []);
 
   // Load settings on mount
   React.useEffect(() => {
@@ -169,16 +185,43 @@ function App() {
           });
           
           const history = result.history || [];
-          history.unshift(historyItem);
+          
+          // Encrypt the history item if passphrase is set
+          let itemToStore: any = historyItem;
+          if (isPassphraseSet && currentPassphrase) {
+            try {
+              itemToStore = {
+                id: historyItem.id,
+                timestamp: historyItem.timestamp,
+                encrypted: true,
+                request: await encryptData(JSON.stringify(historyItem.request), currentPassphrase),
+                response: await encryptData(JSON.stringify(historyItem.response), currentPassphrase)
+              };
+            } catch (error) {
+              console.error('Failed to encrypt history item:', error);
+            }
+          }
+          
+          history.unshift(itemToStore);
           if (history.length > 100) {
             history.splice(100);
           }
           
+          // Save to local storage
           await new Promise<void>((resolve) => {
             storageAPI.set({ history }, () => {
               resolve();
             });
           });
+          
+          // Also save to sync storage (last 15 items for cross-browser sync)
+          const syncHistory = history.slice(0, 15);
+          try {
+            await chrome.storage.sync.set({ recentHistory: syncHistory });
+          } catch (syncError) {
+            console.error('Failed to sync history:', syncError);
+            // Sync storage might be full or unavailable, continue anyway
+          }
         }
       } catch (storageError: any) {
         console.error('Failed to save history:', storageError);
@@ -206,9 +249,31 @@ function App() {
     }
   };
 
+  const handlePassphraseSetup = async (passphrase: string) => {
+    await setPassphrase(passphrase);
+    await chrome.storage.local.set({ passphraseSetupShown: true });
+    setShowPassphraseSetup(false);
+  };
+
+  const handleSkipPassphrase = () => {
+    chrome.storage.local.set({ passphraseSetupShown: true });
+    setShowPassphraseSetup(false);
+  };
+
   return (
     <ThemeProvider>
       <div className="h-screen flex flex-col" style={{ backgroundColor: 'var(--bg-primary)', color: 'var(--text-primary)' }}>
+        {/* Passphrase Setup Modal */}
+        <PassphraseModal
+          isOpen={showPassphraseSetup}
+          onClose={handleSkipPassphrase}
+          onSubmit={handlePassphraseSetup}
+          title="Secure Your Data"
+          description="Set a passphrase to encrypt your request history. This keeps your API keys, tokens, and sensitive data secure."
+          mode="setup"
+          showSkip={true}
+        />
+
         {/* Header */}
         <header className="px-6 py-3 select-none flex-shrink-0" style={{ backgroundColor: 'var(--bg-secondary)', borderBottomColor: 'var(--border-color)', borderBottomWidth: '1px' }}>
           <div className="flex items-center justify-between">
@@ -383,6 +448,15 @@ function App() {
         />
       </div>
     </ThemeProvider>
+  );
+}
+
+// Wrap AppContent with PassphraseProvider
+function App() {
+  return (
+    <PassphraseProvider>
+      <AppContent />
+    </PassphraseProvider>
   );
 }
 

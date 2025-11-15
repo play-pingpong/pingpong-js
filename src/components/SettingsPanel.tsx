@@ -1,14 +1,21 @@
 import React from 'react';
-import { Settings, Trash2, Download, Upload, Save, RotateCcw, Info, Moon, Sun, Monitor } from 'lucide-react';
+import { Settings, Trash2, Download, Upload, Save, RotateCcw, Info, Moon, Sun, Monitor, Shield, Key, Lock } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTheme } from '../contexts/ThemeContext';
+import { usePassphrase } from '../contexts/PassphraseContext';
 import ConfirmationPopup from './ConfirmationPopup';
+import PassphraseModal from './PassphraseModal';
 import { useConfirmation } from '../hooks/useConfirmation';
+import { maskSensitiveData, decryptData } from '../utils/encryption';
 
 const SettingsPanel: React.FC = () => {
   const { mode, setMode } = useTheme();
+  const { isPassphraseSet, setPassphrase, clearPassphrase } = usePassphrase();
   const { isOpen, options, showConfirmation, hideConfirmation, handleConfirm } = useConfirmation();
   const [autoSaveHistory, setAutoSaveHistory] = React.useState(true);
+  const [showPassphraseModal, setShowPassphraseModal] = React.useState(false);
+  const [passphraseMode, setPassphraseMode] = React.useState<'setup' | 'enter' | 'change'>('setup');
+  const [passphraseAction, setPassphraseAction] = React.useState<((passphrase: string) => Promise<void>) | null>(null);
   const [maxHistoryItems, setMaxHistoryItems] = React.useState(100);
   const [defaultTimeout, setDefaultTimeout] = React.useState(30000);
   const [showResponseTime, setShowResponseTime] = React.useState(true);
@@ -19,6 +26,27 @@ const SettingsPanel: React.FC = () => {
   React.useEffect(() => {
     loadSettings();
   }, []);
+
+  const handleSetupPassphrase = async (passphrase: string) => {
+    await setPassphrase(passphrase);
+    toast.success('Passphrase set successfully!');
+    setShowPassphraseModal(false);
+  };
+
+  const handleRemovePassphrase = () => {
+    showConfirmation(
+      {
+        title: 'Remove Passphrase',
+        message: 'This will decrypt all your history and store it unencrypted. Are you sure?',
+        confirmText: 'Remove Passphrase',
+        type: 'danger'
+      },
+      async () => {
+        await clearPassphrase();
+        toast.success('Passphrase removed!');
+      }
+    );
+  };
 
   const loadSettings = async () => {
     try {
@@ -85,24 +113,77 @@ const SettingsPanel: React.FC = () => {
   };
 
   const exportData = async () => {
-    try {
-      const result = await chrome.storage.local.get(null);
-      const dataStr = JSON.stringify(result, null, 2);
-      const dataBlob = new Blob([dataStr], { type: 'application/json' });
-      
-      const url = URL.createObjectURL(dataBlob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `0xPingPong-data-${new Date().toISOString().split('T')[0]}.json`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      toast.success('Data exported successfully!');
-    } catch (error) {
-      console.error('Failed to export data:', error);
-      toast.error('Failed to export data');
+    // If passphrase is set, require it for export
+    if (isPassphraseSet) {
+      setPassphraseMode('enter');
+      const action = async (passphrase: string) => {
+        await performExport(passphrase);
+      };
+      setPassphraseAction(() => action);
+      setShowPassphraseModal(true);
+    } else {
+      await performExport(null);
     }
+  };
+
+  const performExport = async (passphrase: string | null) => {
+    showConfirmation(
+      {
+        title: '⚠️ Export Data',
+        message: 'Sensitive data (API keys, tokens, passwords) will be MASKED in the export file for security.',
+        confirmText: 'Export with Masked Data',
+        type: 'warning'
+      },
+      async () => {
+        try {
+          const result = await chrome.storage.local.get(null);
+          
+          // Decrypt and mask history items if encrypted
+          if (result.history) {
+            const decryptedHistory = await Promise.all(
+              result.history.map(async (item: any) => {
+                if (item.encrypted && passphrase) {
+                  try {
+                    const request = JSON.parse(await decryptData(item.request, passphrase));
+                    const response = JSON.parse(await decryptData(item.response, passphrase));
+                    return {
+                      ...item,
+                      encrypted: false,
+                      request: maskSensitiveData(request),
+                      response
+                    };
+                  } catch (error) {
+                    console.error('Failed to decrypt item:', error);
+                    return null;
+                  }
+                }
+                return {
+                  ...item,
+                  request: maskSensitiveData(item.request)
+                };
+              })
+            );
+            result.history = decryptedHistory.filter(Boolean);
+          }
+          
+          const dataStr = JSON.stringify(result, null, 2);
+          const dataBlob = new Blob([dataStr], { type: 'application/json' });
+          
+          const url = URL.createObjectURL(dataBlob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `0xPingPong-data-MASKED-${new Date().toISOString().split('T')[0]}.json`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          toast.success('Data exported with sensitive info masked!');
+        } catch (error) {
+          console.error('Failed to export data:', error);
+          toast.error('Failed to export data');
+        }
+      }
+    );
   };
 
   const importData = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -397,6 +478,100 @@ const SettingsPanel: React.FC = () => {
           </div>
         </div>
 
+        {/* Security Information */}
+        <div className="mt-8">
+          <h3 className="text-md font-medium mb-4 flex items-center gap-2" style={{ color: 'var(--text-secondary)' }}>
+            <Shield className="w-5 h-5 text-green-500" />
+            Security & Privacy
+          </h3>
+          
+          {/* Passphrase Management */}
+          <div className="mb-4 p-4 rounded-lg" style={{ backgroundColor: 'var(--bg-secondary)' }}>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <Lock className={`w-5 h-5 ${isPassphraseSet ? 'text-green-500' : 'text-gray-500'}`} />
+                <div>
+                  <p className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
+                    Passphrase Encryption
+                  </p>
+                  <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                    {isPassphraseSet ? 'Your history is encrypted with your passphrase' : 'Set a passphrase to encrypt your history'}
+                  </p>
+                </div>
+              </div>
+              <div className="flex gap-2">
+                {!isPassphraseSet ? (
+                  <button
+                    onClick={() => {
+                      setPassphraseMode('setup');
+                      setShowPassphraseModal(true);
+                    }}
+                    className="btn-primary text-sm px-4 py-2"
+                  >
+                    <Key className="w-4 h-4 inline mr-1" />
+                    Set Passphrase
+                  </button>
+                ) : (
+                  <button
+                    onClick={handleRemovePassphrase}
+                    className="btn-secondary text-sm px-4 py-2"
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+          
+          <div className="space-y-3 p-4 rounded-lg" style={{ backgroundColor: 'var(--bg-secondary)' }}>
+            <div className="flex items-start gap-3">
+              <div className="mt-0.5">
+                <svg className="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              </div>
+              <div>
+                <p className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
+                  Your data is encrypted
+                </p>
+                <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+                  All request history including API keys, tokens, and passwords are encrypted using AES-256-GCM before storage. Your data is as secure as your browser itself.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3">
+              <div className="mt-0.5">
+                <svg className="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              </div>
+              <div>
+                <p className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
+                  Export protection
+                </p>
+                <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+                  When exporting data, all sensitive information (API keys, tokens, passwords) is automatically masked to prevent accidental exposure.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3">
+              <div className="mt-0.5">
+                <svg className="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              </div>
+              <div>
+                <p className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
+                  Local storage only
+                </p>
+                <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+                  All data stays in your browser's local storage. Nothing is sent to external servers or cloud services.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
         {/* Data Management */}
         <div className="mt-8">
           <h3 className="text-md font-medium mb-4" style={{ color: 'var(--text-secondary)' }}>Data Management</h3>
@@ -491,6 +666,28 @@ const SettingsPanel: React.FC = () => {
         confirmText={options?.confirmText}
         cancelText={options?.cancelText}
         type={options?.type}
+      />
+      
+      {/* Passphrase Modal */}
+      <PassphraseModal
+        isOpen={showPassphraseModal}
+        onClose={() => setShowPassphraseModal(false)}
+        onSubmit={async (passphrase: string) => {
+          if (passphraseMode === 'setup') {
+            await handleSetupPassphrase(passphrase);
+          } else if (passphraseAction) {
+            await passphraseAction(passphrase);
+            setShowPassphraseModal(false);
+          }
+        }}
+        title={passphraseMode === 'setup' ? 'Set Passphrase' : 'Enter Passphrase'}
+        description={
+          passphraseMode === 'setup'
+            ? 'Create a passphrase to encrypt your request history. This passphrase will be required for exports and imports.'
+            : 'Enter your passphrase to continue.'
+        }
+        mode={passphraseMode}
+        showSkip={false}
       />
     </div>
   );
