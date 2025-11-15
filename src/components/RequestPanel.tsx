@@ -143,9 +143,22 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
   const [newFormKey, setNewFormKey] = React.useState('');
   const [newFormValue, setNewFormValue] = React.useState('');
   // Request settings
-  const [userAgent, setUserAgent] = React.useState('Mozilla/5.0 (0xPingPong API Client)');
-  const [followRedirects, setFollowRedirects] = React.useState(true);
-  const [httpVersion, setHttpVersion] = React.useState<'1.1' | '2'>('1.1');
+  const [userAgent, setUserAgent] = React.useState(requestData.requestSettings?.userAgent || 'Mozilla/5.0 (0xPingPong API Client)');
+  const [followRedirects, setFollowRedirects] = React.useState(requestData.requestSettings?.followRedirects ?? true);
+  const [httpVersion, setHttpVersion] = React.useState<'1.1' | '2'>(requestData.requestSettings?.httpVersion || '1.1');
+  
+  // Update requestData when settings change
+  React.useEffect(() => {
+    setRequestData({
+      ...requestData,
+      requestSettings: {
+        userAgent,
+        followRedirects,
+        httpVersion
+      }
+    });
+  }, [userAgent, followRedirects, httpVersion]);
+  
   // Collapse states for request tab sections
   const [expandedSections, setExpandedSections] = useState({
     params: true,
@@ -773,10 +786,9 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
               </div>
               {expandedSections.auth && (
             <div className="space-y-4">
-                  <div className="flex items-end gap-4">
-                    <div className="flex-1">
-                      <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '500', marginBottom: '0.5rem', color: 'var(--text-primary)' }}>Type</label>
-                      <div className="custom-select">
+                  <div className="flex items-center gap-4">
+                    <label style={{ fontSize: '0.875rem', fontWeight: '500', color: 'var(--text-primary)', minWidth: '60px' }}>Type</label>
+                    <div className="custom-select flex-1">
                   <select
                     value={requestData.auth.type}
                     onChange={(e) => handleAuthChange({ type: e.target.value as 'none' | 'basic' | 'bearer' })}
@@ -786,7 +798,6 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                     <option value="bearer">Bearer Token</option>
                   </select>
                       </div>
-                </div>
               </div>
 
               {requestData.auth.type === 'basic' && (

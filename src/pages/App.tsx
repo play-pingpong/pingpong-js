@@ -19,6 +19,11 @@ export interface RequestData {
     token?: string;
   };
   body: string;
+  requestSettings?: {
+    userAgent: string;
+    followRedirects: boolean;
+    httpVersion: '1.1' | '2';
+  };
 }
 
 export interface ResponseData {
@@ -106,9 +111,10 @@ function App() {
         method: requestData.method,
         headers: {
           'Content-Type': 'application/json',
-          'User-Agent': 'Mozilla/5.0 (0xPingPong API Client)',
+          'User-Agent': requestData.requestSettings?.userAgent || 'Mozilla/5.0 (0xPingPong API Client)',
           ...requestData.headers
-        }
+        },
+        redirect: requestData.requestSettings?.followRedirects !== false ? 'follow' : 'manual'
       };
 
       if (requestData.method !== 'GET' && requestData.method !== 'HEAD' && requestData.body) {
