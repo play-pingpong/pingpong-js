@@ -1,5 +1,5 @@
 import React from 'react';
-import { Search, Trash2, Clock, Settings } from 'lucide-react';
+import { Search, Trash2, Clock, Settings, Globe } from 'lucide-react';
 import { RequestData } from '../pages/App';
 import { usePassphrase } from '../contexts/PassphraseContext';
 import { decryptData } from '../utils/encryption';
@@ -20,11 +20,12 @@ interface RequestHistory {
 }
 
 interface SidebarHistoryProps {
-  onLoadRequest: (request: RequestData, response: { status: number; statusText: string; headers: Record<string, string>; body: string; size: number; time: number; }) => void;
+  onLoadRequest: (request: RequestData, response: RequestHistory['response']) => void;
   onOpenSettings: () => void;
+  onOpenEnvironment: () => void;
 }
 
-const SidebarHistory: React.FC<SidebarHistoryProps> = ({ onLoadRequest, onOpenSettings }) => {
+const SidebarHistory: React.FC<SidebarHistoryProps> = ({ onLoadRequest, onOpenSettings, onOpenEnvironment }) => {
   const [history, setHistory] = React.useState<RequestHistory[]>([]);
   const [searchTerm, setSearchTerm] = React.useState('');
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
@@ -227,10 +228,6 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({ onLoadRequest, onOpenSe
                   <div className="text-xs truncate" style={{ color: 'var(--text-secondary)' }}>
                     {item.request.url}
                   </div>
-                  
-                  <div className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
-                    {formatDate(item.timestamp)}
-                  </div>
                 </div>
                 {index < filteredHistory.length - 1 && (
                   <div style={{ borderBottomColor: 'var(--border-color)', borderBottomWidth: '1px' }} />
@@ -241,8 +238,17 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({ onLoadRequest, onOpenSe
         )}
       </div>
 
-      {/* Fixed Settings Button at Bottom */}
-      <div className="p-3" style={{ borderTopColor: 'var(--border-color)', borderTopWidth: '1px' }}>
+      {/* Fixed Environment & Settings Buttons at Bottom */}
+      <div className="p-3 space-y-2" style={{ borderTopColor: 'var(--border-color)', borderTopWidth: '1px' }}>
+        <button
+          onClick={onOpenEnvironment}
+          className="w-full flex items-center gap-2 px-3 py-2 rounded-md transition-colors hover:bg-[var(--bg-tertiary)]"
+          style={{ color: 'var(--text-primary)' }}
+          title="Manage environment variables"
+        >
+          <Globe className="w-4 h-4" />
+          <span className="text-sm font-medium">Environment</span>
+        </button>
         <button
           onClick={onOpenSettings}
           className="w-full flex items-center gap-2 px-3 py-2 rounded-md transition-colors hover:bg-[var(--bg-tertiary)]"

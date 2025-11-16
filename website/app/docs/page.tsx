@@ -8,7 +8,7 @@ export default function DocsHome() {
         <div className="max-w-4xl mx-auto text-center mb-16">
           <h1 className="text-5xl font-bold text-white mb-6">Documentation</h1>
           <p className="text-xl text-gray-300">
-            Complete guides and references for all PingPong products
+            Complete guides and references for PingPong Extension, CLI, and Agent
           </p>
         </div>
 
@@ -43,15 +43,15 @@ export default function DocsHome() {
             </Link>
           </div>
 
-          {/* Core Docs */}
+          {/* Agent Docs */}
           <div className="bg-dark-surface border border-dark-border rounded-lg p-8 hover:border-primary-600/50 transition-all">
             <Code2 className="text-primary-400 mb-4" size={48} />
-            <h2 className="text-2xl font-semibold mb-4 text-white">Core</h2>
+            <h2 className="text-2xl font-semibold mb-4 text-white">Agent</h2>
             <p className="text-gray-300 mb-6">
-              Integrate API testing directly into your Node.js applications
+              Universal HTTP client for Node.js and browsers
             </p>
             <Link 
-              href="/docs/core/installation"
+              href="/docs/agent/installation"
               className="text-primary-400 font-semibold hover:text-primary-300 flex items-center gap-2"
             >
               Get Started <ArrowRight size={16} />

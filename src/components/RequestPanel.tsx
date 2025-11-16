@@ -142,6 +142,14 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
   const [xwwwFormFields, setXwwwFormFields] = React.useState<Record<string, string>>({});
   const [newFormKey, setNewFormKey] = React.useState('');
   const [newFormValue, setNewFormValue] = React.useState('');
+  // Store body state when switching to GET/HEAD
+  const [savedBodyState, setSavedBodyState] = React.useState<{
+    contentType: typeof bodyContentType;
+    body: string;
+    rawFormat: typeof rawFormat;
+    formDataFields: Record<string, string>;
+    xwwwFormFields: Record<string, string>;
+  } | null>(null);
   // Request settings
   const [userAgent, setUserAgent] = React.useState(requestData.requestSettings?.userAgent || 'Mozilla/5.0 (0xPingPong API Client)');
   const [followRedirects, setFollowRedirects] = React.useState(requestData.requestSettings?.followRedirects ?? true);
@@ -550,6 +558,10 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
     return curlCommand;
   };
 
+  // GET and HEAD methods should not have body
+  const methodsWithoutBody = ['GET', 'HEAD'];
+  const shouldDisableBody = methodsWithoutBody.includes(requestData.method);
+  
   const mainTabs = [
     { id: 'request' as RequestTab, label: 'Request', icon: Settings, count: 0 },
     { id: 'body' as RequestTab, label: 'Body', icon: FileText, count: requestData.body.trim() ? 1 : 0 },
@@ -557,6 +569,37 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
   ];
 
   const curlTab = { id: 'curl' as RequestTab, label: 'cURL', icon: Terminal, count: 0 };
+
+  // Save and restore body state when switching between methods
+  React.useEffect(() => {
+    if (shouldDisableBody) {
+      // Save current body state before disabling
+      if (bodyContentType !== 'none' || requestData.body.trim() || Object.keys(formDataFields).length > 0 || Object.keys(xwwwFormFields).length > 0) {
+        setSavedBodyState({
+          contentType: bodyContentType,
+          body: requestData.body,
+          rawFormat: rawFormat,
+          formDataFields: { ...formDataFields },
+          xwwwFormFields: { ...xwwwFormFields }
+        });
+      }
+      // Reset to none for GET/HEAD
+      if (bodyContentType !== 'none') {
+        setBodyContentType('none');
+      }
+    } else {
+      // Restore saved body state when switching back to methods that support body
+      if (savedBodyState) {
+        setBodyContentType(savedBodyState.contentType);
+        setRequestData({ ...requestData, body: savedBodyState.body });
+        setRawFormat(savedBodyState.rawFormat);
+        setFormDataFields(savedBodyState.formDataFields);
+        setXwwwFormFields(savedBodyState.xwwwFormFields);
+        updateContentTypeHeader(savedBodyState.contentType, savedBodyState.rawFormat);
+        setSavedBodyState(null);
+      }
+    }
+  }, [shouldDisableBody]);
 
   return (
     <div className="h-full flex flex-col transition-colors" style={{ backgroundColor: 'var(--bg-primary)', borderRightColor: 'var(--border-color)', borderRightWidth: '1px' }}>
@@ -847,9 +890,16 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
           <div className="flex-1 flex flex-col overflow-hidden px-6 pt-6 pb-6">
             {/* Content Type Dropdown Selection */}
             <div className="mb-6 flex-shrink-0">
-              <div className="text-xs mb-3" style={{ color: 'var(--text-muted)' }}>Body Content Type</div>
+              <div className="text-xs mb-3" style={{ color: 'var(--text-muted)' }}>
+                Body Content Type
+                {shouldDisableBody && (
+                  <span className="ml-2 text-xs" style={{ color: 'var(--text-warning)' }}>
+                    ({requestData.method} requests cannot have a body)
+                  </span>
+                )}
+              </div>
               <div className="flex items-center gap-4">
-                <div className="custom-select w-64">
+                <div className={`custom-select w-64 ${shouldDisableBody ? 'opacity-50 cursor-not-allowed' : ''}`}>
                   <select
                     value={bodyContentType}
                     onChange={(e) => {
@@ -857,6 +907,7 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                       setBodyContentType(newType);
                       updateContentTypeHeader(newType, rawFormat);
                     }}
+                    disabled={shouldDisableBody}
                   >
                     <option value="none">none</option>
                     <option value="form-data">form-data</option>

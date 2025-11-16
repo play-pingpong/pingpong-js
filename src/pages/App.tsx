@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
-import { ExternalLink, Github, Coffee, Settings } from 'lucide-react';
+import { ExternalLink, Github, Coffee, Settings, Globe } from 'lucide-react';
 import { Toaster } from 'react-hot-toast';
 import { HttpClient } from 'pingpong-agent';
+import { VariableResolver, CookieJar } from 'pingpong-core';
 import TabManager, { TabManagerRef } from '../components/TabManager';
 import SidebarHistory from '../components/SidebarHistory';
 import SettingsPanel from '../components/SettingsPanel';
+import EnvironmentPanel from '../components/EnvironmentPanel';
 import PassphraseModal from '../components/PassphraseModal';
 import { ThemeProvider } from '../contexts/ThemeContext';
 import { PassphraseProvider, usePassphrase } from '../contexts/PassphraseContext';
@@ -37,17 +39,23 @@ export interface ResponseData {
   body: string;
   size: number;
   time: number;
+  timestamp?: string;
 }
 
 function AppContent() {
   const [showSettings, setShowSettings] = useState(false);
+  const [showEnvironment, setShowEnvironment] = useState(false);
   const [panelRatio, setPanelRatio] = useState<'25-75' | '30-70' | '40-60' | '50-50' | '60-40' | '70-30' | '75-25'>('40-60');
+  const [activeEnvironment, setActiveEnvironment] = useState<string>('default');
+  const [environments, setEnvironments] = useState<Array<{ name: string; variables: any[] }>>([]);
+  const [showEnvDropdown, setShowEnvDropdown] = useState(false);
   const [maxHistoryItems, setMaxHistoryItems] = useState(100);
   const [autoSaveHistory, setAutoSaveHistory] = useState(true);
   const [defaultTimeout, setDefaultTimeout] = useState(30000);
   const tabManagerRef = React.useRef<TabManagerRef>(null);
   const [showPassphraseSetup, setShowPassphraseSetup] = useState(false);
   const { isPassphraseSet, setPassphrase, currentPassphrase } = usePassphrase();
+  const cookieJarRef = React.useRef(new CookieJar());
 
   // Check if first launch (no passphrase setup shown before)
   React.useEffect(() => {
@@ -58,6 +66,49 @@ function AppContent() {
       }
     };
     checkFirstLaunch();
+  }, []);
+
+  // Load cookies from storage on mount
+  React.useEffect(() => {
+    const loadCookies = async () => {
+      try {
+        const result = await chrome.storage.local.get('cookieJar');
+        if (result.cookieJar) {
+          cookieJarRef.current.fromJSON(result.cookieJar);
+        }
+      } catch (error) {
+        console.error('Failed to load cookies:', error);
+      }
+    };
+    loadCookies();
+  }, []);
+
+  // Load active environment and environments list
+  React.useEffect(() => {
+    const loadEnvironments = async () => {
+      try {
+        const result = await chrome.storage.local.get(['activeEnvironment', 'environments']);
+        const activeEnv = result.activeEnvironment || 'default';
+        let envs = result.environments || [];
+        
+        // Initialize default environments if not present
+        if (envs.length === 0) {
+          envs = [
+            { name: 'default', variables: [] },
+            { name: 'dev', variables: [] },
+            { name: 'stage', variables: [] },
+            { name: 'prod', variables: [] }
+          ];
+          await chrome.storage.local.set({ environments: envs });
+        }
+        
+        setActiveEnvironment(activeEnv);
+        setEnvironments(envs);
+      } catch (error) {
+        console.error('Failed to load environments:', error);
+      }
+    };
+    loadEnvironments();
   }, []);
 
   // Load settings on mount
@@ -100,6 +151,16 @@ function AppContent() {
   chrome.tabs.create({ url: 'https://github.com/0xdps/pingpong-extension' });
   };
 
+  const handleEnvironmentSwitch = async (envName: string) => {
+    setActiveEnvironment(envName);
+    setShowEnvDropdown(false);
+    try {
+      await chrome.storage.local.set({ activeEnvironment: envName });
+    } catch (error) {
+      console.error('Failed to save active environment:', error);
+    }
+  };
+
   const openWebsite = () => {
     chrome.tabs.create({ url: 'https://dps.codes' });
   };
@@ -110,29 +171,85 @@ function AppContent() {
 
   const handleSendRequest = async (tabId: string, requestData: RequestData) => {
     try {
+      // Load environment variables from active environment
+      const result = await chrome.storage.local.get(['environments', 'activeEnvironment']);
+      const environments = result.environments || [];
+      const activeEnv = result.activeEnvironment || 'default';
+      const currentEnv = environments.find((e: any) => e.name === activeEnv);
+      const variables = currentEnv?.variables || [];
+      
+      // Create variables object for VariableResolver
+      const variablesObj: Record<string, string> = {};
+      variables.forEach((v: { key: string; value: string; enabled: boolean }) => {
+        if (v.enabled) {
+          variablesObj[v.key] = v.value;
+        }
+      });
+      
+      // Initialize VariableResolver
+      const resolver = new VariableResolver(variablesObj);
+      
+      // Resolve variables in URL
+      const resolvedUrl = resolver.resolve(requestData.url);
+      
       // Use HttpClient from pingpong-agent
       const client = new HttpClient({
         timeout: defaultTimeout,
         followRedirects: requestData.requestSettings?.followRedirects !== false
       });
 
-      const headers: Record<string, string> = {
-        'Content-Type': 'application/json',
-        'User-Agent': requestData.requestSettings?.userAgent || 'Mozilla/5.0 (0xPingPong API Client)',
-        ...requestData.headers
-      };
+      // Resolve variables in headers
+      const headers: Record<string, string> = {};
+      headers['Content-Type'] = 'application/json';
+      headers['User-Agent'] = requestData.requestSettings?.userAgent || 'Mozilla/5.0 (0xPingPong API Client)';
+      
+      Object.entries(requestData.headers).forEach(([key, value]) => {
+        headers[key] = resolver.resolve(value);
+      });
+
+      // Add cookies from CookieJar
+      const cookieHeader = cookieJarRef.current.getCookieHeader(resolvedUrl);
+      if (cookieHeader && !headers['Cookie']) {
+        headers['Cookie'] = cookieHeader;
+      }
 
       let body: string | undefined;
       if (requestData.method !== 'GET' && requestData.method !== 'HEAD' && requestData.body) {
-        body = requestData.body;
+        // Resolve variables in body
+        body = resolver.resolve(requestData.body);
       }
 
       const response = await client.send({
         method: requestData.method as any,
-        url: requestData.url,
+        url: resolvedUrl,
         headers,
         body
       });
+
+      // Capture cookies from Set-Cookie headers
+      const setCookieHeaders = response.headers['set-cookie'];
+      if (setCookieHeaders) {
+        const cookieArray = Array.isArray(setCookieHeaders) 
+          ? setCookieHeaders 
+          : [setCookieHeaders];
+        
+        cookieArray.forEach((cookieStr: string) => {
+          try {
+            cookieJarRef.current.setCookieFromHeader(cookieStr, resolvedUrl);
+          } catch (error) {
+            console.error('Failed to parse Set-Cookie header:', error);
+          }
+        });
+
+        // Save cookies to storage
+        try {
+          await chrome.storage.local.set({ 
+            cookieJar: cookieJarRef.current.toJSON() 
+          });
+        } catch (error) {
+          console.error('Failed to save cookies:', error);
+        }
+      }
 
       const responseResult: ResponseData = {
         status: response.status,
@@ -140,7 +257,8 @@ function AppContent() {
         headers: response.headers as Record<string, string>,
         body: response.body,
         size: response.size,
-        time: response.time
+        time: response.time,
+        timestamp: new Date().toISOString()
       };
 
       // Update tab response
@@ -202,14 +320,26 @@ function AppContent() {
             });
           });
           
-          // Also save to sync storage (last 15 items for cross-browser sync)
-          const syncHistory = history.slice(0, 15);
-          try {
-            await chrome.storage.sync.set({ recentHistory: syncHistory });
-          } catch (syncError) {
-            console.error('Failed to sync history:', syncError);
-            // Sync storage might be full or unavailable, continue anyway
-          }
+          // Try to save recent history to sync storage with auto-trimming
+          const syncRecent = async (items: any[]): Promise<void> => {
+            if (items.length === 0) return;
+            
+            try {
+              await chrome.storage.sync.set({ recentHistory: items });
+            } catch (syncError: any) {
+              // If quota exceeded, remove oldest item and retry
+              if (syncError.message?.includes('quota') || syncError.message?.includes('QUOTA')) {
+                if (items.length > 1) {
+                  await syncRecent(items.slice(1)); // Remove first (oldest) item
+                }
+              } else {
+                console.error('Failed to sync history:', syncError);
+              }
+            }
+          };
+          
+          // Start with last 15 items and let it auto-trim if needed
+          await syncRecent(history.slice(0, 15));
         }
       } catch (storageError: any) {
         console.error('Failed to save history:', storageError);
@@ -278,17 +408,92 @@ function AppContent() {
             </div>
             
             <div className="flex items-center gap-2">
-              <button
-                onClick={openGitHub}
-                className="flex items-center gap-1 px-3 py-1.5 text-xs rounded-md transition-colors cursor-pointer"
-                style={{ color: 'var(--text-muted)', backgroundColor: 'transparent' }}
-                onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--text-primary)'; e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)'; }}
-                onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--text-muted)'; e.currentTarget.style.backgroundColor = 'transparent'; }}
-                title="GitHub Repository"
-              >
-                <Github className="w-4 h-4" />
-                <span>GitHub</span>
-              </button>
+              {/* Environment Dropdown */}
+              <div className="relative">
+                <button
+                  onClick={() => setShowEnvDropdown(!showEnvDropdown)}
+                  className="flex items-center gap-2 px-3 py-1.5 text-xs rounded-md transition-colors cursor-pointer"
+                  style={{ color: 'var(--text-muted)', backgroundColor: 'var(--bg-tertiary)' }}
+                  onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--text-primary)'; e.currentTarget.style.backgroundColor = 'var(--bg-hover)'; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--text-muted)'; e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)'; }}
+                  title="Switch Environment"
+                >
+                  <Globe className="w-4 h-4" />
+                  <span className="capitalize">{activeEnvironment}</span>
+                  <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
+                  </svg>
+                </button>
+                
+                {/* Dropdown Menu */}
+                {showEnvDropdown && (
+                  <>
+                    <div 
+                      className="fixed inset-0 z-40"
+                      onClick={() => setShowEnvDropdown(false)}
+                    />
+                    <div 
+                      className="absolute right-0 mt-1 w-40 rounded-md shadow-lg z-50"
+                      style={{ 
+                        backgroundColor: 'var(--bg-secondary)',
+                        border: '1px solid var(--border-color)'
+                      }}
+                    >
+                      <div className="py-1">
+                        {environments.map((env) => (
+                          <button
+                            key={env.name}
+                            onClick={() => handleEnvironmentSwitch(env.name)}
+                            className="w-full text-left px-4 py-2 text-xs transition-colors flex items-center justify-between"
+                            style={{ 
+                              color: env.name === activeEnvironment ? 'var(--text-primary)' : 'var(--text-secondary)',
+                              backgroundColor: env.name === activeEnvironment ? 'var(--bg-tertiary)' : 'transparent'
+                            }}
+                            onMouseEnter={(e) => {
+                              if (env.name !== activeEnvironment) {
+                                e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
+                                e.currentTarget.style.color = 'var(--text-primary)';
+                              }
+                            }}
+                            onMouseLeave={(e) => {
+                              if (env.name !== activeEnvironment) {
+                                e.currentTarget.style.backgroundColor = 'transparent';
+                                e.currentTarget.style.color = 'var(--text-secondary)';
+                              }
+                            }}
+                          >
+                            <span className="capitalize">{env.name}</span>
+                            {env.name === activeEnvironment && (
+                              <span className="text-0xdps-500">✓</span>
+                            )}
+                          </button>
+                        ))}
+                        <div className="border-t" style={{ borderColor: 'var(--border-color)' }} />
+                        <button
+                          onClick={() => {
+                            setShowEnvDropdown(false);
+                            setShowEnvironment(true);
+                          }}
+                          className="w-full text-left px-4 py-2 text-xs transition-colors flex items-center gap-1"
+                          style={{ color: 'var(--text-secondary)' }}
+                          onMouseEnter={(e) => {
+                            e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
+                            e.currentTarget.style.color = '#60a5fa';
+                          }}
+                          onMouseLeave={(e) => {
+                            e.currentTarget.style.backgroundColor = 'transparent';
+                            e.currentTarget.style.color = 'var(--text-secondary)';
+                          }}
+                        >
+                          <span>Manage Environments</span>
+                          <span>→</span>
+                        </button>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
+              
               <button
                 onClick={openWebsite}
                 className="flex items-center gap-1 px-3 py-1.5 text-xs rounded-md transition-colors cursor-pointer"
@@ -314,17 +519,18 @@ function AppContent() {
 
         {/* Main Content - Sidebar + Tabs Layout */}
         <main className="flex-1 flex overflow-hidden">
-          {/* Left Sidebar - History (hidden when settings open) */}
-          {!showSettings && (
+          {/* Left Sidebar - History (hidden when settings or environment open) */}
+          {!showSettings && !showEnvironment && (
             <div className="w-64 flex-shrink-0">
               <SidebarHistory
                 onLoadRequest={handleLoadRequest}
                 onOpenSettings={() => setShowSettings(true)}
+                onOpenEnvironment={() => setShowEnvironment(true)}
               />
             </div>
           )}
 
-          {/* Main Area - Tabs or Settings */}
+          {/* Main Area - Tabs, Settings, or Environment */}
           <div className="flex-1 overflow-hidden">
             {showSettings ? (
               <div className="h-full flex flex-col">
@@ -333,20 +539,6 @@ function AppContent() {
                   className="settings-header sticky top-0 z-10 py-4 transition-all duration-200"
                   style={{ 
                     backgroundColor: 'transparent'
-                  }}
-                  onScroll={(e) => {
-                    const target = e.currentTarget.parentElement?.querySelector('.settings-content');
-                    if (target) {
-                      const scrollTop = target.scrollTop;
-                      const header = e.currentTarget;
-                      if (scrollTop > 10) {
-                        header.style.backgroundColor = 'var(--bg-secondary)';
-                        header.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.1)';
-                      } else {
-                        header.style.backgroundColor = 'transparent';
-                        header.style.boxShadow = 'none';
-                      }
-                    }
                   }}
                 >
                   <div className="flex">
@@ -396,6 +588,65 @@ function AppContent() {
                 >
                   <div className="p-6 pt-0">
                     <SettingsPanel />
+                  </div>
+                </div>
+              </div>
+            ) : showEnvironment ? (
+              <div className="h-full flex flex-col">
+                {/* Environment Header - Sticky with scroll-based background */}
+                <div 
+                  className="settings-header sticky top-0 z-10 py-4 transition-all duration-200"
+                  style={{ 
+                    backgroundColor: 'transparent'
+                  }}
+                >
+                  <div className="flex">
+                    <div className="flex-[25%] flex justify-start items-center">
+                      <button
+                        onClick={() => setShowEnvironment(false)}
+                        className="flex items-center gap-2 px-4 py-2 text-sm rounded-md transition-colors cursor-pointer"
+                        style={{ color: 'var(--text-secondary)' }}
+                        onMouseEnter={(e) => { 
+                          e.currentTarget.style.color = '#60a5fa';
+                        }}
+                        onMouseLeave={(e) => { 
+                          e.currentTarget.style.color = 'var(--text-secondary)';
+                        }}
+                      >
+                        ← Back to Requests
+                      </button>
+                    </div>
+
+                    <div className="flex-[50%] flex items-center gap-3" style={{ marginLeft: '-2rem' }}>
+                      <Globe className="w-6 h-6 text-0xdps-500" />
+                      <h2 className="text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>Environment Variables</h2>
+                    </div>
+
+                    <div className="flex-[25%]">
+                      {}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Environment Content - Scrollable */}
+                <div 
+                  className="settings-content flex-1 overflow-auto"
+                  onScroll={(e) => {
+                    const scrollTop = e.currentTarget.scrollTop;
+                    const header = e.currentTarget.parentElement?.querySelector('.settings-header') as HTMLElement;
+                    if (header) {
+                      if (scrollTop > 10) {
+                        header.style.backgroundColor = 'var(--bg-secondary)';
+                        header.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.1)';
+                      } else {
+                        header.style.backgroundColor = 'transparent';
+                        header.style.boxShadow = 'none';
+                      }
+                    }
+                  }}
+                >
+                  <div className="p-6 pt-0">
+                    <EnvironmentPanel />
                   </div>
                 </div>
               </div>

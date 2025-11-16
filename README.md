@@ -1,12 +1,13 @@
 # 🏓 PingPong
 
-**Modern API Testing Toolkit** - Browser Extension + CLI + Core Library
+**Modern API Testing Toolkit** - Browser Extension + CLI + Agent + Core
 
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Platform](https://img.shields.io/badge/platform-Chrome%20%7C%20Firefox%20%7C%20CLI-orange)
 [![npm version](https://img.shields.io/npm/v/pingpong-cli.svg)](https://www.npmjs.com/package/pingpong-cli)
+[![npm version](https://img.shields.io/npm/v/pingpong-agent.svg)](https://www.npmjs.com/package/pingpong-agent)
 
-A powerful, fast, and beautiful API testing solution available as a browser extension, command-line tool, and reusable library.
+A powerful, fast, and beautiful API testing solution available as a browser extension, command-line tool, universal HTTP client, and testing utilities library.
 
 **🌐 [Visit the Official Website](http://localhost:3000)** - Comprehensive documentation, guides, and blog
 
@@ -20,10 +21,12 @@ Looking for specific package documentation?
 - **[Official Website](http://localhost:3000)** - Homepage and guides
 - **[Extension Docs](http://localhost:3000/docs/extension)** - Browser extension documentation
 - **[CLI Docs](http://localhost:3000/docs/cli)** - Command-line tool documentation
-- **[Core Docs](http://localhost:3000/docs/core)** - Library API reference
+- **[Agent Docs](http://localhost:3000/docs/agent)** - Universal HTTP client documentation
+- **[Core Docs](http://localhost:3000/docs/core)** - Testing utilities API reference
 
 ### Package READMEs
 - **[CLI README](packages/cli/README.md)** - CLI package details
+- **[Agent README](packages/agent/README.md)** - Agent package details
 - **[Core README](packages/core/README.md)** - Core library details
 - **[Website README](website/README.md)** - Website development
 
@@ -36,13 +39,14 @@ Looking for specific package documentation?
 
 ## 🎯 What is PingPong?
 
-PingPong is a comprehensive API testing toolkit with three products:
+PingPong is a comprehensive API testing toolkit with four products:
 
 | Product | Description | Best For |
 |---------|-------------|----------|
 | **🌐 Browser Extension** | Full-featured API client in Chrome/Firefox | Interactive testing, debugging, quick experiments |
 | **⚡ CLI Tool** | Fast command-line API testing | CI/CD, automation, scripting, load testing |
-| **📦 Core Library** | Reusable TypeScript utilities | Building custom tools, integrations |
+| **🚀 Agent Library** | Universal HTTP client for Node.js & browsers | Building apps, integrating HTTP in any environment |
+| **📦 Core Library** | Testing utilities (variables, assertions, cookies) | Advanced testing features, CLI internals |
 
 ---
 
@@ -86,15 +90,32 @@ pingpong request
 pingpong load https://api.example.com/health -n 100 -c 10
 ```
 
-### Core Library
+### Agent Library (Universal HTTP Client)
 
 ```bash
-npm install @0xdps/pingpong-core
+npm install pingpong-agent
 ```
 
 ```typescript
-import { VariableResolver, JSONPath, AssertionEngine } from '@0xdps/pingpong-core';
+import { HttpClient } from 'pingpong-agent';
 
+// Works in both Node.js and browser!
+const client = new HttpClient({ timeout: 5000 });
+const response = await client.get('https://api.github.com/users/octocat');
+console.log(response.status, response.body);
+```
+
+### Core Library (Testing Utilities)
+
+```bash
+npm install pingpong-agent pingpong-core
+```
+
+```typescript
+import { HttpClient } from 'pingpong-agent';
+import { VariableResolver, JSONPath, AssertionEngine } from 'pingpong-core';
+
+const client = new HttpClient();
 const resolver = new VariableResolver({ API_KEY: 'secret' });
 const url = resolver.resolve('https://api.example.com?key={{API_KEY}}');
 ```
@@ -485,21 +506,85 @@ jobs:
 
 ---
 
-## 📦 Core Library
+## 🚀 Agent Library
 
-Reusable TypeScript utilities for building HTTP testing tools.
+Universal HTTP client that works in both Node.js and browsers with automatic environment detection.
 
 ### Installation
 
 ```bash
-npm install @0xdps/pingpong-core
+npm install pingpong-agent
+```
+
+### Features
+
+- 🌐 **Universal**: Works in both Node.js and browser environments
+- ⚡ **Fast**: Uses `undici` in Node.js, native `fetch` in browsers
+- 🔄 **Automatic**: Environment detection with zero configuration
+- 📦 **Small**: Minimal dependencies, tree-shakeable
+- 🎯 **Type-safe**: Full TypeScript support
+
+### Quick Start
+
+```typescript
+import { HttpClient } from 'pingpong-agent';
+
+const client = new HttpClient({ 
+  timeout: 5000,
+  followRedirects: true 
+});
+
+// Simple GET
+const response = await client.get('https://api.example.com/users');
+console.log(response.status, response.body);
+
+// POST with JSON
+const createResponse = await client.post('https://api.example.com/users', {
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ name: 'John Doe', email: 'john@example.com' })
+});
+```
+
+### Browser Usage
+
+For browser applications, the library automatically uses the browser entry point:
+
+```typescript
+// Works in React, Vue, Angular, browser extensions, etc.
+import { HttpClient } from 'pingpong-agent';
+
+const client = new HttpClient();
+const response = await client.get('https://api.example.com/data');
+```
+
+### Webpack Configuration
+
+```javascript
+// webpack.config.js - automatic via browser field
+resolve: {
+  alias: {
+    'pingpong-agent': 'pingpong-agent/browser'  // Optional: explicit browser entry
+  }
+}
+```
+
+---
+
+## 📦 Core Library
+
+Testing utilities for API testing: variables, assertions, cookies, JSONPath, and load testing.
+
+### Installation
+
+```bash
+npm install pingpong-agent pingpong-core
 ```
 
 ### Utilities
 
 **VariableResolver** - Environment variable substitution
 ```typescript
-import { VariableResolver } from '@0xdps/pingpong-core';
+import { VariableResolver } from 'pingpong-core';
 
 const resolver = new VariableResolver({ API_KEY: 'secret123' });
 const url = resolver.resolve('https://api.example.com?key={{API_KEY}}');
@@ -507,7 +592,7 @@ const url = resolver.resolve('https://api.example.com?key={{API_KEY}}');
 
 **CookieJar** - Cookie management
 ```typescript
-import { CookieJar } from '@0xdps/pingpong-core';
+import { CookieJar } from 'pingpong-core';
 
 const jar = new CookieJar();
 jar.setCookie('session=abc123; Domain=example.com; Path=/');
@@ -516,7 +601,7 @@ const cookies = jar.getCookiesForRequest('https://example.com/api');
 
 **JSONPath** - Extract values from JSON
 ```typescript
-import { JSONPath } from '@0xdps/pingpong-core';
+import { JSONPath } from 'pingpong-core';
 
 const data = { auth: { token: 'abc123' } };
 const token = JSONPath.extract(data, '$.auth.token');
@@ -524,7 +609,7 @@ const token = JSONPath.extract(data, '$.auth.token');
 
 **AssertionEngine** - Response validation
 ```typescript
-import { AssertionEngine } from '@0xdps/pingpong-core';
+import { AssertionEngine } from 'pingpong-core';
 
 const assertions = AssertionEngine.runAssertions(response, [
   'status == 200',
@@ -535,9 +620,11 @@ const assertions = AssertionEngine.runAssertions(response, [
 
 **LoadTester** - Performance testing
 ```typescript
-import { LoadTester } from '@0xdps/pingpong-core';
+import { HttpClient } from 'pingpong-agent';
+import { LoadTester } from 'pingpong-core';
 
-const tester = new LoadTester();
+const client = new HttpClient();
+const tester = new LoadTester(client);
 const results = await tester.run({
   url: 'https://api.example.com/users',
   method: 'GET',
@@ -560,22 +647,30 @@ pingpong-extension/
 │   ├── pages/              # Main pages
 │   └── utils/              # Utilities
 ├── packages/
+│   ├── agent/              # Agent library (universal HTTP client)
+│   │   ├── src/
+│   │   │   ├── httpClient/ # Node.js & Browser implementations
+│   │   │   ├── types.ts    # HTTP types
+│   │   │   ├── index.ts    # Auto-detection entry
+│   │   │   ├── browser.ts  # Browser-only entry
+│   │   │   └── node.ts     # Node.js-only entry
+│   │   └── package.json
 │   ├── cli/                # CLI tool
 │   │   ├── src/
 │   │   │   ├── index.ts    # Main CLI entry
-│   │   │   ├── httpClient.ts
 │   │   │   ├── storage.ts
 │   │   │   ├── formatter.ts
 │   │   │   └── loadTestReporter.ts
 │   │   └── package.json
-│   └── core/               # Core library
+│   └── core/               # Core library (testing utilities)
 │       ├── src/
 │       │   ├── types.ts    # TypeScript types
-│       │   └── utils/      # Utilities
+│       │   └── utils/      # VariableResolver, JSONPath, etc.
 │       └── package.json
 ├── builds/                 # Built extensions
 ├── assets/                 # Static assets
-└── manifests/              # Browser manifests
+├── manifests/              # Browser manifests
+└── website/                # Documentation website
 ```
 
 ### Setup
@@ -584,16 +679,18 @@ pingpong-extension/
 # Install dependencies
 npm install
 
-# Build CLI
-npm run build --workspace=@0xdps/pingpong-cli
+# Build all packages
+npm run build:all
 
-# Build Core
-npm run build --workspace=@0xdps/pingpong-core
+# Build individual packages
+npm run build:agent
+npm run build:core
+npm run build:cli
 
 # Build browser extension
 npm run build:chrome
 npm run build:firefox
-npm run build:all
+npm run build:extension
 
 # Type checking
 npm run type-check
@@ -608,14 +705,21 @@ npm run type-check
 
 **CLI:**
 - TypeScript, Commander
-- Undici (HTTP client)
+- Uses Agent for HTTP requests
 - Chalk, Ora, Inquirer (UI)
 - Conf (storage), CLI Table3
 
+**Agent:**
+- TypeScript (strict mode)
+- Undici (Node.js), Fetch API (browser)
+- Conditional exports for universal support
+- Minimal dependencies
+
 **Core:**
 - TypeScript (strict mode)
-- Zero external dependencies
-- Pure utilities
+- Depends on Agent for HTTP types
+- Testing utilities: variables, assertions, cookies, JSONPath, load testing
+- Zero external dependencies (except agent)
 
 ---
 
@@ -724,9 +828,17 @@ MIT License - see [LICENSE](LICENSE) file for details.
 - ✅ CI/CD ready (assertions, exit codes)
 - ✅ Local storage (no cloud dependencies)
 
+**Agent Library:**
+- ✅ Universal (Node.js + Browser)
+- ✅ Fast (undici + fetch)
+- ✅ Automatic environment detection
+- ✅ Type-safe with full TypeScript support
+- ✅ Tree-shakeable and minimal
+
 **Core Library:**
-- ✅ Reusable TypeScript utilities
-- ✅ Zero dependencies
+- ✅ Reusable testing utilities
+- ✅ Variable resolution and JSONPath
+- ✅ Assertions and load testing
 - ✅ Type-safe
 - ✅ Easy to integrate
 

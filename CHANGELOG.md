@@ -7,8 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Architecture Refactor**: Migrated from `pingpong-core` to `pingpong-agent` for HTTP requests
+  - Extension now uses universal HTTP client that works in both Node.js and browsers
+  - Improved webpack bundling with conditional exports
+  - Smaller bundle size (no Node.js-specific dependencies in browser builds)
+- Request timeout now configurable via Settings panel (dynamically loaded from storage)
+- Updated documentation to reflect new 4-product architecture (Extension, CLI, Agent, Core)
+
+### Fixed
+- Webpack build errors related to Node.js `node:*` protocol imports
+- Browser extension now correctly uses browser-specific HTTP client entry point
+
 ### Added
-- Initial release with full API testing features
+- Support for `pingpong-agent` universal HTTP client
+- Configurable timeout setting (loads from Settings, defaults to 30 seconds)
+- Architecture documentation (ARCHITECTURE.md)
 
 ## [1.0.0] - 2024-11-15
 

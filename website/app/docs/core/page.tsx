@@ -17,8 +17,15 @@ export default function CoreDocs() {
           </div>
 
           <p className="text-xl text-gray-300 mb-12">
-            TypeScript/JavaScript library for programmatic API testing in Node.js applications.
+            Testing utilities for API testing: variable resolution, assertions, cookies, JSONPath, and load testing.
           </p>
+
+          <div className="bg-yellow-900/20 border border-yellow-600/50 rounded-lg p-6 mb-8">
+            <p className="text-yellow-200">
+              <strong>Note:</strong> For HTTP requests, use <Link href="/docs/agent" className="text-primary-400 hover:text-primary-300 underline">pingpong-agent</Link> instead. 
+              Core now focuses on testing utilities and is used internally by the CLI.
+            </p>
+          </div>
 
         <div className="grid md:grid-cols-2 gap-6 mb-12">
           <DocCard 
@@ -27,29 +34,29 @@ export default function CoreDocs() {
             href="/docs/core/installation"
           />
           <DocCard 
-            title="Making Requests"
-            description="Send HTTP requests programmatically"
-            href="/docs/core/requests"
+            title="Variable Resolver"
+            description="Resolve environment variables and dynamic values"
+            href="/docs/core/variables"
           />
           <DocCard 
-            title="Load Testing"
-            description="Integrate load testing in your code"
-            href="/docs/core/load-testing"
+            title="JSONPath"
+            description="Extract values from JSON responses"
+            href="/docs/core/jsonpath"
           />
           <DocCard 
-            title="Collections"
-            description="Manage collections programmatically"
-            href="/docs/core/collections"
-          />
-          <DocCard 
-            title="Environment Manager"
-            description="Handle environment variables in code"
-            href="/docs/core/environments"
-          />
-          <DocCard 
-            title="Cookie Manager"
-            description="Programmatic cookie management"
+            title="Cookie Jar"
+            description="Manage cookies across requests"
             href="/docs/core/cookies"
+          />
+          <DocCard 
+            title="Assertion Engine"
+            description="Write test assertions for responses"
+            href="/docs/core/assertions"
+          />
+          <DocCard 
+            title="Load Tester"
+            description="Performance test your APIs"
+            href="/docs/core/load-testing"
           />
           <DocCard 
             title="TypeScript Support"
@@ -67,23 +74,33 @@ export default function CoreDocs() {
             <h2 className="text-2xl font-semibold mb-4 text-white">Quick Start</h2>
             <div className="bg-gray-900 border border-gray-800 text-gray-100 rounded-lg p-6 mb-4">
               <pre className="text-sm overflow-x-auto">
-<code>{`// Install the package
-npm install pingpong-core
+<code>{`// Install the packages
+npm install pingpong-agent pingpong-core
 
-// Import and use
-import { HttpClient, LoadTester } from 'pingpong-core';
+// Import utilities from core and HTTP client from agent
+import { HttpClient } from 'pingpong-agent';
+import { 
+  VariableResolver, 
+  JSONPath, 
+  CookieJar, 
+  AssertionEngine,
+  LoadTester 
+} from 'pingpong-core';
 
-// Make a request
+// Make a request with agent
 const client = new HttpClient();
-const response = await client.send({
-  method: 'GET',
-  url: 'https://api.example.com/users'
-});
+const response = await client.get('https://api.example.com/users');
 
-console.log(response.data);
+// Use JSONPath to extract data
+const jsonPath = new JSONPath();
+const firstUser = jsonPath.query(JSON.parse(response.body), '$.users[0]');
+
+// Use assertions
+const assertions = new AssertionEngine();
+assertions.assertEqual(response.status, 200, 'Status should be 200');
 
 // Run a load test
-const loadTester = new LoadTester();
+const loadTester = new LoadTester(client);
 const results = await loadTester.run({
   url: 'https://api.example.com/health',
   method: 'GET',

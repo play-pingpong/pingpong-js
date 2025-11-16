@@ -26,7 +26,7 @@ export default function Home() {
               API Testing Made <span className="text-primary-400">Effortless</span>
             </h1>
             <p className="text-xl md:text-2xl text-gray-200 mb-8 leading-relaxed drop-shadow">
-              A modern API testing ecosystem with browser extension, powerful CLI, and flexible core library.
+              A modern API testing ecosystem with browser extension, powerful CLI, and universal HTTP client.
               Test, debug, and document your APIs with ease.
             </p>
             <div className="flex flex-wrap gap-4 justify-center">
@@ -83,7 +83,7 @@ export default function Home() {
             <div className="bg-dark-surface border border-dark-border rounded-lg p-8 shadow-xl mb-6">
               <h3 className="text-2xl font-semibold mb-4 text-white">The Solution</h3>
               <p className="text-gray-300 mb-4">
-                PingPong provides three ways to test your APIs, all sharing the same powerful core:
+                PingPong provides three products for API testing:
               </p>
               <ul className="space-y-2 text-gray-300">
                 <li className="flex items-start">
@@ -96,7 +96,7 @@ export default function Home() {
                 </li>
                 <li className="flex items-start">
                   <Code2 className="mr-2 mt-1 text-primary-400 flex-shrink-0" size={20} />
-                  <span><strong className="text-white">Core Library:</strong> Embed API testing directly in your Node.js applications</span>
+                  <span><strong className="text-white">Agent Library:</strong> Universal HTTP client for Node.js and browsers - use in any application</span>
                 </li>
               </ul>
             </div>
@@ -151,16 +151,16 @@ export default function Home() {
             </Link>
           </div>
 
-          {/* Core Card */}
+          {/* Agent Card */}
           <div className="bg-dark-surface border border-dark-border rounded-lg p-8 shadow-xl hover:shadow-2xl hover:border-primary-600/50 transition-all">
             <Code2 className="text-primary-400 mb-4" size={48} />
-            <h3 className="text-2xl font-semibold mb-4 text-white">Core Library</h3>
+            <h3 className="text-2xl font-semibold mb-4 text-white">Agent Library</h3>
             <p className="text-gray-300 mb-6">
-              TypeScript library for programmatic API testing. Integrate directly 
-              into your Node.js applications.
+              Universal HTTP client that works in both Node.js and browsers. 
+              Fast, type-safe, and automatic environment detection.
             </p>
             <Link 
-              href="/docs/core/installation" 
+              href="/docs/agent" 
               className="text-primary-400 font-semibold hover:text-primary-300 flex items-center gap-2"
             >
               Learn More <ArrowRight size={16} />
@@ -227,10 +227,10 @@ export default function Home() {
               Install CLI
             </Link>
             <Link 
-              href="/docs/core/installation" 
+              href="/docs/agent" 
               className="bg-primary-800 text-white px-8 py-4 rounded-lg font-semibold hover:bg-primary-900 transition border-2 border-white shadow-lg"
             >
-              Use Core Library
+              Use Agent Library
             </Link>
           </div>
         </div>

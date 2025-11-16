@@ -1,6 +1,7 @@
 import React from 'react';
 import { ResponseData } from '../pages/App';
-import { Copy, FileText } from 'lucide-react';
+import { Copy, FileText, Filter, X } from 'lucide-react';
+import { JSONPath } from 'pingpong-core';
 
 interface ResponsePanelProps {
   responseData: ResponseData | null;
@@ -11,6 +12,9 @@ const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading }
   const [activeTab, setActiveTab] = React.useState<'body' | 'headers'>('body');
   const [bodyFormat, setBodyFormat] = React.useState<'formatted' | 'raw'>('formatted');
   const [headersViewFormat, setHeadersViewFormat] = React.useState<'list' | 'table'>('list');
+  const [jsonPathFilter, setJsonPathFilter] = React.useState('');
+  const [jsonPathError, setJsonPathError] = React.useState('');
+  const [showFilter, setShowFilter] = React.useState(false);
 
   React.useEffect(() => {
     // Load headers view format from settings
@@ -35,12 +39,33 @@ const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading }
     return 'text-gray-400';
   };
 
+  const applyJsonPathFilter = (body: string, filter: string) => {
+    if (!filter || !filter.trim()) return body;
+    
+    try {
+      const parsed = JSON.parse(body);
+      const result = JSONPath.extract(parsed, filter);
+      setJsonPathError('');
+      return JSON.stringify(result, null, 2);
+    } catch (error) {
+      setJsonPathError(error instanceof Error ? error.message : 'Invalid JSONPath query');
+      return body;
+    }
+  };
+
   const formatBody = (body: string) => {
     if (bodyFormat === 'raw') return body;
     
     try {
       const parsed = JSON.parse(body);
-      return JSON.stringify(parsed, null, 2);
+      const formatted = JSON.stringify(parsed, null, 2);
+      
+      // Apply JSONPath filter if present
+      if (jsonPathFilter && jsonPathFilter.trim()) {
+        return applyJsonPathFilter(formatted, jsonPathFilter);
+      }
+      
+      return formatted;
     } catch {
       return body;
     }
@@ -85,7 +110,14 @@ const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading }
     <div className="h-full flex flex-col transition-colors" style={{ backgroundColor: 'var(--bg-primary)' }}>
       {/* Response Status */}
       <div className="p-6" style={{ borderBottomColor: 'var(--border-color)', borderBottomWidth: '1px' }}>
-        <h2 className="text-lg font-semibold mb-4" style={{ color: 'var(--text-primary)' }}>Response</h2>
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>Response</h2>
+          {responseData.timestamp && (
+            <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
+              {new Date(responseData.timestamp).toLocaleString()}
+            </div>
+          )}
+        </div>
         
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-4">
@@ -127,7 +159,7 @@ const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading }
           <div className="h-full flex flex-col">
             {/* Format controls */}
             <div className="p-4" style={{ backgroundColor: 'var(--bg-secondary)', borderBottomColor: 'var(--border-color)', borderBottomWidth: '1px' }}>
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between mb-2">
                 <div className="flex gap-2">
                   <button
                     onClick={() => setBodyFormat('formatted')}
@@ -147,6 +179,23 @@ const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading }
                   >
                     Raw
                   </button>
+                  <button
+                    onClick={() => {
+                      setShowFilter(!showFilter);
+                      if (showFilter) {
+                        setJsonPathFilter('');
+                        setJsonPathError('');
+                      }
+                    }}
+                    className={`px-3 py-1 text-xs rounded transition-colors flex items-center gap-1 ${
+                      showFilter || jsonPathFilter ? 'bg-0xdps-600 text-white' : 'text-gray-300'
+                    }`}
+                    style={!showFilter && !jsonPathFilter ? { backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-primary)' } : undefined}
+                    title="Filter response with JSONPath"
+                  >
+                    <Filter className="w-3 h-3" />
+                    Filter
+                  </button>
                 </div>
                 <button
                   onClick={() => copyToClipboard(responseData.body)}
@@ -157,6 +206,40 @@ const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading }
                   Copy
                 </button>
               </div>
+              
+              {/* JSONPath Filter Input */}
+              {showFilter && (
+                <div className="mt-2">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={jsonPathFilter}
+                      onChange={(e) => setJsonPathFilter(e.target.value)}
+                      placeholder="e.g., $.users[*].name or $.data"
+                      className="input-field flex-1 text-xs"
+                      style={{ fontFamily: 'monospace' }}
+                    />
+                    {jsonPathFilter && (
+                      <button
+                        onClick={() => {
+                          setJsonPathFilter('');
+                          setJsonPathError('');
+                        }}
+                        className="p-1 hover:bg-red-500/20 rounded transition-colors"
+                        title="Clear filter"
+                      >
+                        <X className="w-4 h-4 text-red-400" />
+                      </button>
+                    )}
+                  </div>
+                  {jsonPathError && (
+                    <p className="text-xs text-red-400 mt-1">{jsonPathError}</p>
+                  )}
+                  <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+                    Use JSONPath to filter response (e.g., $.users[0] or $.data.items[*].name)
+                  </p>
+                </div>
+              )}
             </div>
             
             <div className="flex-1 p-4 overflow-auto scrollbar-thin" style={{ backgroundColor: 'var(--bg-primary)' }}>
