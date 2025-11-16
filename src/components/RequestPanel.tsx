@@ -181,8 +181,32 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
   const newParamKeyRef = React.useRef<HTMLInputElement>(null);
   const newHeaderKeyRef = React.useRef<HTMLInputElement>(null);
   const newFormKeyRef = React.useRef<HTMLInputElement>(null);
+  const urlInputRef = React.useRef<HTMLInputElement>(null);
 
   const httpMethods = ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS'];
+
+  // Keyboard shortcuts: Cmd/Ctrl+Enter to send, Cmd/Ctrl+K to focus URL
+  React.useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Cmd/Ctrl + Enter - Send Request
+      if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+        e.preventDefault();
+        if (requestData.url && !isLoading) {
+          onSendRequest();
+        }
+      }
+      
+      // Cmd/Ctrl + K - Focus URL Input
+      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+        e.preventDefault();
+        urlInputRef.current?.focus();
+        urlInputRef.current?.select();
+      }
+    };
+    
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [requestData.url, isLoading, onSendRequest]);
 
   // Get CodeMirror theme based on resolved theme
   const getCodeMirrorTheme = () => {
@@ -623,6 +647,7 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
             </select>
           </div>
           <input
+            ref={urlInputRef}
             type="text"
             placeholder="https://api.example.com/endpoint"
             value={requestData.url}

@@ -185,11 +185,31 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({ onLoadRequest, onOpenSe
       <div className="flex-1 overflow-auto scrollbar-thin">
         {filteredHistory.length === 0 ? (
           <div className="h-full flex items-center justify-center p-4">
-            <div className="text-center">
-              <Clock className="w-10 h-10 mx-auto mb-2" style={{ color: 'var(--text-muted)' }} />
-              <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-                {history.length === 0 ? 'No history yet' : 'No matches'}
-              </p>
+            <div className="text-center max-w-xs">
+              <Clock className="w-12 h-12 mx-auto mb-3" style={{ color: 'var(--text-muted)', opacity: 0.6 }} />
+              {history.length === 0 ? (
+                <>
+                  <p className="text-sm font-medium mb-2" style={{ color: 'var(--text-primary)' }}>
+                    No Request History Yet
+                  </p>
+                  <p className="text-xs leading-relaxed mb-3" style={{ color: 'var(--text-tertiary)' }}>
+                    Your API requests will appear here automatically. Get started by entering a URL and clicking Send.
+                  </p>
+                  <div className="text-xs p-3 rounded" style={{ backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-muted)' }}>
+                    <p className="mb-1">💡 <strong>Quick Start:</strong></p>
+                    <p>Try: https://api.github.com/users/octocat</p>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p className="text-sm font-medium mb-2" style={{ color: 'var(--text-primary)' }}>
+                    No Matches Found
+                  </p>
+                  <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
+                    No requests match "{searchTerm}". Try a different search term or clear the filter.
+                  </p>
+                </>
+              )}
             </div>
           </div>
         ) : (

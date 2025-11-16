@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
-import { ExternalLink, Github, Coffee, Settings, Globe } from 'lucide-react';
+import { ExternalLink, Github, Coffee, Settings, Globe, HelpCircle } from 'lucide-react';
 import { Toaster } from 'react-hot-toast';
+import toast from 'react-hot-toast';
 import { HttpClient } from 'pingpong-agent';
 import { VariableResolver, CookieJar } from 'pingpong-core';
 import TabManager, { TabManagerRef } from '../components/TabManager';
 import SidebarHistory from '../components/SidebarHistory';
 import SettingsPanel from '../components/SettingsPanel';
 import EnvironmentPanel from '../components/EnvironmentPanel';
+import HelpPanel from '../components/HelpPanel';
 import PassphraseModal from '../components/PassphraseModal';
 import { ThemeProvider } from '../contexts/ThemeContext';
 import { PassphraseProvider, usePassphrase } from '../contexts/PassphraseContext';
@@ -47,6 +49,7 @@ export interface ResponseData {
 function AppContent() {
   const [showSettings, setShowSettings] = useState(false);
   const [showEnvironment, setShowEnvironment] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
   const [panelRatio, setPanelRatio] = useState<'25-75' | '30-70' | '40-60' | '50-50' | '60-40' | '70-30' | '75-25'>('40-60');
   const [activeEnvironment, setActiveEnvironment] = useState<string>('default');
   const [environments, setEnvironments] = useState<Array<{ name: string; variables: any[] }>>([]);
@@ -61,6 +64,42 @@ function AppContent() {
   const [showPassphraseSetup, setShowPassphraseSetup] = useState(false);
   const { isPassphraseSet, setPassphrase, currentPassphrase } = usePassphrase();
   const cookieJarRef = React.useRef(new CookieJar());
+
+  // Global keyboard shortcuts
+  React.useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Cmd/Ctrl + K - Focus URL (handled in RequestPanel)
+      // Cmd/Ctrl + Enter - Send request (handled in RequestPanel)
+      
+      // Cmd/Ctrl + Shift + H - Toggle Help
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key === 'H') {
+        e.preventDefault();
+        setShowHelp(prev => !prev);
+      }
+      
+      // Cmd/Ctrl + Shift + S - Toggle Settings
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key === 'S') {
+        e.preventDefault();
+        setShowSettings(prev => !prev);
+      }
+      
+      // Cmd/Ctrl + Shift + E - Toggle Environment
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key === 'E') {
+        e.preventDefault();
+        setShowEnvironment(prev => !prev);
+      }
+      
+      // Escape - Close panels
+      if (e.key === 'Escape') {
+        if (showHelp) setShowHelp(false);
+        else if (showSettings) setShowSettings(false);
+        else if (showEnvironment) setShowEnvironment(false);
+      }
+    };
+    
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [showHelp, showSettings, showEnvironment]);
 
   // Check if first launch (no passphrase setup shown before)
   React.useEffect(() => {
@@ -364,14 +403,69 @@ function AppContent() {
       }
 
     } catch (error: any) {
+      // Enhanced error handling with user-friendly messages
+      let errorMessage = error.message || 'Unknown error occurred';
+      let errorDetails = '';
+      let statusText = 'Error';
+      
+      // Network/Timeout errors
+      if (error.message?.includes('timeout') || error.code === 'ETIMEDOUT') {
+        statusText = 'Timeout Error';
+        errorMessage = 'Request timed out';
+        errorDetails = `The request took longer than ${requestData.requestSettings?.timeout || 30000}ms. Try increasing the timeout in Settings or check if the server is responding.`;
+      }
+      // Connection errors
+      else if (error.message?.includes('ECONNREFUSED') || error.message?.includes('ENOTFOUND')) {
+        statusText = 'Connection Error';
+        errorMessage = 'Could not connect to server';
+        errorDetails = 'The server might be down, or the URL might be incorrect. Please verify the URL and try again.';
+      }
+      // CORS errors (common in browser extensions)
+      else if (error.message?.includes('CORS') || error.message?.includes('blocked by CORS')) {
+        statusText = 'CORS Error';
+        errorMessage = 'Cross-Origin Request Blocked';
+        errorDetails = 'The server needs to allow requests from browser extensions. Contact the API provider or check the server CORS configuration.';
+      }
+      // SSL/TLS errors
+      else if (error.message?.includes('certificate') || error.message?.includes('SSL') || error.message?.includes('TLS')) {
+        statusText = 'SSL/TLS Error';
+        errorMessage = 'Security certificate error';
+        errorDetails = 'The server\'s SSL certificate is invalid or expired. This is a security risk.';
+      }
+      // DNS errors
+      else if (error.message?.includes('getaddrinfo') || error.message?.includes('DNS')) {
+        statusText = 'DNS Error';
+        errorMessage = 'Could not resolve domain';
+        errorDetails = 'Unable to find the server. Check if the domain name is correct and your internet connection is working.';
+      }
+      // Network errors
+      else if (error.message?.includes('network') || error.message?.includes('fetch failed')) {
+        statusText = 'Network Error';
+        errorMessage = 'Network request failed';
+        errorDetails = 'Check your internet connection and try again.';
+      }
+      // JSON parse errors
+      else if (error.message?.includes('JSON')) {
+        statusText = 'Invalid JSON';
+        errorMessage = 'Response is not valid JSON';
+        errorDetails = 'The server returned data that cannot be parsed as JSON. Check the response in Raw format.';
+      }
+      
       const errorResponse: ResponseData = {
         status: 0,
-        statusText: 'Network Error',
+        statusText: statusText,
         headers: {},
-        body: JSON.stringify({ error: error.message }, null, 2),
+        body: JSON.stringify({ 
+          error: errorMessage,
+          details: errorDetails,
+          originalError: error.message 
+        }, null, 2),
         size: 0,
         time: 0
       };
+      
+      // Show toast notification for errors
+      toast.error(`${statusText}: ${errorMessage}`, { duration: 5000 });
       
       if (tabManagerRef.current) {
         tabManagerRef.current.updateTabResponseData(tabId, errorResponse);
@@ -512,6 +606,18 @@ function AppContent() {
               </div>
               
               <button
+                onClick={() => setShowHelp(!showHelp)}
+                className="flex items-center gap-1 px-3 py-1.5 text-xs rounded-md transition-colors cursor-pointer"
+                style={{ color: 'var(--text-muted)', backgroundColor: showHelp ? 'var(--bg-tertiary)' : 'transparent' }}
+                onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--text-primary)'; e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--text-muted)'; e.currentTarget.style.backgroundColor = showHelp ? 'var(--bg-tertiary)' : 'transparent'; }}
+                title="Help & Documentation (⌘⇧H)"
+              >
+                <HelpCircle className="w-4 h-4" />
+                <span>Help</span>
+              </button>
+              
+              <button
                 onClick={openWebsite}
                 className="flex items-center gap-1 px-3 py-1.5 text-xs rounded-md transition-colors cursor-pointer"
                 style={{ color: 'var(--text-muted)', backgroundColor: 'transparent' }}
@@ -536,8 +642,8 @@ function AppContent() {
 
         {/* Main Content - Sidebar + Tabs Layout */}
         <main className="flex-1 flex overflow-hidden">
-          {/* Left Sidebar - History (hidden when settings or environment open) */}
-          {!showSettings && !showEnvironment && (
+          {/* Left Sidebar - History (hidden when settings, environment, or help open) */}
+          {!showSettings && !showEnvironment && !showHelp && (
             <div className="w-64 flex-shrink-0">
               <SidebarHistory
                 onLoadRequest={handleLoadRequest}
@@ -665,6 +771,63 @@ function AppContent() {
                   <div className="p-6 pt-0">
                     <EnvironmentPanel />
                   </div>
+                </div>
+              </div>
+            ) : showHelp ? (
+              <div className="h-full flex flex-col">
+                {/* Help Header - Sticky with scroll-based background */}
+                <div 
+                  className="settings-header sticky top-0 z-10 py-4 transition-all duration-200"
+                  style={{ 
+                    backgroundColor: 'transparent'
+                  }}
+                >
+                  <div className="flex">
+                    <div className="flex-[25%] flex justify-start items-center">
+                      <button
+                        onClick={() => setShowHelp(false)}
+                        className="flex items-center gap-2 px-4 py-2 text-sm rounded-md transition-colors cursor-pointer"
+                        style={{ color: 'var(--text-secondary)' }}
+                        onMouseEnter={(e) => { 
+                          e.currentTarget.style.color = '#60a5fa';
+                        }}
+                        onMouseLeave={(e) => { 
+                          e.currentTarget.style.color = 'var(--text-secondary)';
+                        }}
+                      >
+                        ← Back to Requests
+                      </button>
+                    </div>
+
+                    <div className="flex-[50%] flex items-center gap-3" style={{ marginLeft: '-2rem' }}>
+                      <HelpCircle className="w-6 h-6 text-primary-500" />
+                      <h2 className="text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>Help & Documentation</h2>
+                    </div>
+
+                    <div className="flex-[25%]">
+                      {}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Help Content - Scrollable */}
+                <div 
+                  className="settings-content flex-1 overflow-auto"
+                  onScroll={(e) => {
+                    const scrollTop = e.currentTarget.scrollTop;
+                    const header = e.currentTarget.parentElement?.querySelector('.settings-header') as HTMLElement;
+                    if (header) {
+                      if (scrollTop > 10) {
+                        header.style.backgroundColor = 'var(--bg-secondary)';
+                        header.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.1)';
+                      } else {
+                        header.style.backgroundColor = 'transparent';
+                        header.style.boxShadow = 'none';
+                      }
+                    }
+                  }}
+                >
+                  <HelpPanel />
                 </div>
               </div>
             ) : (

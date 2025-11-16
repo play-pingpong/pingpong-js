@@ -365,10 +365,25 @@ const EnvironmentPanel: React.FC = () => {
 
           {/* Existing Variables */}
           {variables.length === 0 ? (
-            <div className="text-center py-16 rounded-lg" style={{ backgroundColor: 'var(--bg-secondary)' }}>
+            <div className="text-center py-12 px-6 rounded-lg" style={{ backgroundColor: 'var(--bg-secondary)' }}>
               <Globe className="w-16 h-16 mx-auto mb-4 opacity-50" style={{ color: 'var(--text-muted)' }} />
-              <p className="text-base font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>No variables defined yet</p>
-              <p className="text-sm" style={{ color: 'var(--text-muted)' }}>Add your first variable above to get started</p>
+              <p className="text-base font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
+                No Variables in This Environment
+              </p>
+              <p className="text-sm mb-4" style={{ color: 'var(--text-muted)' }}>
+                Add variables to reuse values across your requests
+              </p>
+              <div className="text-left max-w-md mx-auto text-xs p-4 rounded" style={{ backgroundColor: 'var(--bg-primary)', color: 'var(--text-muted)' }}>
+                <p className="font-semibold mb-2">💡 Example Variables:</p>
+                <ul className="space-y-1 ml-4">
+                  <li><code className="text-primary-400">BASE_URL</code> → https://api.example.com</li>
+                  <li><code className="text-primary-400">API_KEY</code> → your-secret-key (mark as secret)</li>
+                  <li><code className="text-primary-400">USER_ID</code> → 12345</li>
+                </ul>
+                <p className="mt-3 text-xs opacity-75">
+                  Use variables in requests: <code className="text-primary-400">{`{{BASE_URL}}`}/users/{`{{USER_ID}}`}</code>
+                </p>
+              </div>
             </div>
           ) : (
             <div className="space-y-3 mt-6">
