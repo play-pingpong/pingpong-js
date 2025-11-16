@@ -10,6 +10,13 @@ export const metadata: Metadata = {
   title: 'PingPong - Modern API Testing Tool',
   description: 'Browser extension, CLI, and Core library for effortless API testing and development',
   keywords: ['API testing', 'REST client', 'HTTP client', 'Browser extension', 'CLI tool'],
+  icons: {
+    icon: [
+      { url: '/favicon.svg', type: 'image/svg+xml' },
+      { url: '/favicon.ico', sizes: 'any' },
+    ],
+    apple: '/apple-touch-icon.png',
+  },
 }
 
 export default function RootLayout({
