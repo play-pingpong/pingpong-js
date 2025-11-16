@@ -87,7 +87,7 @@ const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading }
     return (
       <div className="h-full flex items-center justify-center transition-colors" style={{ backgroundColor: 'var(--bg-primary)' }}>
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-0xdps-500 mx-auto mb-4"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-500 mx-auto mb-4"></div>
           <p style={{ color: 'var(--text-tertiary)' }}>Sending request...</p>
         </div>
       </div>
@@ -164,7 +164,7 @@ const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading }
                   <button
                     onClick={() => setBodyFormat('formatted')}
                     className={`px-3 py-1 text-xs rounded transition-colors ${
-                      bodyFormat === 'formatted' ? 'bg-0xdps-600 text-white' : 'text-gray-300'
+                      bodyFormat === 'formatted' ? 'bg-primary-600 text-white' : 'text-gray-300'
                     }`}
                     style={bodyFormat !== 'formatted' ? { backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-primary)' } : undefined}
                   >
@@ -173,7 +173,7 @@ const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading }
                   <button
                     onClick={() => setBodyFormat('raw')}
                     className={`px-3 py-1 text-xs rounded transition-colors ${
-                      bodyFormat === 'raw' ? 'bg-0xdps-600 text-white' : 'text-gray-300'
+                      bodyFormat === 'raw' ? 'bg-primary-600 text-white' : 'text-gray-300'
                     }`}
                     style={bodyFormat !== 'raw' ? { backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-primary)' } : undefined}
                   >
@@ -188,7 +188,7 @@ const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading }
                       }
                     }}
                     className={`px-3 py-1 text-xs rounded transition-colors flex items-center gap-1 ${
-                      showFilter || jsonPathFilter ? 'bg-0xdps-600 text-white' : 'text-gray-300'
+                      showFilter || jsonPathFilter ? 'bg-primary-600 text-white' : 'text-gray-300'
                     }`}
                     style={!showFilter && !jsonPathFilter ? { backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-primary)' } : undefined}
                     title="Filter response with JSONPath"
@@ -260,7 +260,7 @@ const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading }
                     <button
                       onClick={() => setHeadersViewFormat('list')}
                       className={`px-2 py-1 text-xs rounded transition-colors ${
-                        headersViewFormat === 'list' ? 'bg-0xdps-600 text-white' : 'text-gray-300'
+                        headersViewFormat === 'list' ? 'bg-primary-600 text-white' : 'text-gray-300'
                       }`}
                       style={headersViewFormat !== 'list' ? { backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-primary)' } : undefined}
                     >
@@ -269,7 +269,7 @@ const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading }
                     <button
                       onClick={() => setHeadersViewFormat('table')}
                       className={`px-2 py-1 text-xs rounded transition-colors ${
-                        headersViewFormat === 'table' ? 'bg-0xdps-600 text-white' : 'text-gray-300'
+                        headersViewFormat === 'table' ? 'bg-primary-600 text-white' : 'text-gray-300'
                       }`}
                       style={headersViewFormat !== 'table' ? { backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-primary)' } : undefined}
                     >
@@ -298,7 +298,7 @@ const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading }
                 <div className="space-y-3">
                   {Object.entries(responseData.headers).map(([key, value]) => (
                     <div key={key} className="pb-2" style={{ borderBottomColor: 'var(--border-color)', borderBottomWidth: '1px' }}>
-                      <div className="text-sm font-medium text-0xdps-400">{key}</div>
+                      <div className="text-sm font-medium text-primary-400">{key}</div>
                       <div className="text-sm break-all" style={{ color: 'var(--text-secondary)' }}>{value}</div>
                     </div>
                   ))}
@@ -316,8 +316,8 @@ const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading }
                     <tbody>
                       {Object.entries(responseData.headers).map(([key, value], index) => (
                         <tr key={key} style={{ borderBottomColor: 'var(--border-color)', borderBottomWidth: index < Object.entries(responseData.headers).length - 1 ? '1px' : '0px' }}>
-                          <td className="px-3 py-2" style={{ color: 'text-0xdps-400' }}>
-                            <span className="text-0xdps-400">{key}</span>
+                          <td className="px-3 py-2" style={{ color: 'text-primary-400' }}>
+                            <span className="text-primary-400">{key}</span>
                           </td>
                           <td className="px-3 py-2 break-all">{value}</td>
                         </tr>

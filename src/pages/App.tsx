@@ -54,7 +54,7 @@ function AppContent() {
   const [maxHistoryItems, setMaxHistoryItems] = useState(100);
   const [autoSaveHistory, setAutoSaveHistory] = useState(true);
   const [defaultTimeout, setDefaultTimeout] = useState(30000);
-  const [defaultUserAgent, setDefaultUserAgent] = useState('Mozilla/5.0 (0xPingPong API Client)');
+  const [defaultUserAgent, setDefaultUserAgent] = useState('Mozilla/5.0 (PingPong API Client)');
   const [defaultFollowRedirects, setDefaultFollowRedirects] = useState(true);
   const [defaultHttpVersion, setDefaultHttpVersion] = useState<'1.1' | '2'>('1.1');
   const tabManagerRef = React.useRef<TabManagerRef>(null);
@@ -128,7 +128,7 @@ function AppContent() {
           setMaxHistoryItems(result.appSettings.maxHistoryItems || 100);
           setAutoSaveHistory(result.appSettings.autoSaveHistory ?? true);
           setDefaultTimeout(result.appSettings.defaultTimeout || 30000);
-          setDefaultUserAgent(result.appSettings.defaultUserAgent || 'Mozilla/5.0 (0xPingPong API Client)');
+          setDefaultUserAgent(result.appSettings.defaultUserAgent || 'Mozilla/5.0 (PingPong API Client)');
           setDefaultFollowRedirects(result.appSettings.defaultFollowRedirects ?? true);
           setDefaultHttpVersion(result.appSettings.defaultHttpVersion || '1.1');
         }
@@ -415,10 +415,10 @@ function AppContent() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="w-8 h-8 flex items-center justify-center">
-                <img src="icons/icon-32.png" alt="0xPingPong" className="w-6 h-6" />
+                <img src="icons/icon-32.png" alt="PingPong" className="w-6 h-6" />
               </div>
               <div className="flex items-center gap-2">
-                <h1 className="text-lg font-bold" style={{ color: 'var(--text-primary)', cursor: 'pointer' }}>0xPingPong</h1>
+                <h1 className="text-lg font-bold" style={{ color: 'var(--text-primary)', cursor: 'pointer' }}>PingPong</h1>
                 <span className="text-xs rounded px-2 py-0.5 ml-1 align-middle" style={{ color: 'var(--text-muted)', backgroundColor: 'var(--bg-tertiary)' }}>v{pkg.version}</span>
               </div>
               <p className="text-xs" style={{ color: 'var(--text-muted)' }}>API Testing Tool</p>
@@ -481,7 +481,7 @@ function AppContent() {
                           >
                             <span className="capitalize">{env.name}</span>
                             {env.name === activeEnvironment && (
-                              <span className="text-0xdps-500">✓</span>
+                              <span className="text-primary-500">✓</span>
                             )}
                           </button>
                         ))}
@@ -576,7 +576,7 @@ function AppContent() {
                     </div>
 
                     <div className="flex-[50%] flex items-center gap-3" style={{ marginLeft: '-2rem' }}>
-                      <Settings className="w-6 h-6 text-0xdps-500" />
+                      <Settings className="w-6 h-6 text-primary-500" />
                       <h2 className="text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>Settings</h2>
                     </div>
 
@@ -635,7 +635,7 @@ function AppContent() {
                     </div>
 
                     <div className="flex-[50%] flex items-center gap-3" style={{ marginLeft: '-2rem' }}>
-                      <Globe className="w-6 h-6 text-0xdps-500" />
+                      <Globe className="w-6 h-6 text-primary-500" />
                       <h2 className="text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>Environment Variables</h2>
                     </div>
 

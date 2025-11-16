@@ -157,7 +157,7 @@ ${spaces}${chalk.gray('}')}`;
 
   static banner(): void {
     const banner = boxen(
-      chalk.cyan.bold('0xPingPong CLI') + '\n' +
+      chalk.cyan.bold('PingPong CLI') + '\n' +
       chalk.gray('Fast & Beautiful API Testing'),
       {
         padding: 1,

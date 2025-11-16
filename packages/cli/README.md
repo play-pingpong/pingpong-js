@@ -1,4 +1,4 @@
-# 🏓 0xPingPong CLI
+# 🏓 PingPong CLI
 
 Fast, beautiful, and powerful command-line API testing tool.
 
@@ -246,9 +246,9 @@ jobs:
             --no-save
 ```
 
-## 🆚 Why 0xPingPong CLI?
+## 🆚 Why PingPong CLI?
 
-| Feature | 0xPingPong | curl | httpie | Postman CLI |
+| Feature | PingPong | curl | httpie | Postman CLI |
 |---------|-----------|------|--------|-------------|
 | Speed | ⚡⚡⚡ | ⚡⚡ | ⚡⚡ | ⚡⚡ |
 | Beautiful output | ✅ | ❌ | ✅ | ✅ |
@@ -294,11 +294,11 @@ pingpong config --set maxHistoryItems=200
 ```
 
 **Storage Locations:**
-- Collections: `~/.config/0xpingpong-collections/`
-- Environments: `~/.config/0xpingpong-environments/`
-- History: `~/.config/0xpingpong-history/`
-- Cookies: `~/.config/0xpingpong-cookies/`
-- Config: `~/.config/0xpingpong-config/`
+- Collections: `~/.config/pingpong-collections/`
+- Environments: `~/.config/pingpong-environments/`
+- History: `~/.config/pingpong-history/`
+- Cookies: `~/.config/pingpong-cookies/`
+- Config: `~/.config/pingpong-config/`
 
 ## 📖 More Resources
 
@@ -331,4 +331,4 @@ Built with:
 
 **Made with ❤️ by [0xdps](https://0xdps.xyz)**
 
-🏓 **0xPingPong CLI - Fast, beautiful API testing** 🚀
+🏓 **PingPong CLI - Fast, beautiful API testing** 🚀

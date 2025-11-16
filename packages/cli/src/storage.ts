@@ -7,7 +7,7 @@ export class Storage {
 
   constructor() {
     this.config = new Conf({
-      projectName: '0xpingpong',
+      projectName: 'pingpong',
       defaults: {
         defaultTimeout: 30000,
         maxHistoryItems: 100,
@@ -17,7 +17,7 @@ export class Storage {
     });
 
     this.historyStore = new Conf({
-      projectName: '0xpingpong-history',
+      projectName: 'pingpong-history',
       defaults: {
         items: []
       }

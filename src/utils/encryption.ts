@@ -21,7 +21,7 @@ async function getEncryptionKeyFromPassphrase(passphrase: string): Promise<Crypt
   const key = await crypto.subtle.deriveKey(
     {
       name: 'PBKDF2',
-      salt: enc.encode('0xPingPong-History-Salt-v2'), // Static salt for consistency
+      salt: enc.encode('PingPong-History-Salt-v2'), // Static salt for consistency
       iterations: 100000,
       hash: 'SHA-256'
     },

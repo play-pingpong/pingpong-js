@@ -51,7 +51,7 @@ const CurlImportModal: React.FC<CurlImportModalProps> = ({ isOpen, onClose, onIm
         {/* Header */}
         <div className="flex items-center justify-between p-6" style={{ borderBottomColor: 'var(--border-color)', borderBottomWidth: '1px' }}>
           <div className="flex items-center gap-3">
-            <Download className="w-5 h-5 text-0xdps-400" />
+            <Download className="w-5 h-5 text-primary-400" />
             <h2 className="text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>Import curl Command</h2>
           </div>
           <button
@@ -124,7 +124,7 @@ const CurlImportModal: React.FC<CurlImportModalProps> = ({ isOpen, onClose, onIm
           <button
             onClick={handleImport}
             disabled={!curlText.trim()}
-            className="px-4 py-2 text-sm font-medium bg-0xdps-600 hover:bg-0xdps-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-md transition-colors"
+            className="px-4 py-2 text-sm font-medium bg-primary-600 hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-md transition-colors"
           >
             Import
           </button>

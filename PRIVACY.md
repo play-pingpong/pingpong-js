@@ -4,7 +4,7 @@
 
 ## Overview
 
-0xPingPong is committed to protecting your privacy. This privacy policy explains how we handle data in our three products: Browser Extension, CLI Tool, and Core Library.
+PingPong is committed to protecting your privacy. This privacy policy explains how we handle data in our three products: Browser Extension, CLI Tool, and Core Library.
 
 **TL;DR:** We don't collect, store, or transmit any of your data to external servers. Everything stays local on your device.
 
@@ -72,27 +72,27 @@ The extension requests these permissions:
 The CLI stores the following **locally** on your computer:
 
 1. **Request History**
-   - Location: `~/.config/0xpingpong-history/config.json`
+   - Location: `~/.config/pingpong-history/config.json`
    - Contains: Requests you've sent (URL, method, headers, body, responses)
    - Retention: Until you run `pingpong history --clear`
 
 2. **Collections**
-   - Location: `~/.config/0xpingpong-collections/`
+   - Location: `~/.config/pingpong-collections/`
    - Contains: Named collections of requests you create
    - Retention: Until you delete collections
 
 3. **Environments**
-   - Location: `~/.config/0xpingpong-environments/`
+   - Location: `~/.config/pingpong-environments/`
    - Contains: Environment variables you define (API keys, tokens, URLs)
    - **⚠️ WARNING**: Store sensitive data securely. Consider using environment variables instead.
 
 4. **Cookies**
-   - Location: `~/.config/0xpingpong-cookies/`
+   - Location: `~/.config/pingpong-cookies/`
    - Contains: Cookies from your API requests
    - Retention: Follows cookie expiration or until you run `pingpong cookies:clear`
 
 5. **Configuration**
-   - Location: `~/.config/0xpingpong-config/`
+   - Location: `~/.config/pingpong-config/`
    - Contains: CLI settings (timeout, history size, theme)
 
 ### API Requests
@@ -249,7 +249,7 @@ Privacy questions or concerns?
 
 **Your GDPR rights:**
 - ✅ **Right to erasure**: Delete local files or clear history
-- ✅ **Right to access**: All your data is in `~/.config/0xpingpong-*`
+- ✅ **Right to access**: All your data is in `~/.config/pingpong-*`
 - ✅ **Right to portability**: Export with `--export` commands
 - ✅ **Right to rectification**: Edit local JSON files directly
 
@@ -293,9 +293,9 @@ Check the code: [github.com/0xdps/pingpong-extension](https://github.com/0xdps/p
 ## ⚖️ Disclaimer
 
 **This privacy policy applies to:**
-- 0xPingPong Browser Extension
-- 0xPingPong CLI Tool
-- 0xPingPong Core Library
+- PingPong Browser Extension
+- PingPong CLI Tool
+- PingPong Core Library
 
 **This privacy policy does NOT cover:**
 - APIs you test (review their privacy policies)
@@ -309,4 +309,4 @@ Check the code: [github.com/0xdps/pingpong-extension](https://github.com/0xdps/p
 
 **Privacy-first. Local-first. User-first. Always.**
 
-🏓 **0xPingPong - Your data stays yours.**
+🏓 **PingPong - Your data stays yours.**

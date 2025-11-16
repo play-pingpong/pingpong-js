@@ -54,7 +54,7 @@ html.light {
   /* ==================== INPUT STYLES ==================== */
   .input,
   .input-field {
-    @apply w-full px-3 py-2 rounded-md placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-0xdps-500 focus:border-transparent transition-colors;
+    @apply w-full px-3 py-2 rounded-md placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-colors;
     background-color: var(--input-bg);
     border: 1px solid var(--input-border);
     color: var(--text-primary);
@@ -77,7 +77,7 @@ html.light {
   /* ==================== SELECT STYLES ==================== */
   .select,
   .select-field {
-    @apply px-3 py-2 pr-10 rounded-md focus:outline-none focus:ring-2 focus:ring-0xdps-500 focus:border-transparent appearance-none cursor-pointer relative transition-colors;
+    @apply px-3 py-2 pr-10 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent appearance-none cursor-pointer relative transition-colors;
     background-color: var(--input-bg);
     border: 1px solid var(--input-border);
     color: var(--text-primary);
@@ -88,7 +88,7 @@ html.light {
   }
 
   .custom-select select {
-    @apply w-full px-3 py-2 pr-10 rounded-md focus:outline-none focus:ring-2 focus:ring-0xdps-500 focus:border-transparent appearance-none cursor-pointer transition-colors;
+    @apply w-full px-3 py-2 pr-10 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent appearance-none cursor-pointer transition-colors;
     background-color: var(--input-bg);
     border: 1px solid var(--input-border);
     color: var(--text-primary);
@@ -119,7 +119,7 @@ html.light {
 
   /* ==================== TEXTAREA STYLES ==================== */
   .textarea-field {
-    @apply w-full px-3 py-2 rounded-md placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-0xdps-500 focus:border-transparent resize-none transition-colors;
+    @apply w-full px-3 py-2 rounded-md placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent resize-none transition-colors;
     background-color: var(--input-bg);
     border: 1px solid var(--input-border);
     color: var(--text-primary);
@@ -127,7 +127,7 @@ html.light {
 
   /* ==================== BUTTON STYLES ==================== */
   .btn-primary {
-    @apply px-4 py-2 bg-0xdps-600 hover:bg-0xdps-700 text-white rounded-md transition-colors font-medium cursor-pointer;
+    @apply px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-md transition-colors font-medium cursor-pointer;
   }
 
   .btn-secondary {
@@ -146,7 +146,7 @@ html.light {
 
   /* ==================== TAB STYLES ==================== */
   .tab-active {
-    @apply text-0xdps-400 border-b-2 border-0xdps-400 cursor-pointer;
+    @apply text-primary-400 border-b-2 border-primary-400 cursor-pointer;
   }
 
   .tab-inactive {
@@ -194,7 +194,7 @@ html.light {
   }
 
   input:checked + .slider {
-    @apply bg-0xdps-600;
+    @apply bg-primary-600;
   }
 
   input:checked + .slider:before {

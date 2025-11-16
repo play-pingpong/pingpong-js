@@ -492,7 +492,7 @@ jobs:
 
 ### CLI vs Alternatives
 
-| Feature | 0xPingPong | curl | httpie | Postman CLI |
+| Feature | PingPong | curl | httpie | Postman CLI |
 |---------|-----------|------|--------|-------------|
 | Speed | ⚡⚡⚡ | ⚡⚡ | ⚡⚡ | ⚡⚡ |
 | Beautiful output | ✅ | ❌ | ✅ | ✅ |
@@ -787,11 +787,11 @@ pingpong config --set maxHistoryItems=200
 ### Storage Locations
 
 CLI data stored in `~/.config/`:
-- Collections: `~/.config/0xpingpong-collections/`
-- Environments: `~/.config/0xpingpong-environments/`
-- History: `~/.config/0xpingpong-history/`
-- Cookies: `~/.config/0xpingpong-cookies/`
-- Config: `~/.config/0xpingpong-config/`
+- Collections: `~/.config/pingpong-collections/`
+- Environments: `~/.config/pingpong-environments/`
+- History: `~/.config/pingpong-history/`
+- Cookies: `~/.config/pingpong-cookies/`
+- Config: `~/.config/pingpong-config/`
 
 ---
 

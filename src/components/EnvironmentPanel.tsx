@@ -437,7 +437,7 @@ const EnvironmentPanel: React.FC = () => {
           <h3 className="text-md font-medium mb-4" style={{ color: 'var(--text-secondary)' }}>Usage Guide</h3>
           <div className="p-5 rounded-lg space-y-4" style={{ backgroundColor: 'var(--bg-secondary)' }}>
             <div className="flex items-start gap-3">
-              <Info className="w-5 h-5 text-0xdps-500 mt-0.5 flex-shrink-0" />
+              <Info className="w-5 h-5 text-primary-500 mt-0.5 flex-shrink-0" />
               <div className="space-y-3">
                 <div>
                   <p className="text-sm font-medium mb-2" style={{ color: 'var(--text-primary)' }}>How to use variables</p>
@@ -517,7 +517,7 @@ const EnvironmentPanel: React.FC = () => {
         {/* Info Section */}
         <div className="pt-6 mt-6" style={{ borderTopColor: 'var(--border-color)', borderTopWidth: '1px' }}>
           <div className="flex items-start gap-3">
-            <AlertCircle className="w-5 h-5 text-0xdps-500 mt-0.5" />
+            <AlertCircle className="w-5 h-5 text-primary-500 mt-0.5" />
             <div>
               <h4 className="font-medium" style={{ color: 'var(--text-secondary)' }}>About Environment Variables</h4>
               <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>

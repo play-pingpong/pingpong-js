@@ -1,6 +1,6 @@
 # Support
 
-Need help with 0xPingPong? We're here to assist! This guide will help you get support for any of our products: Browser Extension, CLI, or Core Library.
+Need help with PingPong? We're here to assist! This guide will help you get support for any of our products: Browser Extension, CLI, or Core Library.
 
 ---
 
@@ -122,7 +122,7 @@ pingpong load https://api.example.com -n 100 --output-csv results.csv
 For quick questions, use:
 
 - **[GitHub Discussions](https://github.com/0xdps/pingpong-extension/discussions)** - Q&A, ideas, show & tell
-- **[Stack Overflow](https://stackoverflow.com/questions/tagged/0xpingpong)** - Tag: `0xpingpong`
+- **[Stack Overflow](https://stackoverflow.com/questions/tagged/pingpong)** - Tag: `pingpong`
 
 ### Common Questions
 
@@ -152,12 +152,12 @@ A: Create an environment with `pingpong env:create dev`, set variables with `pin
 A: Reduce concurrency (`-c`), increase timeout (`--timeout`), or check if target server has rate limiting.
 
 **Q: Where is my data stored?**
-A: `~/.config/0xpingpong-*/` directories. See [PRIVACY.md](PRIVACY.md) for details.
+A: `~/.config/pingpong-*/` directories. See [PRIVACY.md](PRIVACY.md) for details.
 
 **Q: How to reset everything?**
 A: Delete config directories:
 ```bash
-rm -rf ~/.config/0xpingpong-*
+rm -rf ~/.config/pingpong-*
 ```
 
 **Q: Can I use in CI/CD?**
@@ -260,7 +260,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
 ### Video Tutorials
 
 Coming soon! Subscribe to stay updated:
-- YouTube: [0xPingPong Channel](https://youtube.com/@0xpingpong) (planned)
+- YouTube: [PingPong Channel](https://youtube.com/@pingpong) (planned)
 
 ### Blog Posts
 
@@ -291,10 +291,10 @@ Currently, we don't offer paid professional support. For enterprise needs:
 
 ## 💖 Sponsorship
 
-Love 0xPingPong? Consider sponsoring development:
+Love PingPong? Consider sponsoring development:
 
 - **[GitHub Sponsors](https://github.com/sponsors/0xdps)** (planned)
-- **[Open Collective](https://opencollective.com/0xpingpong)** (planned)
+- **[Open Collective](https://opencollective.com/pingpong)** (planned)
 
 Sponsors get:
 - Priority support
@@ -324,7 +324,7 @@ See [Discussions - Roadmap](https://github.com/0xdps/pingpong-extension/discussi
 
 ## 🙏 Thank You
 
-Thank you for using 0xPingPong! Your feedback helps make this project better for everyone.
+Thank you for using PingPong! Your feedback helps make this project better for everyone.
 
 **Need help?** Don't hesitate to reach out. We're here to help! 🏓
 

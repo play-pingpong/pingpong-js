@@ -151,7 +151,7 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
     xwwwFormFields: Record<string, string>;
   } | null>(null);
   // Request settings - initialize from requestData with fallback to defaults
-  const [userAgent, setUserAgent] = React.useState(requestData.requestSettings?.userAgent || 'Mozilla/5.0 (0xPingPong API Client)');
+  const [userAgent, setUserAgent] = React.useState(requestData.requestSettings?.userAgent || 'Mozilla/5.0 (PingPong API Client)');
   const [followRedirects, setFollowRedirects] = React.useState(requestData.requestSettings?.followRedirects ?? true);
   const [httpVersion, setHttpVersion] = React.useState<'1.1' | '2'>(requestData.requestSettings?.httpVersion || '1.1');
   const [requestTimeout, setRequestTimeout] = React.useState(requestData.requestSettings?.timeout || 30000);
@@ -661,7 +661,7 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                   onClick={() => setActiveTab(tab.id)}
                   className={`flex items-center gap-2 px-4 py-2 text-sm font-medium transition-colors border-b-2 ${
                     activeTab === tab.id 
-                      ? 'text-0xdps-400 border-0xdps-400' 
+                      ? 'text-primary-400 border-primary-400' 
                       : 'border-transparent'
                   }`}
                   style={activeTab !== tab.id ? { color: 'var(--text-tertiary)' } : undefined}
@@ -683,7 +683,7 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
               onClick={() => setActiveTab(curlTab.id)}
               className={`flex items-center gap-2 px-4 py-2 text-sm font-medium transition-colors border-b-2 ${
                 activeTab === curlTab.id 
-                  ? 'text-0xdps-400 border-0xdps-400' 
+                  ? 'text-primary-400 border-primary-400' 
                   : 'border-transparent'
               }`}
               style={activeTab !== curlTab.id ? { color: 'var(--text-tertiary)' } : undefined}
@@ -1120,7 +1120,7 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                     value={userAgent}
                     onChange={(e) => setUserAgent(e.target.value)}
                   >
-                    <option value="Mozilla/5.0 (0xPingPong API Client)">0xPingPong API Client</option>
+                    <option value="Mozilla/5.0 (PingPong API Client)">PingPong API Client</option>
                     <option value="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36">Chrome (Windows)</option>
                     <option value="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36">Chrome (macOS)</option>
                     <option value="Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:121.0) Gecko/20100101 Firefox/121.0">Firefox (Windows)</option>
@@ -1152,7 +1152,7 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                     onChange={(e) => setFollowRedirects(e.target.checked)}
                     className="sr-only peer"
                   />
-                  <div className="w-11 h-6 bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-0xdps-500"></div>
+                  <div className="w-11 h-6 bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-500"></div>
                 </label>
               </div>
 
@@ -1210,7 +1210,7 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                     onChange={(e) => setAutoSaveHistory(e.target.checked)}
                     className="sr-only peer"
                   />
-                  <div className="w-11 h-6 bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-0xdps-500"></div>
+                  <div className="w-11 h-6 bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-500"></div>
                 </label>
               </div>
 
@@ -1233,7 +1233,7 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                 </div>
                 <button
                   onClick={() => navigator.clipboard.writeText(generateCurlCommand())}
-                  className="text-xs text-0xdps-400 hover:text-0xdps-300 font-medium"
+                  className="text-xs text-primary-400 hover:text-primary-300 font-medium"
                 >
                   Copy to clipboard
                 </button>

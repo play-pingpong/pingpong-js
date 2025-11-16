@@ -1,4 +1,4 @@
-// Background service worker for 0xPingPong
+// Background service worker for PingPong
 // Compatible with both Chrome (Manifest V3) and Firefox (Manifest V2)
 
 // Declare browser global for Firefox
@@ -54,7 +54,7 @@ const getDefaultSettings = () => ({
   showRequestSize: true,
   headersViewFormat: 'table',
   panelRatio: '40-60',
-  defaultUserAgent: 'Mozilla/5.0 (0xPingPong API Client)',
+  defaultUserAgent: 'Mozilla/5.0 (PingPong API Client)',
   defaultFollowRedirects: true,
   defaultHttpVersion: '1.1'
 });

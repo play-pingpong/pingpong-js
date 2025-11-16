@@ -275,7 +275,7 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({ onLoadRequest }) => {
                   <div
                     key={item.id}
                     className={`rounded-lg p-3 transition-colors cursor-pointer ${
-                      selectedHistory?.id === item.id ? 'border-0xdps-400 border-2' : ''
+                      selectedHistory?.id === item.id ? 'border-primary-400 border-2' : ''
                     }`}
                     style={{ 
                       backgroundColor: 'var(--bg-secondary)',
@@ -418,7 +418,7 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({ onLoadRequest }) => {
                       <div className="flex gap-2 items-center">
                         <button
                           onClick={() => setShowReqRaw((v) => !v)}
-                          className="text-xs text-0xdps-400 hover:text-0xdps-300 rounded px-2 py-0.5"
+                          className="text-xs text-primary-400 hover:text-primary-300 rounded px-2 py-0.5"
                           style={{ borderColor: 'var(--border-color)', borderWidth: '1px' }}
                         >
                           {showReqRaw ? 'Formatted' : 'Raw'}
@@ -486,7 +486,7 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({ onLoadRequest }) => {
                     <div className="flex gap-2 items-center">
                       <button
                         onClick={() => setShowResRaw((v) => !v)}
-                        className="text-xs text-0xdps-400 hover:text-0xdps-300 rounded px-2 py-0.5"
+                        className="text-xs text-primary-400 hover:text-primary-300 rounded px-2 py-0.5"
                         style={{ borderColor: 'var(--border-color)', borderWidth: '1px' }}
                       >
                         {showResRaw ? 'Formatted' : 'Raw'}

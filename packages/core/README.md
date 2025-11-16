@@ -1,4 +1,4 @@
-# 🏓 0xPingPong Core
+# 🏓 PingPong Core
 
 Reusable TypeScript utilities for building HTTP testing tools.
 
@@ -7,7 +7,7 @@ Reusable TypeScript utilities for building HTTP testing tools.
 
 ## 🎯 Overview
 
-0xPingPong Core is a collection of zero-dependency TypeScript utilities for HTTP testing, API automation, and request/response manipulation. Used by the 0xPingPong CLI and Browser Extension.
+PingPong Core is a collection of zero-dependency TypeScript utilities for HTTP testing, API automation, and request/response manipulation. Used by the PingPong CLI and Browser Extension.
 
 ## ✨ Features
 
@@ -430,8 +430,8 @@ import { JSONPath } from '@0xdps/pingpong-core';
 
 ## 📖 Related Projects
 
-- **[0xPingPong CLI](https://www.npmjs.com/package/@0xdps/pingpong-cli)** - Command-line API testing tool
-- **[0xPingPong Extension](https://github.com/0xdps/pingpong-extension)** - Browser extension for API testing
+- **[PingPong CLI](https://www.npmjs.com/package/@0xdps/pingpong-cli)** - Command-line API testing tool
+- **[PingPong Extension](https://github.com/0xdps/pingpong-extension)** - Browser extension for API testing
 - **[Full Documentation](https://github.com/0xdps/pingpong-extension)** - Complete project docs
 
 ## 🐛 Issues & Support
@@ -452,4 +452,4 @@ Contributions welcome! See [CONTRIBUTING.md](https://github.com/0xdps/pingpong-e
 
 **Made with ❤️ by [0xdps](https://0xdps.xyz)**
 
-🏓 **0xPingPong Core - Reusable HTTP testing utilities** 🚀
+🏓 **PingPong Core - Reusable HTTP testing utilities** 🚀

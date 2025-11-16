@@ -1,7 +1,7 @@
 #!/bin/bash
-# Demo script for 0xPingPong CLI
+# Demo script for PingPong CLI
 
-echo "🏓 0xPingPong CLI Demo"
+echo "🏓 PingPong CLI Demo"
 echo "===================="
 echo ""
 

@@ -1,4 +1,4 @@
-# Contributing to 0xPingPong
+# Contributing to PingPong
 
 Thank you for your interest in contributing! This document provides guidelines for contributing to any of the three PingPong products: Browser Extension, CLI, or Core Library.
 
@@ -368,6 +368,6 @@ By contributing, you agree that your contributions will be licensed under the MI
 
 ---
 
-**Thank you for contributing to 0xPingPong! 🏓**
+**Thank you for contributing to PingPong! 🏓**
 
 Every contribution, big or small, makes this project better for everyone.

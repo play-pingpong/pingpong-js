@@ -61,11 +61,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Zero telemetry or tracking
 
 ### Storage
-- Collections: `~/.config/0xpingpong-collections/`
-- Environments: `~/.config/0xpingpong-environments/`
-- History: `~/.config/0xpingpong-history/`
-- Cookies: `~/.config/0xpingpong-cookies/`
-- Config: `~/.config/0xpingpong-config/`
+- Collections: `~/.config/pingpong-collections/`
+- Environments: `~/.config/pingpong-environments/`
+- History: `~/.config/pingpong-history/`
+- Cookies: `~/.config/pingpong-cookies/`
+- Config: `~/.config/pingpong-config/`
 
 ### Documentation
 - Complete CLI usage guide

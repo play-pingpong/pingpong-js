@@ -23,7 +23,7 @@ const SettingsPanel: React.FC = () => {
   const [headersViewFormat, setHeadersViewFormat] = React.useState<'list' | 'table'>('table');
   const [panelRatio, setPanelRatio] = React.useState<'25-75' | '30-70' | '40-60' | '50-50' | '60-40' | '70-30' | '75-25'>('40-60');
   // New default request settings
-  const [defaultUserAgent, setDefaultUserAgent] = React.useState('Mozilla/5.0 (0xPingPong API Client)');
+  const [defaultUserAgent, setDefaultUserAgent] = React.useState('Mozilla/5.0 (PingPong API Client)');
   const [defaultFollowRedirects, setDefaultFollowRedirects] = React.useState(true);
   const [defaultHttpVersion, setDefaultHttpVersion] = React.useState<'1.1' | '2'>('1.1');
 
@@ -71,7 +71,7 @@ const SettingsPanel: React.FC = () => {
         setShowRequestSize(s.showRequestSize ?? true);
         setHeadersViewFormat(s.headersViewFormat ?? 'table');
         setPanelRatio(s.panelRatio ?? '40-60');
-        setDefaultUserAgent(s.defaultUserAgent ?? 'Mozilla/5.0 (0xPingPong API Client)');
+        setDefaultUserAgent(s.defaultUserAgent ?? 'Mozilla/5.0 (PingPong API Client)');
         setDefaultFollowRedirects(s.defaultFollowRedirects ?? true);
         setDefaultHttpVersion(s.defaultHttpVersion ?? '1.1');
       }
@@ -167,7 +167,7 @@ const SettingsPanel: React.FC = () => {
           const url = URL.createObjectURL(dataBlob);
           const a = document.createElement('a');
           a.href = url;
-          a.download = `0xPingPong-data-MASKED-${new Date().toISOString().split('T')[0]}.json`;
+          a.download = `PingPong-data-MASKED-${new Date().toISOString().split('T')[0]}.json`;
           document.body.appendChild(a);
           a.click();
           document.body.removeChild(a);
@@ -325,7 +325,7 @@ const SettingsPanel: React.FC = () => {
                     value={defaultUserAgent}
                     onChange={(e) => setDefaultUserAgent(e.target.value)}
                   >
-                    <option value="Mozilla/5.0 (0xPingPong API Client)">0xPingPong API Client</option>
+                    <option value="Mozilla/5.0 (PingPong API Client)">PingPong API Client</option>
                     <option value="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36">Chrome (Windows)</option>
                     <option value="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36">Chrome (macOS)</option>
                     <option value="Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:121.0) Gecko/20100101 Firefox/121.0">Firefox (Windows)</option>
@@ -686,15 +686,15 @@ const SettingsPanel: React.FC = () => {
         {/* About */}
         <div className="pt-6 mt-6" style={{ borderTopColor: 'var(--border-color)', borderTopWidth: '1px' }}>
           <div className="flex items-start gap-3">
-            <Info className="w-5 h-5 text-0xdps-500 mt-0.5" />
+            <Info className="w-5 h-5 text-primary-500 mt-0.5" />
             <div>
-              <h4 className="font-medium" style={{ color: 'var(--text-secondary)' }}>About 0xPingPong</h4>
+              <h4 className="font-medium" style={{ color: 'var(--text-secondary)' }}>About PingPong</h4>
               <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>
                 A powerful API testing tool built for developers. Test HTTP requests,
                 inspect responses, and manage your API workflow efficiently.
               </p>
               <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
-                © {new Date().getFullYear()} <span className="text-white font-semibold">0xPingPong</span> — All rights reserved. Powered by <a href="https://0xdps.xyz" target="_blank" rel="noopener noreferrer" className="text-0xdps-500 underline hover:text-0xdps-400">0xdps</a>
+                © {new Date().getFullYear()} <span className="text-white font-semibold">PingPong</span> — All rights reserved. Powered by <a href="https://0xdps.xyz" target="_blank" rel="noopener noreferrer" className="text-primary-500 underline hover:text-primary-400">0xdps</a>
               </p>
             </div>
           </div>
