@@ -66,7 +66,9 @@ const EnvironmentPanel: React.FC = () => {
     try {
       await chrome.storage.local.set({ activeEnvironment: envName });
       loadVariablesForEnvironment(envName);
-      toast.success(`Switched to ${envName} environment`);
+      toast.success(`Switched to ${envName} environment`, {
+        duration: 2000,
+      });
     } catch (error) {
       console.error('Failed to switch environment:', error);
       toast.error('Failed to switch environment');

@@ -693,22 +693,41 @@ function AppContent() {
               background: '#1f2937',
               color: '#f9fafb',
               border: '1px solid #374151',
+              cursor: 'pointer',
             },
             success: {
+              duration: 3000,
               style: {
                 background: '#065f46',
                 color: '#f9fafb',
                 border: '1px solid #047857',
+                cursor: 'pointer',
+              },
+              iconTheme: {
+                primary: '#10b981',
+                secondary: '#f9fafb',
               },
             },
             error: {
+              duration: 5000,
               style: {
                 background: '#7f1d1d',
                 color: '#f9fafb',
                 border: '1px solid #991b1b',
+                cursor: 'pointer',
+              },
+              iconTheme: {
+                primary: '#ef4444',
+                secondary: '#f9fafb',
               },
             },
           }}
+          containerStyle={{
+            top: 20,
+            right: 20,
+          }}
+          reverseOrder={false}
+          gutter={8}
         />
       </div>
     </ThemeProvider>
