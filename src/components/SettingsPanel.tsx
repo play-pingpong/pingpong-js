@@ -270,160 +270,186 @@ const SettingsPanel: React.FC = () => {
     <div className="transition-colors">
       <div className="max-w-4xl mx-auto">
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {/* General Settings */}
-          <div className="space-y-6">
-            <h3 className="text-md font-medium mb-4" style={{ color: 'var(--text-secondary)' }}>General</h3>
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium mb-3" style={{ color: 'var(--text-secondary)' }}>
-                  Theme
-                </label>
-                <div className="custom-select max-w-xs">
-                  <select
-                    value={mode}
-                    onChange={(e) => {
-                      const newMode = e.target.value as 'light' | 'dark' | 'system';
-                      setMode(newMode);
-                    }}
-                    className="text-sm"
-                  >
-                    <option value="dark">🌙 Dark</option>
-                    <option value="light">☀️ Light</option>
-                    <option value="system">🖥️ System</option>
-                  </select>
-                </div>
-                <p className="text-xs mt-2" style={{ color: 'var(--text-muted)' }}>
-                  System will use your OS theme preference
-                </p>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
-                  Default Request Timeout (ms)
-                </label>
-                <input
-                  type="number"
-                  value={defaultTimeout}
-                  onChange={(e) => setDefaultTimeout(Number(e.target.value))}
-                  min="1000"
-                  max="300000"
-                  step="1000"
-                  className="input w-full max-w-xs"
-                />
-                <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
-                  Default timeout for HTTP requests (1-300 seconds)
-                </p>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
-                  Default User-Agent
-                </label>
-                <div className="custom-select w-full max-w-2xl">
-                  <select
-                    value={defaultUserAgent}
-                    onChange={(e) => setDefaultUserAgent(e.target.value)}
-                  >
-                    <option value="Mozilla/5.0 (PingPong API Client)">PingPong API Client</option>
-                    <option value="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36">Chrome (Windows)</option>
-                    <option value="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36">Chrome (macOS)</option>
-                    <option value="Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:121.0) Gecko/20100101 Firefox/121.0">Firefox (Windows)</option>
-                    <option value="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Safari/605.1.15">Safari (macOS)</option>
-                  </select>
-                </div>
-                <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
-                  Default User-Agent header for new requests
-                </p>
-              </div>
-
-              <div className="flex items-center justify-between">
-                <div className="flex-1 mr-4">
-                  <label className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>
-                    Default Follow Redirects
-                  </label>
-                  <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                    Automatically follow HTTP 3xx redirects by default
-                  </p>
-                </div>
-                <label className="switch">
-                  <input
-                    type="checkbox"
-                    checked={defaultFollowRedirects}
-                    onChange={(e) => setDefaultFollowRedirects(e.target.checked)}
-                  />
-                  <span className="slider"></span>
-                </label>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
-                  Default HTTP Version
-                </label>
-                <div className="custom-select w-48">
-                  <select
-                    value={defaultHttpVersion}
-                    onChange={(e) => setDefaultHttpVersion(e.target.value as '1.1' | '2')}
-                  >
-                    <option value="1.1">HTTP/1.1</option>
-                    <option value="2">HTTP/2</option>
-                  </select>
-                </div>
-                <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
-                  Default HTTP protocol version for new requests
-                </p>
-              </div>
+        {/* Request Defaults - Core settings for API requests */}
+        <div className="mb-8">
+          <h3 className="text-md font-medium mb-4" style={{ color: 'var(--text-secondary)' }}>Request Defaults</h3>
+          <p className="text-xs mb-4" style={{ color: 'var(--text-muted)' }}>
+            Configure default behavior for new HTTP requests
+          </p>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div>
+              <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
+                Request Timeout (ms)
+              </label>
+              <input
+                type="number"
+                value={defaultTimeout}
+                onChange={(e) => setDefaultTimeout(Number(e.target.value))}
+                min="1000"
+                max="300000"
+                step="1000"
+                className="input w-full"
+              />
+              <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+                Default timeout for HTTP requests (1-300 seconds)
+              </p>
             </div>
-          </div>
 
-          {/* History Settings */}
-          <div className="space-y-6">
-            <h3 className="text-md font-medium mb-4" style={{ color: 'var(--text-secondary)' }}>History</h3>
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex-1 mr-4">
-                  <label className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>
-                    Auto-save request history
-                  </label>
-                  <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                    Automatically save requests for later reference
-                  </p>
-                </div>
-                <label className="switch">
-                  <input
-                    type="checkbox"
-                    checked={autoSaveHistory}
-                    onChange={(e) => setAutoSaveHistory(e.target.checked)}
-                  />
-                  <span className="slider"></span>
-                </label>
+            <div>
+              <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
+                HTTP Version
+              </label>
+              <div className="custom-select w-full">
+                <select
+                  value={defaultHttpVersion}
+                  onChange={(e) => setDefaultHttpVersion(e.target.value as '1.1' | '2')}
+                >
+                  <option value="1.1">HTTP/1.1</option>
+                  <option value="2">HTTP/2</option>
+                </select>
               </div>
+              <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+                Default HTTP protocol version for new requests
+              </p>
+            </div>
 
-              <div>
-                <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
-                  Maximum History Items
+            <div className="lg:col-span-2">
+              <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
+                User-Agent
+              </label>
+              <div className="custom-select w-full">
+                <select
+                  value={defaultUserAgent}
+                  onChange={(e) => setDefaultUserAgent(e.target.value)}
+                >
+                  <option value="Mozilla/5.0 (PingPong API Client)">PingPong API Client</option>
+                  <option value="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36">Chrome (Windows)</option>
+                  <option value="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36">Chrome (macOS)</option>
+                  <option value="Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:121.0) Gecko/20100101 Firefox/121.0">Firefox (Windows)</option>
+                  <option value="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Safari/605.1.15">Safari (macOS)</option>
+                </select>
+              </div>
+              <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+                Default User-Agent header for new requests
+              </p>
+            </div>
+
+            <div className="flex items-center justify-between">
+              <div className="flex-1 mr-4">
+                <label className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>
+                  Follow Redirects
                 </label>
-                <input
-                  type="number"
-                  value={maxHistoryItems}
-                  onChange={(e) => setMaxHistoryItems(Number(e.target.value))}
-                  min="10"
-                  max="1000"
-                  step="10"
-                  className="input w-full max-w-xs"
-                />
-                <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
-                  Older requests will be automatically removed
+                <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                  Automatically follow HTTP 3xx redirects by default
                 </p>
               </div>
+              <label className="switch">
+                <input
+                  type="checkbox"
+                  checked={defaultFollowRedirects}
+                  onChange={(e) => setDefaultFollowRedirects(e.target.checked)}
+                />
+                <span className="slider"></span>
+              </label>
             </div>
           </div>
         </div>
 
-        {/* Display Settings */}
-        <div className="mt-8">
-          <h3 className="text-md font-medium mb-4" style={{ color: 'var(--text-secondary)' }}>Display</h3>
+        {/* History & Storage - Settings related to request history */}
+        <div className="mb-8">
+          <h3 className="text-md font-medium mb-4" style={{ color: 'var(--text-secondary)' }}>History & Storage</h3>
+          <p className="text-xs mb-4" style={{ color: 'var(--text-muted)' }}>
+            Manage how request history is saved and retained
+          </p>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="flex items-center justify-between">
+              <div className="flex-1 mr-4">
+                <label className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>
+                  Auto-save history
+                </label>
+                <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                  Automatically save requests for later reference
+                </p>
+              </div>
+              <label className="switch">
+                <input
+                  type="checkbox"
+                  checked={autoSaveHistory}
+                  onChange={(e) => setAutoSaveHistory(e.target.checked)}
+                />
+                <span className="slider"></span>
+              </label>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
+                Maximum History Items
+              </label>
+              <input
+                type="number"
+                value={maxHistoryItems}
+                onChange={(e) => setMaxHistoryItems(Number(e.target.value))}
+                min="10"
+                max="1000"
+                step="10"
+                className="input w-full"
+              />
+              <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+                Older requests will be automatically removed
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Appearance & Display - UI and visual preferences */}
+        <div className="mb-8">
+          <h3 className="text-md font-medium mb-4" style={{ color: 'var(--text-secondary)' }}>Appearance & Display</h3>
+          <p className="text-xs mb-4" style={{ color: 'var(--text-muted)' }}>
+            Customize the interface and visual presentation
+          </p>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div>
+              <label className="block text-sm font-medium mb-3" style={{ color: 'var(--text-secondary)' }}>
+                Theme
+              </label>
+              <div className="custom-select w-full">
+                <select
+                  value={mode}
+                  onChange={(e) => {
+                    const newMode = e.target.value as 'light' | 'dark' | 'system';
+                    setMode(newMode);
+                  }}
+                  className="text-sm"
+                >
+                  <option value="dark">🌙 Dark</option>
+                  <option value="light">☀️ Light</option>
+                  <option value="system">🖥️ System</option>
+                </select>
+              </div>
+              <p className="text-xs mt-2" style={{ color: 'var(--text-muted)' }}>
+                System will use your OS theme preference
+              </p>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
+                Headers View Format
+              </label>
+              <div className="custom-select w-full">
+                <select
+                  value={headersViewFormat}
+                  onChange={(e) => setHeadersViewFormat(e.target.value as 'list' | 'table')}
+                  className="text-sm"
+                >
+                  <option value="list">📋 List View</option>
+                  <option value="table">📊 Table View</option>
+                </select>
+              </div>
+              <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+                Choose how to display response headers
+              </p>
+            </div>
+
             <div className="flex items-center justify-between">
               <div className="flex-1 mr-4">
                 <label className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>
@@ -462,30 +488,11 @@ const SettingsPanel: React.FC = () => {
               </label>
             </div>
 
-            <div>
-              <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
-                Response Headers View Format
-              </label>
-              <div className="custom-select max-w-xs">
-                <select
-                  value={headersViewFormat}
-                  onChange={(e) => setHeadersViewFormat(e.target.value as 'list' | 'table')}
-                  className="text-sm"
-                >
-                  <option value="list">📋 List View</option>
-                  <option value="table">📊 Table View</option>
-                </select>
-              </div>
-              <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
-                Choose how to display response headers
-              </p>
-            </div>
-
-            <div>
+            <div className="lg:col-span-2">
               <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
                 Panel Ratio (Request : Response)
               </label>
-              <div className="max-w-xs">
+              <div className="w-full">
                 <input
                   type="range"
                   min="0"
@@ -523,12 +530,15 @@ const SettingsPanel: React.FC = () => {
           </div>
         </div>
 
-        {/* Security Information */}
-        <div className="mt-8">
+        {/* Security & Privacy - Encryption and data protection */}
+        <div className="mb-8">
           <h3 className="text-md font-medium mb-4 flex items-center gap-2" style={{ color: 'var(--text-secondary)' }}>
             <Shield className="w-5 h-5 text-green-500" />
             Security & Privacy
           </h3>
+          <p className="text-xs mb-4" style={{ color: 'var(--text-muted)' }}>
+            Protect your sensitive data with encryption
+          </p>
           
           {/* Passphrase Management */}
           <div className="mb-4 p-4 rounded-lg" style={{ backgroundColor: 'var(--bg-secondary)' }}>
@@ -617,9 +627,12 @@ const SettingsPanel: React.FC = () => {
           </div>
         </div>
 
-        {/* Data Management */}
-        <div className="mt-8">
+        {/* Data Management - Import, export, and clear data */}
+        <div className="mb-8">
           <h3 className="text-md font-medium mb-4" style={{ color: 'var(--text-secondary)' }}>Data Management</h3>
+          <p className="text-xs mb-4" style={{ color: 'var(--text-muted)' }}>
+            Import, export, or clear your data
+          </p>
           <div className="flex justify-between items-center gap-3">
             <div className="flex gap-3">
               <button

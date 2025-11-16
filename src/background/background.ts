@@ -4,32 +4,10 @@
 // Declare browser global for Firefox
 declare const browser: any;
 
-// Handle extension icon click
-const handleIconClick = (tab: any) => {
-  // Get the URL for the extension page
-  let extensionUrl: string;
-  
-  // Try to get URL using chrome API first (works in both Chrome and Firefox)
-  if (chrome && chrome.runtime && chrome.runtime.getURL) {
-    extensionUrl = chrome.runtime.getURL('index.html');
-  } else if (typeof browser !== 'undefined' && browser.runtime && browser.runtime.getURL) {
-    extensionUrl = browser.runtime.getURL('index.html');
-  } else {
-    return;
-  }
-
-  // Open in a new tab
-  if (chrome && chrome.tabs && chrome.tabs.create) {
-    chrome.tabs.create({
-      url: extensionUrl,
-      active: true
-    });
-  } else if (typeof browser !== 'undefined' && browser.tabs && browser.tabs.create) {
-    browser.tabs.create({
-      url: extensionUrl,
-      active: true
-    });
-  }
+// Handle extension icon click - open in full page
+const handleIconClick = () => {
+  const extensionUrl = chrome.runtime.getURL('index.html');
+  chrome.tabs.create({ url: extensionUrl });
 };
 
 // Register click listener for Chrome Manifest V3

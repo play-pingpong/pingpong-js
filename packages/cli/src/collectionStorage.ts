@@ -14,10 +14,6 @@ export class CollectionStorage {
       cwd: 'pingpong',
       configName: 'collections'
     }) as any;
-      projectName: 'pingpong',
-      cwd: 'pingpong',
-      configName: 'collections'
-    }) as any;
     this.environmentsStore = new Conf({ 
       projectName: 'pingpong',
       cwd: 'pingpong',
