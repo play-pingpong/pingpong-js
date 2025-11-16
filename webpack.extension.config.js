@@ -28,8 +28,16 @@ module.exports = {
     alias: {
       '@': path.resolve(__dirname, '/src'),
       '@components': path.resolve(__dirname, '/src/components'),
-      '@pages': path.resolve(__dirname, '/src/pages')
-    }
+      '@pages': path.resolve(__dirname, '/src/pages'),
+      // Force browser entry point for pingpong-agent
+      'pingpong-agent': path.resolve(__dirname, 'packages/agent/dist/browser.js')
+    },
+    aliasFields: ['browser']
+  },
+  
+  externals: {
+    // Exclude Node.js-only dependencies
+    'undici': 'undefined'
   },
   
   module: {

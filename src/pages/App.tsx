@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ExternalLink, Github, Coffee, Settings } from 'lucide-react';
 import { Toaster } from 'react-hot-toast';
+import { HttpClient } from 'pingpong-agent';
 import TabManager, { TabManagerRef } from '../components/TabManager';
 import SidebarHistory from '../components/SidebarHistory';
 import SettingsPanel from '../components/SettingsPanel';
@@ -43,6 +44,7 @@ function AppContent() {
   const [panelRatio, setPanelRatio] = useState<'25-75' | '30-70' | '40-60' | '50-50' | '60-40' | '70-30' | '75-25'>('40-60');
   const [maxHistoryItems, setMaxHistoryItems] = useState(100);
   const [autoSaveHistory, setAutoSaveHistory] = useState(true);
+  const [defaultTimeout, setDefaultTimeout] = useState(30000);
   const tabManagerRef = React.useRef<TabManagerRef>(null);
   const [showPassphraseSetup, setShowPassphraseSetup] = useState(false);
   const { isPassphraseSet, setPassphrase, currentPassphrase } = usePassphrase();
@@ -69,6 +71,7 @@ function AppContent() {
           setPanelRatio(result.appSettings.panelRatio || '40-60');
           setMaxHistoryItems(result.appSettings.maxHistoryItems || 100);
           setAutoSaveHistory(result.appSettings.autoSaveHistory ?? true);
+          setDefaultTimeout(result.appSettings.defaultTimeout || 30000);
         }
       } catch (error) {
         console.error('Failed to load settings:', error);
@@ -84,6 +87,7 @@ function AppContent() {
         if (newSettings.panelRatio) setPanelRatio(newSettings.panelRatio);
         if (newSettings.maxHistoryItems !== undefined) setMaxHistoryItems(newSettings.maxHistoryItems);
         if (newSettings.autoSaveHistory !== undefined) setAutoSaveHistory(newSettings.autoSaveHistory);
+        if (newSettings.defaultTimeout !== undefined) setDefaultTimeout(newSettings.defaultTimeout);
       }
     };
     chrome.storage.onChanged.addListener(handleStorageChange);
@@ -97,7 +101,7 @@ function AppContent() {
   };
 
   const openWebsite = () => {
-    chrome.tabs.create({ url: 'https://0xdps.xyz' });
+    chrome.tabs.create({ url: 'https://dps.codes' });
   };
 
   const openBuyMeACoffee = () => {
@@ -106,39 +110,37 @@ function AppContent() {
 
   const handleSendRequest = async (tabId: string, requestData: RequestData) => {
     try {
-      const startTime = Date.now();
-      
-      const fetchOptions: RequestInit = {
-        method: requestData.method,
-        headers: {
-          'Content-Type': 'application/json',
-          'User-Agent': requestData.requestSettings?.userAgent || 'Mozilla/5.0 (0xPingPong API Client)',
-          ...requestData.headers
-        },
-        redirect: requestData.requestSettings?.followRedirects !== false ? 'follow' : 'manual'
+      // Use HttpClient from pingpong-agent
+      const client = new HttpClient({
+        timeout: defaultTimeout,
+        followRedirects: requestData.requestSettings?.followRedirects !== false
+      });
+
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        'User-Agent': requestData.requestSettings?.userAgent || 'Mozilla/5.0 (0xPingPong API Client)',
+        ...requestData.headers
       };
 
+      let body: string | undefined;
       if (requestData.method !== 'GET' && requestData.method !== 'HEAD' && requestData.body) {
-        fetchOptions.body = requestData.body;
+        body = requestData.body;
       }
 
-      const response = await fetch(requestData.url, fetchOptions);
-      const endTime = Date.now();
-      
-      const responseBody = await response.text();
-      const responseHeaders: Record<string, string> = {};
-      
-      response.headers.forEach((value, key) => {
-        responseHeaders[key] = value;
+      const response = await client.send({
+        method: requestData.method as any,
+        url: requestData.url,
+        headers,
+        body
       });
 
       const responseResult: ResponseData = {
         status: response.status,
         statusText: response.statusText,
-        headers: responseHeaders,
-        body: responseBody,
-        size: new Blob([responseBody]).size,
-        time: endTime - startTime
+        headers: response.headers as Record<string, string>,
+        body: response.body,
+        size: response.size,
+        time: response.time
       };
 
       // Update tab response

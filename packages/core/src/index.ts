@@ -1,9 +1,22 @@
 /**
- * @0xdps/pingpong-core
- * Core utilities and types for PingPong HTTP client
+ * pingpong-core
+ * Internal testing utilities for PingPong CLI and Extension
  */
 
+// Re-export HTTP types from agent for convenience
+export type {
+  HttpMethod,
+  HttpHeaders,
+  HttpRequest,
+  HttpResponse,
+  HttpClientOptions,
+  RequestOptions,
+} from 'pingpong-agent';
+
+// Export all core types
 export * from './types.js';
+
+// Export testing utilities
 export { VariableResolver } from './utils/variableResolver.js';
 export { CookieJar } from './utils/cookieJar.js';
 export { JSONPath } from './utils/jsonPath.js';

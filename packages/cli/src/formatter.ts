@@ -42,7 +42,8 @@ export class Formatter {
       });
       
       Object.entries(response.headers).forEach(([key, value]) => {
-        table.push([chalk.blue(key), value]);
+        const headerValue = Array.isArray(value) ? value.join(', ') : value;
+        table.push([chalk.blue(key), headerValue]);
       });
       
       lines.push(table.toString());

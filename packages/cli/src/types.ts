@@ -1,27 +1,8 @@
-// Shared types for CLI
-export interface HttpRequest {
-  method: string;
-  url: string;
-  headers?: Record<string, string>;
-  body?: string;
-}
+// Import shared types from core
+import type { HttpRequest, HttpResponse, RequestOptions, HttpHeaders, HttpMethod } from 'pingpong-core';
+export type { HttpRequest, HttpResponse, RequestOptions, HttpHeaders, HttpMethod };
 
-export interface HttpResponse {
-  status: number;
-  statusText: string;
-  headers: Record<string, string>;
-  body: string;
-  time: number;
-  size: number;
-}
-
-export interface RequestOptions {
-  timeout?: number;
-  followRedirects?: boolean;
-  maxRedirects?: number;
-  proxy?: string;
-}
-
+// CLI-specific types
 export interface HistoryItem {
   id: string;
   timestamp: string;

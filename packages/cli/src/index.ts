@@ -3,14 +3,15 @@ import { Command } from 'commander';
 import chalk from 'chalk';
 import ora from 'ora';
 import inquirer from 'inquirer';
-import { HttpClient } from './httpClient';
+import { HttpClient } from 'pingpong-agent';
+import type { HttpRequest as AgentHttpRequest, RequestOptions } from 'pingpong-agent';
+import { VariableResolver, AssertionEngine, JSONPath, LoadTester } from 'pingpong-core';
+import type { Collection, Environment, SavedRequest, LoadTestConfig } from 'pingpong-core';
 import { Storage } from './storage';
 import { Formatter } from './formatter';
-import { HttpRequest, HistoryItem } from './types';
+import { HttpRequest, HttpMethod, HistoryItem } from './types';
 import { collectionStorage } from './collectionStorage';
 import { cookieStorage } from './cookieStorage';
-import { VariableResolver, AssertionEngine, JSONPath, LoadTester } from 'pingpong-core';
-import type { Collection, Environment, SavedRequest, LoadTestConfig, HttpRequest as CoreHttpRequest } from 'pingpong-core';
 import { MultipartBuilder } from './multipart';
 import { LoadTestReporter } from './loadTestReporter';
 
@@ -110,7 +111,7 @@ async function runCollectionLoadTest(
 
         const body = savedReq.body ? resolver.resolve(savedReq.body) : undefined;
 
-        const request: CoreHttpRequest = {
+        const request: AgentHttpRequest = {
           method: savedReq.method as any,
           url,
           headers,
@@ -147,7 +148,7 @@ async function runCollectionLoadTest(
         time: 0,
         size: 0,
       };
-    }, {} as CoreHttpRequest);
+    }, {} as AgentHttpRequest);
 
     // Stop metrics
     clearInterval(metricsInterval);
@@ -247,7 +248,7 @@ program
       }
 
       const request: HttpRequest = {
-        method: method.toUpperCase(),
+        method: method.toUpperCase() as HttpMethod,
         url: resolvedUrl,
         headers: resolvedHeaders,
         body: resolvedBody
@@ -1037,7 +1038,7 @@ program
       }
 
       // Build request
-      const request: CoreHttpRequest = {
+      const request: AgentHttpRequest = {
         method: options.method.toUpperCase() as any,
         url,
         headers: Object.keys(headers).length > 0 ? headers : undefined,
