@@ -3,21 +3,22 @@ import { ArrowLeft, Book, Chrome } from 'lucide-react'
 
 export default function ExtensionDocs() {
   return (
-    <div className="container mx-auto px-4 py-12">
-      <div className="max-w-4xl mx-auto">
-        <Link href="/" className="inline-flex items-center text-primary-600 hover:text-primary-700 mb-8">
-          <ArrowLeft size={20} className="mr-2" />
-          Back to Home
-        </Link>
+    <div className="bg-dark-bg min-h-screen">
+      <div className="container mx-auto px-4 py-12">
+        <div className="max-w-4xl mx-auto">
+          <Link href="/" className="inline-flex items-center text-primary-400 hover:text-primary-300 mb-8">
+            <ArrowLeft size={20} className="mr-2" />
+            Back to Home
+          </Link>
 
-        <div className="flex items-center gap-4 mb-6">
-          <Chrome size={48} className="text-primary-600" />
-          <h1 className="text-4xl font-bold">Browser Extension Documentation</h1>
-        </div>
+          <div className="flex items-center gap-4 mb-6">
+            <Chrome size={48} className="text-primary-400" />
+            <h1 className="text-4xl font-bold text-white">Browser Extension Documentation</h1>
+          </div>
 
-        <p className="text-xl text-gray-600 mb-12">
-          Test APIs directly in your browser with a beautiful, intuitive interface.
-        </p>
+          <p className="text-xl text-gray-300 mb-12">
+            Test APIs directly in your browser with a beautiful, intuitive interface.
+          </p>
 
         <div className="grid md:grid-cols-2 gap-6 mb-12">
           <DocCard 
@@ -52,31 +53,32 @@ export default function ExtensionDocs() {
           />
         </div>
 
-        <div className="bg-primary-50 rounded-lg p-8">
-          <h2 className="text-2xl font-semibold mb-4">Quick Start</h2>
-          <ol className="space-y-4">
-            <li className="flex gap-4">
-              <span className="flex-shrink-0 w-8 h-8 bg-primary-600 text-white rounded-full flex items-center justify-center font-semibold">1</span>
-              <div>
-                <strong>Install the extension</strong>
-                <p className="text-gray-700">Download from Chrome Web Store or install manually</p>
-              </div>
-            </li>
-            <li className="flex gap-4">
-              <span className="flex-shrink-0 w-8 h-8 bg-primary-600 text-white rounded-full flex items-center justify-center font-semibold">2</span>
-              <div>
-                <strong>Click the extension icon</strong>
-                <p className="text-gray-700">Open PingPong from your browser toolbar</p>
-              </div>
-            </li>
-            <li className="flex gap-4">
-              <span className="flex-shrink-0 w-8 h-8 bg-primary-600 text-white rounded-full flex items-center justify-center font-semibold">3</span>
-              <div>
-                <strong>Start testing</strong>
-                <p className="text-gray-700">Enter a URL, select method, and hit send!</p>
-              </div>
-            </li>
-          </ol>
+          <div className="bg-dark-surface border border-dark-border rounded-lg p-8">
+            <h2 className="text-2xl font-semibold mb-4 text-white">Quick Start</h2>
+            <ol className="space-y-4">
+              <li className="flex gap-4">
+                <span className="flex-shrink-0 w-8 h-8 bg-primary-600 text-white rounded-full flex items-center justify-center font-semibold">1</span>
+                <div>
+                  <strong className="text-white">Install the extension</strong>
+                  <p className="text-gray-300">Download from Chrome Web Store or install manually</p>
+                </div>
+              </li>
+              <li className="flex gap-4">
+                <span className="flex-shrink-0 w-8 h-8 bg-primary-600 text-white rounded-full flex items-center justify-center font-semibold">2</span>
+                <div>
+                  <strong className="text-white">Click the extension icon</strong>
+                  <p className="text-gray-300">Open PingPong from your browser toolbar</p>
+                </div>
+              </li>
+              <li className="flex gap-4">
+                <span className="flex-shrink-0 w-8 h-8 bg-primary-600 text-white rounded-full flex items-center justify-center font-semibold">3</span>
+                <div>
+                  <strong className="text-white">Start testing</strong>
+                  <p className="text-gray-300">Enter a URL, select method, and hit send!</p>
+                </div>
+              </li>
+            </ol>
+          </div>
         </div>
       </div>
     </div>
@@ -87,13 +89,13 @@ function DocCard({ title, description, href }: { title: string, description: str
   return (
     <Link 
       href={href}
-      className="block bg-white border border-gray-200 rounded-lg p-6 hover:border-primary-600 hover:shadow-md transition group"
+      className="block bg-dark-surface border border-dark-border rounded-lg p-6 hover:border-primary-600/50 hover:shadow-xl transition-all group"
     >
       <div className="flex items-start justify-between mb-2">
-        <h3 className="text-xl font-semibold text-gray-900 group-hover:text-primary-600">{title}</h3>
-        <Book size={20} className="text-gray-400 group-hover:text-primary-600" />
+        <h3 className="text-xl font-semibold text-white group-hover:text-primary-400">{title}</h3>
+        <Book size={20} className="text-gray-400 group-hover:text-primary-400" />
       </div>
-      <p className="text-gray-600">{description}</p>
+      <p className="text-gray-300">{description}</p>
     </Link>
   )
 }

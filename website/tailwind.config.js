@@ -1,5 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
+  darkMode: 'class',
   content: [
     './pages/**/*.{js,ts,jsx,tsx,mdx}',
     './components/**/*.{js,ts,jsx,tsx,mdx}',
@@ -20,18 +21,37 @@ module.exports = {
           800: '#075985',
           900: '#0c4a6e',
         },
+        dark: {
+          bg: '#0f172a',
+          surface: '#1e293b',
+          border: '#334155',
+        },
       },
       typography: (theme) => ({
         DEFAULT: {
           css: {
             maxWidth: 'none',
-            color: theme('colors.gray.700'),
+            color: theme('colors.gray.300'),
+            a: {
+              color: theme('colors.primary.400'),
+              '&:hover': {
+                color: theme('colors.primary.300'),
+              },
+            },
+            h1: { color: theme('colors.gray.100') },
+            h2: { color: theme('colors.gray.100') },
+            h3: { color: theme('colors.gray.100') },
+            h4: { color: theme('colors.gray.100') },
+            strong: { color: theme('colors.gray.100') },
             code: {
-              backgroundColor: theme('colors.gray.100'),
+              backgroundColor: theme('colors.gray.800'),
+              color: theme('colors.primary.300'),
               padding: '0.25rem 0.4rem',
               borderRadius: '0.25rem',
               fontWeight: '600',
             },
+            'code::before': { content: '""' },
+            'code::after': { content: '""' },
           },
         },
       }),

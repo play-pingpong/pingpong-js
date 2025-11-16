@@ -2,47 +2,44 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --foreground-rgb: 0, 0, 0;
-  --background-rgb: 255, 255, 255;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --foreground-rgb: 255, 255, 255;
-    --background-rgb: 15, 23, 42;
+@layer base {
+  html {
+    @apply bg-dark-bg;
   }
-}
 
-body {
-  color: rgb(var(--foreground-rgb));
-  background: rgb(var(--background-rgb));
+  body {
+    @apply bg-dark-bg text-gray-100;
+  }
 }
 
 /* Custom scrollbar */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 10px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #f1f1f1;
+  @apply bg-dark-surface;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #888;
-  border-radius: 4px;
+  @apply bg-gray-600 rounded;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #555;
+  @apply bg-gray-500;
 }
 
 /* Code blocks */
 pre {
-  @apply rounded-lg p-4 overflow-x-auto;
+  @apply rounded-lg p-4 overflow-x-auto bg-gray-900 border border-gray-800;
 }
 
 code {
-  @apply text-sm font-mono;
+  @apply text-sm font-mono text-primary-300;
+}
+
+/* Smooth transitions */
+* {
+  @apply transition-colors duration-200;
 }

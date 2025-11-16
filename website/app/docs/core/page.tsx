@@ -3,21 +3,22 @@ import { ArrowLeft, Code2, Book } from 'lucide-react'
 
 export default function CoreDocs() {
   return (
-    <div className="container mx-auto px-4 py-12">
-      <div className="max-w-4xl mx-auto">
-        <Link href="/" className="inline-flex items-center text-primary-600 hover:text-primary-700 mb-8">
-          <ArrowLeft size={20} className="mr-2" />
-          Back to Home
-        </Link>
+    <div className="bg-dark-bg min-h-screen">
+      <div className="container mx-auto px-4 py-12">
+        <div className="max-w-4xl mx-auto">
+          <Link href="/" className="inline-flex items-center text-primary-400 hover:text-primary-300 mb-8">
+            <ArrowLeft size={20} className="mr-2" />
+            Back to Home
+          </Link>
 
-        <div className="flex items-center gap-4 mb-6">
-          <Code2 size={48} className="text-primary-600" />
-          <h1 className="text-4xl font-bold">Core Library Documentation</h1>
-        </div>
+          <div className="flex items-center gap-4 mb-6">
+            <Code2 size={48} className="text-primary-400" />
+            <h1 className="text-4xl font-bold text-white">Core Library Documentation</h1>
+          </div>
 
-        <p className="text-xl text-gray-600 mb-12">
-          TypeScript/JavaScript library for programmatic API testing in Node.js applications.
-        </p>
+          <p className="text-xl text-gray-300 mb-12">
+            TypeScript/JavaScript library for programmatic API testing in Node.js applications.
+          </p>
 
         <div className="grid md:grid-cols-2 gap-6 mb-12">
           <DocCard 
@@ -62,10 +63,10 @@ export default function CoreDocs() {
           />
         </div>
 
-        <div className="bg-primary-50 rounded-lg p-8">
-          <h2 className="text-2xl font-semibold mb-4">Quick Start</h2>
-          <div className="bg-gray-900 text-gray-100 rounded-lg p-6 mb-4">
-            <pre className="text-sm overflow-x-auto">
+          <div className="bg-dark-surface border border-dark-border rounded-lg p-8">
+            <h2 className="text-2xl font-semibold mb-4 text-white">Quick Start</h2>
+            <div className="bg-gray-900 border border-gray-800 text-gray-100 rounded-lg p-6 mb-4">
+              <pre className="text-sm overflow-x-auto">
 <code>{`// Install the package
 npm install pingpong-core
 
@@ -91,7 +92,8 @@ const results = await loadTester.run({
 });
 
 console.log(\`Average response time: \${results.averageResponseTime}ms\`);`}</code>
-            </pre>
+              </pre>
+            </div>
           </div>
         </div>
       </div>
@@ -103,13 +105,13 @@ function DocCard({ title, description, href }: { title: string, description: str
   return (
     <Link 
       href={href}
-      className="block bg-white border border-gray-200 rounded-lg p-6 hover:border-primary-600 hover:shadow-md transition group"
+      className="block bg-dark-surface border border-dark-border rounded-lg p-6 hover:border-primary-600/50 hover:shadow-xl transition-all group"
     >
       <div className="flex items-start justify-between mb-2">
-        <h3 className="text-xl font-semibold text-gray-900 group-hover:text-primary-600">{title}</h3>
-        <Book size={20} className="text-gray-400 group-hover:text-primary-600" />
+        <h3 className="text-xl font-semibold text-white group-hover:text-primary-400">{title}</h3>
+        <Book size={20} className="text-gray-400 group-hover:text-primary-400" />
       </div>
-      <p className="text-gray-600">{description}</p>
+      <p className="text-gray-300">{description}</p>
     </Link>
   )
 }
