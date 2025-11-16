@@ -150,10 +150,12 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
     formDataFields: Record<string, string>;
     xwwwFormFields: Record<string, string>;
   } | null>(null);
-  // Request settings
+  // Request settings - initialize from requestData with fallback to defaults
   const [userAgent, setUserAgent] = React.useState(requestData.requestSettings?.userAgent || 'Mozilla/5.0 (0xPingPong API Client)');
   const [followRedirects, setFollowRedirects] = React.useState(requestData.requestSettings?.followRedirects ?? true);
   const [httpVersion, setHttpVersion] = React.useState<'1.1' | '2'>(requestData.requestSettings?.httpVersion || '1.1');
+  const [requestTimeout, setRequestTimeout] = React.useState(requestData.requestSettings?.timeout || 30000);
+  const [autoSaveHistory, setAutoSaveHistory] = React.useState(requestData.requestSettings?.autoSaveHistory ?? true);
   
   // Update requestData when settings change
   React.useEffect(() => {
@@ -162,10 +164,12 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
       requestSettings: {
         userAgent,
         followRedirects,
-        httpVersion
+        httpVersion,
+        timeout: requestTimeout,
+        autoSaveHistory
       }
     });
-  }, [userAgent, followRedirects, httpVersion]);
+  }, [userAgent, followRedirects, httpVersion, requestTimeout, autoSaveHistory]);
   
   // Collapse states for request tab sections
   const [expandedSections, setExpandedSections] = useState({
@@ -1169,6 +1173,45 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                 <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
                   Protocol version to use for the request
                 </p>
+              </div>
+
+              {/* Timeout */}
+              <div>
+                <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
+                  Request Timeout
+                </label>
+                <input
+                  type="number"
+                  value={requestTimeout}
+                  onChange={(e) => setRequestTimeout(Math.max(1000, parseInt(e.target.value) || 30000))}
+                  min="1000"
+                  step="1000"
+                  className="input-field w-48"
+                />
+                <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+                  Maximum time to wait for response (milliseconds)
+                </p>
+              </div>
+
+              {/* Auto-save to History */}
+              <div className="flex items-center justify-between">
+                <div>
+                  <label className="block text-sm font-medium mb-1" style={{ color: 'var(--text-secondary)' }}>
+                    Save to History
+                  </label>
+                  <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                    Automatically save this request to history
+                  </p>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={autoSaveHistory}
+                    onChange={(e) => setAutoSaveHistory(e.target.checked)}
+                    className="sr-only peer"
+                  />
+                  <div className="w-11 h-6 bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-0xdps-500"></div>
+                </label>
               </div>
 
               {/* Info Note */}

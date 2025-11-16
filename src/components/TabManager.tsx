@@ -18,6 +18,13 @@ interface Tab {
 interface TabManagerProps {
   onSendRequest: (tabId: string, requestData: RequestData) => Promise<void>;
   panelRatio: '25-75' | '30-70' | '40-60' | '50-50' | '60-40' | '70-30' | '75-25';
+  defaultSettings: {
+    userAgent: string;
+    followRedirects: boolean;
+    httpVersion: '1.1' | '2';
+    timeout: number;
+    autoSaveHistory: boolean;
+  };
 }
 
 export interface TabManagerRef {
@@ -26,7 +33,7 @@ export interface TabManagerRef {
   loadHistoryIntoActiveTab: (request: RequestData, response: ResponseData) => void;
 }
 
-const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({ onSendRequest, panelRatio }, ref) => {
+const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({ onSendRequest, panelRatio, defaultSettings }, ref) => {
   // Convert ratio string to grid template columns
   const getGridTemplateColumns = (ratio: string) => {
     const [left, right] = ratio.split('-').map(Number);
@@ -54,7 +61,8 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({ onSendRequest, 
         headers: {},
         params: {},
         auth: { type: 'none' },
-        body: ''
+        body: '',
+        requestSettings: { ...defaultSettings }
       },
       responseData: null,
       isLoading: false,
@@ -75,7 +83,8 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({ onSendRequest, 
         headers: {},
         params: {},
         auth: { type: 'none' },
-        body: ''
+        body: '',
+        requestSettings: { ...defaultSettings }
       },
       responseData: null,
       isLoading: false,

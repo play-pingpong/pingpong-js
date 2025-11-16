@@ -53,7 +53,10 @@ const getDefaultSettings = () => ({
   showResponseTime: true,
   showRequestSize: true,
   headersViewFormat: 'table',
-  panelRatio: '40-60'
+  panelRatio: '40-60',
+  defaultUserAgent: 'Mozilla/5.0 (0xPingPong API Client)',
+  defaultFollowRedirects: true,
+  defaultHttpVersion: '1.1'
 });
 
 // Handle extension installation and updates

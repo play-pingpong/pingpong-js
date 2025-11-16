@@ -29,6 +29,8 @@ export interface RequestData {
     userAgent: string;
     followRedirects: boolean;
     httpVersion: '1.1' | '2';
+    timeout: number;
+    autoSaveHistory: boolean;
   };
 }
 
@@ -52,6 +54,9 @@ function AppContent() {
   const [maxHistoryItems, setMaxHistoryItems] = useState(100);
   const [autoSaveHistory, setAutoSaveHistory] = useState(true);
   const [defaultTimeout, setDefaultTimeout] = useState(30000);
+  const [defaultUserAgent, setDefaultUserAgent] = useState('Mozilla/5.0 (0xPingPong API Client)');
+  const [defaultFollowRedirects, setDefaultFollowRedirects] = useState(true);
+  const [defaultHttpVersion, setDefaultHttpVersion] = useState<'1.1' | '2'>('1.1');
   const tabManagerRef = React.useRef<TabManagerRef>(null);
   const [showPassphraseSetup, setShowPassphraseSetup] = useState(false);
   const { isPassphraseSet, setPassphrase, currentPassphrase } = usePassphrase();
@@ -123,6 +128,9 @@ function AppContent() {
           setMaxHistoryItems(result.appSettings.maxHistoryItems || 100);
           setAutoSaveHistory(result.appSettings.autoSaveHistory ?? true);
           setDefaultTimeout(result.appSettings.defaultTimeout || 30000);
+          setDefaultUserAgent(result.appSettings.defaultUserAgent || 'Mozilla/5.0 (0xPingPong API Client)');
+          setDefaultFollowRedirects(result.appSettings.defaultFollowRedirects ?? true);
+          setDefaultHttpVersion(result.appSettings.defaultHttpVersion || '1.1');
         }
       } catch (error) {
         console.error('Failed to load settings:', error);
@@ -139,6 +147,9 @@ function AppContent() {
         if (newSettings.maxHistoryItems !== undefined) setMaxHistoryItems(newSettings.maxHistoryItems);
         if (newSettings.autoSaveHistory !== undefined) setAutoSaveHistory(newSettings.autoSaveHistory);
         if (newSettings.defaultTimeout !== undefined) setDefaultTimeout(newSettings.defaultTimeout);
+        if (newSettings.defaultUserAgent !== undefined) setDefaultUserAgent(newSettings.defaultUserAgent);
+        if (newSettings.defaultFollowRedirects !== undefined) setDefaultFollowRedirects(newSettings.defaultFollowRedirects);
+        if (newSettings.defaultHttpVersion !== undefined) setDefaultHttpVersion(newSettings.defaultHttpVersion);
       }
     };
     chrome.storage.onChanged.addListener(handleStorageChange);
@@ -192,16 +203,22 @@ function AppContent() {
       // Resolve variables in URL
       const resolvedUrl = resolver.resolve(requestData.url);
       
+      // Get request settings with fallback to defaults
+      const timeout = requestData.requestSettings?.timeout ?? defaultTimeout;
+      const followRedirects = requestData.requestSettings?.followRedirects ?? defaultFollowRedirects;
+      const userAgent = requestData.requestSettings?.userAgent ?? defaultUserAgent;
+      const shouldSaveHistory = requestData.requestSettings?.autoSaveHistory ?? autoSaveHistory;
+      
       // Use HttpClient from pingpong-agent
       const client = new HttpClient({
-        timeout: defaultTimeout,
-        followRedirects: requestData.requestSettings?.followRedirects !== false
+        timeout: timeout,
+        followRedirects: followRedirects
       });
 
       // Resolve variables in headers
       const headers: Record<string, string> = {};
       headers['Content-Type'] = 'application/json';
-      headers['User-Agent'] = requestData.requestSettings?.userAgent || 'Mozilla/5.0 (0xPingPong API Client)';
+      headers['User-Agent'] = userAgent;
       
       Object.entries(requestData.headers).forEach(([key, value]) => {
         headers[key] = resolver.resolve(value);
@@ -274,8 +291,8 @@ function AppContent() {
         response: responseResult
       };
 
-      // Save to chrome.storage.local (only if autoSaveHistory is enabled)
-      if (autoSaveHistory) {
+      // Save to chrome.storage.local (only if per-request autoSaveHistory is enabled)
+      if (shouldSaveHistory) {
       try {
         const getStorageAPI = () => {
           if (typeof chrome !== 'undefined' && chrome.storage) {
@@ -655,6 +672,13 @@ function AppContent() {
                 ref={tabManagerRef}
                 onSendRequest={handleSendRequest}
                 panelRatio={panelRatio}
+                defaultSettings={{
+                  userAgent: defaultUserAgent,
+                  followRedirects: defaultFollowRedirects,
+                  httpVersion: defaultHttpVersion,
+                  timeout: defaultTimeout,
+                  autoSaveHistory: autoSaveHistory
+                }}
               />
             )}
           </div>

@@ -22,6 +22,10 @@ const SettingsPanel: React.FC = () => {
   const [showRequestSize, setShowRequestSize] = React.useState(true);
   const [headersViewFormat, setHeadersViewFormat] = React.useState<'list' | 'table'>('table');
   const [panelRatio, setPanelRatio] = React.useState<'25-75' | '30-70' | '40-60' | '50-50' | '60-40' | '70-30' | '75-25'>('40-60');
+  // New default request settings
+  const [defaultUserAgent, setDefaultUserAgent] = React.useState('Mozilla/5.0 (0xPingPong API Client)');
+  const [defaultFollowRedirects, setDefaultFollowRedirects] = React.useState(true);
+  const [defaultHttpVersion, setDefaultHttpVersion] = React.useState<'1.1' | '2'>('1.1');
 
   React.useEffect(() => {
     loadSettings();
@@ -67,6 +71,9 @@ const SettingsPanel: React.FC = () => {
         setShowRequestSize(s.showRequestSize ?? true);
         setHeadersViewFormat(s.headersViewFormat ?? 'table');
         setPanelRatio(s.panelRatio ?? '40-60');
+        setDefaultUserAgent(s.defaultUserAgent ?? 'Mozilla/5.0 (0xPingPong API Client)');
+        setDefaultFollowRedirects(s.defaultFollowRedirects ?? true);
+        setDefaultHttpVersion(s.defaultHttpVersion ?? '1.1');
       }
     } catch (error) {
       console.error('Failed to load settings:', error);
@@ -82,7 +89,10 @@ const SettingsPanel: React.FC = () => {
         showResponseTime,
         showRequestSize,
         headersViewFormat,
-        panelRatio
+        panelRatio,
+        defaultUserAgent,
+        defaultFollowRedirects,
+        defaultHttpVersion
       };
       
       await chrome.storage.local.set({ 
@@ -302,7 +312,65 @@ const SettingsPanel: React.FC = () => {
                   className="input w-full max-w-xs"
                 />
                 <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
-                  Timeout for HTTP requests (1-300 seconds)
+                  Default timeout for HTTP requests (1-300 seconds)
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
+                  Default User-Agent
+                </label>
+                <div className="custom-select w-full max-w-2xl">
+                  <select
+                    value={defaultUserAgent}
+                    onChange={(e) => setDefaultUserAgent(e.target.value)}
+                  >
+                    <option value="Mozilla/5.0 (0xPingPong API Client)">0xPingPong API Client</option>
+                    <option value="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36">Chrome (Windows)</option>
+                    <option value="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36">Chrome (macOS)</option>
+                    <option value="Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:121.0) Gecko/20100101 Firefox/121.0">Firefox (Windows)</option>
+                    <option value="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Safari/605.1.15">Safari (macOS)</option>
+                  </select>
+                </div>
+                <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+                  Default User-Agent header for new requests
+                </p>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <div className="flex-1 mr-4">
+                  <label className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>
+                    Default Follow Redirects
+                  </label>
+                  <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                    Automatically follow HTTP 3xx redirects by default
+                  </p>
+                </div>
+                <label className="switch">
+                  <input
+                    type="checkbox"
+                    checked={defaultFollowRedirects}
+                    onChange={(e) => setDefaultFollowRedirects(e.target.checked)}
+                  />
+                  <span className="slider"></span>
+                </label>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
+                  Default HTTP Version
+                </label>
+                <div className="custom-select w-48">
+                  <select
+                    value={defaultHttpVersion}
+                    onChange={(e) => setDefaultHttpVersion(e.target.value as '1.1' | '2')}
+                  >
+                    <option value="1.1">HTTP/1.1</option>
+                    <option value="2">HTTP/2</option>
+                  </select>
+                </div>
+                <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+                  Default HTTP protocol version for new requests
                 </p>
               </div>
             </div>
