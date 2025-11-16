@@ -10,7 +10,11 @@ export class CookieStorage {
   private jar: CookieJar;
 
   constructor() {
-    this.store = new Conf({ projectName: 'pingpong-cookies' }) as any;
+    this.store = new Conf({ 
+      projectName: 'pingpong',
+      cwd: 'pingpong',
+      configName: 'cookies'
+    }) as any;
     this.jar = new CookieJar();
     this.load();
   }

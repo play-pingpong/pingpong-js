@@ -9,8 +9,20 @@ export class CollectionStorage {
   private environmentsStore: Conf<any>;
 
   constructor() {
-    this.collectionsStore = new Conf({ projectName: 'pingpong-collections' }) as any;
-    this.environmentsStore = new Conf({ projectName: 'pingpong-environments' }) as any;
+    this.collectionsStore = new Conf({ 
+      projectName: 'pingpong',
+      cwd: 'pingpong',
+      configName: 'collections'
+    }) as any;
+      projectName: 'pingpong',
+      cwd: 'pingpong',
+      configName: 'collections'
+    }) as any;
+    this.environmentsStore = new Conf({ 
+      projectName: 'pingpong',
+      cwd: 'pingpong',
+      configName: 'environments'
+    }) as any;
   }
 
   // Collections
