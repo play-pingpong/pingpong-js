@@ -799,7 +799,7 @@ function AppContent() {
                       </button>
                     </div>
 
-                    <div className="flex-[50%] flex items-center gap-3" style={{ marginLeft: '-2rem' }}>
+                    <div className="flex-[50%] flex items-center gap-3">
                       <HelpCircle className="w-6 h-6 text-primary-500" />
                       <h2 className="text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>Help & Documentation</h2>
                     </div>

@@ -10,15 +10,6 @@ const HelpPanel: React.FC = () => {
   return (
     <div className="h-full overflow-auto transition-colors" style={{ backgroundColor: 'var(--bg-primary)' }}>
       <div className="max-w-4xl mx-auto p-6">
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-3">
-            <HelpCircle className="w-6 h-6 text-primary-500" />
-            <h2 className="text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>
-              Help & Documentation
-            </h2>
-          </div>
-        </div>
-
         {/* Navigation Tabs */}
         <div className="flex gap-2 mb-6 border-b" style={{ borderColor: 'var(--border-color)' }}>
           <button

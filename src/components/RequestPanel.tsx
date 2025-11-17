@@ -653,6 +653,7 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
             value={requestData.url}
             onChange={(e) => handleUrlChange(e.target.value)}
             className="input-field flex-1"
+            title="Focus with ⌘/Ctrl+K"
           />
         </div>
 
@@ -662,6 +663,7 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
           onClick={onSendRequest}
           disabled={!requestData.url || isLoading}
             className="btn-primary flex-1 disabled:opacity-50 disabled:cursor-not-allowed"
+          title={isLoading ? '' : 'Send Request (⌘/Ctrl+Enter)'}
         >
           {isLoading ? 'Sending...' : 'Send Request'}
         </button>

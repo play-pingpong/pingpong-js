@@ -273,6 +273,7 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({ onLoadRequest, onOpenSe
           onClick={onOpenSettings}
           className="w-full flex items-center gap-2 px-3 py-2 rounded-md transition-colors hover:bg-[var(--bg-tertiary)]"
           style={{ color: 'var(--text-primary)' }}
+          title="⌘/Ctrl+Shift+S"
         >
           <Settings className="w-4 h-4" />
           <span className="text-sm font-medium">Settings</span>
