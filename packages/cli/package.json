@@ -52,7 +52,7 @@
     "conf": "^10.2.0",
     "inquirer": "^8.2.6",
     "ora": "^5.4.1",
-    "@pingpong/agent": "file:../agent",
+    "@pingpong/fetch": "file:../agent",
     "@pingpong/core": "file:../core",
     "pretty-ms": "^9.3.0"
   },

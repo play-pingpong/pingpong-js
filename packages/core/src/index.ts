@@ -11,7 +11,7 @@ export type {
   HttpResponse,
   HttpClientOptions,
   RequestOptions,
-} from '@pingpong/agent';
+} from '@pingpong/fetch';
 
 // Export all core types
 export * from './types.js';

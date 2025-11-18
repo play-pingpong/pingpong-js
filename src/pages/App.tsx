@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ExternalLink, Github, Coffee, Settings, Globe, HelpCircle } from 'lucide-react';
 import { Toaster } from 'react-hot-toast';
 import toast from 'react-hot-toast';
-import { HttpClient } from '@pingpong/agent';
+import { HttpClient } from '@pingpong/fetch';
 import { VariableResolver, CookieJar } from '@pingpong/core';
 import TabManager, { TabManagerRef } from '../components/TabManager';
 import SidebarHistory from '../components/SidebarHistory';
