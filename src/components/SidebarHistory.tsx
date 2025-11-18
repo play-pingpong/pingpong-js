@@ -29,6 +29,7 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({ onLoadRequest, onOpenSe
   const [history, setHistory] = React.useState<RequestHistory[]>([]);
   const [searchTerm, setSearchTerm] = React.useState('');
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
+  const [expandedGroups, setExpandedGroups] = React.useState<Set<string>>(new Set());
   const { currentPassphrase, isPassphraseSet } = usePassphrase();
 
   const getStorageAPI = () => {
@@ -127,6 +128,70 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({ onLoadRequest, onOpenSe
     return matchesSearch;
   });
 
+  // Group consecutive identical requests (same method + URL)
+  const groupedHistory = React.useMemo(() => {
+    const groups: Array<{ key: string; items: RequestHistory[]; mostRecent: RequestHistory }> = [];
+    
+    filteredHistory.forEach((item, index) => {
+      const key = `${item.request.method}:${item.request.url}`;
+      
+      // Check if this item is the same as the previous group
+      if (groups.length > 0) {
+        const lastGroup = groups[groups.length - 1];
+        const lastKey = `${lastGroup.mostRecent.request.method}:${lastGroup.mostRecent.request.url}`;
+        
+        if (key === lastKey) {
+          // Add to existing group
+          lastGroup.items.push(item);
+          // Update mostRecent to the newest one
+          if (new Date(item.timestamp) > new Date(lastGroup.mostRecent.timestamp)) {
+            lastGroup.mostRecent = item;
+          }
+          return;
+        }
+      }
+      
+      // Start a new group
+      groups.push({
+        key: `${key}-${index}`, // Make key unique per group instance
+        items: [item],
+        mostRecent: item
+      });
+    });
+
+    return groups;
+  }, [filteredHistory]);
+
+  const toggleGroup = (key: string) => {
+    setExpandedGroups(prev => {
+      const next = new Set(prev);
+      if (next.has(key)) {
+        next.delete(key);
+      } else {
+        next.add(key);
+      }
+      return next;
+    });
+  };
+
+  const deleteGroup = async (items: RequestHistory[], e: React.MouseEvent) => {
+    e.stopPropagation();
+    const idsToDelete = new Set(items.map(item => item.id));
+    const updatedHistory = history.filter(item => !idsToDelete.has(item.id));
+    setHistory(updatedHistory);
+    
+    try {
+      const storageAPI = getStorageAPI();
+      if (storageAPI) {
+        await new Promise<void>((resolve) => {
+          storageAPI.set({ history: updatedHistory }, () => resolve());
+        });
+      }
+    } catch (error) {
+      console.error('Failed to delete history items:', error);
+    }
+  };
+
   const formatDate = (timestamp: string) => {
     const date = new Date(timestamp);
     const now = new Date();
@@ -214,46 +279,123 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({ onLoadRequest, onOpenSe
           </div>
         ) : (
           <div>
-            {filteredHistory.map((item, index) => (
-              <div key={item.id}>
-                <div
-                  className={`group px-4 py-3 transition-colors cursor-pointer ${
-                    selectedId === item.id 
-                      ? 'bg-[var(--bg-tertiary)]' 
-                      : 'hover:bg-[var(--bg-tertiary)]'
-                  }`}
-                  onClick={() => {
-                    setSelectedId(item.id);
-                    onLoadRequest(item.request, item.response);
-                  }}
-                >
-                  <div className="flex items-center justify-between mb-1">
-                    <div className="flex items-center gap-2">
-                      <span className={`text-xs font-medium ${getMethodColor(item.request.method)}`}>
-                        {item.request.method}
-                      </span>
-                      <span className={`text-xs ${getStatusColor(item.response.status)}`}>
-                        {item.response.status}
-                      </span>
+            {groupedHistory.map((group, groupIndex) => {
+              const isExpanded = expandedGroups.has(group.key);
+              const showCount = group.items.length > 1;
+              
+              return (
+                <div key={group.key}>
+                  {/* Group Header */}
+                  <div
+                    className={`group px-4 py-3 transition-colors cursor-pointer ${
+                      selectedId === group.mostRecent.id && !isExpanded
+                        ? 'bg-[var(--bg-tertiary)]' 
+                        : 'hover:bg-[var(--bg-tertiary)]'
+                    }`}
+                    onClick={() => {
+                      if (showCount) {
+                        toggleGroup(group.key);
+                      } else {
+                        setSelectedId(group.mostRecent.id);
+                        onLoadRequest(group.mostRecent.request, group.mostRecent.response);
+                      }
+                    }}
+                  >
+                    <div className="flex items-center justify-between mb-1">
+                      <div className="flex items-center gap-2">
+                        <span className={`text-xs font-medium ${getMethodColor(group.mostRecent.request.method)}`}>
+                          {group.mostRecent.request.method}
+                        </span>
+                        <span className={`text-xs ${getStatusColor(group.mostRecent.response.status)}`}>
+                          {group.mostRecent.response.status}
+                        </span>
+                        {showCount && (
+                          <span 
+                            className="text-xs px-1.5 py-0.5 rounded font-medium"
+                            style={{ 
+                              backgroundColor: 'var(--bg-primary)', 
+                              color: 'var(--text-primary)' 
+                            }}
+                          >
+                            ×{group.items.length}
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <span className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
+                          {formatDate(group.mostRecent.timestamp)}
+                        </span>
+                        <button
+                          onClick={(e) => deleteGroup(group.items, e)}
+                          className="transition-colors hover:text-red-400 opacity-0 group-hover:opacity-100"
+                          style={{ color: 'var(--text-tertiary)' }}
+                          title={showCount ? `Delete all ${group.items.length} requests` : 'Delete request'}
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      </div>
                     </div>
-                    <button
-                      onClick={(e) => deleteItem(item.id, e)}
-                      className="transition-colors hover:text-red-400 opacity-0 group-hover:opacity-100"
-                      style={{ color: 'var(--text-tertiary)' }}
-                    >
-                      <Trash2 className="w-3 h-3" />
-                    </button>
+                    
+                    <div className="text-xs truncate mb-1" style={{ color: 'var(--text-secondary)' }}>
+                      {group.mostRecent.request.url}
+                    </div>
+                    
+                    {/* Show time and size for single requests */}
+                    {!showCount && (
+                      <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                        {group.mostRecent.response.time}ms · {(group.mostRecent.response.size / 1024).toFixed(1)}KB
+                      </div>
+                    )}
                   </div>
-                  
-                  <div className="text-xs truncate" style={{ color: 'var(--text-secondary)' }}>
-                    {item.request.url}
-                  </div>
+
+                  {/* Expanded Items */}
+                  {isExpanded && showCount && (
+                    <div style={{ backgroundColor: 'var(--bg-primary)' }}>
+                      {group.items.map((item, itemIndex) => (
+                        <div
+                          key={item.id}
+                          className={`group px-4 py-2 pl-8 transition-colors cursor-pointer border-l-2 ${
+                            selectedId === item.id
+                              ? 'bg-[var(--bg-tertiary)] border-primary-500'
+                              : 'hover:bg-[var(--bg-tertiary)] border-transparent'
+                          }`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedId(item.id);
+                            onLoadRequest(item.request, item.response);
+                          }}
+                        >
+                          <div className="flex items-center justify-between mb-1">
+                            <div className="flex items-center gap-2">
+                              <span className={`text-xs ${getStatusColor(item.response.status)}`}>
+                                {item.response.status}
+                              </span>
+                              <span className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
+                                {formatDate(item.timestamp)}
+                              </span>
+                            </div>
+                            <button
+                              onClick={(e) => deleteItem(item.id, e)}
+                              className="transition-colors hover:text-red-400 opacity-0 group-hover:opacity-100"
+                              style={{ color: 'var(--text-tertiary)' }}
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          </div>
+                          <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                            {item.response.time}ms · {(item.response.size / 1024).toFixed(1)}KB
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {groupIndex < groupedHistory.length - 1 && (
+                    <div style={{ borderBottomColor: 'var(--border-color)', borderBottomWidth: '1px' }} />
+                  )}
                 </div>
-                {index < filteredHistory.length - 1 && (
-                  <div style={{ borderBottomColor: 'var(--border-color)', borderBottomWidth: '1px' }} />
-                )}
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
