@@ -1,7 +1,7 @@
 import React from 'react';
 import { ResponseData } from '../pages/App';
 import { Copy, FileText, Filter, X } from 'lucide-react';
-import { JSONPath } from 'pingpong-core';
+import { JSONPath } from '@pingpong/core';
 
 interface ResponsePanelProps {
   responseData: ResponseData | null;

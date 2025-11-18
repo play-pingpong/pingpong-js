@@ -1,5 +1,5 @@
-// Import shared types from core
-import type { HttpRequest, HttpResponse, RequestOptions, HttpHeaders, HttpMethod } from 'pingpong-core';
+// Re-export types from core for CLI usage
+import type { HttpRequest, HttpResponse, RequestOptions, HttpHeaders, HttpMethod } from '@pingpong/core';
 export type { HttpRequest, HttpResponse, RequestOptions, HttpHeaders, HttpMethod };
 
 // CLI-specific types

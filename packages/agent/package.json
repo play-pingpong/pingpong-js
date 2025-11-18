@@ -1,5 +1,5 @@
 {
-  "name": "pingpong-agent",
+  "name": "@pingpong/agent",
   "version": "1.0.0",
   "description": "Universal HTTP client for Node.js and browsers with automatic environment detection",
   "type": "module",

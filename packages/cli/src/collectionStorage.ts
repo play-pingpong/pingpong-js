@@ -1,5 +1,5 @@
 import Conf from 'conf';
-import type { Collection, Environment, SavedRequest } from 'pingpong-core';
+import type { Collection, Environment, SavedRequest } from '@pingpong/core';
 
 /**
  * Storage for collections and environments

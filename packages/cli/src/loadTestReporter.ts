@@ -4,7 +4,9 @@
 
 import chalk from 'chalk';
 import Table from 'cli-table3';
-import type { LoadTestMetrics, LoadTestResult } from 'pingpong-core';
+import prettyMilliseconds from 'pretty-ms';
+import boxen from 'boxen';
+import type { LoadTestMetrics, LoadTestResult } from '@pingpong/core';
 
 export class LoadTestReporter {
   /**

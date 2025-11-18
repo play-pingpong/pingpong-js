@@ -1,5 +1,5 @@
 {
-  "name": "pingpong-core",
+  "name": "@pingpong/core",
   "version": "1.0.0",
   "private": true,
   "description": "Internal testing utilities for PingPong CLI and Extension",
@@ -37,7 +37,7 @@
     "typescript": "^5.4.5"
   },
   "dependencies": {
-    "pingpong-agent": "file:../agent"
+    "@pingpong/agent": "file:../agent"
   },
   "engines": {
     "node": ">=18.0.0"
