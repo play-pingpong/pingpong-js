@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Trash2, Edit, Download, Upload, Play, Copy, Folder, FolderOpen, Check } from 'lucide-react';
+import { Plus, Trash2, Edit, Download, Upload, Play, Copy, Folder, FolderOpen, Check, EyeOff, RotateCcw } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Collection, SavedRequest } from '@pingpong/core';
 import { v4 as uuidv4 } from 'uuid';
 import { CollectionImportExport } from '../utils/collectionImportExport';
 import ConfirmationPopup from './ConfirmationPopup';
 import { useConfirmation } from '../hooks/useConfirmation';
+import { DEFAULT_SITEMAP_COLLECTION } from '../utils/defaultCollections';
 
 interface CollectionsPanelProps {
   onSelectRequest?: (request: SavedRequest, collection: Collection) => void;
@@ -31,8 +32,18 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
 
   const loadCollections = async () => {
     try {
-      const result = await chrome.storage.local.get('collections');
-      const colls = result.collections || [];
+      const result = await chrome.storage.local.get(['collections', 'defaultCollectionLoaded']);
+      let colls = result.collections || [];
+      
+      // Load default collection on first run
+      if (!result.defaultCollectionLoaded) {
+        colls = [DEFAULT_SITEMAP_COLLECTION, ...colls];
+        await chrome.storage.local.set({ 
+          collections: colls,
+          defaultCollectionLoaded: true 
+        });
+      }
+      
       setCollections(colls);
     } catch (error) {
       console.error('Failed to load collections:', error);
@@ -76,21 +87,43 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
   const deleteCollection = async (id: string) => {
     const collection = collections.find((c) => c.id === id);
     const collectionName = collection?.name || 'this collection';
+    const isDefault = collection?.isDefault || false;
     
-    showConfirmation(
-      {
-        title: 'Delete Collection',
-        message: `Are you sure you want to delete "${collectionName}"? This action cannot be undone.`,
-        confirmText: 'Delete',
-        cancelText: 'Cancel',
-        type: 'danger'
-      },
-      () => {
-        const updated = collections.filter((c) => c.id !== id);
-        saveCollections(updated);
-        toast.success('Collection deleted');
-      }
-    );
+    if (isDefault) {
+      // For default collections, hide instead of delete
+      showConfirmation(
+        {
+          title: 'Hide Collection',
+          message: `Hide "${collectionName}"? You can restore it later from settings.`,
+          confirmText: 'Hide',
+          cancelText: 'Cancel',
+          type: 'warning'
+        },
+        () => {
+          const updated = collections.map((c) => 
+            c.id === id ? { ...c, isHidden: true } : c
+          );
+          saveCollections(updated);
+          toast.success('Collection hidden');
+        }
+      );
+    } else {
+      // Regular collections can be deleted
+      showConfirmation(
+        {
+          title: 'Delete Collection',
+          message: `Are you sure you want to delete "${collectionName}"? This action cannot be undone.`,
+          confirmText: 'Delete',
+          cancelText: 'Cancel',
+          type: 'danger'
+        },
+        () => {
+          const updated = collections.filter((c) => c.id !== id);
+          saveCollections(updated);
+          toast.success('Collection deleted');
+        }
+      );
+    }
   };
 
   const updateCollectionName = async (id: string, newName: string) => {
@@ -173,6 +206,18 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
       });
     }
     return requests;
+  };
+
+  // Filter out hidden collections
+  const visibleCollections = collections.filter((c) => !c.isHidden);
+  const hiddenCollections = collections.filter((c) => c.isHidden);
+
+  const restoreCollection = async (id: string) => {
+    const updated = collections.map((c) => 
+      c.id === id ? { ...c, isHidden: false } : c
+    );
+    await saveCollections(updated);
+    toast.success('Collection restored');
   };
 
   return (
@@ -266,14 +311,14 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
 
       {/* Collections List */}
       <div className="flex-1 overflow-y-auto">
-        {collections.length === 0 ? (
+        {visibleCollections.length === 0 ? (
           <div className="p-6 text-center" style={{ color: 'var(--text-muted)' }}>
             <p className="text-sm">No collections yet</p>
             <p className="text-xs mt-2">Create one to get started</p>
           </div>
         ) : (
           <div className="divide-y" style={{ borderColor: 'var(--border-color)' }}>
-            {collections.map((collection) => (
+            {visibleCollections.map((collection) => (
               <div key={collection.id} className="border-b" style={{ borderColor: 'var(--border-color)' }}>
                 {/* Collection Header */}
                 <div
@@ -438,6 +483,50 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
                 )}
               </div>
             ))}
+          </div>
+        )}
+
+        {/* Hidden Collections Section */}
+        {hiddenCollections.length > 0 && (
+          <div className="mt-4 pt-4 border-t" style={{ borderColor: 'var(--border-color)' }}>
+            <div className="px-4 py-2 flex items-center gap-2" style={{ color: 'var(--text-muted)' }}>
+              <EyeOff className="w-4 h-4" />
+              <span className="text-xs font-medium">Hidden Collections</span>
+            </div>
+            <div className="divide-y" style={{ borderColor: 'var(--border-color)' }}>
+              {hiddenCollections.map((collection) => (
+                <div key={collection.id}>
+                  <div className="px-4 py-2 flex items-center justify-between">
+                    <div className="flex items-center gap-2 flex-1 min-w-0">
+                      <span className="text-sm truncate" style={{ color: 'var(--text-muted)' }}>
+                        {collection.name}
+                      </span>
+                      {collection.isDefault && (
+                        <span className="text-xs px-1.5 py-0.5 rounded" style={{ backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-muted)' }}>
+                          Default
+                        </span>
+                      )}
+                    </div>
+                    <button
+                      onClick={() => restoreCollection(collection.id)}
+                      className="p-1 rounded transition-colors flex-shrink-0"
+                      style={{ color: 'var(--text-muted)' }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.color = '#10b981';
+                        e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.color = 'var(--text-muted)';
+                        e.currentTarget.style.backgroundColor = 'transparent';
+                      }}
+                      title="Restore Collection"
+                    >
+                      <RotateCcw className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         )}
       </div>

@@ -68,6 +68,8 @@ export interface Collection {
   headers?: HttpHeaders;
   createdAt?: number;
   updatedAt?: number;
+  isDefault?: boolean; // Mark as default/system collection
+  isHidden?: boolean; // Hide from UI (for default collections that user wants to hide)
 }
 
 export interface CollectionFolder {

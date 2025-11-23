@@ -689,8 +689,8 @@ function AppContent() {
               <div 
                 className="flex-shrink-0 transition-all duration-300 relative"
                 style={{
-                  width: sidebarCollapsed ? '48px' : '256px',
-                  minWidth: sidebarCollapsed ? '48px' : '256px',
+                  width: sidebarCollapsed ? '48px' : '384px',
+                  minWidth: sidebarCollapsed ? '48px' : '384px',
                 }}
               >
                 <div className="h-full overflow-y-auto overflow-x-hidden">
@@ -707,7 +707,7 @@ function AppContent() {
                 className="absolute z-50 rounded-full transition-all shadow-lg hover:shadow-xl"
                 style={{
                   bottom: '16px',
-                  left: sidebarCollapsed ? '48px' : '256px',
+                  left: sidebarCollapsed ? '48px' : '320px',
                   transform: 'translateX(-50%)',
                   backgroundColor: 'var(--bg-tertiary)',
                   borderColor: 'var(--border-color)',
