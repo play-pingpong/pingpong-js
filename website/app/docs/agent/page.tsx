@@ -128,18 +128,22 @@ console.log('Created:', createResponse.body);`}</code>
           <div className="bg-dark-surface border border-dark-border rounded-lg p-8">
             <h2 className="text-2xl font-semibold mb-4 text-white">Bundler Configuration</h2>
             <p className="text-gray-300 mb-4">
-              For browser builds, the library automatically uses the browser entry point to avoid bundling Node.js dependencies.
+              For browser builds, the library automatically uses the browser entry point via the <code className="text-primary-400">browser</code> field in package.json. Most modern bundlers (Vite, Webpack, Rollup) will automatically pick this up.
             </p>
             <div className="bg-gray-900 border border-gray-800 text-gray-100 rounded-lg p-6">
               <pre className="text-sm overflow-x-auto">
-<code>{`// Webpack configuration (optional, automatic via browser field)
+<code>{`// Vite (automatic, no config needed)
+import { HttpClient } from 'pingpong-agent';
+// Automatically uses browser entry point
+
+// Webpack (optional explicit alias)
 resolve: {
   alias: {
     'pingpong-agent': 'pingpong-agent/browser'
   }
 }
 
-// Or import explicitly
+// Explicit imports (if needed)
 import { HttpClient } from 'pingpong-agent/browser'; // Browser only
 import { HttpClient } from 'pingpong-agent/node';    // Node.js only`}</code>
               </pre>

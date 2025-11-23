@@ -8,15 +8,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- **Build System Migration**: Migrated from Webpack 5 to Vite 5 for faster builds and better developer experience
+  - Faster build times with esbuild
+  - Improved hot module replacement in development
+  - Simpler configuration and better TypeScript support
 - **Architecture Refactor**: Migrated from `pingpong-core` to `pingpong-agent` for HTTP requests
   - Extension now uses universal HTTP client that works in both Node.js and browsers
-  - Improved webpack bundling with conditional exports
+  - Improved bundling with conditional exports
   - Smaller bundle size (no Node.js-specific dependencies in browser builds)
 - Request timeout now configurable via Settings panel (dynamically loaded from storage)
 - Updated documentation to reflect new 4-product architecture (Extension, CLI, Agent, Core)
 
 ### Fixed
-- Webpack build errors related to Node.js `node:*` protocol imports
+- Build errors related to Node.js `node:*` protocol imports
 - Browser extension now correctly uses browser-specific HTTP client entry point
 
 ### Added
@@ -194,7 +198,7 @@ PingPong Browser Extension v1.0.0 is a modern, privacy-focused API testing tool 
   - Cross-browser polyfill support
   - Service worker architecture
 - **Build System**:
-  - Webpack 5 with optimized bundling
+  - Vite 5 with optimized bundling
   - Separate builds for Chrome and Firefox
   - Tree shaking for minimal bundle size
   - Source maps for debugging

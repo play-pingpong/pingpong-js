@@ -146,10 +146,17 @@ import { HttpClient } from 'pingpong-agent/node';
 // Only includes Node.js code with undici
 ```
 
-### Webpack Configuration
+### Bundler Configuration
 
-For browser builds, use the browser entry point to avoid bundling Node.js dependencies:
+For browser builds, the library automatically uses the browser entry point via the `browser` field in package.json. Most modern bundlers (Vite, Webpack, Rollup) will automatically pick this up.
 
+**Vite** (automatic, no config needed):
+```typescript
+import { HttpClient } from 'pingpong-agent';
+// Automatically uses browser entry point
+```
+
+**Webpack** (optional explicit alias):
 ```javascript
 resolve: {
   alias: {
@@ -158,7 +165,11 @@ resolve: {
 }
 ```
 
-Or the library will automatically use the browser entry via the `browser` field in package.json.
+**Explicit imports** (if needed):
+```typescript
+import { HttpClient } from 'pingpong-agent/browser'; // Browser only
+import { HttpClient } from 'pingpong-agent/node';    // Node.js only
+```
 
 ## Features by Environment
 

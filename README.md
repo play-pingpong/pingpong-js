@@ -179,7 +179,7 @@ npm run type-check
 - CodeMirror 6 (code editor)
 - Lucide React (icons)
 - Webextension Polyfill (cross-browser)
-- Webpack 5 (bundling)
+- Vite 5 (bundling)
 
 ---
 
@@ -701,7 +701,7 @@ npm run type-check
 **Browser Extension:**
 - React 18, TypeScript, Tailwind CSS
 - CodeMirror 6, Lucide React
-- Webextension Polyfill, Webpack 5
+- Webextension Polyfill, Vite 5
 
 **CLI:**
 - TypeScript, Commander
