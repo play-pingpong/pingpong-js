@@ -224,8 +224,8 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({ onSendRequest, 
 
   return (
     <div className="flex flex-col h-full">
-      {/* Tab Bar */}
-      <div className="flex items-center px-2 py-1" style={{ backgroundColor: 'var(--bg-secondary)', borderBottomColor: 'var(--border-color)', borderBottomWidth: '1px' }}>
+      {/* Tab Bar - Aligned with sidebar tabs */}
+      <div className="flex items-center px-3 py-2" style={{ backgroundColor: 'var(--bg-secondary)', borderBottomColor: 'var(--border-color)', borderBottomWidth: '1px', minHeight: '40px' }}>
         <div className="flex items-center overflow-x-auto scrollbar-thin">
           {tabs.map(tab => {
             const fullTitle = tab.requestData.url 

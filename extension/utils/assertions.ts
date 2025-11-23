@@ -1,0 +1,265 @@
+import { Assertion, AssertionResult, HttpHeaders } from '@pingpong/core';
+
+// Type definition for AssertionResult if not exported
+type AssertionRes = {
+  assertionId?: string;
+  type: string;
+  condition: string;
+  expected?: any;
+  actual?: any;
+  passed: boolean;
+  message: string;
+};
+
+export class AssertionValidator {
+  static validate(
+    response: {
+      status: number;
+      statusText: string;
+      headers: HttpHeaders;
+      body: string;
+      time: number;
+      size: number;
+    },
+    assertions: Assertion[]
+  ): (AssertionRes | AssertionResult)[] {
+    return assertions.map((assertion) => {
+      try {
+        let passed = false;
+        let actual: any;
+        let message = '';
+
+        const assertionType = assertion.type as any;
+        switch (assertionType) {
+          case 'status':
+            actual = response.status;
+            passed = this.validateStatus(response.status, assertion.condition, assertion.expected);
+            message = passed
+              ? `Status ${assertion.condition} ${assertion.expected} ✓`
+              : `Expected status ${assertion.condition} ${assertion.expected}, got ${response.status}`;
+            break;
+
+          case 'header':
+            actual = this.getHeader(response.headers, assertion.expected?.headerName);
+            passed = this.validateCondition(
+              actual,
+              assertion.condition,
+              assertion.expected?.value
+            );
+            message = passed
+              ? `Header ${assertion.expected?.headerName} ${assertion.condition} ${assertion.expected?.value} ✓`
+              : `Header ${assertion.expected?.headerName} does not ${assertion.condition} ${assertion.expected?.value}`;
+            break;
+
+          case 'body':
+            actual = response.body;
+            passed = this.validateBody(
+              response.body,
+              assertion.condition,
+              assertion.expected
+            );
+            message = passed
+              ? `Body ${assertion.condition} "${assertion.expected}" ✓`
+              : `Body does not ${assertion.condition} "${assertion.expected}"`;
+            break;
+
+          case 'time':
+            actual = response.time;
+            passed = this.validateNumeric(response.time, assertion.condition, assertion.expected);
+            message = passed
+              ? `Response time ${assertion.condition} ${assertion.expected}ms ✓`
+              : `Response time ${response.time}ms does not ${assertion.condition} ${assertion.expected}ms`;
+            break;
+
+          case 'size':
+            actual = response.size;
+            passed = this.validateNumeric(response.size, assertion.condition, assertion.expected);
+            message = passed
+              ? `Response size ${assertion.condition} ${assertion.expected} bytes ✓`
+              : `Response size ${response.size} bytes does not ${assertion.condition} ${assertion.expected} bytes`;
+            break;
+
+          case 'custom':
+            // Custom assertions are evaluated as custom logic
+            passed = this.validateCustom(response, assertion.condition);
+            message = passed
+              ? `Custom assertion passed ✓`
+              : `Custom assertion failed`;
+            break;
+
+          default:
+            message = `Unknown assertion type: ${assertion.type}`;
+        }
+
+        return {
+          assertionId: assertion.id,
+          type: assertion.type,
+          condition: assertion.condition,
+          expected: assertion.expected,
+          actual,
+          passed,
+          message,
+        };
+      } catch (error) {
+        return {
+          assertionId: assertion.id,
+          type: assertion.type,
+          condition: assertion.condition,
+          expected: assertion.expected,
+          passed: false,
+          message: `Error evaluating assertion: ${error instanceof Error ? error.message : String(error)}`,
+        };
+      }
+    });
+  }
+
+  private static validateStatus(
+    status: number,
+    condition: string,
+    expected: any
+  ): boolean {
+    switch (condition) {
+      case 'equals':
+      case 'is':
+        return status === expected;
+      case 'greaterThan':
+        return status > expected;
+      case 'lessThan':
+        return status < expected;
+      case 'greaterThanOrEqual':
+        return status >= expected;
+      case 'lessThanOrEqual':
+        return status <= expected;
+      default:
+        return false;
+    }
+  }
+
+  private static validateNumeric(
+    value: number,
+    condition: string,
+    expected: number
+  ): boolean {
+    switch (condition) {
+      case 'equals':
+        return value === expected;
+      case 'greaterThan':
+        return value > expected;
+      case 'lessThan':
+        return value < expected;
+      case 'greaterThanOrEqual':
+        return value >= expected;
+      case 'lessThanOrEqual':
+        return value <= expected;
+      default:
+        return false;
+    }
+  }
+
+  private static validateBody(body: string, condition: string, expected: any): boolean {
+    switch (condition) {
+      case 'contains':
+        return body.includes(String(expected));
+      case 'notContains':
+        return !body.includes(String(expected));
+      case 'equals':
+        return body === String(expected);
+      case 'notEquals':
+        return body !== String(expected);
+      case 'matches':
+        try {
+          const regex = new RegExp(expected);
+          return regex.test(body);
+        } catch {
+          return false;
+        }
+      case 'notMatches':
+        try {
+          const regex = new RegExp(expected);
+          return !regex.test(body);
+        } catch {
+          return false;
+        }
+      case 'jsonPath':
+        try {
+          const obj = JSON.parse(body);
+          const value = this.getNestedValue(obj, expected);
+          return value !== undefined && value !== null;
+        } catch {
+          return false;
+        }
+      default:
+        return false;
+    }
+  }
+
+  private static validateCondition(
+    actual: any,
+    condition: string,
+    expected: any
+  ): boolean {
+    switch (condition) {
+      case 'equals':
+        return actual === expected;
+      case 'notEquals':
+        return actual !== expected;
+      case 'contains':
+        return String(actual).includes(String(expected));
+      case 'notContains':
+        return !String(actual).includes(String(expected));
+      case 'exists':
+        return actual !== undefined && actual !== null;
+      case 'notExists':
+        return actual === undefined || actual === null;
+      default:
+        return false;
+    }
+  }
+
+  private static validateCustom(response: any, condition: string): boolean {
+    // Simple custom assertions
+    // In a real implementation, you might want to use a sandboxed environment
+    try {
+      // Create a safe evaluation context
+      const ctx = {
+        response,
+        status: response.status,
+        headers: response.headers,
+        body: response.body,
+        time: response.time,
+        size: response.size,
+      };
+
+      // Example: "response.status === 200"
+      // This is a simplified version - in production, use a proper expression evaluator
+      const result = eval(condition);
+      return Boolean(result);
+    } catch (error) {
+      console.error('Custom assertion error:', error);
+      return false;
+    }
+  }
+
+  private static getHeader(headers: HttpHeaders, headerName: string): string | undefined {
+    const lowerName = headerName?.toLowerCase();
+    for (const [key, value] of Object.entries(headers)) {
+      if (key.toLowerCase() === lowerName) {
+        return Array.isArray(value) ? value[0] : value;
+      }
+    }
+    return undefined;
+  }
+
+  private static getNestedValue(obj: any, path: string): any {
+    const parts = path.replace('$', '').replace(/^\.|^\//, '').split(/[\.\[\]\/]+/).filter(Boolean);
+    let current = obj;
+    for (const part of parts) {
+      if (current === null || current === undefined) {
+        return undefined;
+      }
+      current = current[part];
+    }
+    return current;
+  }
+}
+

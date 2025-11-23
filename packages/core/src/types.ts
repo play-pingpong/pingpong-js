@@ -58,14 +58,28 @@ export interface Environment {
 }
 
 export interface Collection {
+  id: string;
   name: string;
+  description?: string;
   requests: SavedRequest[];
+  folders?: CollectionFolder[];
   environment?: string;
   baseURL?: string;
   headers?: HttpHeaders;
+  createdAt?: number;
+  updatedAt?: number;
+}
+
+export interface CollectionFolder {
+  id: string;
+  name: string;
+  description?: string;
+  requests: SavedRequest[];
+  folders?: CollectionFolder[];
 }
 
 export interface SavedRequest {
+  id: string;
   name: string;
   method: HttpMethod;
   url: string;
@@ -73,8 +87,10 @@ export interface SavedRequest {
   body?: string;
   description?: string;
   folder?: string;
-  extracts?: string[]; // Array of "varName=$.path" strings
-  assertions?: string[]; // Array of assertion strings
+  extracts?: Extract[]; // Array of Extract objects
+  assertions?: Assertion[]; // Array of Assertion objects
+  createdAt?: number;
+  updatedAt?: number;
 }
 
 export interface Cookie {
@@ -112,12 +128,23 @@ export interface OAuthToken {
 }
 
 export interface Assertion {
-  type: 'status' | 'header' | 'body' | 'time' | 'custom';
-  condition: string;
+  id?: string;
+  type: 'status' | 'header' | 'body' | 'time' | 'size' | 'custom';
+  condition: string; // e.g., "equals", "contains", "matches", "greaterThan", "lessThan"
   expected?: any;
   actual?: any;
   passed?: boolean;
   message?: string;
+}
+
+export interface AssertionResult {
+  assertionId?: string;
+  type: string;
+  condition: string;
+  expected?: any;
+  actual?: any;
+  passed: boolean;
+  message: string;
 }
 
 export interface RequestChain {
@@ -241,4 +268,80 @@ export interface LoadTestOptions {
   json?: boolean;
   output?: string;
   stopOnError?: boolean;
+}
+
+export interface CollectionRunnerRequest {
+  requestId: string;
+  name: string;
+  method: HttpMethod;
+  url: string;
+  headers?: HttpHeaders;
+  body?: string;
+  extracts?: Extract[];
+  assertions?: Assertion[];
+  delay?: number; // Delay before executing request (ms)
+}
+
+export interface CollectionRunnerResult {
+  id: string;
+  collectionId: string;
+  collectionName: string;
+  startTime: number;
+  endTime?: number;
+  duration?: number;
+  totalRequests: number;
+  passedRequests: number;
+  failedRequests: number;
+  results: RequestRunResult[];
+  extractedVariables: Record<string, any>;
+  status: 'running' | 'completed' | 'failed';
+}
+
+export interface RequestRunResult {
+  requestId: string;
+  requestName: string;
+  method: HttpMethod;
+  url: string;
+  status: number;
+  statusText: string;
+  headers: HttpHeaders;
+  body: string;
+  time: number;
+  size: number;
+  passed: boolean;
+  assertions: AssertionResult[];
+  extractedVariables?: Record<string, any>;
+  error?: string;
+}
+
+export interface PostmanCollection {
+  info: {
+    name: string;
+    description?: string;
+    version?: string;
+  };
+  item: PostmanItem[];
+  auth?: any;
+  variable?: Array<{ key: string; value: string }>;
+}
+
+export interface PostmanItem {
+  name: string;
+  description?: string;
+  item?: PostmanItem[];
+  request?: {
+    method: HttpMethod;
+    header?: Array<{ key: string; value: string }>;
+    body?: {
+      mode?: string;
+      raw?: string;
+    };
+    url?: {
+      raw?: string;
+      protocol?: string;
+      host?: string[];
+      path?: string[];
+      query?: Array<{ key: string; value: string }>;
+    };
+  };
 }

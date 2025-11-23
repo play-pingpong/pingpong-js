@@ -1,8 +1,11 @@
 import React from 'react';
-import { Search, Trash2, Clock, Settings, Globe } from 'lucide-react';
+import { Search, Trash2, Clock, Folder } from 'lucide-react';
 import { RequestData } from '../pages/App';
 import { usePassphrase } from '../contexts/PassphraseContext';
 import { decryptData } from '../utils/encryption';
+import { SavedRequest, Collection } from '@pingpong/core';
+import CollectionsPanel from './CollectionsPanel';
+import CollectionRunnerPanel from './CollectionRunnerPanel';
 
 interface RequestHistory {
   id: string;
@@ -21,15 +24,18 @@ interface RequestHistory {
 
 interface SidebarHistoryProps {
   onLoadRequest: (request: RequestData, response: RequestHistory['response']) => void;
-  onOpenSettings: () => void;
-  onOpenEnvironment: () => void;
+  isCollapsed?: boolean;
 }
 
-const SidebarHistory: React.FC<SidebarHistoryProps> = ({ onLoadRequest, onOpenSettings, onOpenEnvironment }) => {
+const SidebarHistory: React.FC<SidebarHistoryProps> = ({ onLoadRequest, isCollapsed = false }) => {
   const [history, setHistory] = React.useState<RequestHistory[]>([]);
   const [searchTerm, setSearchTerm] = React.useState('');
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
   const [expandedGroups, setExpandedGroups] = React.useState<Set<string>>(new Set());
+  const [activeTab, setActiveTab] = React.useState<'history' | 'collections'>('history');
+  const [runningCollection, setRunningCollection] = React.useState<Collection | null>(null);
+  const [environments, setEnvironments] = React.useState<Array<{ name: string; variables: any[] }>>([]);
+  const [activeEnvironment, setActiveEnvironment] = React.useState('default');
   const { currentPassphrase, isPassphraseSet } = usePassphrase();
 
   const getStorageAPI = () => {
@@ -41,11 +47,18 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({ onLoadRequest, onOpenSe
 
   React.useEffect(() => {
     loadHistory();
+    loadEnvironments();
     
     // Listen for storage changes
     const handleStorageChange = (changes: any) => {
       if (changes.history) {
         setHistory(changes.history.newValue || []);
+      }
+      if (changes.environments) {
+        setEnvironments(changes.environments.newValue || []);
+      }
+      if (changes.activeEnvironment) {
+        setActiveEnvironment(changes.activeEnvironment.newValue || 'default');
       }
     };
     
@@ -66,6 +79,31 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({ onLoadRequest, onOpenSe
       clearInterval(intervalId);
     };
   }, []);
+
+  const loadEnvironments = async () => {
+    try {
+      const result = await chrome.storage.local.get(['environments', 'activeEnvironment']);
+      const envs = result.environments || [];
+      const activeEnv = result.activeEnvironment || 'default';
+      
+      if (envs.length === 0) {
+        const defaultEnvs = [
+          { name: 'default', variables: [] },
+          { name: 'dev', variables: [] },
+          { name: 'stage', variables: [] },
+          { name: 'prod', variables: [] }
+        ];
+        await chrome.storage.local.set({ environments: defaultEnvs });
+        setEnvironments(defaultEnvs);
+      } else {
+        setEnvironments(envs);
+      }
+      
+      setActiveEnvironment(activeEnv);
+    } catch (error) {
+      console.error('Failed to load environments:', error);
+    }
+  };
 
   const loadHistory = async () => {
     try {
@@ -227,11 +265,116 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({ onLoadRequest, onOpenSe
     return 'text-gray-400';
   };
 
+  if (runningCollection) {
+    return (
+      <CollectionRunnerPanel
+        collection={runningCollection}
+        environment={environments.find(e => e.name === activeEnvironment)?.variables?.reduce((acc: any, v: any) => {
+          if (v.enabled) acc[v.key] = v.value;
+          return acc;
+        }, {}) || {}}
+        onClose={() => setRunningCollection(null)}
+      />
+    );
+  }
+
+  if (isCollapsed) {
+    return (
+      <div className="h-full flex flex-col items-center py-2" style={{ backgroundColor: 'var(--bg-secondary)', borderRightColor: 'var(--border-color)', borderRightWidth: '1px' }}>
+        <button
+          onClick={() => setActiveTab('history')}
+          className="p-2 rounded transition-colors mb-2"
+          style={{
+            backgroundColor: activeTab === 'history' ? 'var(--bg-tertiary)' : 'transparent',
+            color: activeTab === 'history' ? 'var(--text-primary)' : 'var(--text-muted)'
+          }}
+          title="History"
+        >
+          <Clock className="w-4 h-4" />
+        </button>
+        <button
+          onClick={() => setActiveTab('collections')}
+          className="p-2 rounded transition-colors"
+          style={{
+            backgroundColor: activeTab === 'collections' ? 'var(--bg-tertiary)' : 'transparent',
+            color: activeTab === 'collections' ? 'var(--text-primary)' : 'var(--text-muted)'
+          }}
+          title="Collections"
+        >
+          <Folder className="w-4 h-4" />
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="h-full flex flex-col" style={{ backgroundColor: 'var(--bg-secondary)', borderRightColor: 'var(--border-color)', borderRightWidth: '1px' }}>
-      {/* Header */}
-      <div className="px-3 py-3" style={{ borderBottomColor: 'var(--border-color)', borderBottomWidth: '1px' }}>
-        <h2 className="text-sm font-semibold mb-3" style={{ color: 'var(--text-primary)' }}>History</h2>
+      {/* Tabs */}
+      <div 
+        className="flex items-center gap-0 px-3 py-2 border-b"
+        style={{ borderColor: 'var(--border-color)' }}
+      >
+        <button
+          onClick={() => setActiveTab('history')}
+          className="flex items-center gap-2 px-3 py-2 text-xs rounded-t transition-colors"
+          style={{
+            backgroundColor: activeTab === 'history' ? 'var(--bg-tertiary)' : 'transparent',
+            color: activeTab === 'history' ? 'var(--text-primary)' : 'var(--text-muted)'
+          }}
+        >
+          <Clock className="w-3 h-3" />
+          History
+        </button>
+        <button
+          onClick={() => setActiveTab('collections')}
+          className="flex items-center gap-2 px-3 py-2 text-xs rounded-t transition-colors"
+          style={{
+            backgroundColor: activeTab === 'collections' ? 'var(--bg-tertiary)' : 'transparent',
+            color: activeTab === 'collections' ? 'var(--text-primary)' : 'var(--text-muted)'
+          }}
+        >
+          <Folder className="w-3 h-3" />
+          Collections
+        </button>
+      </div>
+
+      {/* Content Area */}
+      {activeTab === 'collections' && (
+        <CollectionsPanel
+          onSelectRequest={(request, collection) => {
+            // Load request into the main tab
+            const headersObj: Record<string, string> = {};
+            if (request.headers) {
+              Object.entries(request.headers).forEach(([key, val]) => {
+                headersObj[key] = Array.isArray(val) ? val[0] : val;
+              });
+            }
+            const requestData: RequestData = {
+              method: request.method,
+              url: request.url,
+              headers: headersObj,
+              params: {},
+              auth: { type: 'none' },
+              body: request.body || '',
+              requestSettings: {
+                userAgent: 'Mozilla/5.0 (PingPong API Client)',
+                followRedirects: true,
+                httpVersion: '1.1',
+                timeout: 30000,
+                autoSaveHistory: true
+              }
+            };
+            onLoadRequest(requestData, { status: 0, statusText: '', headers: {}, body: '', size: 0, time: 0 });
+          }}
+          onRunCollection={setRunningCollection}
+        />
+      )}
+
+      {activeTab === 'history' && (
+        <>
+          {/* Header */}
+          <div className="px-3 py-3" style={{ borderBottomColor: 'var(--border-color)', borderBottomWidth: '1px' }}>
+            <h2 className="text-sm font-semibold mb-3" style={{ color: 'var(--text-primary)' }}>Recent Requests</h2>
         
         {/* Search */}
         <div className="relative">
@@ -400,27 +543,8 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({ onLoadRequest, onOpenSe
         )}
       </div>
 
-      {/* Fixed Environment & Settings Buttons at Bottom */}
-      <div className="p-3 space-y-2" style={{ borderTopColor: 'var(--border-color)', borderTopWidth: '1px' }}>
-        <button
-          onClick={onOpenEnvironment}
-          className="w-full flex items-center gap-2 px-3 py-2 rounded-md transition-colors hover:bg-[var(--bg-tertiary)]"
-          style={{ color: 'var(--text-primary)' }}
-          title="Manage environment variables"
-        >
-          <Globe className="w-4 h-4" />
-          <span className="text-sm font-medium">Environment</span>
-        </button>
-        <button
-          onClick={onOpenSettings}
-          className="w-full flex items-center gap-2 px-3 py-2 rounded-md transition-colors hover:bg-[var(--bg-tertiary)]"
-          style={{ color: 'var(--text-primary)' }}
-          title="⌘/Ctrl+Shift+S"
-        >
-          <Settings className="w-4 h-4" />
-          <span className="text-sm font-medium">Settings</span>
-        </button>
-      </div>
+        </>
+      )}
     </div>
   );
 };

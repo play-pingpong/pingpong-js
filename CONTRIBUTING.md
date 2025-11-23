@@ -53,7 +53,7 @@ npm test
 
 ```
 pingpong-extension/
-├── src/                    # Browser extension source
+├── extension/              # Browser extension source
 │   ├── background/         # Background scripts
 │   ├── components/         # React components
 │   ├── pages/              # Main pages

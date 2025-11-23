@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ExternalLink, Github, Coffee, Settings, Globe, HelpCircle } from 'lucide-react';
+import { ExternalLink, Github, Coffee, Settings, Globe, HelpCircle, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Toaster } from 'react-hot-toast';
 import toast from 'react-hot-toast';
 import { HttpClient } from '@pingpong/fetch';
@@ -50,6 +50,34 @@ function AppContent() {
   const [showSettings, setShowSettings] = useState(false);
   const [showEnvironment, setShowEnvironment] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
+  // Load sidebar state from chrome.storage
+  React.useEffect(() => {
+    const loadSidebarState = async () => {
+      try {
+        const result = await chrome.storage.local.get('sidebarCollapsed');
+        if (result.sidebarCollapsed !== undefined) {
+          setSidebarCollapsed(result.sidebarCollapsed);
+        }
+      } catch (error) {
+        console.error('Failed to load sidebar state:', error);
+      }
+    };
+    loadSidebarState();
+  }, []);
+
+  // Save sidebar state to chrome.storage
+  React.useEffect(() => {
+    const saveSidebarState = async () => {
+      try {
+        await chrome.storage.local.set({ sidebarCollapsed });
+      } catch (error) {
+        console.error('Failed to save sidebar state:', error);
+      }
+    };
+    saveSidebarState();
+  }, [sidebarCollapsed]);
   const [panelRatio, setPanelRatio] = useState<'25-75' | '30-70' | '40-60' | '50-50' | '60-40' | '70-30' | '75-25'>('40-60');
   const [activeEnvironment, setActiveEnvironment] = useState<string>('default');
   const [environments, setEnvironments] = useState<Array<{ name: string; variables: any[] }>>([]);
@@ -212,7 +240,7 @@ function AppContent() {
   };
 
   const openWebsite = () => {
-    chrome.tabs.create({ url: 'https://dps.codes' });
+    chrome.tabs.create({ url: 'https://pingpong.codes' });
   };
 
   const openBuyMeACoffee = () => {
@@ -606,6 +634,18 @@ function AppContent() {
               </div>
               
               <button
+                onClick={() => setShowSettings(!showSettings)}
+                className="flex items-center gap-1 px-3 py-1.5 text-xs rounded-md transition-colors cursor-pointer"
+                style={{ color: 'var(--text-muted)', backgroundColor: showSettings ? 'var(--bg-tertiary)' : 'transparent' }}
+                onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--text-primary)'; e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--text-muted)'; e.currentTarget.style.backgroundColor = showSettings ? 'var(--bg-tertiary)' : 'transparent'; }}
+                title="Settings (⌘⇧S)"
+              >
+                <Settings className="w-4 h-4" />
+                <span>Settings</span>
+              </button>
+              
+              <button
                 onClick={() => setShowHelp(!showHelp)}
                 className="flex items-center gap-1 px-3 py-1.5 text-xs rounded-md transition-colors cursor-pointer"
                 style={{ color: 'var(--text-muted)', backgroundColor: showHelp ? 'var(--bg-tertiary)' : 'transparent' }}
@@ -641,16 +681,66 @@ function AppContent() {
         </header>
 
         {/* Main Content - Sidebar + Tabs Layout */}
-        <main className="flex-1 flex overflow-hidden">
+        <main className="flex-1 flex overflow-hidden relative">
           {/* Left Sidebar - History (hidden when settings, environment, or help open) */}
           {!showSettings && !showEnvironment && !showHelp && (
-            <div className="w-64 flex-shrink-0">
-              <SidebarHistory
-                onLoadRequest={handleLoadRequest}
-                onOpenSettings={() => setShowSettings(true)}
-                onOpenEnvironment={() => setShowEnvironment(true)}
-              />
-            </div>
+            <>
+              {/* Sidebar */}
+              <div 
+                className="flex-shrink-0 transition-all duration-300 relative"
+                style={{
+                  width: sidebarCollapsed ? '48px' : '256px',
+                  minWidth: sidebarCollapsed ? '48px' : '256px',
+                }}
+              >
+                <div className="h-full overflow-y-auto overflow-x-hidden">
+                  <SidebarHistory
+                    onLoadRequest={handleLoadRequest}
+                    isCollapsed={sidebarCollapsed}
+                  />
+                </div>
+              </div>
+
+              {/* Collapse Toggle Button - Positioned outside sidebar to avoid clipping */}
+              <button
+                onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+                className="absolute z-50 rounded-full transition-all shadow-lg hover:shadow-xl"
+                style={{
+                  bottom: '16px',
+                  left: sidebarCollapsed ? '48px' : '256px',
+                  transform: 'translateX(-50%)',
+                  backgroundColor: 'var(--bg-tertiary)',
+                  borderColor: 'var(--border-color)',
+                  borderWidth: '2px',
+                  color: 'var(--text-primary)',
+                  width: '36px',
+                  height: '36px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.backgroundColor = '#60a5fa';
+                  e.currentTarget.style.color = 'white';
+                  e.currentTarget.style.borderColor = '#60a5fa';
+                  e.currentTarget.style.transform = 'translateX(-50%) scale(1.15)';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
+                  e.currentTarget.style.color = 'var(--text-primary)';
+                  e.currentTarget.style.borderColor = 'var(--border-color)';
+                  e.currentTarget.style.transform = 'translateX(-50%) scale(1)';
+                }}
+                title={sidebarCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
+              >
+                {sidebarCollapsed ? (
+                  <ChevronRight className="w-5 h-5" strokeWidth={2.5} />
+                ) : (
+                  <ChevronLeft className="w-5 h-5" strokeWidth={2.5} />
+                )}
+              </button>
+            </>
           )}
 
           {/* Main Area - Tabs, Settings, or Environment */}

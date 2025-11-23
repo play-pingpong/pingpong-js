@@ -1,6 +1,6 @@
 import React from 'react';
 import { RequestData } from '../pages/App';
-import { ChevronDown, ChevronRight, Plus, X, Key, Shield, Settings, FileText, Terminal, Download } from 'lucide-react';
+import { ChevronDown, ChevronRight, Plus, X, Key, Shield, Settings, FileText, Terminal, Download, CheckCircle } from 'lucide-react';
 import CodeMirror from '@uiw/react-codemirror';
 import { json } from '@codemirror/lang-json';
 import { xml } from '@codemirror/lang-xml';
@@ -10,6 +10,8 @@ import CurlImportModal from './CurlImportModal';
 import { ParsedCurl } from '../utils/curlParser';
 import { detectBodyType, detectRawFormat } from '../utils/bodyTypeDetector';
 import { useState } from 'react';
+import { Assertion } from '@pingpong/core';
+import AssertionsPanel from './AssertionsPanel';
 
 interface RequestPanelProps {
   requestData: RequestData;
@@ -24,7 +26,7 @@ interface RequestPanelProps {
   setEnabledFormFields: (data: Record<string, boolean>) => void;
 }
 
-type RequestTab = 'request' | 'body' | 'settings' | 'curl';
+type RequestTab = 'request' | 'body' | 'curl';
 
 // Reusable KeyValueInput component
 interface KeyValueInputProps {
@@ -131,6 +133,7 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
 }) => {
   const { resolvedTheme } = useTheme();
   const [activeTab, setActiveTab] = React.useState<RequestTab>('request');
+  const [assertions, setAssertions] = React.useState<Assertion[]>([]);
   const [newParamKey, setNewParamKey] = React.useState('');
   const [newParamValue, setNewParamValue] = React.useState('');
   const [newHeaderKey, setNewHeaderKey] = React.useState('');
@@ -176,6 +179,8 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
     params: true,
     headers: true,
     auth: false, // Collapsed by default
+    settings: false, // Collapsed by default
+    assertions: false, // Collapsed by default
   });
   const updatingUrl = React.useRef(false);
   const newParamKeyRef = React.useRef<HTMLInputElement>(null);
@@ -592,8 +597,7 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
   
   const mainTabs = [
     { id: 'request' as RequestTab, label: 'Request', icon: Settings, count: 0 },
-    { id: 'body' as RequestTab, label: 'Body', icon: FileText, count: requestData.body.trim() ? 1 : 0 },
-    { id: 'settings' as RequestTab, label: 'Settings', icon: Shield, count: 0 }
+    { id: 'body' as RequestTab, label: 'Body', icon: FileText, count: requestData.body.trim() ? 1 : 0 }
   ];
 
   const curlTab = { id: 'curl' as RequestTab, label: 'cURL', icon: Terminal, count: 0 };
@@ -913,6 +917,164 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                   )}
                 </div>
               )}
+
+              {/* Settings Section */}
+              <div 
+                onClick={() => setExpandedSections(prev => ({ ...prev, settings: !prev.settings }))}
+                className="flex items-center justify-between cursor-pointer p-2 rounded transition-colors"
+                style={{ backgroundColor: 'var(--bg-secondary)' }}
+              >
+                <div className="flex items-center gap-2">
+                  <ChevronDown className={`w-4 h-4 transition-transform ${expandedSections.settings ? 'rotate-0' : '-rotate-90'}`} style={{ color: 'var(--text-muted)' }} />
+                  <Shield className="w-4 h-4" style={{ color: 'var(--text-muted)' }} />
+                  <span style={{ color: 'var(--text-primary)', fontSize: '0.875rem', fontWeight: '500' }}>
+                    Settings
+                  </span>
+                </div>
+              </div>
+              {expandedSections.settings && (
+                <div className="space-y-6 pl-6">
+                  {/* User-Agent */}
+                  <div>
+                    <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
+                      User-Agent
+                    </label>
+                    <div className="custom-select w-full">
+                      <select
+                        value={userAgent}
+                        onChange={(e) => setUserAgent(e.target.value)}
+                      >
+                        <option value="Mozilla/5.0 (PingPong API Client)">PingPong API Client</option>
+                        <option value="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36">Chrome (Windows)</option>
+                        <option value="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36">Chrome (macOS)</option>
+                        <option value="Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:121.0) Gecko/20100101 Firefox/121.0">Firefox (Windows)</option>
+                        <option value="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Safari/605.1.15">Safari (macOS)</option>
+                        <option value="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36">Chrome (Linux)</option>
+                        <option value="Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Mobile/15E148 Safari/604.1">Mobile Safari (iOS)</option>
+                        <option value="Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.43 Mobile Safari/537.36">Chrome Mobile (Android)</option>
+                      </select>
+                    </div>
+                    <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+                      User-Agent string sent with the request
+                    </p>
+                  </div>
+
+                  {/* Follow Redirects */}
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <label className="block text-sm font-medium mb-1" style={{ color: 'var(--text-secondary)' }}>
+                        Follow Redirects
+                      </label>
+                      <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                        Automatically follow HTTP 3xx redirects
+                      </p>
+                    </div>
+                    <label className="relative inline-flex items-center cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={followRedirects}
+                        onChange={(e) => setFollowRedirects(e.target.checked)}
+                        className="sr-only peer"
+                      />
+                      <div className="w-11 h-6 bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-500"></div>
+                    </label>
+                  </div>
+
+                  {/* HTTP Version */}
+                  <div>
+                    <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
+                      HTTP Version
+                    </label>
+                    <div className="custom-select w-48">
+                      <select
+                        value={httpVersion}
+                        onChange={(e) => setHttpVersion(e.target.value as '1.1' | '2')}
+                      >
+                        <option value="1.1">HTTP/1.1</option>
+                        <option value="2">HTTP/2</option>
+                      </select>
+                    </div>
+                    <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+                      Protocol version to use for the request
+                    </p>
+                  </div>
+
+                  {/* Timeout */}
+                  <div>
+                    <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
+                      Request Timeout
+                    </label>
+                    <input
+                      type="number"
+                      value={requestTimeout}
+                      onChange={(e) => setRequestTimeout(Math.max(1000, parseInt(e.target.value) || 30000))}
+                      min="1000"
+                      step="1000"
+                      className="input-field w-48"
+                    />
+                    <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+                      Maximum time to wait for response (milliseconds)
+                    </p>
+                  </div>
+
+                  {/* Auto-save to History */}
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <label className="block text-sm font-medium mb-1" style={{ color: 'var(--text-secondary)' }}>
+                        Save to History
+                      </label>
+                      <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                        Automatically save this request to history
+                      </p>
+                    </div>
+                    <label className="relative inline-flex items-center cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={autoSaveHistory}
+                        onChange={(e) => setAutoSaveHistory(e.target.checked)}
+                        className="sr-only peer"
+                      />
+                      <div className="w-11 h-6 bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-500"></div>
+                    </label>
+                  </div>
+
+                  {/* Info Note */}
+                  <div className="p-4 rounded-md" style={{ backgroundColor: 'var(--bg-secondary)', borderColor: 'var(--border-color)', borderWidth: '1px' }}>
+                    <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+                      <strong style={{ color: 'var(--text-secondary)' }}>Note:</strong> These settings apply to the current request only. They will be saved with the request in history.
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* Assertions Section */}
+              <div 
+                onClick={() => setExpandedSections(prev => ({ ...prev, assertions: !prev.assertions }))}
+                className="flex items-center justify-between cursor-pointer p-2 rounded transition-colors"
+                style={{ backgroundColor: 'var(--bg-secondary)' }}
+              >
+                <div className="flex items-center gap-2">
+                  <ChevronDown className={`w-4 h-4 transition-transform ${expandedSections.assertions ? 'rotate-0' : '-rotate-90'}`} style={{ color: 'var(--text-muted)' }} />
+                  <CheckCircle className="w-4 h-4" style={{ color: 'var(--text-muted)' }} />
+                  <span style={{ color: 'var(--text-primary)', fontSize: '0.875rem', fontWeight: '500' }}>
+                    Assertions
+                    {assertions.length > 0 && (
+                      <span className="ml-2 text-xs px-2 py-0.5 rounded-full text-white" style={{ backgroundColor: 'var(--bg-tertiary)' }}>
+                        {assertions.length}
+                      </span>
+                    )}
+                  </span>
+                </div>
+              </div>
+              {expandedSections.assertions && (
+                <div className="pl-6">
+                  <AssertionsPanel 
+                    assertions={assertions}
+                    onChange={setAssertions}
+                    isCompact={false}
+                  />
+                </div>
+              )}
             </div>
           </div>
         )}
@@ -1134,122 +1296,6 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
           </div>
         )}
 
-        {activeTab === 'settings' && (
-          <div className="px-6 pt-6">
-            <div className="space-y-6">
-              {/* User-Agent */}
-              <div>
-                <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
-                  User-Agent
-                </label>
-                <div className="custom-select w-full">
-                  <select
-                    value={userAgent}
-                    onChange={(e) => setUserAgent(e.target.value)}
-                  >
-                    <option value="Mozilla/5.0 (PingPong API Client)">PingPong API Client</option>
-                    <option value="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36">Chrome (Windows)</option>
-                    <option value="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36">Chrome (macOS)</option>
-                    <option value="Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:121.0) Gecko/20100101 Firefox/121.0">Firefox (Windows)</option>
-                    <option value="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Safari/605.1.15">Safari (macOS)</option>
-                    <option value="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36">Chrome (Linux)</option>
-                    <option value="Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Mobile/15E148 Safari/604.1">Mobile Safari (iOS)</option>
-                    <option value="Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.43 Mobile Safari/537.36">Chrome Mobile (Android)</option>
-                  </select>
-                </div>
-                <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
-                  User-Agent string sent with the request
-                </p>
-              </div>
-
-              {/* Follow Redirects */}
-              <div className="flex items-center justify-between">
-                <div>
-                  <label className="block text-sm font-medium mb-1" style={{ color: 'var(--text-secondary)' }}>
-                    Follow Redirects
-                  </label>
-                  <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                    Automatically follow HTTP 3xx redirects
-                  </p>
-                </div>
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={followRedirects}
-                    onChange={(e) => setFollowRedirects(e.target.checked)}
-                    className="sr-only peer"
-                  />
-                  <div className="w-11 h-6 bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-500"></div>
-                </label>
-              </div>
-
-              {/* HTTP Version */}
-              <div>
-                <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
-                  HTTP Version
-                </label>
-                <div className="custom-select w-48">
-                  <select
-                    value={httpVersion}
-                    onChange={(e) => setHttpVersion(e.target.value as '1.1' | '2')}
-                  >
-                    <option value="1.1">HTTP/1.1</option>
-                    <option value="2">HTTP/2</option>
-                  </select>
-                </div>
-                <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
-                  Protocol version to use for the request
-                </p>
-              </div>
-
-              {/* Timeout */}
-              <div>
-                <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
-                  Request Timeout
-                </label>
-                <input
-                  type="number"
-                  value={requestTimeout}
-                  onChange={(e) => setRequestTimeout(Math.max(1000, parseInt(e.target.value) || 30000))}
-                  min="1000"
-                  step="1000"
-                  className="input-field w-48"
-                />
-                <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
-                  Maximum time to wait for response (milliseconds)
-                </p>
-              </div>
-
-              {/* Auto-save to History */}
-              <div className="flex items-center justify-between">
-                <div>
-                  <label className="block text-sm font-medium mb-1" style={{ color: 'var(--text-secondary)' }}>
-                    Save to History
-                  </label>
-                  <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                    Automatically save this request to history
-                  </p>
-                </div>
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={autoSaveHistory}
-                    onChange={(e) => setAutoSaveHistory(e.target.checked)}
-                    className="sr-only peer"
-                  />
-                  <div className="w-11 h-6 bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-500"></div>
-                </label>
-              </div>
-
-              {/* Info Note */}
-              <div className="p-4 rounded-md" style={{ backgroundColor: 'var(--bg-secondary)', borderColor: 'var(--border-color)', borderWidth: '1px' }}>
-                <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-                  <strong style={{ color: 'var(--text-secondary)' }}>Note:</strong> These settings apply to the current request only. They will be saved with the request in history.
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
 
         {activeTab === 'curl' && (
           <div className="px-6 pt-6">

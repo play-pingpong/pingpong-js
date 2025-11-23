@@ -1,0 +1,463 @@
+import React, { useState, useEffect } from 'react';
+import { Plus, Trash2, Edit, Download, Upload, Play, Copy, Folder, FolderOpen, Check } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { Collection, SavedRequest } from '@pingpong/core';
+import { v4 as uuidv4 } from 'uuid';
+import { CollectionImportExport } from '../utils/collectionImportExport';
+import ConfirmationPopup from './ConfirmationPopup';
+import { useConfirmation } from '../hooks/useConfirmation';
+
+interface CollectionsPanelProps {
+  onSelectRequest?: (request: SavedRequest, collection: Collection) => void;
+  onRunCollection?: (collection: Collection) => void;
+}
+
+export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
+  onSelectRequest,
+  onRunCollection,
+}) => {
+  const [collections, setCollections] = useState<Collection[]>([]);
+  const [expandedCollections, setExpandedCollections] = useState<Set<string>>(new Set());
+  const [editingCollection, setEditingCollection] = useState<string | null>(null);
+  const [editingName, setEditingName] = useState('');
+  const [newCollectionName, setNewCollectionName] = useState('');
+  const [showNewCollection, setShowNewCollection] = useState(false);
+  const { isOpen, options, showConfirmation, hideConfirmation, handleConfirm } = useConfirmation();
+
+  // Load collections from storage
+  useEffect(() => {
+    loadCollections();
+  }, []);
+
+  const loadCollections = async () => {
+    try {
+      const result = await chrome.storage.local.get('collections');
+      const colls = result.collections || [];
+      setCollections(colls);
+    } catch (error) {
+      console.error('Failed to load collections:', error);
+      toast.error('Failed to load collections');
+    }
+  };
+
+  const saveCollections = async (colls: Collection[]) => {
+    try {
+      await chrome.storage.local.set({ collections: colls });
+      setCollections(colls);
+    } catch (error) {
+      console.error('Failed to save collections:', error);
+      toast.error('Failed to save collections');
+    }
+  };
+
+  const createCollection = async () => {
+    if (!newCollectionName.trim()) {
+      toast.error('Collection name is required');
+      return;
+    }
+
+    const newCollection: Collection = {
+      id: uuidv4(),
+      name: newCollectionName,
+      description: undefined,
+      requests: [],
+      folders: [],
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+    };
+
+    const updated = [...collections, newCollection];
+    await saveCollections(updated);
+    setNewCollectionName('');
+    setShowNewCollection(false);
+    toast.success(`Collection "${newCollectionName}" created`);
+  };
+
+  const deleteCollection = async (id: string) => {
+    const collection = collections.find((c) => c.id === id);
+    const collectionName = collection?.name || 'this collection';
+    
+    showConfirmation(
+      {
+        title: 'Delete Collection',
+        message: `Are you sure you want to delete "${collectionName}"? This action cannot be undone.`,
+        confirmText: 'Delete',
+        cancelText: 'Cancel',
+        type: 'danger'
+      },
+      () => {
+        const updated = collections.filter((c) => c.id !== id);
+        saveCollections(updated);
+        toast.success('Collection deleted');
+      }
+    );
+  };
+
+  const updateCollectionName = async (id: string, newName: string) => {
+    if (!newName.trim()) {
+      toast.error('Collection name is required');
+      return;
+    }
+
+    const updated = collections.map((c) =>
+      c.id === id ? { ...c, name: newName, updatedAt: Date.now() } : c
+    );
+    await saveCollections(updated);
+    setEditingCollection(null);
+    setEditingName('');
+    toast.success('Collection updated');
+  };
+
+  const exportCollection = (collection: Collection) => {
+    try {
+      const json = CollectionImportExport.exportAsJSON(collection);
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${collection.name}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast.success('Collection exported');
+    } catch (error) {
+      console.error('Export failed:', error);
+      toast.error('Failed to export collection');
+    }
+  };
+
+  const importCollection = async () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json';
+    input.onchange = async (e) => {
+      const file = (e.target as HTMLInputElement).files?.[0];
+      if (!file) return;
+
+      try {
+        const text = await file.text();
+        const imported = CollectionImportExport.importFromJSON(text);
+        const updated = [...collections, imported];
+        await saveCollections(updated);
+        toast.success(`Collection "${imported.name}" imported`);
+      } catch (error) {
+        console.error('Import failed:', error);
+        toast.error(
+          `Failed to import collection: ${error instanceof Error ? error.message : String(error)}`
+        );
+      }
+    };
+    input.click();
+  };
+
+  const toggleExpanded = (id: string) => {
+    const newExpanded = new Set(expandedCollections);
+    if (newExpanded.has(id)) {
+      newExpanded.delete(id);
+    } else {
+      newExpanded.add(id);
+    }
+    setExpandedCollections(newExpanded);
+  };
+
+  const flattenRequests = (collection: Collection): SavedRequest[] => {
+    const requests: SavedRequest[] = [...collection.requests];
+    if (collection.folders) {
+      collection.folders.forEach((folder) => {
+        const flattenFolder = (f: any) => {
+          requests.push(...f.requests);
+          if (f.folders) {
+            f.folders.forEach(flattenFolder);
+          }
+        };
+        flattenFolder(folder);
+      });
+    }
+    return requests;
+  };
+
+  return (
+    <div className="h-full flex flex-col" style={{ backgroundColor: 'var(--bg-primary)', color: 'var(--text-primary)' }}>
+      {/* Header - Aligned with sidebar tabs */}
+      <div
+        className="flex-shrink-0 border-b"
+        style={{ 
+          borderColor: 'var(--border-color)',
+          padding: '8px 12px',
+          minHeight: '40px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '8px'
+        }}
+      >
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-semibold">Collections</h2>
+          <div className="flex gap-2 flex-shrink-0">
+            <button
+              onClick={importCollection}
+              className="p-2 rounded-md transition-colors"
+              style={{ color: 'var(--text-muted)', backgroundColor: 'var(--bg-tertiary)' }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.color = 'var(--text-primary)';
+                e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.color = 'var(--text-muted)';
+                e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
+              }}
+              title="Import Collection"
+            >
+              <Upload className="w-4 h-4" />
+            </button>
+            <button
+              onClick={() => setShowNewCollection(!showNewCollection)}
+              className="p-2 rounded-md transition-colors"
+              style={{ color: 'var(--text-muted)', backgroundColor: 'var(--bg-tertiary)' }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.color = 'var(--text-primary)';
+                e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.color = 'var(--text-muted)';
+                e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
+              }}
+              title="New Collection"
+            >
+              <Plus className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        {showNewCollection && (
+          <div className="flex gap-2 min-w-0">
+            <input
+              type="text"
+              placeholder="Collection name..."
+              value={newCollectionName}
+              onChange={(e) => setNewCollectionName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') createCollection();
+              }}
+              className="flex-1 min-w-0 px-3 py-2 text-sm rounded-md border"
+              style={{
+                backgroundColor: 'var(--bg-secondary)',
+                borderColor: 'var(--border-color)',
+                color: 'var(--text-primary)',
+                lineHeight: '0.25rem'
+              }}
+              autoFocus
+            />
+            <button
+              onClick={createCollection}
+              className="p-2 rounded-md transition-colors flex-shrink-0 flex items-center justify-center"
+              style={{ backgroundColor: '#10b981', color: 'white' }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = '#059669';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = '#10b981';
+              }}
+              title="Create Collection"
+            >
+              <Check className="w-4 h-4" strokeWidth={2.5} />
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Collections List */}
+      <div className="flex-1 overflow-y-auto">
+        {collections.length === 0 ? (
+          <div className="p-6 text-center" style={{ color: 'var(--text-muted)' }}>
+            <p className="text-sm">No collections yet</p>
+            <p className="text-xs mt-2">Create one to get started</p>
+          </div>
+        ) : (
+          <div className="divide-y" style={{ borderColor: 'var(--border-color)' }}>
+            {collections.map((collection) => (
+              <div key={collection.id} className="border-b" style={{ borderColor: 'var(--border-color)' }}>
+                {/* Collection Header */}
+                <div
+                  className="px-4 py-3 flex items-center justify-between hover:bg-opacity-50 cursor-pointer transition-colors"
+                  style={{ backgroundColor: 'var(--bg-secondary)' }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.backgroundColor = 'var(--bg-secondary)';
+                  }}
+                >
+                  <div className="flex-1 flex items-center gap-2">
+                    <button
+                      onClick={() => toggleExpanded(collection.id)}
+                      className="p-1"
+                      style={{ color: 'var(--text-muted)' }}
+                    >
+                      {expandedCollections.has(collection.id) ? (
+                        <FolderOpen className="w-4 h-4" />
+                      ) : (
+                        <Folder className="w-4 h-4" />
+                      )}
+                    </button>
+                    {editingCollection === collection.id ? (
+                      <div className="flex-1 flex gap-2">
+                        <input
+                          type="text"
+                          value={editingName}
+                          onChange={(e) => setEditingName(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              updateCollectionName(collection.id, editingName);
+                            }
+                          }}
+                          className="flex-1 px-2 py-1 text-sm rounded border"
+                          style={{
+                            backgroundColor: 'var(--bg-primary)',
+                            borderColor: 'var(--border-color)',
+                            color: 'var(--text-primary)',
+                          }}
+                          autoFocus
+                        />
+                        <button
+                          onClick={() => updateCollectionName(collection.id, editingName)}
+                          className="px-2 py-1 text-xs rounded bg-green-600 text-white hover:bg-green-700"
+                        >
+                          Save
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="flex-1">
+                        <p className="text-sm font-medium">{collection.name}</p>
+                        <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                          {flattenRequests(collection).length} requests
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={() => onRunCollection?.(collection)}
+                      className="p-1 rounded transition-colors"
+                      style={{ color: 'var(--text-muted)' }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.color = '#10b981';
+                        e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.color = 'var(--text-muted)';
+                        e.currentTarget.style.backgroundColor = 'transparent';
+                      }}
+                      title="Run Collection"
+                    >
+                      <Play className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => exportCollection(collection)}
+                      className="p-1 rounded transition-colors"
+                      style={{ color: 'var(--text-muted)' }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.color = '#60a5fa';
+                        e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.color = 'var(--text-muted)';
+                        e.currentTarget.style.backgroundColor = 'transparent';
+                      }}
+                      title="Export"
+                    >
+                      <Download className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => {
+                        setEditingCollection(collection.id);
+                        setEditingName(collection.name);
+                      }}
+                      className="p-1 rounded transition-colors"
+                      style={{ color: 'var(--text-muted)' }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.color = '#fbbf24';
+                        e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.color = 'var(--text-muted)';
+                        e.currentTarget.style.backgroundColor = 'transparent';
+                      }}
+                      title="Rename"
+                    >
+                      <Edit className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => deleteCollection(collection.id)}
+                      className="p-1 rounded transition-colors"
+                      style={{ color: 'var(--text-muted)' }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.color = '#ef4444';
+                        e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.color = 'var(--text-muted)';
+                        e.currentTarget.style.backgroundColor = 'transparent';
+                      }}
+                      title="Delete"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Requests List */}
+                {expandedCollections.has(collection.id) && (
+                  <div
+                    className="bg-opacity-50"
+                    style={{ backgroundColor: 'var(--bg-primary)' }}
+                  >
+                    {flattenRequests(collection).map((request) => (
+                      <div
+                        key={request.id}
+                        className="px-8 py-2 flex items-center justify-between hover:bg-opacity-75 cursor-pointer transition-colors"
+                        style={{ backgroundColor: 'var(--bg-primary)' }}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.backgroundColor = 'var(--bg-primary)';
+                        }}
+                        onClick={() => onSelectRequest?.(request, collection)}
+                      >
+                        <div>
+                          <p className="text-xs font-mono" style={{ color: '#60a5fa' }}>
+                            {request.method}
+                          </p>
+                          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                            {request.name}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Confirmation Popup */}
+      {options && (
+        <ConfirmationPopup
+          isOpen={isOpen}
+          onClose={hideConfirmation}
+          onConfirm={handleConfirm}
+          title={options.title}
+          message={options.message}
+          confirmText={options.confirmText}
+          cancelText={options.cancelText}
+          type={options.type}
+        />
+      )}
+    </div>
+  );
+};
+
+export default CollectionsPanel;
+

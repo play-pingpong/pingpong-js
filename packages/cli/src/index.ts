@@ -127,10 +127,10 @@ async function runCollectionLoadTest(
           try {
             const responseData = JSON.parse(response.body);
             for (const extraction of savedReq.extracts) {
-              const [varName, jsonPath] = extraction.split('=');
-              if (varName && jsonPath) {
-                const value = JSONPath.extract(responseData, jsonPath);
-                resolver.set(varName.trim(), value);
+              const extract = extraction as any;
+              if (extract.type === 'json' && extract.path) {
+                const value = JSONPath.extract(responseData, extract.path);
+                resolver.set(extract.name, value);
               }
             }
           } catch (error) {
@@ -566,6 +566,7 @@ program
   .option('-u, --base-url <url>', 'Base URL for collection')
   .action((name: string, options: any) => {
     const collection: Collection = {
+      id: Math.random().toString(36).substring(2, 11),
       name,
       requests: [],
       baseURL: options.baseUrl
@@ -593,6 +594,7 @@ program
     }
 
     const request: SavedRequest = {
+      id: Math.random().toString(36).substring(2, 11),
       name: requestName,
       method: options.method.toUpperCase(),
       url: options.url,
@@ -720,7 +722,12 @@ program
           console.log('\n' + chalk.bold('Assertions:\n'));
           
           // Resolve variables in assertions
-          const resolvedAssertions = savedReq.assertions.map(assertion => resolver.resolve(assertion));
+          const resolvedAssertions = (savedReq.assertions || []).map((assertion: any) => {
+            if (typeof assertion === 'string') {
+              return resolver.resolve(assertion);
+            }
+            return assertion;
+          });
           
           const assertions = AssertionEngine.runAssertions(response, resolvedAssertions);
           let allPassed = true;
@@ -749,22 +756,35 @@ program
             const responseData = JSON.parse(response.body);
             
             for (const extraction of savedReq.extracts) {
-              const [varName, jsonPath] = extraction.split('=');
-              if (!varName || !jsonPath) {
-                console.log(`  ${chalk.red('✗')} Invalid format: ${extraction}`);
+              const extract = extraction as any;
+              if (!extract.name || !extract.path) {
+                console.log(`  ${chalk.red('✗')} Invalid extract format`);
                 continue;
               }
               
               try {
-                const value = JSONPath.extract(responseData, jsonPath);
-                resolver.set(varName.trim(), value);
-                runtimeVariables.set(varName.trim(), value);
+                let value: any;
+                if (extract.type === 'json') {
+                  value = JSONPath.extract(responseData, extract.path);
+                } else if (extract.type === 'header') {
+                  // Skip header extraction in CLI for now
+                  continue;
+                } else if (extract.type === 'regex') {
+                  const regex = new RegExp(extract.path);
+                  const match = response.body.match(regex);
+                  value = match ? match[1] || match[0] : undefined;
+                }
+                
+                if (value !== undefined) {
+                resolver.set(extract.name, value);
+                runtimeVariables.set(extract.name, value);
                 
                 const displayValue = typeof value === 'string' ? value : JSON.stringify(value);
                 const truncated = displayValue.length > 100 ? displayValue.substring(0, 100) + '...' : displayValue;
-                console.log(`  ${chalk.green('✓')} ${chalk.cyan(varName.trim())} = ${chalk.gray(truncated)}`);
+                console.log(`  ${chalk.green('✓')} ${chalk.cyan(extract.name)} = ${chalk.gray(truncated)}`);
+                }
               } catch (error) {
-                console.log(`  ${chalk.red('✗')} Failed to extract ${varName}: ${error instanceof Error ? error.message : String(error)}`);
+                console.log(`  ${chalk.red('✗')} Failed to extract ${extract.name}: ${error instanceof Error ? error.message : String(error)}`);
               }
             }
           } catch (error) {

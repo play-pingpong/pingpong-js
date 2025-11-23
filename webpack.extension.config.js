@@ -13,8 +13,8 @@ module.exports = {
   devtool: IS_PRODUCTION ? false : 'cheap-module-source-map',
   
   entry: {
-    background: './/src/background/background.ts',
-    app: './/src/pages/index.tsx'
+    background: './/extension/background/background.ts',
+    app: './/extension/pages/index.tsx'
   },
   
   output: {
@@ -26,9 +26,9 @@ module.exports = {
   resolve: {
     extensions: ['.ts', '.tsx', '.js', '.jsx'],
     alias: {
-      '@': path.resolve(__dirname, '/src'),
-      '@components': path.resolve(__dirname, '/src/components'),
-      '@pages': path.resolve(__dirname, '/src/pages'),
+      '@': path.resolve(__dirname, '/extension'),
+      '@components': path.resolve(__dirname, '/extension/components'),
+      '@pages': path.resolve(__dirname, '/extension/pages'),
       // Force browser entry point for pingpong-agent
       'pingpong-agent': path.resolve(__dirname, 'packages/agent/dist/browser.js')
     },
@@ -53,7 +53,8 @@ module.exports = {
           'style-loader',
           'css-loader',
           'postcss-loader'
-        ]
+        ],
+        include: path.resolve(__dirname, 'extension')
       },
       {
         test: /\.(png|jpg|jpeg|gif|svg)$/,
