@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Trash2, Edit, Download, Upload, Play, Copy, Folder, FolderOpen, Check, EyeOff, RotateCcw } from 'lucide-react';
+import { Plus, Trash2, Edit, Download, Upload, Play, Copy, Folder, FolderOpen, Check, EyeOff, RotateCcw, ArrowLeft, ChevronRight } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Collection, SavedRequest } from '@pingpong/core';
 import { v4 as uuidv4 } from 'uuid';
@@ -23,6 +23,7 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
   const [editingName, setEditingName] = useState('');
   const [newCollectionName, setNewCollectionName] = useState('');
   const [showNewCollection, setShowNewCollection] = useState(false);
+  const [viewingCollection, setViewingCollection] = useState<Collection | null>(null);
   const { isOpen, options, showConfirmation, hideConfirmation, handleConfirm } = useConfirmation();
 
   // Load collections from storage
@@ -235,8 +236,30 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
         }}
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold">Collections</h2>
-          <div className="flex gap-2 flex-shrink-0">
+          {viewingCollection ? (
+            <div className="flex items-center gap-3 flex-1">
+              <button
+                onClick={() => setViewingCollection(null)}
+                className="p-1 rounded-md transition-colors flex-shrink-0"
+                style={{ color: 'var(--text-muted)' }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.color = 'var(--text-primary)';
+                  e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.color = 'var(--text-muted)';
+                  e.currentTarget.style.backgroundColor = 'transparent';
+                }}
+                title="Back to Collections"
+              >
+                <ArrowLeft className="w-4 h-4" />
+              </button>
+              <h2 className="text-lg font-semibold flex-1">{viewingCollection.name}</h2>
+            </div>
+          ) : (
+            <>
+              <h2 className="text-lg font-semibold">Collections</h2>
+              <div className="flex gap-2 flex-shrink-0">
             <button
               onClick={importCollection}
               className="p-2 rounded-md transition-colors"
@@ -269,7 +292,9 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
             >
               <Plus className="w-4 h-4" />
             </button>
-          </div>
+              </div>
+            </>
+          )}
         </div>
 
         {showNewCollection && (
@@ -309,9 +334,52 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
         )}
       </div>
 
-      {/* Collections List */}
+      {/* Collections List or Collection Items */}
       <div className="flex-1 overflow-y-auto">
-        {visibleCollections.length === 0 ? (
+        {viewingCollection ? (
+          <div>
+            {flattenRequests(viewingCollection).length === 0 ? (
+              <div className="p-6 text-center" style={{ color: 'var(--text-muted)' }}>
+                <p className="text-sm">No requests in this collection</p>
+              </div>
+            ) : (
+              <div className="divide-y" style={{ borderColor: 'var(--border-color)' }}>
+                {flattenRequests(viewingCollection).map((request) => (
+                  <div
+                    key={request.id}
+                    className="px-4 py-3 flex items-center justify-between hover:bg-opacity-75 cursor-pointer transition-colors"
+                    style={{ backgroundColor: 'var(--bg-primary)' }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.backgroundColor = 'var(--bg-primary)';
+                    }}
+                    onClick={() => {
+                      onSelectRequest?.(request, viewingCollection);
+                      setViewingCollection(null);
+                    }}
+                  >
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 mb-1">
+                        <p className="text-xs font-mono" style={{ color: '#60a5fa' }}>
+                          {request.method}
+                        </p>
+                        <p className="text-xs truncate" style={{ color: 'var(--text-primary)' }}>
+                          {request.name}
+                        </p>
+                      </div>
+                      <p className="text-xs truncate" style={{ color: 'var(--text-muted)' }}>
+                        {request.url}
+                      </p>
+                    </div>
+                    <ChevronRight className="w-4 h-4 flex-shrink-0 ml-2" style={{ color: 'var(--text-muted)' }} />
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        ) : visibleCollections.length === 0 ? (
           <div className="p-6 text-center" style={{ color: 'var(--text-muted)' }}>
             <p className="text-sm">No collections yet</p>
             <p className="text-xs mt-2">Create one to get started</p>
@@ -324,6 +392,14 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
                 <div
                   className="px-4 py-3 flex items-center justify-between hover:bg-opacity-50 cursor-pointer transition-colors"
                   style={{ backgroundColor: 'var(--bg-secondary)' }}
+                  onClick={(e) => {
+                    // Don't toggle if clicking on action buttons or input fields
+                    const target = e.target as HTMLElement;
+                    if (target.closest('button') || target.closest('input') || editingCollection === collection.id) {
+                      return;
+                    }
+                    toggleExpanded(collection.id);
+                  }}
                   onMouseEnter={(e) => {
                     e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
                   }}
@@ -332,17 +408,13 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
                   }}
                 >
                   <div className="flex-1 flex items-center gap-2">
-                    <button
-                      onClick={() => toggleExpanded(collection.id)}
-                      className="p-1"
-                      style={{ color: 'var(--text-muted)' }}
-                    >
+                    <div className="p-1" style={{ color: 'var(--text-muted)' }}>
                       {expandedCollections.has(collection.id) ? (
                         <FolderOpen className="w-4 h-4" />
                       ) : (
                         <Folder className="w-4 h-4" />
                       )}
-                    </button>
+                    </div>
                     {editingCollection === collection.id ? (
                       <div className="flex-1 flex gap-2">
                         <input
@@ -352,6 +424,9 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
                           onKeyDown={(e) => {
                             if (e.key === 'Enter') {
                               updateCollectionName(collection.id, editingName);
+                            } else if (e.key === 'Escape') {
+                              setEditingCollection(null);
+                              setEditingName('');
                             }
                           }}
                           className="flex-1 px-2 py-1 text-sm rounded border"
@@ -364,9 +439,17 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
                         />
                         <button
                           onClick={() => updateCollectionName(collection.id, editingName)}
-                          className="px-2 py-1 text-xs rounded bg-green-600 text-white hover:bg-green-700"
+                          className="p-2 rounded transition-colors flex items-center justify-center"
+                          style={{ backgroundColor: '#10b981', color: 'white' }}
+                          onMouseEnter={(e) => {
+                            e.currentTarget.style.backgroundColor = '#059669';
+                          }}
+                          onMouseLeave={(e) => {
+                            e.currentTarget.style.backgroundColor = '#10b981';
+                          }}
+                          title="Save"
                         >
-                          Save
+                          <Check className="w-4 h-4" strokeWidth={2.5} />
                         </button>
                       </div>
                     ) : (
@@ -379,7 +462,7 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
                     )}
                   </div>
 
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
                     <button
                       onClick={() => onRunCollection?.(collection)}
                       className="p-1 rounded transition-colors"
@@ -456,29 +539,21 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
                     className="bg-opacity-50"
                     style={{ backgroundColor: 'var(--bg-primary)' }}
                   >
-                    {flattenRequests(collection).map((request) => (
-                      <div
-                        key={request.id}
-                        className="px-8 py-2 flex items-center justify-between hover:bg-opacity-75 cursor-pointer transition-colors"
-                        style={{ backgroundColor: 'var(--bg-primary)' }}
-                        onMouseEnter={(e) => {
-                          e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
-                        }}
-                        onMouseLeave={(e) => {
-                          e.currentTarget.style.backgroundColor = 'var(--bg-primary)';
-                        }}
-                        onClick={() => onSelectRequest?.(request, collection)}
-                      >
-                        <div>
-                          <p className="text-xs font-mono" style={{ color: '#60a5fa' }}>
-                            {request.method}
-                          </p>
-                          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                            {request.name}
-                          </p>
-                        </div>
-                      </div>
-                    ))}
+                    <div
+                      className="px-8 py-2 cursor-pointer transition-colors"
+                      style={{ backgroundColor: 'var(--bg-primary)' }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.backgroundColor = 'var(--bg-primary)';
+                      }}
+                      onClick={() => setViewingCollection(collection)}
+                    >
+                      <p className="text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
+                        View all {flattenRequests(collection).length} requests →
+                      </p>
+                    </div>
                   </div>
                 )}
               </div>

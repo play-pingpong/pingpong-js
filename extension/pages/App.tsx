@@ -691,6 +691,8 @@ function AppContent() {
                 style={{
                   width: sidebarCollapsed ? '48px' : '384px',
                   minWidth: sidebarCollapsed ? '48px' : '384px',
+                  borderRightColor: 'var(--border-color)',
+                  borderRightWidth: '1px',
                 }}
               >
                 <div className="h-full overflow-y-auto overflow-x-hidden">
@@ -701,13 +703,13 @@ function AppContent() {
                 </div>
               </div>
 
-              {/* Collapse Toggle Button - Positioned outside sidebar to avoid clipping */}
+              {/* Collapse Toggle Button - Positioned at the edge of sidebar */}
               <button
                 onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
                 className="absolute z-50 rounded-full transition-all shadow-lg hover:shadow-xl"
                 style={{
                   bottom: '16px',
-                  left: sidebarCollapsed ? '48px' : '320px',
+                  left: sidebarCollapsed ? '48px' : '384px',
                   transform: 'translateX(-50%)',
                   backgroundColor: 'var(--bg-tertiary)',
                   borderColor: 'var(--border-color)',

@@ -17,7 +17,9 @@ export interface CollectionRunnerOptions {
   environment?: Record<string, any>;
   baseURL?: string;
   timeout?: number;
+  delay?: number;
   onProgress?: (result: RequestRunResult, index: number, total: number) => void;
+  onCancel?: () => boolean;
 }
 
 export class CollectionRunner {
@@ -51,11 +53,29 @@ export class CollectionRunner {
     const allRequests = this.flattenRequests(collection);
 
     for (let i = 0; i < allRequests.length; i++) {
+      // Check if cancelled before each request
+      if (options.onCancel && options.onCancel()) {
+        break;
+      }
+
       const request = allRequests[i];
 
-      // Add delay if specified
+      // Apply delay between requests if specified (before the request, not after the first one)
+      if (options.delay && i > 0) {
+        await this.delay(options.delay);
+        // Check again after delay
+        if (options.onCancel && options.onCancel()) {
+          break;
+        }
+      }
+
+      // Add delay if specified in request
       if (request.delay) {
         await this.delay(request.delay);
+        // Check again after delay
+        if (options.onCancel && options.onCancel()) {
+          break;
+        }
       }
 
       try {
@@ -141,6 +161,11 @@ export class CollectionRunner {
           options.onProgress(result, i + 1, allRequests.length);
         }
 
+        // Check if cancelled after progress update
+        if (options.onCancel && options.onCancel()) {
+          break;
+        }
+
         // Stop on error if specified
         if (!passed && options.stopOnError) {
           break;
@@ -168,6 +193,11 @@ export class CollectionRunner {
 
         if (options.onProgress) {
           options.onProgress(result, i + 1, allRequests.length);
+        }
+
+        // Check if cancelled after progress update
+        if (options.onCancel && options.onCancel()) {
+          break;
         }
 
         if (options.stopOnError) {

@@ -269,6 +269,7 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({ onLoadRequest, isCollap
     return (
       <CollectionRunnerPanel
         collection={runningCollection}
+        onLoadRequest={onLoadRequest}
         environment={environments.find(e => e.name === activeEnvironment)?.variables?.reduce((acc: any, v: any) => {
           if (v.enabled) acc[v.key] = v.value;
           return acc;
