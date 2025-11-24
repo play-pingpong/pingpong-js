@@ -41,7 +41,7 @@
     "node",
     "axios-alternative"
   ],
-  "author": "0xdps",
+  "author": "dps <dps.manit@gmail.com>",
   "license": "MIT",
   "dependencies": {
     "undici": "^7.16.0"

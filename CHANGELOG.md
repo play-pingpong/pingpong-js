@@ -1,34 +1,78 @@
 # Changelog
 
-All notable changes to PingPong Browser Extension will be documented in this file.
+All notable changes to PingPong products will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+> **Note:** This is a unified changelog for all PingPong products. Click on each product section below to see detailed changes.
+
+---
+
 ## [Unreleased]
+
+<details>
+<summary><strong>🌐 Browser Extension</strong> - Click to expand</summary>
 
 ### Changed
 - **Build System Migration**: Migrated from Webpack 5 to Vite 5 for faster builds and better developer experience
   - Faster build times with esbuild
   - Improved hot module replacement in development
   - Simpler configuration and better TypeScript support
-- **Architecture Refactor**: Migrated from `pingpong-core` to `pingpong-agent` for HTTP requests
-  - Extension now uses universal HTTP client that works in both Node.js and browsers
+- **Architecture Refactor**: Migrated to `@pingpong/fetch` for HTTP requests
+  - Extension now uses universal HTTP client (`@pingpong/fetch`) that works in both Node.js and browsers
   - Improved bundling with conditional exports
   - Smaller bundle size (no Node.js-specific dependencies in browser builds)
 - Request timeout now configurable via Settings panel (dynamically loaded from storage)
-- Updated documentation to reflect new 4-product architecture (Extension, CLI, Agent, Core)
+- Updated documentation to reflect new 4-product architecture (Extension, CLI, Agent (@pingpong/fetch), Core (@pingpong/core))
 
 ### Fixed
 - Build errors related to Node.js `node:*` protocol imports
 - Browser extension now correctly uses browser-specific HTTP client entry point
 
 ### Added
-- Support for `pingpong-agent` universal HTTP client
+- Support for `@pingpong/fetch` universal HTTP client
+- Collections management with folders and organization
+- Collection runner for sequential request execution with variable chaining
+- Assertions panel for response validation
+- JSONPath filtering in response viewer
 - Configurable timeout setting (loads from Settings, defaults to 30 seconds)
-- Architecture documentation (ARCHITECTURE.md)
+- Multi-tab support for working on multiple requests simultaneously
+- Environment variable support with `{{VAR}}` syntax
+- Enhanced settings panel with more customization options
+
+</details>
+
+<details>
+<summary><strong>⚡ CLI (@pingpong/cli)</strong> - Click to expand</summary>
+
+### Added
+- Initial stable release
+
+</details>
+
+<details>
+<summary><strong>🚀 Agent (@pingpong/fetch)</strong> - Click to expand</summary>
+
+### Added
+- Initial stable release
+
+</details>
+
+<details>
+<summary><strong>📦 Core (@pingpong/core)</strong> - Click to expand</summary>
+
+### Added
+- Initial stable release
+
+</details>
+
+---
 
 ## [1.0.0] - 2024-12-XX
+
+<details>
+<summary><strong>🌐 Browser Extension</strong> - Click to expand</summary>
 
 ### 🎉 Initial Release
 
@@ -203,10 +247,10 @@ PingPong Browser Extension v1.0.0 is a modern, privacy-focused API testing tool 
   - Tree shaking for minimal bundle size
   - Source maps for debugging
 - **HTTP Client**:
-  - `pingpong-agent` universal HTTP client
+  - `@pingpong/fetch` universal HTTP client
   - Support for HTTP/1.1 and HTTP/2
-  - Cookie management (CookieJar)
-  - Variable resolution (VariableResolver)
+  - Cookie management (CookieJar from `@pingpong/core`)
+  - Variable resolution (VariableResolver from `@pingpong/core`)
   - Timeout and redirect configuration
 - **Storage**:
   - Chrome Storage API (local and sync)
@@ -251,9 +295,204 @@ PingPong Browser Extension v1.0.0 is a modern, privacy-focused API testing tool 
 - DevOps debugging endpoints
 - Anyone needing a privacy-focused Postman alternative
 
+</details>
+
+<details>
+<summary><strong>⚡ CLI (@pingpong/cli)</strong> - Click to expand</summary>
+
+### Added
+- Fast HTTP client built with Undici (2-3x faster than native fetch)
+- Interactive request mode with guided prompts
+- Collections management for organizing requests
+- Environments with variable substitution ({{VAR}}, ${VAR}, $VAR)
+- Request chaining with JSONPath extraction (--extract flag)
+- Cookie management with persistent storage and domain/path handling
+- Response assertions for CI/CD pipelines (--assert flag)
+- Load testing with detailed metrics and real-time display
+  - Concurrent request handling (-c flag)
+  - Duration-based testing (--duration flag)
+  - Rate limiting (--rate flag)
+  - Ramp-up support (-r flag)
+  - Collection load testing (--load flag)
+  - Percentile latency calculations (p95, p99)
+  - Virtual user simulation
+  - Status code distribution
+  - Error breakdown
+  - JSON export (-o flag)
+- File upload support with multipart form data (-f flag)
+- Proxy support for routing requests (-x flag)
+- Request history with auto-save and management
+- JSON file support for collections (--file flag)
+- Export/Import functionality for collections and history
+- Beautiful, colorful output with syntax highlighting
+- Configuration management (timeout, history size, theme)
+
+### Features
+- **Commands**: send, request, collection, env, load, history, cookies, config
+- **Request Options**: headers (-H), body (-d), files (-f), timeout (-t), proxy (-x)
+- **Chaining**: Extract values with JSONPath, use in subsequent requests
+- **Assertions**: Validate status, headers, body, response time
+- **Collections**: Base URLs, request templates, variable chaining
+- **Environments**: Switch between dev/staging/prod configurations
+- **Load Testing**: Real-time metrics, performance indicators, detailed reports
+- **Cookie Jar**: Automatic cookie capture and sending
+- **History**: Last 100 requests with full details
+- **Interactive Mode**: Build requests with CLI prompts
+
+### Technical
+- Built with TypeScript
+- Uses Undici for HTTP client
+- Conf for persistent storage
+- Commander for CLI framework
+- Chalk, Ora, Inquirer for beautiful UI
+- CLI Table3 for formatted output
+- Zero telemetry or tracking
+
+### Storage
+All data stored in `~/.config/pingpong/`:
+- `collections.json` - Request collections
+- `environments.json` - Environment variables
+- `history.json` - Request history
+- `cookies.json` - Cookie storage
+- `config.json` - CLI configuration
+
+### Documentation
+- Complete CLI usage guide
+- Request chaining examples
+- Load testing best practices
+- CI/CD integration examples
+- Collection workflow examples
+
+</details>
+
+<details>
+<summary><strong>🚀 Agent (@pingpong/fetch)</strong> - Click to expand</summary>
+
+### Added
+- **Universal HTTP Client** - Works in both Node.js and browser environments
+  - Automatic environment detection
+  - Conditional exports for optimal bundling
+  - Zero configuration required
+- **Node.js Implementation**
+  - Built on Undici for high performance (2-3x faster than native fetch)
+  - Full HTTP/1.1 and HTTP/2 support
+  - Proxy support for routing requests
+  - Request timeout configuration
+  - Redirect following with configurable max redirects
+- **Browser Implementation**
+  - Uses native Fetch API
+  - No Node.js dependencies in browser builds
+  - Smaller bundle size
+  - CORS support
+- **Convenience Methods**
+  - `.get()`, `.post()`, `.put()`, `.delete()`, `.patch()`, `.head()`, `.options()`
+  - Consistent API across environments
+- **TypeScript Support**
+  - Full type definitions included
+  - Strict mode compatible
+  - Type-safe request/response handling
+
+### Features
+- **Environment Detection**: Automatically selects the right implementation
+- **Conditional Exports**: Browser and Node.js entry points
+- **Request Options**: Headers, body, timeout, proxy, redirects
+- **Response Format**: Status, headers, body, timing, size
+- **Error Handling**: Comprehensive error types and messages
+- **AbortSignal Support**: Request cancellation support
+
+### Technical
+- Built with TypeScript (strict mode)
+- Minimal dependencies (only Undici for Node.js)
+- Tree-shakeable ES modules
+- CommonJS compatibility
+- Source maps included
+
+### Documentation
+- Complete API documentation
+- Usage examples for Node.js and browser
+- Bundler configuration guides
+- TypeScript integration examples
+
+</details>
+
+<details>
+<summary><strong>📦 Core (@pingpong/core)</strong> - Click to expand</summary>
+
+### Added
+- **VariableResolver** - Environment variable substitution utility
+  - Supports multiple formats: {{VAR}}, ${VAR}, $VAR
+  - Nested object support
+  - Deep object resolution
+- **CookieJar** - Cookie management with full RFC 6265 compliance
+  - Domain and path matching
+  - Expiration handling
+  - HttpOnly and Secure flags
+  - Export/Import functionality
+- **JSONPath** - JSON value extraction utility
+  - Root property access ($.property)
+  - Nested property access ($.nested.value)
+  - Array indexing ($.array[0], $.array[-1])
+  - Wildcard support ($.array[*])
+- **AssertionEngine** - Response validation utility
+  - Status code assertions
+  - Response time assertions
+  - Header assertions
+  - JSON body assertions
+  - Operators: ==, !=, >, >=, <, <=, exists, contains, startsWith, endsWith
+- **LoadTester** - Performance testing utility
+  - Concurrent request handling
+  - Duration-based testing
+  - Rate limiting with arrival rates
+  - Ramp-up support
+  - Phase-based load testing
+  - Virtual user simulation
+  - Detailed metrics collection:
+    - Latency percentiles (min, mean, median, p95, p99, max)
+    - Throughput (requests/sec, bytes/sec)
+    - Status code distribution
+    - Error breakdown
+    - Virtual user statistics
+
+### TypeScript Types
+- `Cookie` - Cookie object interface
+- `LoadTestConfig` - Load test configuration
+- `LoadTestPhase` - Load test phase definition
+- `LoadTestResult` - Load test results
+- `LoadTestMetrics` - Performance metrics
+- `LoadTestScenario` - Scenario configuration
+- `LoadTestOptions` - Advanced options
+- `AssertionResult` - Assertion validation result
+- `HttpResponse` - HTTP response structure
+
+### Features
+- Zero external dependencies
+- Full TypeScript support with strict mode
+- Works in Node.js and browser environments
+- Tree-shakeable ES modules
+- CommonJS compatibility
+- Comprehensive type definitions
+
+### Documentation
+- Complete API documentation
+- Usage examples for all utilities
+- TypeScript type definitions
+- Integration examples
+
+### Technical
+- Built with TypeScript 5.x
+- Strict type checking
+- No runtime dependencies
+- ESM and CommonJS builds
+- Source maps included
+
+</details>
+
 ---
 
 ## Future Plans
+
+<details>
+<summary><strong>🌐 Browser Extension</strong> - Click to expand</summary>
 
 ### Planned for v1.1.0
 - [ ] Export/Import collections
@@ -270,18 +509,77 @@ PingPong Browser Extension v1.0.0 is a modern, privacy-focused API testing tool 
 - [ ] Mock responses
 - [ ] Team collaboration features
 
+</details>
+
+<details>
+<summary><strong>⚡ CLI (@pingpong/cli)</strong> - Click to expand</summary>
+
+### Planned for v1.1.0
+- [ ] GraphQL introspection
+- [ ] WebSocket support
+- [ ] Request templates
+- [ ] Custom scripts (pre-request, post-request)
+- [ ] HTML/XML response formatting
+- [ ] CSV export for load test results
+
+### Planned for v2.0.0
+- [ ] Cloud sync (optional)
+- [ ] Team collaboration features
+- [ ] Mock server
+- [ ] API documentation generation
+- [ ] Contract testing
+
+</details>
+
+<details>
+<summary><strong>🚀 Agent (@pingpong/fetch)</strong> - Click to expand</summary>
+
+### Planned for v1.1.0
+- [ ] Request/response interceptors
+- [ ] Automatic retry logic
+- [ ] Request/response transformers
+- [ ] Progress tracking for uploads/downloads
+- [ ] WebSocket support
+
+### Planned for v2.0.0
+- [ ] HTTP/3 support
+- [ ] Advanced caching strategies
+- [ ] Request queuing
+- [ ] Rate limiting utilities
+- [ ] Streaming response support
+
+</details>
+
+<details>
+<summary><strong>📦 Core (@pingpong/core)</strong> - Click to expand</summary>
+
+### Planned for v1.1.0
+- [ ] XML/HTML parsing utilities
+- [ ] Schema validation (JSON Schema)
+- [ ] Request builder utility
+- [ ] Response transformer utility
+- [ ] Rate limiter utility
+
+### Planned for v2.0.0
+- [ ] GraphQL utilities
+- [ ] WebSocket utilities
+- [ ] Streaming response handling
+- [ ] Advanced JSONPath features (filters, expressions)
+- [ ] Mock server utilities
+
+</details>
+
 ---
 
 ## Links
 
-- [Chrome Web Store](https://chrome.google.com/webstore) (coming soon)
-- [Firefox Add-ons](https://addons.mozilla.org) (coming soon)
 - [GitHub Repository](https://github.com/0xdps/pingpong-extension)
 - [Issues](https://github.com/0xdps/pingpong-extension/issues)
 - [Discussions](https://github.com/0xdps/pingpong-extension/discussions)
 
 ---
 
-**Note:** For CLI and Core Library changelogs, see:
-- [CLI CHANGELOG](packages/cli/CHANGELOG.md)
-- [Core CHANGELOG](packages/core/CHANGELOG.md)
+**Note:** Individual product changelogs are also available:
+- [CLI Changelog](packages/cli/CHANGELOG.md) - Detailed CLI changes
+- [Agent Changelog](packages/agent/CHANGELOG.md) - Detailed Agent changes
+- [Core Changelog](packages/core/CHANGELOG.md) - Detailed Core changes

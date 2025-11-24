@@ -59,9 +59,11 @@ pingpong-extension/
 │   ├── pages/              # Main pages
 │   └── utils/              # Utilities
 ├── packages/
-│   ├── cli/                # CLI tool
+│   ├── agent/              # Agent library (@pingpong/fetch)
 │   │   └── src/
-│   └── core/               # Core library
+│   ├── cli/                # CLI tool (@pingpong/cli)
+│   │   └── src/
+│   └── core/               # Core library (@pingpong/core)
 │       └── src/
 ├── builds/                 # Built extensions
 ├── assets/                 # Static assets
@@ -119,8 +121,9 @@ We follow [Conventional Commits](https://www.conventionalcommits.org/):
 
 **Scopes:**
 - `extension`: Browser extension
-- `cli`: CLI tool
-- `core`: Core library
+- `cli`: CLI tool (@pingpong/cli)
+- `agent`: Agent library (@pingpong/fetch)
+- `core`: Core library (@pingpong/core)
 - `build`: Build system
 - `deps`: Dependencies
 
@@ -130,8 +133,9 @@ feat(cli): add load testing with concurrent requests
 fix(extension): resolve cURL import parsing issue
 docs(readme): add collection chaining examples
 refactor(core): improve JSONPath extraction performance
+feat(agent): add proxy support for Node.js
 test(cli): add assertion engine unit tests
-chore(deps): update undici to v6.0.0
+chore(deps): update undici to v7.16.0
 ```
 
 ## 🧪 Testing
@@ -320,7 +324,7 @@ Good documentation is crucial! When contributing:
 
 Found a security vulnerability? **DO NOT** open a public issue.
 
-Please email: **security@0xdps.xyz** (or create a private security advisory)
+Please email: **dps.manit@gmail.com** (or create a private security advisory)
 
 We take security seriously and will respond promptly.
 
@@ -347,7 +351,7 @@ Violations will result in:
 2. Temporary ban
 3. Permanent ban (for severe or repeated violations)
 
-Report issues to: **conduct@0xdps.xyz**
+Report issues to: **dps.manit@gmail.com**
 
 ## 🎁 Recognition
 
@@ -360,7 +364,7 @@ Contributors will be:
 
 - 💬 **Discussions**: [GitHub Discussions](https://github.com/0xdps/pingpong-extension/discussions)
 - 🐛 **Issues**: [GitHub Issues](https://github.com/0xdps/pingpong-extension/issues)
-- 📧 **Email**: dev@0xdps.xyz
+- 📧 **Email**: dps.manit@gmail.com
 
 ## 📄 License
 

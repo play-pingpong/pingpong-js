@@ -2,7 +2,7 @@
 
 Reusable TypeScript utilities for building HTTP testing tools.
 
-[![npm version](https://img.shields.io/npm/v/@0xdps/pingpong-core.svg)](https://www.npmjs.com/package/@0xdps/pingpong-core)
+[![npm version](https://img.shields.io/npm/v/@pingpong/core.svg)](https://www.npmjs.com/package/@pingpong/core)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 ## 🎯 Overview
@@ -23,7 +23,7 @@ PingPong Core is a collection of zero-dependency TypeScript utilities for HTTP t
 ## 📦 Installation
 
 ```bash
-npm install @0xdps/pingpong-core
+npm install @pingpong/core
 ```
 
 ## 🚀 Quick Start
@@ -35,7 +35,7 @@ import {
   AssertionEngine,
   CookieJar,
   LoadTester 
-} from '@0xdps/pingpong-core';
+} from '@pingpong/core';
 
 // Variable substitution
 const resolver = new VariableResolver({ API_KEY: 'secret123' });
@@ -67,7 +67,7 @@ const cookies = jar.getCookiesForRequest('https://example.com/api');
 Substitute variables in strings with support for multiple formats.
 
 ```typescript
-import { VariableResolver } from '@0xdps/pingpong-core';
+import { VariableResolver } from '@pingpong/core';
 
 const vars = {
   BASE_URL: 'https://api.example.com',
@@ -100,7 +100,7 @@ resolver.resolve('{{user.name}}'); // Supports nested paths
 Extract values from JSON using JSONPath expressions.
 
 ```typescript
-import { JSONPath } from '@0xdps/pingpong-core';
+import { JSONPath } from '@pingpong/core';
 
 const data = {
   user: {
@@ -140,7 +140,7 @@ JSONPath.extract(data, '$.user.emails[*]');
 Manage cookies with domain/path/expiration support.
 
 ```typescript
-import { CookieJar } from '@0xdps/pingpong-core';
+import { CookieJar } from '@pingpong/core';
 
 const jar = new CookieJar();
 
@@ -178,7 +178,7 @@ jar.import(exported);
 Validate HTTP responses with intuitive assertion syntax.
 
 ```typescript
-import { AssertionEngine } from '@0xdps/pingpong-core';
+import { AssertionEngine } from '@pingpong/core';
 
 const response = {
   status: 200,
@@ -229,7 +229,7 @@ const allPassed = results.every(r => r.passed);
 Performance testing with concurrent request handling.
 
 ```typescript
-import { LoadTester } from '@0xdps/pingpong-core';
+import { LoadTester } from '@pingpong/core';
 
 const tester = new LoadTester();
 
@@ -337,7 +337,7 @@ async function testAPI() {
 ### Environment Configuration
 
 ```typescript
-import { VariableResolver } from '@0xdps/pingpong-core';
+import { VariableResolver } from '@pingpong/core';
 
 const envs = {
   dev: { BASE_URL: 'http://localhost:3000', API_KEY: 'dev_key' },
@@ -355,7 +355,7 @@ const config = {
 ### Response Processing
 
 ```typescript
-import { JSONPath } from '@0xdps/pingpong-core';
+import { JSONPath } from '@pingpong/core';
 
 async function processResponse(response: Response) {
   const data = await response.json();
@@ -372,7 +372,7 @@ async function processResponse(response: Response) {
 ### Performance Testing
 
 ```typescript
-import { LoadTester } from '@0xdps/pingpong-core';
+import { LoadTester } from '@pingpong/core';
 
 async function benchmarkAPI() {
   const tester = new LoadTester();
@@ -408,7 +408,7 @@ import type {
   LoadTestMetrics,
   AssertionResult,
   HttpResponse
-} from '@0xdps/pingpong-core';
+} from '@pingpong/core';
 ```
 
 ## 🌐 Browser Support
@@ -417,20 +417,20 @@ Works in both Node.js and browser environments:
 
 ```typescript
 // Node.js
-import { JSONPath } from '@0xdps/pingpong-core';
+import { JSONPath } from '@pingpong/core';
 
 // Browser (with bundler)
-import { JSONPath } from '@0xdps/pingpong-core';
+import { JSONPath } from '@pingpong/core';
 
 // Browser (ESM)
 <script type="module">
-  import { JSONPath } from './node_modules/@0xdps/pingpong-core/dist/index.js';
+  import { JSONPath } from './node_modules/@pingpong/core/dist/index.js';
 </script>
 ```
 
 ## 📖 Related Projects
 
-- **[PingPong CLI](https://www.npmjs.com/package/@0xdps/pingpong-cli)** - Command-line API testing tool
+- **[PingPong CLI](https://www.npmjs.com/package/@pingpong/cli)** - Command-line API testing tool
 - **[PingPong Extension](https://github.com/0xdps/pingpong-extension)** - Browser extension for API testing
 - **[Full Documentation](https://github.com/0xdps/pingpong-extension)** - Complete project docs
 
@@ -438,7 +438,7 @@ import { JSONPath } from '@0xdps/pingpong-core';
 
 - **Bug reports**: [GitHub Issues](https://github.com/0xdps/pingpong-extension/issues)
 - **Questions**: [GitHub Discussions](https://github.com/0xdps/pingpong-extension/discussions)
-- **Email**: dev@0xdps.xyz
+- **Email**: dps.manit@gmail.com
 
 ## 📄 License
 

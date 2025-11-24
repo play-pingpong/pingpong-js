@@ -31,7 +31,7 @@
     "universal",
     "typescript"
   ],
-  "author": "dps",
+  "author": "dps <dps.manit@gmail.com>",
   "license": "MIT",
   "devDependencies": {
     "typescript": "^5.4.5"

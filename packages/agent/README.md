@@ -14,13 +14,13 @@ Universal HTTP client for Node.js and browsers with automatic environment detect
 ## Installation
 
 ```bash
-npm install pingpong-agent
+npm install @pingpong/fetch
 ```
 
 ## Quick Start
 
 ```typescript
-import { HttpClient } from 'pingpong-agent';
+import { HttpClient } from '@pingpong/fetch';
 
 const client = new HttpClient({ timeout: 5000 });
 
@@ -71,7 +71,7 @@ client.options(url: string, options?: RequestOptions): Promise<HttpResponse>
 ### Node.js with Proxy
 
 ```typescript
-import { HttpClient } from 'pingpong-agent';
+import { HttpClient } from '@pingpong/fetch';
 
 const client = new HttpClient({
   timeout: 10000,
@@ -84,7 +84,7 @@ const response = await client.get('https://api.example.com/data');
 ### Browser Usage
 
 ```typescript
-import { HttpClient } from 'pingpong-agent';
+import { HttpClient } from '@pingpong/fetch';
 
 // Automatically uses fetch() in browser
 const client = new HttpClient({ timeout: 5000 });
@@ -126,7 +126,7 @@ The library automatically detects the runtime environment:
 ### Automatic Detection (Default)
 
 ```typescript
-import { HttpClient } from 'pingpong-agent';
+import { HttpClient } from '@pingpong/fetch';
 // Automatically uses the right implementation
 ```
 
@@ -136,13 +136,13 @@ For bundlers like webpack, you can use specific entry points:
 
 **Browser-only** (recommended for browser bundles):
 ```typescript
-import { HttpClient } from 'pingpong-agent/browser';
+import { HttpClient } from '@pingpong/fetch/browser';
 // Only includes browser code, no Node.js dependencies
 ```
 
 **Node.js-only**:
 ```typescript
-import { HttpClient } from 'pingpong-agent/node';
+import { HttpClient } from '@pingpong/fetch/node';
 // Only includes Node.js code with undici
 ```
 
@@ -152,7 +152,7 @@ For browser builds, the library automatically uses the browser entry point via t
 
 **Vite** (automatic, no config needed):
 ```typescript
-import { HttpClient } from 'pingpong-agent';
+import { HttpClient } from '@pingpong/fetch';
 // Automatically uses browser entry point
 ```
 
@@ -160,15 +160,15 @@ import { HttpClient } from 'pingpong-agent';
 ```javascript
 resolve: {
   alias: {
-    'pingpong-agent': 'pingpong-agent/browser'
+    '@pingpong/fetch': '@pingpong/fetch/browser'
   }
 }
 ```
 
 **Explicit imports** (if needed):
 ```typescript
-import { HttpClient } from 'pingpong-agent/browser'; // Browser only
-import { HttpClient } from 'pingpong-agent/node';    // Node.js only
+import { HttpClient } from '@pingpong/fetch/browser'; // Browser only
+import { HttpClient } from '@pingpong/fetch/node';    // Node.js only
 ```
 
 ## Features by Environment

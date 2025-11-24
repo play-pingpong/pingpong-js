@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to @0xdps/pingpong-cli will be documented in this file.
+All notable changes to @pingpong/cli will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
@@ -61,11 +61,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Zero telemetry or tracking
 
 ### Storage
-- Collections: `~/.config/pingpong-collections/`
-- Environments: `~/.config/pingpong-environments/`
-- History: `~/.config/pingpong-history/`
-- Cookies: `~/.config/pingpong-cookies/`
-- Config: `~/.config/pingpong-config/`
+All data stored in `~/.config/pingpong/`:
+- `collections.json` - Request collections
+- `environments.json` - Environment variables
+- `history.json` - Request history
+- `cookies.json` - Cookie storage
+- `config.json` - CLI configuration
 
 ### Documentation
 - Complete CLI usage guide
@@ -97,7 +98,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Links
 
-- [npm Package](https://www.npmjs.com/package/@0xdps/pingpong-cli)
+- [npm Package](https://www.npmjs.com/package/@pingpong/cli)
 - [GitHub Repository](https://github.com/0xdps/pingpong-extension)
 - [Issues](https://github.com/0xdps/pingpong-extension/issues)
 - [Discussions](https://github.com/0xdps/pingpong-extension/discussions)

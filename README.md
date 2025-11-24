@@ -4,8 +4,8 @@
 
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Platform](https://img.shields.io/badge/platform-Chrome%20%7C%20Firefox%20%7C%20CLI-orange)
-[![npm version](https://img.shields.io/npm/v/pingpong-cli.svg)](https://www.npmjs.com/package/pingpong-cli)
-[![npm version](https://img.shields.io/npm/v/pingpong-agent.svg)](https://www.npmjs.com/package/pingpong-agent)
+[![npm version](https://img.shields.io/npm/v/@pingpong/cli.svg)](https://www.npmjs.com/package/@pingpong/cli)
+[![npm version](https://img.shields.io/npm/v/@pingpong/fetch.svg)](https://www.npmjs.com/package/@pingpong/fetch)
 
 A powerful, fast, and beautiful API testing solution available as a browser extension, command-line tool, universal HTTP client, and testing utilities library.
 
@@ -73,7 +73,7 @@ Then install the unpacked extension in your browser.
 
 ```bash
 # Install globally
-npm install -g @0xdps/pingpong-cli
+npm install -g @pingpong/cli
 
 # Simple GET request
 pingpong send GET https://api.github.com/users/octocat
@@ -93,11 +93,11 @@ pingpong load https://api.example.com/health -n 100 -c 10
 ### Agent Library (Universal HTTP Client)
 
 ```bash
-npm install pingpong-agent
+npm install @pingpong/fetch
 ```
 
 ```typescript
-import { HttpClient } from 'pingpong-agent';
+import { HttpClient } from '@pingpong/fetch';
 
 // Works in both Node.js and browser!
 const client = new HttpClient({ timeout: 5000 });
@@ -108,14 +108,12 @@ console.log(response.status, response.body);
 ### Core Library (Testing Utilities)
 
 ```bash
-npm install pingpong-agent pingpong-core
+npm install @pingpong/core
 ```
 
 ```typescript
-import { HttpClient } from 'pingpong-agent';
-import { VariableResolver, JSONPath, AssertionEngine } from 'pingpong-core';
+import { VariableResolver, JSONPath, AssertionEngine } from '@pingpong/core';
 
-const client = new HttpClient();
 const resolver = new VariableResolver({ API_KEY: 'secret' });
 const url = resolver.resolve('https://api.example.com?key={{API_KEY}}');
 ```
@@ -133,23 +131,41 @@ const url = resolver.resolve('https://api.example.com?key={{API_KEY}}');
 - Multiple content types: form-data, x-www-form-urlencoded, binary, raw
 - Full-featured code editor with syntax highlighting (JSON, XML, HTML)
 - File upload for binary content
-- Authentication: Basic Auth support
+- Authentication: Basic Auth and Bearer Token support
 
 **Request Management:**
 - **cURL Import** - Paste cURL commands to auto-fill requests
 - Request history with automatic sync across tabs
+- **Collections** - Organize requests into collections with folders
+- **Collection Runner** - Run collections sequentially with variable chaining
 - Field checkboxes to enable/disable without deletion
 - Collapsible sections for better organization
+- Multi-tab support for working on multiple requests simultaneously
+
+**Environments & Variables:**
+- Multiple environments (dev, staging, prod, etc.)
+- Environment variable substitution with `{{VAR}}` syntax
+- Variable chaining across requests in collections
+- Environment switching with keyboard shortcuts
 
 **Response Viewing:**
 - Formatted responses with status indicators
 - Response headers inspection
 - Syntax highlighting for JSON/XML/HTML
+- **JSONPath filtering** - Extract specific data from responses
+- Response size and timing information
+
+**Assertions:**
+- Response validation with assertion engine
+- Status code, header, body, and timing assertions
+- Visual assertion results panel
 
 **UI/UX:**
 - Dark theme optimized for developers
 - Responsive design for different window sizes
 - Modern, clean interface with Tailwind CSS
+- Settings panel for customization
+- Help panel with built-in documentation
 
 ### Browser Support
 
@@ -205,10 +221,10 @@ npm run type-check
 
 ```bash
 # Global installation
-npm install -g @0xdps/pingpong-cli
+npm install -g @pingpong/cli
 
 # Or use with npx (no install needed)
-npx @0xdps/pingpong-cli send GET https://api.github.com/users/octocat
+npx @pingpong/cli send GET https://api.github.com/users/octocat
 ```
 
 ### Core Commands
@@ -480,7 +496,7 @@ jobs:
       - uses: actions/checkout@v2
       
       - name: Install PingPong CLI
-        run: npm install -g @0xdps/pingpong-cli
+        run: npm install -g @pingpong/cli
       
       - name: Run API tests
         run: |
@@ -513,7 +529,7 @@ Universal HTTP client that works in both Node.js and browsers with automatic env
 ### Installation
 
 ```bash
-npm install pingpong-agent
+npm install @pingpong/fetch
 ```
 
 ### Features
@@ -527,7 +543,7 @@ npm install pingpong-agent
 ### Quick Start
 
 ```typescript
-import { HttpClient } from 'pingpong-agent';
+import { HttpClient } from '@pingpong/fetch';
 
 const client = new HttpClient({ 
   timeout: 5000,
@@ -551,19 +567,19 @@ For browser applications, the library automatically uses the browser entry point
 
 ```typescript
 // Works in React, Vue, Angular, browser extensions, etc.
-import { HttpClient } from 'pingpong-agent';
+import { HttpClient } from '@pingpong/fetch';
 
 const client = new HttpClient();
 const response = await client.get('https://api.example.com/data');
 ```
 
-### Webpack Configuration
+### Bundler Configuration
 
 ```javascript
-// webpack.config.js - automatic via browser field
+// Vite/webpack.config.js - automatic via browser field
 resolve: {
   alias: {
-    'pingpong-agent': 'pingpong-agent/browser'  // Optional: explicit browser entry
+    '@pingpong/fetch': '@pingpong/fetch/browser'  // Optional: explicit browser entry
   }
 }
 ```
@@ -577,14 +593,14 @@ Testing utilities for API testing: variables, assertions, cookies, JSONPath, and
 ### Installation
 
 ```bash
-npm install pingpong-agent pingpong-core
+npm install @pingpong/core
 ```
 
 ### Utilities
 
 **VariableResolver** - Environment variable substitution
 ```typescript
-import { VariableResolver } from 'pingpong-core';
+import { VariableResolver } from '@pingpong/core';
 
 const resolver = new VariableResolver({ API_KEY: 'secret123' });
 const url = resolver.resolve('https://api.example.com?key={{API_KEY}}');
@@ -592,7 +608,7 @@ const url = resolver.resolve('https://api.example.com?key={{API_KEY}}');
 
 **CookieJar** - Cookie management
 ```typescript
-import { CookieJar } from 'pingpong-core';
+import { CookieJar } from '@pingpong/core';
 
 const jar = new CookieJar();
 jar.setCookie('session=abc123; Domain=example.com; Path=/');
@@ -601,7 +617,7 @@ const cookies = jar.getCookiesForRequest('https://example.com/api');
 
 **JSONPath** - Extract values from JSON
 ```typescript
-import { JSONPath } from 'pingpong-core';
+import { JSONPath } from '@pingpong/core';
 
 const data = { auth: { token: 'abc123' } };
 const token = JSONPath.extract(data, '$.auth.token');
@@ -609,7 +625,7 @@ const token = JSONPath.extract(data, '$.auth.token');
 
 **AssertionEngine** - Response validation
 ```typescript
-import { AssertionEngine } from 'pingpong-core';
+import { AssertionEngine } from '@pingpong/core';
 
 const assertions = AssertionEngine.runAssertions(response, [
   'status == 200',
@@ -620,16 +636,14 @@ const assertions = AssertionEngine.runAssertions(response, [
 
 **LoadTester** - Performance testing
 ```typescript
-import { HttpClient } from 'pingpong-agent';
-import { LoadTester } from 'pingpong-core';
+import { LoadTester } from '@pingpong/core';
 
-const client = new HttpClient();
-const tester = new LoadTester(client);
-const results = await tester.run({
-  url: 'https://api.example.com/users',
-  method: 'GET',
-  totalRequests: 100,
-  concurrency: 10
+const tester = new LoadTester({
+  target: 'https://api.example.com/users',
+  phases: [{ duration: 60, arrivalRate: 10 }]
+});
+const results = await tester.run(async () => {
+  // Your request logic here
 });
 ```
 
@@ -647,7 +661,7 @@ pingpong-extension/
 │   ├── pages/              # Main pages
 │   └── utils/              # Utilities
 ├── packages/
-│   ├── agent/              # Agent library (universal HTTP client)
+│   ├── agent/              # Agent library (@pingpong/fetch - universal HTTP client)
 │   │   ├── src/
 │   │   │   ├── httpClient/ # Node.js & Browser implementations
 │   │   │   ├── types.ts    # HTTP types
@@ -655,17 +669,20 @@ pingpong-extension/
 │   │   │   ├── browser.ts  # Browser-only entry
 │   │   │   └── node.ts     # Node.js-only entry
 │   │   └── package.json
-│   ├── cli/                # CLI tool
+│   ├── cli/                # CLI tool (@pingpong/cli)
 │   │   ├── src/
 │   │   │   ├── index.ts    # Main CLI entry
 │   │   │   ├── storage.ts
 │   │   │   ├── formatter.ts
+│   │   │   ├── collectionStorage.ts
+│   │   │   ├── cookieStorage.ts
+│   │   │   ├── multipart.ts
 │   │   │   └── loadTestReporter.ts
 │   │   └── package.json
-│   └── core/               # Core library (testing utilities)
+│   └── core/               # Core library (@pingpong/core - testing utilities)
 │       ├── src/
 │       │   ├── types.ts    # TypeScript types
-│       │   └── utils/      # VariableResolver, JSONPath, etc.
+│       │   └── utils/      # VariableResolver, JSONPath, AssertionEngine, LoadTester, CookieJar
 │       └── package.json
 ├── builds/                 # Built extensions
 ├── assets/                 # Static assets
@@ -703,23 +720,25 @@ npm run type-check
 - CodeMirror 6, Lucide React
 - Webextension Polyfill, Vite 5
 
-**CLI:**
+**CLI (@pingpong/cli):**
 - TypeScript, Commander
-- Uses Agent for HTTP requests
+- Uses `@pingpong/fetch` for HTTP requests
+- Uses `@pingpong/core` for utilities (variables, assertions, cookies, load testing)
 - Chalk, Ora, Inquirer (UI)
 - Conf (storage), CLI Table3
 
-**Agent:**
+**Agent (@pingpong/fetch):**
 - TypeScript (strict mode)
 - Undici (Node.js), Fetch API (browser)
 - Conditional exports for universal support
 - Minimal dependencies
+- Automatic environment detection
 
-**Core:**
+**Core (@pingpong/core):**
 - TypeScript (strict mode)
-- Depends on Agent for HTTP types
 - Testing utilities: variables, assertions, cookies, JSONPath, load testing
-- Zero external dependencies (except agent)
+- Zero external dependencies
+- Works in both Node.js and browser environments
 
 ---
 
@@ -786,12 +805,12 @@ pingpong config --set maxHistoryItems=200
 
 ### Storage Locations
 
-CLI data stored in `~/.config/`:
-- Collections: `~/.config/pingpong-collections/`
-- Environments: `~/.config/pingpong-environments/`
-- History: `~/.config/pingpong-history/`
-- Cookies: `~/.config/pingpong-cookies/`
-- Config: `~/.config/pingpong-config/`
+CLI data stored in `~/.config/pingpong/`:
+- `collections.json` - Request collections
+- `environments.json` - Environment variables
+- `history.json` - Request history
+- `cookies.json` - Cookie storage
+- `config.json` - CLI configuration
 
 ---
 

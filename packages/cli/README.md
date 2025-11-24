@@ -2,7 +2,7 @@
 
 Fast, beautiful, and powerful command-line API testing tool.
 
-[![npm version](https://img.shields.io/npm/v/@0xdps/pingpong-cli.svg)](https://www.npmjs.com/package/@0xdps/pingpong-cli)
+[![npm version](https://img.shields.io/npm/v/@pingpong/cli.svg)](https://www.npmjs.com/package/@pingpong/cli)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 ## ✨ Features
@@ -23,10 +23,10 @@ Fast, beautiful, and powerful command-line API testing tool.
 
 ```bash
 # Install globally
-npm install -g @0xdps/pingpong-cli
+npm install -g @pingpong/cli
 
 # Or use with npx (no install needed)
-npx @0xdps/pingpong-cli send GET https://api.github.com/users/octocat
+npx @pingpong/cli send GET https://api.github.com/users/octocat
 ```
 
 ## 🚀 Quick Start
@@ -236,7 +236,7 @@ jobs:
       - uses: actions/checkout@v2
       
       - name: Install PingPong CLI
-        run: npm install -g @0xdps/pingpong-cli
+        run: npm install -g @pingpong/cli
       
       - name: Run API tests
         run: |
@@ -293,18 +293,19 @@ pingpong config --set defaultTimeout=5000
 pingpong config --set maxHistoryItems=200
 ```
 
-**Storage Locations:**
-- Collections: `~/.config/pingpong-collections/`
-- Environments: `~/.config/pingpong-environments/`
-- History: `~/.config/pingpong-history/`
-- Cookies: `~/.config/pingpong-cookies/`
-- Config: `~/.config/pingpong-config/`
+**Storage Location:**
+All data is stored in `~/.config/pingpong/`:
+- `collections.json` - Request collections
+- `environments.json` - Environment variables
+- `history.json` - Request history
+- `cookies.json` - Cookie storage
+- `config.json` - CLI configuration
 
 ## 📖 More Resources
 
 - **[Full Documentation](https://github.com/0xdps/pingpong-extension#-cli-tool)** - Complete CLI guide
 - **[Browser Extension](https://github.com/0xdps/pingpong-extension)** - API testing in your browser
-- **[Core Library](https://www.npmjs.com/package/@0xdps/pingpong-core)** - Reusable utilities
+- **[Core Library](https://www.npmjs.com/package/@pingpong/core)** - Reusable utilities
 - **[Changelog](https://github.com/0xdps/pingpong-extension/blob/trunk/CHANGELOG.md)** - Version history
 - **[Contributing](https://github.com/0xdps/pingpong-extension/blob/trunk/CONTRIBUTING.md)** - Development guide
 
@@ -312,7 +313,7 @@ pingpong config --set maxHistoryItems=200
 
 - **Bug reports**: [GitHub Issues](https://github.com/0xdps/pingpong-extension/issues)
 - **Questions**: [GitHub Discussions](https://github.com/0xdps/pingpong-extension/discussions)
-- **Email**: dev@0xdps.xyz
+- **Email**: dps.manit@gmail.com
 
 ## 📄 License
 

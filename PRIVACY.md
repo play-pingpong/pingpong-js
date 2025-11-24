@@ -71,28 +71,30 @@ The extension requests these permissions:
 
 The CLI stores the following **locally** on your computer:
 
+All data is stored in `~/.config/pingpong/`:
+
 1. **Request History**
-   - Location: `~/.config/pingpong-history/config.json`
+   - File: `~/.config/pingpong/history.json`
    - Contains: Requests you've sent (URL, method, headers, body, responses)
    - Retention: Until you run `pingpong history --clear`
 
 2. **Collections**
-   - Location: `~/.config/pingpong-collections/`
+   - File: `~/.config/pingpong/collections.json`
    - Contains: Named collections of requests you create
    - Retention: Until you delete collections
 
 3. **Environments**
-   - Location: `~/.config/pingpong-environments/`
+   - File: `~/.config/pingpong/environments.json`
    - Contains: Environment variables you define (API keys, tokens, URLs)
    - **⚠️ WARNING**: Store sensitive data securely. Consider using environment variables instead.
 
 4. **Cookies**
-   - Location: `~/.config/pingpong-cookies/`
+   - File: `~/.config/pingpong/cookies.json`
    - Contains: Cookies from your API requests
    - Retention: Follows cookie expiration or until you run `pingpong cookies:clear`
 
 5. **Configuration**
-   - Location: `~/.config/pingpong-config/`
+   - File: `~/.config/pingpong/config.json`
    - Contains: CLI settings (timeout, history size, theme)
 
 ### API Requests
@@ -232,7 +234,7 @@ We may update this policy if:
 
 Privacy questions or concerns?
 
-- 📧 Email: **privacy@0xdps.xyz**
+- 📧 Email: **dps.manit@gmail.com**
 - 🐛 GitHub Issues: [github.com/0xdps/pingpong-extension/issues](https://github.com/0xdps/pingpong-extension/issues)
 - 💬 GitHub Discussions: [github.com/0xdps/pingpong-extension/discussions](https://github.com/0xdps/pingpong-extension/discussions)
 
@@ -249,7 +251,7 @@ Privacy questions or concerns?
 
 **Your GDPR rights:**
 - ✅ **Right to erasure**: Delete local files or clear history
-- ✅ **Right to access**: All your data is in `~/.config/pingpong-*`
+- ✅ **Right to access**: All your data is in `~/.config/pingpong/`
 - ✅ **Right to portability**: Export with `--export` commands
 - ✅ **Right to rectification**: Edit local JSON files directly
 

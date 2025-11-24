@@ -23,8 +23,8 @@ Found a bug? We want to fix it!
 1. **Search existing issues**: Your bug might already be reported
    - [Search issues](https://github.com/0xdps/pingpong-extension/issues)
 2. **Update to latest version**: Bug might be fixed
-   - Extension: Reload extension in browser
-   - CLI: `npm update -g @0xdps/pingpong-cli`
+- Extension: Reload extension in browser
+- CLI: `npm update -g @pingpong/cli`
 3. **Reproduce consistently**: Ensure the bug happens reliably
 
 ### How to Report
@@ -65,9 +65,7 @@ Found a bug? We want to fix it!
 **Actual:** Process crashes with "MaxListenersExceededWarning"
 
 **Error:**
-```
 (node:12345) MaxListenersExceededWarning: Possible EventEmitter memory leak detected
-```
 ```
 
 ---
@@ -143,7 +141,7 @@ A: Right-click extension icon → Manage Extension → Remove. Or use browser's 
 #### CLI
 
 **Q: `command not found: pingpong`**
-A: Install globally with `npm install -g @0xdps/pingpong-cli` or use `npx @0xdps/pingpong-cli`.
+A: Install globally with `npm install -g @pingpong/cli` or use `npx @pingpong/cli`.
 
 **Q: How to use variables in requests?**
 A: Create an environment with `pingpong env:create dev`, set variables with `pingpong env:set dev API_KEY xxx`, use `{{API_KEY}}` in requests.
@@ -152,12 +150,12 @@ A: Create an environment with `pingpong env:create dev`, set variables with `pin
 A: Reduce concurrency (`-c`), increase timeout (`--timeout`), or check if target server has rate limiting.
 
 **Q: Where is my data stored?**
-A: `~/.config/pingpong-*/` directories. See [PRIVACY.md](PRIVACY.md) for details.
+A: All data is stored in `~/.config/pingpong/` directory as JSON files. See [PRIVACY.md](PRIVACY.md) for details.
 
 **Q: How to reset everything?**
-A: Delete config directories:
+A: Delete the config directory:
 ```bash
-rm -rf ~/.config/pingpong-*
+rm -rf ~/.config/pingpong
 ```
 
 **Q: Can I use in CI/CD?**
@@ -170,14 +168,14 @@ if [ $? -eq 0 ]; then echo "✓ Passed"; else echo "✗ Failed"; exit 1; fi
 #### Core Library
 
 **Q: How to use in my project?**
-A: Install with `npm install @0xdps/pingpong-core`, then:
+A: Install with `npm install @pingpong/core`, then:
 ```typescript
-import { JSONPath } from '@0xdps/pingpong-core';
+import { JSONPath } from '@pingpong/core';
 const value = JSONPath.extract(data, '$.path.to.value');
 ```
 
 **Q: TypeScript types not working?**
-A: Ensure `@0xdps/pingpong-core` is in `dependencies` and rebuild your project.
+A: Ensure `@pingpong/core` is in `dependencies` and rebuild your project.
 
 ---
 
@@ -188,7 +186,7 @@ A: Ensure `@0xdps/pingpong-core` is in `dependencies` and rebuild your project.
 **DO NOT** open public issues for security vulnerabilities.
 
 **Report privately to:**
-- 📧 Email: **security@0xdps.xyz**
+- 📧 Email: **dps.manit@gmail.com**
 - GitHub: [Private security advisory](https://github.com/0xdps/pingpong-extension/security/advisories/new)
 
 We'll respond within 48 hours.
@@ -209,8 +207,8 @@ If you experience widespread issues:
 
 1. **🐛 [GitHub Issues](https://github.com/0xdps/pingpong-extension/issues)** - Bugs, feature requests
 2. **💬 [GitHub Discussions](https://github.com/0xdps/pingpong-extension/discussions)** - Q&A, ideas, feedback
-3. **📧 Email: dev@0xdps.xyz** - General inquiries, partnership
-4. **🔒 Email: security@0xdps.xyz** - Security vulnerabilities only
+3. **📧 Email: dps.manit@gmail.com** - General inquiries, partnership
+4. **🔒 Email: dps.manit@gmail.com** - Security vulnerabilities only
 
 ### Response Times
 
@@ -274,7 +272,7 @@ Coming soon! Subscribe to stay updated:
 Stay informed about updates:
 
 - **GitHub Releases**: [Watch releases](https://github.com/0xdps/pingpong-extension/releases)
-- **npm**: [CLI releases](https://www.npmjs.com/package/@0xdps/pingpong-cli)
+- **npm**: [CLI releases](https://www.npmjs.com/package/@pingpong/cli)
 - **CHANGELOG**: [CHANGELOG.md](CHANGELOG.md)
 
 ---
@@ -283,7 +281,7 @@ Stay informed about updates:
 
 Currently, we don't offer paid professional support. For enterprise needs:
 
-- 📧 Email: **enterprise@0xdps.xyz**
+- 📧 Email: **dps.manit@gmail.com**
 - Describe your requirements
 - We'll explore options
 
