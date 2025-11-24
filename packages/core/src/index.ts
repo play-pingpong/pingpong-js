@@ -3,7 +3,7 @@
  * Internal testing utilities for PingPong CLI and Extension
  */
 
-// Re-export HTTP types from agent for convenience
+// Re-export HTTP types from @pingpong/fetch for convenience
 export type {
   HttpMethod,
   HttpHeaders,

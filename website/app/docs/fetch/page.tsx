@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { ArrowLeft, Code2, Book, Globe } from 'lucide-react'
 
-export default function AgentDocs() {
+export default function FetchDocs() {
   return (
     <div className="bg-dark-bg min-h-screen">
       <div className="container mx-auto px-4 py-12">
@@ -13,7 +13,7 @@ export default function AgentDocs() {
 
           <div className="flex items-center gap-4 mb-6">
             <Globe size={48} className="text-primary-400" />
-            <h1 className="text-4xl font-bold text-white">Agent Library Documentation</h1>
+            <h1 className="text-4xl font-bold text-white">Fetch Library Documentation</h1>
           </div>
 
           <p className="text-xl text-gray-300 mb-12">
@@ -23,43 +23,43 @@ export default function AgentDocs() {
         <div className="grid md:grid-cols-2 gap-6 mb-12">
           <DocCard 
             title="Installation"
-            description="Add pingpong-agent to your project"
-            href="/docs/agent/installation"
+            description="Add @pingpong/fetch to your project"
+            href="/docs/fetch/installation"
           />
           <DocCard 
             title="Quick Start"
             description="Make your first HTTP request"
-            href="/docs/agent/quick-start"
+            href="/docs/fetch/quick-start"
           />
           <DocCard 
             title="Browser Usage"
             description="Use in browser applications and extensions"
-            href="/docs/agent/browser"
+            href="/docs/fetch/browser"
           />
           <DocCard 
             title="Node.js Usage"
             description="Use in Node.js applications with undici"
-            href="/docs/agent/node"
+            href="/docs/fetch/node"
           />
           <DocCard 
             title="Configuration"
             description="Timeout, proxies, and custom headers"
-            href="/docs/agent/configuration"
+            href="/docs/fetch/configuration"
           />
           <DocCard 
             title="Environment Detection"
             description="Automatic runtime environment detection"
-            href="/docs/agent/environment"
+            href="/docs/fetch/environment"
           />
           <DocCard 
             title="TypeScript Support"
             description="Full type definitions and IntelliSense"
-            href="/docs/agent/typescript"
+            href="/docs/fetch/typescript"
           />
           <DocCard 
             title="API Reference"
             description="Complete API documentation"
-            href="/docs/agent/api-reference"
+            href="/docs/fetch/api-reference"
           />
         </div>
 
@@ -71,10 +71,10 @@ export default function AgentDocs() {
             <div className="bg-gray-900 border border-gray-800 text-gray-100 rounded-lg p-6 mb-4">
               <pre className="text-sm overflow-x-auto">
 <code>{`// Install the package
-npm install pingpong-agent
+npm install @pingpong/fetch
 
 // Import and use (works in both Node.js and Browser!)
-import { HttpClient } from 'pingpong-agent';
+import { HttpClient } from '@pingpong/fetch';
 
 const client = new HttpClient({ 
   timeout: 5000 
@@ -133,19 +133,19 @@ console.log('Created:', createResponse.body);`}</code>
             <div className="bg-gray-900 border border-gray-800 text-gray-100 rounded-lg p-6">
               <pre className="text-sm overflow-x-auto">
 <code>{`// Vite (automatic, no config needed)
-import { HttpClient } from 'pingpong-agent';
+import { HttpClient } from '@pingpong/fetch';
 // Automatically uses browser entry point
 
 // Webpack (optional explicit alias)
 resolve: {
   alias: {
-    'pingpong-agent': 'pingpong-agent/browser'
+    '@pingpong/fetch': '@pingpong/fetch/browser'
   }
 }
 
 // Explicit imports (if needed)
-import { HttpClient } from 'pingpong-agent/browser'; // Browser only
-import { HttpClient } from 'pingpong-agent/node';    // Node.js only`}</code>
+import { HttpClient } from '@pingpong/fetch/browser'; // Browser only
+import { HttpClient } from '@pingpong/fetch/node';    // Node.js only`}</code>
               </pre>
             </div>
           </div>

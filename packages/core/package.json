@@ -31,13 +31,13 @@
     "universal",
     "typescript"
   ],
-  "author": "dps <dps.manit@gmail.com>",
+  "author": "Devendra Pratap <dps.manit@gmail.com>",
   "license": "MIT",
   "devDependencies": {
     "typescript": "^5.4.5"
   },
   "devDependencies": {
-    "@pingpong/fetch": "file:../agent"
+    "@pingpong/fetch": "file:../fetch"
   },
   "engines": {
     "node": ">=18.0.0"

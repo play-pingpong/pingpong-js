@@ -1,5 +1,5 @@
 /**
- * HTTP types for pingpong-agent
+ * HTTP types for @pingpong/fetch
  */
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 'OPTIONS';
@@ -23,6 +23,12 @@ export interface HttpRequest {
   validateStatus?: (status: number) => boolean;
 }
 
+export interface RetryOptions {
+  retries?: number; // Number of retry attempts (default: 0)
+  retryDelay?: number; // Delay between retries in ms (default: 1000)
+  retryCondition?: (response: HttpResponse) => boolean; // Custom retry condition
+}
+
 export interface HttpClientOptions {
   baseURL?: string;
   timeout?: number;
@@ -31,6 +37,9 @@ export interface HttpClientOptions {
   validateStatus?: (status: number) => boolean;
   followRedirects?: boolean;
   maxRedirects?: number;
+  retries?: number; // Default retry attempts for all requests
+  retryDelay?: number; // Default retry delay in ms
+  retryCondition?: (response: HttpResponse) => boolean; // Default retry condition
 }
 
 export interface RequestOptions {
@@ -40,6 +49,9 @@ export interface RequestOptions {
   proxy?: string; // Node.js only
   followRedirects?: boolean;
   maxRedirects?: number;
+  retries?: number; // Override retry attempts for this request
+  retryDelay?: number; // Override retry delay for this request
+  retryCondition?: (response: HttpResponse) => boolean; // Override retry condition for this request
 }
 
 export interface HttpResponse {
@@ -49,4 +61,12 @@ export interface HttpResponse {
   body: string;
   time: number;
   size: number;
+}
+
+export interface StreamResponse {
+  status: number;
+  statusText: string;
+  headers: HttpHeaders;
+  stream: ReadableStream<Uint8Array> | NodeJS.ReadableStream;
+  time: number;
 }

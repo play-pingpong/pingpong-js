@@ -322,7 +322,7 @@ function AppContent() {
       const userAgent = requestData.requestSettings?.userAgent ?? defaultUserAgent;
       const shouldSaveHistory = requestData.requestSettings?.autoSaveHistory ?? autoSaveHistory;
       
-      // Use HttpClient from pingpong-agent
+      // Use HttpClient from @pingpong/fetch
       const client = new HttpClient({
         timeout: timeout,
         followRedirects: followRedirects

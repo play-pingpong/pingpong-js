@@ -2,10 +2,11 @@
  * Base HTTP client interface
  */
 
-import type { HttpRequest, HttpResponse, RequestOptions } from '../types.js';
+import type { HttpRequest, HttpResponse, RequestOptions, StreamResponse } from '../types.js';
 
 export interface IHttpClient {
   send(request: HttpRequest, options?: RequestOptions): Promise<HttpResponse>;
+  sendStream(request: HttpRequest, options?: RequestOptions): Promise<StreamResponse>;
 }
 
 /**

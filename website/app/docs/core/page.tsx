@@ -22,7 +22,7 @@ export default function CoreDocs() {
 
           <div className="bg-yellow-900/20 border border-yellow-600/50 rounded-lg p-6 mb-8">
             <p className="text-yellow-200">
-              <strong>Note:</strong> For HTTP requests, use <Link href="/docs/agent" className="text-primary-400 hover:text-primary-300 underline">pingpong-agent</Link> instead. 
+              <strong>Note:</strong> For HTTP requests, use <Link href="/docs/fetch" className="text-primary-400 hover:text-primary-300 underline">@pingpong/fetch</Link> instead. 
               Core now focuses on testing utilities and is used internally by the CLI.
             </p>
           </div>
@@ -75,19 +75,19 @@ export default function CoreDocs() {
             <div className="bg-gray-900 border border-gray-800 text-gray-100 rounded-lg p-6 mb-4">
               <pre className="text-sm overflow-x-auto">
 <code>{`// Install the packages
-npm install pingpong-agent pingpong-core
+npm install @pingpong/fetch @pingpong/core
 
-// Import utilities from core and HTTP client from agent
-import { HttpClient } from 'pingpong-agent';
+// Import utilities from core and HTTP client from fetch
+import { HttpClient } from '@pingpong/fetch';
 import { 
   VariableResolver, 
   JSONPath, 
   CookieJar, 
   AssertionEngine,
   LoadTester 
-} from 'pingpong-core';
+} from '@pingpong/core';
 
-// Make a request with agent
+// Make a request with fetch
 const client = new HttpClient();
 const response = await client.get('https://api.example.com/users');
 

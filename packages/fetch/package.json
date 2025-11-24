@@ -41,7 +41,7 @@
     "node",
     "axios-alternative"
   ],
-  "author": "dps <dps.manit@gmail.com>",
+  "author": "Devendra Pratap <dps.manit@gmail.com>",
   "license": "MIT",
   "dependencies": {
     "undici": "^7.16.0"
@@ -56,6 +56,6 @@
   "repository": {
     "type": "git",
     "url": "https://github.com/0xdps/pingpong-extension.git",
-    "directory": "packages/agent"
+    "directory": "packages/fetch"
   }
 }

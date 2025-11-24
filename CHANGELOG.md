@@ -24,7 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Improved bundling with conditional exports
   - Smaller bundle size (no Node.js-specific dependencies in browser builds)
 - Request timeout now configurable via Settings panel (dynamically loaded from storage)
-- Updated documentation to reflect new 4-product architecture (Extension, CLI, Agent (@pingpong/fetch), Core (@pingpong/core))
+- Updated documentation to reflect new 4-product architecture (Extension, CLI, Fetch (@pingpong/fetch), Core (@pingpong/core))
 
 ### Fixed
 - Build errors related to Node.js `node:*` protocol imports
@@ -52,7 +52,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 </details>
 
 <details>
-<summary><strong>🚀 Agent (@pingpong/fetch)</strong> - Click to expand</summary>
+<summary><strong>🚀 Fetch (@pingpong/fetch)</strong> - Click to expand</summary>
 
 ### Added
 - Initial stable release
@@ -366,7 +366,7 @@ All data stored in `~/.config/pingpong/`:
 </details>
 
 <details>
-<summary><strong>🚀 Agent (@pingpong/fetch)</strong> - Click to expand</summary>
+<summary><strong>🚀 Fetch (@pingpong/fetch)</strong> - Click to expand</summary>
 
 ### Added
 - **Universal HTTP Client** - Works in both Node.js and browser environments
@@ -532,7 +532,7 @@ All data stored in `~/.config/pingpong/`:
 </details>
 
 <details>
-<summary><strong>🚀 Agent (@pingpong/fetch)</strong> - Click to expand</summary>
+<summary><strong>🚀 Fetch (@pingpong/fetch)</strong> - Click to expand</summary>
 
 ### Planned for v1.1.0
 - [ ] Request/response interceptors
@@ -581,5 +581,5 @@ All data stored in `~/.config/pingpong/`:
 
 **Note:** Individual product changelogs are also available:
 - [CLI Changelog](packages/cli/CHANGELOG.md) - Detailed CLI changes
-- [Agent Changelog](packages/agent/CHANGELOG.md) - Detailed Agent changes
+- [Fetch Changelog](packages/fetch/CHANGELOG.md) - Detailed Fetch changes
 - [Core Changelog](packages/core/CHANGELOG.md) - Detailed Core changes

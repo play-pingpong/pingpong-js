@@ -59,7 +59,7 @@ pingpong-extension/
 │   ├── pages/              # Main pages
 │   └── utils/              # Utilities
 ├── packages/
-│   ├── agent/              # Agent library (@pingpong/fetch)
+│   ├── fetch/              # Fetch library (@pingpong/fetch)
 │   │   └── src/
 │   ├── cli/                # CLI tool (@pingpong/cli)
 │   │   └── src/
@@ -122,7 +122,7 @@ We follow [Conventional Commits](https://www.conventionalcommits.org/):
 **Scopes:**
 - `extension`: Browser extension
 - `cli`: CLI tool (@pingpong/cli)
-- `agent`: Agent library (@pingpong/fetch)
+- `fetch`: Fetch library (@pingpong/fetch)
 - `core`: Core library (@pingpong/core)
 - `build`: Build system
 - `deps`: Dependencies
@@ -133,7 +133,7 @@ feat(cli): add load testing with concurrent requests
 fix(extension): resolve cURL import parsing issue
 docs(readme): add collection chaining examples
 refactor(core): improve JSONPath extraction performance
-feat(agent): add proxy support for Node.js
+feat(fetch): add proxy support for Node.js
 test(cli): add assertion engine unit tests
 chore(deps): update undici to v7.16.0
 ```

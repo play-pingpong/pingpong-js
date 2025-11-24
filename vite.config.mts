@@ -436,8 +436,8 @@ export default defineConfig({
       '@': resolve(__dirname, 'extension'),
       '@components': resolve(__dirname, 'extension/components'),
       '@pages': resolve(__dirname, 'extension/pages'),
-      // Force browser entry point for pingpong-agent
-      'pingpong-agent': resolve(__dirname, 'packages/agent/dist/browser.js')
+      // Force browser entry point for @pingpong/fetch
+      '@pingpong/fetch': resolve(__dirname, 'packages/fetch/dist/browser.js')
     }
   },
   

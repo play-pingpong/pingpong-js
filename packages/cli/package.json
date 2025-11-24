@@ -19,7 +19,7 @@
     "api-testing",
     "http-client"
   ],
-  "author": "dps <dps.manit@gmail.com>",
+  "author": "Devendra Pratap <dps.manit@gmail.com>",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -52,7 +52,7 @@
     "conf": "^10.2.0",
     "inquirer": "^8.2.6",
     "ora": "^5.4.1",
-    "@pingpong/fetch": "file:../agent",
+    "@pingpong/fetch": "file:../fetch",
     "@pingpong/core": "file:../core",
     "pretty-ms": "^9.3.0"
   },

@@ -1,5 +1,5 @@
 /**
- * pingpong-agent
+ * @pingpong/fetch
  * Universal HTTP client for Node.js and browsers
  */
 
@@ -11,6 +11,8 @@ export type {
   HttpResponse,
   HttpClientOptions,
   RequestOptions,
+  StreamResponse,
+  RetryOptions,
 } from './types.js';
 
 // Export HTTP Client

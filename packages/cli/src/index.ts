@@ -4,7 +4,7 @@ import chalk from 'chalk';
 import ora from 'ora';
 import inquirer from 'inquirer';
 import { HttpClient } from '@pingpong/fetch';
-import type { HttpRequest as AgentHttpRequest, RequestOptions } from '@pingpong/fetch';
+import type { HttpRequest as FetchHttpRequest, RequestOptions } from '@pingpong/fetch';
 import { VariableResolver, AssertionEngine, JSONPath, LoadTester } from '@pingpong/core';
 import type { Collection, Environment, SavedRequest, LoadTestConfig } from '@pingpong/core';
 import { Storage } from './storage';
@@ -111,7 +111,7 @@ async function runCollectionLoadTest(
 
         const body = savedReq.body ? resolver.resolve(savedReq.body) : undefined;
 
-        const request: AgentHttpRequest = {
+        const request: FetchHttpRequest = {
           method: savedReq.method as any,
           url,
           headers,
@@ -148,7 +148,7 @@ async function runCollectionLoadTest(
         time: 0,
         size: 0,
       };
-    }, {} as AgentHttpRequest);
+    }, {} as FetchHttpRequest);
 
     // Stop metrics
     clearInterval(metricsInterval);
@@ -1058,7 +1058,7 @@ program
       }
 
       // Build request
-      const request: AgentHttpRequest = {
+      const request: FetchHttpRequest = {
         method: options.method.toUpperCase() as any,
         url,
         headers: Object.keys(headers).length > 0 ? headers : undefined,

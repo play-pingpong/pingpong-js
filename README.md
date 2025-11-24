@@ -1,6 +1,6 @@
 # 🏓 PingPong
 
-**Modern API Testing Toolkit** - Browser Extension + CLI + Agent + Core
+**Modern API Testing Toolkit** - Browser Extension + CLI + Fetch + Core
 
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Platform](https://img.shields.io/badge/platform-Chrome%20%7C%20Firefox%20%7C%20CLI-orange)
@@ -21,12 +21,12 @@ Looking for specific package documentation?
 - **[Official Website](https://pingpong.codes/)** - Homepage and guides
 - **[Extension Docs](https://pingpong.codes//docs/extension)** - Browser extension documentation
 - **[CLI Docs](https://pingpong.codes//docs/cli)** - Command-line tool documentation
-- **[Agent Docs](https://pingpong.codes//docs/agent)** - Universal HTTP client documentation
+- **[Fetch Docs](https://pingpong.codes//docs/fetch)** - Universal HTTP client documentation
 - **[Core Docs](https://pingpong.codes//docs/core)** - Testing utilities API reference
 
 ### Package READMEs
 - **[CLI README](packages/cli/README.md)** - CLI package details
-- **[Agent README](packages/agent/README.md)** - Agent package details
+- **[Fetch README](packages/fetch/README.md)** - Fetch package details
 - **[Core README](packages/core/README.md)** - Core library details
 - **[Website README](website/README.md)** - Website development
 
@@ -45,7 +45,7 @@ PingPong is a comprehensive API testing toolkit with four products:
 |---------|-------------|----------|
 | **🌐 Browser Extension** | Full-featured API client in Chrome/Firefox | Interactive testing, debugging, quick experiments |
 | **⚡ CLI Tool** | Fast command-line API testing | CI/CD, automation, scripting, load testing |
-| **🚀 Agent Library** | Universal HTTP client for Node.js & browsers | Building apps, integrating HTTP in any environment |
+| **🚀 Fetch Library** | Universal HTTP client for Node.js & browsers | Building apps, integrating HTTP in any environment |
 | **📦 Core Library** | Testing utilities (variables, assertions, cookies) | Advanced testing features, CLI internals |
 
 ---
@@ -90,7 +90,7 @@ pingpong request
 pingpong load https://api.example.com/health -n 100 -c 10
 ```
 
-### Agent Library (Universal HTTP Client)
+### Fetch Library (Universal HTTP Client)
 
 ```bash
 npm install @pingpong/fetch
@@ -522,7 +522,7 @@ jobs:
 
 ---
 
-## 🚀 Agent Library
+## 🚀 Fetch Library
 
 Universal HTTP client that works in both Node.js and browsers with automatic environment detection.
 
@@ -661,7 +661,7 @@ pingpong-extension/
 │   ├── pages/              # Main pages
 │   └── utils/              # Utilities
 ├── packages/
-│   ├── agent/              # Agent library (@pingpong/fetch - universal HTTP client)
+│   ├── fetch/              # Fetch library (@pingpong/fetch - universal HTTP client)
 │   │   ├── src/
 │   │   │   ├── httpClient/ # Node.js & Browser implementations
 │   │   │   ├── types.ts    # HTTP types
@@ -700,7 +700,7 @@ npm install
 npm run build:all
 
 # Build individual packages
-npm run build:agent
+npm run build:fetch
 npm run build:core
 npm run build:cli
 
@@ -727,7 +727,7 @@ npm run type-check
 - Chalk, Ora, Inquirer (UI)
 - Conf (storage), CLI Table3
 
-**Agent (@pingpong/fetch):**
+**Fetch (@pingpong/fetch):**
 - TypeScript (strict mode)
 - Undici (Node.js), Fetch API (browser)
 - Conditional exports for universal support
@@ -847,7 +847,7 @@ MIT License - see [LICENSE](LICENSE) file for details.
 - ✅ CI/CD ready (assertions, exit codes)
 - ✅ Local storage (no cloud dependencies)
 
-**Agent Library:**
+**Fetch Library:**
 - ✅ Universal (Node.js + Browser)
 - ✅ Fast (undici + fetch)
 - ✅ Automatic environment detection
