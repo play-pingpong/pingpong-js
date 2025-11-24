@@ -4,6 +4,9 @@
 // Declare browser global for Firefox
 declare const browser: any;
 
+// Import storage abstraction
+import storage from '../utils/storage';
+
 // Handle extension icon click - open in full page
 const handleIconClick = () => {
   const extensionUrl = chrome.runtime.getURL('index.html');
@@ -39,17 +42,15 @@ const getDefaultSettings = () => ({
 
 // Handle extension installation and updates
 const handleInstall = async (details: { reason: string }) => {
-  if (!chrome || !chrome.storage) return;
-  
   try {
     // Get current settings and version
-    const result = await chrome.storage.local.get(['appSettings', 'settingsVersion', 'themeMode']);
+    const result = await storage.get(['appSettings', 'settingsVersion', 'themeMode']);
     const currentVersion = result.settingsVersion || 0;
     const defaultSettings = getDefaultSettings();
     
     if (details.reason === 'install') {
       // Fresh install - set defaults
-      await chrome.storage.local.set({
+      await storage.set({
         appSettings: defaultSettings,
         settingsVersion: SETTINGS_VERSION,
         themeMode: result.themeMode || 'dark'
@@ -59,7 +60,7 @@ const handleInstall = async (details: { reason: string }) => {
       const existingSettings = result.appSettings || {};
       const mergedSettings = { ...defaultSettings, ...existingSettings };
       
-      await chrome.storage.local.set({
+      await storage.set({
         appSettings: mergedSettings,
         settingsVersion: SETTINGS_VERSION,
         themeMode: result.themeMode || 'dark'

@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { hashPassphrase, hasPassphrase, verifyPassphrase } from '../utils/encryption';
+import storage from '../utils/storage';
 
 interface PassphraseContextType {
   isPassphraseSet: boolean;
@@ -32,13 +33,13 @@ export const PassphraseProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   const setPassphrase = async (passphrase: string) => {
     const hash = await hashPassphrase(passphrase);
-    await chrome.storage.local.set({ passphraseHash: hash });
+    await storage.set({ passphraseHash: hash });
     setCurrentPassphrase(passphrase);
     setIsPassphraseSet(true);
   };
 
   const clearPassphrase = async () => {
-    await chrome.storage.local.remove('passphraseHash');
+    await storage.remove('passphraseHash');
     setCurrentPassphrase(null);
     setIsPassphraseSet(false);
   };

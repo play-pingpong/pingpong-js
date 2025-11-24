@@ -6,6 +6,7 @@ import { decryptData } from '../utils/encryption';
 import { SavedRequest, Collection } from '@pingpong/core';
 import CollectionsPanel from './CollectionsPanel';
 import CollectionRunnerPanel from './CollectionRunnerPanel';
+import storage from '../utils/storage';
 
 interface RequestHistory {
   id: string;
@@ -38,19 +39,12 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({ onLoadRequest, isCollap
   const [activeEnvironment, setActiveEnvironment] = React.useState('default');
   const { currentPassphrase, isPassphraseSet } = usePassphrase();
 
-  const getStorageAPI = () => {
-    if (typeof chrome !== 'undefined' && chrome.storage) {
-      return chrome.storage.local;
-    }
-    return null;
-  };
-
   React.useEffect(() => {
     loadHistory();
     loadEnvironments();
     
     // Listen for storage changes
-    const handleStorageChange = (changes: any) => {
+    const handleStorageChange = (changes: Record<string, { oldValue?: any; newValue?: any }>) => {
       if (changes.history) {
         setHistory(changes.history.newValue || []);
       }
@@ -62,10 +56,7 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({ onLoadRequest, isCollap
       }
     };
     
-    const storageAPI = getStorageAPI();
-    if (storageAPI && chrome && chrome.storage && chrome.storage.onChanged) {
-      chrome.storage.onChanged.addListener(handleStorageChange);
-    }
+    const removeListener = storage.onChanged(handleStorageChange);
 
     // Periodic reload
     const intervalId = setInterval(() => {
@@ -73,16 +64,14 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({ onLoadRequest, isCollap
     }, 2000);
 
     return () => {
-      if (chrome.storage && chrome.storage.onChanged) {
-        chrome.storage.onChanged.removeListener(handleStorageChange);
-      }
+      removeListener();
       clearInterval(intervalId);
     };
   }, []);
 
   const loadEnvironments = async () => {
     try {
-      const result = await chrome.storage.local.get(['environments', 'activeEnvironment']);
+      const result = await storage.get(['environments', 'activeEnvironment']);
       const envs = result.environments || [];
       const activeEnv = result.activeEnvironment || 'default';
       
@@ -93,7 +82,7 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({ onLoadRequest, isCollap
           { name: 'stage', variables: [] },
           { name: 'prod', variables: [] }
         ];
-        await chrome.storage.local.set({ environments: defaultEnvs });
+        await storage.set({ environments: defaultEnvs });
         setEnvironments(defaultEnvs);
       } else {
         setEnvironments(envs);
@@ -107,36 +96,31 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({ onLoadRequest, isCollap
 
   const loadHistory = async () => {
     try {
-      const storageAPI = getStorageAPI();
-      if (storageAPI) {
-        const result = await new Promise<any>((resolve) => {
-          storageAPI.get('history', (result) => resolve(result));
-        });
-        if (result.history) {
-          // Decrypt encrypted history items if passphrase available
-          const decryptedHistory = await Promise.all(
-            result.history.map(async (item: any) => {
-              if (item.encrypted && currentPassphrase) {
-                try {
-                  return {
-                    ...item,
-                    request: JSON.parse(await decryptData(item.request, currentPassphrase)),
-                    response: JSON.parse(await decryptData(item.response, currentPassphrase))
-                  };
-                } catch (error) {
-                  console.error('Failed to decrypt history item:', error);
-                  return null;
-                }
-              } else if (item.encrypted && !currentPassphrase) {
-                // Can't decrypt without passphrase
+      const result = await storage.get('history');
+      if (result.history) {
+        // Decrypt encrypted history items if passphrase available
+        const decryptedHistory = await Promise.all(
+          result.history.map(async (item: any) => {
+            if (item.encrypted && currentPassphrase) {
+              try {
+                return {
+                  ...item,
+                  request: JSON.parse(await decryptData(item.request, currentPassphrase)),
+                  response: JSON.parse(await decryptData(item.response, currentPassphrase))
+                };
+              } catch (error) {
+                console.error('Failed to decrypt history item:', error);
                 return null;
               }
-              return item;
-            })
-          );
-          // Filter out any failed decryptions
-          setHistory(decryptedHistory.filter(Boolean) as RequestHistory[]);
-        }
+            } else if (item.encrypted && !currentPassphrase) {
+              // Can't decrypt without passphrase
+              return null;
+            }
+            return item;
+          })
+        );
+        // Filter out any failed decryptions
+        setHistory(decryptedHistory.filter(Boolean) as RequestHistory[]);
       }
     } catch (error) {
       console.error('Failed to load history:', error);
@@ -149,12 +133,7 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({ onLoadRequest, isCollap
     setHistory(updatedHistory);
     
     try {
-      const storageAPI = getStorageAPI();
-      if (storageAPI) {
-        await new Promise<void>((resolve) => {
-          storageAPI.set({ history: updatedHistory }, () => resolve());
-        });
-      }
+      await storage.set({ history: updatedHistory });
     } catch (error) {
       console.error('Failed to delete history item:', error);
     }
@@ -219,12 +198,7 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({ onLoadRequest, isCollap
     setHistory(updatedHistory);
     
     try {
-      const storageAPI = getStorageAPI();
-      if (storageAPI) {
-        await new Promise<void>((resolve) => {
-          storageAPI.set({ history: updatedHistory }, () => resolve());
-        });
-      }
+      await storage.set({ history: updatedHistory });
     } catch (error) {
       console.error('Failed to delete history items:', error);
     }

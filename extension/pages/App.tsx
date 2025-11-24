@@ -13,6 +13,7 @@ import PassphraseModal from '../components/PassphraseModal';
 import { ThemeProvider } from '../contexts/ThemeContext';
 import { PassphraseProvider, usePassphrase } from '../contexts/PassphraseContext';
 import { encryptData, hasPassphrase } from '../utils/encryption';
+import storage from '../utils/storage';
 import pkg from '../../package.json';
 
 export interface RequestData {
@@ -52,11 +53,12 @@ function AppContent() {
   const [showHelp, setShowHelp] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
-  // Load sidebar state from chrome.storage
+  // Load sidebar state from storage
   React.useEffect(() => {
     const loadSidebarState = async () => {
       try {
-        const result = await chrome.storage.local.get('sidebarCollapsed');
+        const storage = (await import('../utils/storage')).default;
+        const result = await storage.get('sidebarCollapsed');
         if (result.sidebarCollapsed !== undefined) {
           setSidebarCollapsed(result.sidebarCollapsed);
         }
@@ -67,11 +69,12 @@ function AppContent() {
     loadSidebarState();
   }, []);
 
-  // Save sidebar state to chrome.storage
+  // Save sidebar state to storage
   React.useEffect(() => {
     const saveSidebarState = async () => {
       try {
-        await chrome.storage.local.set({ sidebarCollapsed });
+        const storage = (await import('../utils/storage')).default;
+        await storage.set({ sidebarCollapsed });
       } catch (error) {
         console.error('Failed to save sidebar state:', error);
       }
@@ -132,7 +135,7 @@ function AppContent() {
   // Check if first launch (no passphrase setup shown before)
   React.useEffect(() => {
     const checkFirstLaunch = async () => {
-      const result = await chrome.storage.local.get('passphraseSetupShown');
+      const result = await storage.get('passphraseSetupShown');
       if (!result.passphraseSetupShown) {
         setShowPassphraseSetup(true);
       }
@@ -144,7 +147,7 @@ function AppContent() {
   React.useEffect(() => {
     const loadCookies = async () => {
       try {
-        const result = await chrome.storage.local.get('cookieJar');
+        const result = await storage.get('cookieJar');
         if (result.cookieJar) {
           cookieJarRef.current.fromJSON(result.cookieJar);
         }
@@ -159,7 +162,7 @@ function AppContent() {
   React.useEffect(() => {
     const loadEnvironments = async () => {
       try {
-        const result = await chrome.storage.local.get(['activeEnvironment', 'environments']);
+        const result = await storage.get(['activeEnvironment', 'environments']);
         const activeEnv = result.activeEnvironment || 'default';
         let envs = result.environments || [];
         
@@ -171,7 +174,7 @@ function AppContent() {
             { name: 'stage', variables: [] },
             { name: 'prod', variables: [] }
           ];
-          await chrome.storage.local.set({ environments: envs });
+          await storage.set({ environments: envs });
         }
         
         setActiveEnvironment(activeEnv);
@@ -187,7 +190,7 @@ function AppContent() {
   React.useEffect(() => {
     const initializeSettings = async () => {
       try {
-        const result = await chrome.storage.local.get('appSettings');
+        const result = await storage.get('appSettings');
         
         // Load settings (defaults are handled by background.ts on install/update)
         if (result.appSettings) {
@@ -207,8 +210,8 @@ function AppContent() {
     initializeSettings();
 
     // Listen for settings changes
-    const handleStorageChange = (changes: any, areaName: string) => {
-      if (areaName === 'local' && changes.appSettings?.newValue) {
+    const removeListener = storage.onChanged((changes) => {
+      if (changes.appSettings?.newValue) {
         const newSettings = changes.appSettings.newValue;
         if (newSettings.panelRatio) setPanelRatio(newSettings.panelRatio);
         if (newSettings.maxHistoryItems !== undefined) setMaxHistoryItems(newSettings.maxHistoryItems);
@@ -218,10 +221,10 @@ function AppContent() {
         if (newSettings.defaultFollowRedirects !== undefined) setDefaultFollowRedirects(newSettings.defaultFollowRedirects);
         if (newSettings.defaultHttpVersion !== undefined) setDefaultHttpVersion(newSettings.defaultHttpVersion);
       }
-    };
-    chrome.storage.onChanged.addListener(handleStorageChange);
+    });
+    
     return () => {
-      chrome.storage.onChanged.removeListener(handleStorageChange);
+      removeListener();
     };
   }, []);
 
@@ -233,7 +236,7 @@ function AppContent() {
     setActiveEnvironment(envName);
     setShowEnvDropdown(false);
     try {
-      await chrome.storage.local.set({ activeEnvironment: envName });
+      await storage.set({ activeEnvironment: envName });
     } catch (error) {
       console.error('Failed to save active environment:', error);
     }
@@ -250,7 +253,7 @@ function AppContent() {
   const handleSendRequest = async (tabId: string, requestData: RequestData) => {
     try {
       // Load environment variables from active environment
-      const result = await chrome.storage.local.get(['environments', 'activeEnvironment']);
+      const result = await storage.get(['environments', 'activeEnvironment']);
       const environments = result.environments || [];
       const activeEnv = result.activeEnvironment || 'default';
       const currentEnv = environments.find((e: any) => e.name === activeEnv);
@@ -327,7 +330,7 @@ function AppContent() {
 
         // Save cookies to storage
         try {
-          await chrome.storage.local.set({ 
+          await storage.set({ 
             cookieJar: cookieJarRef.current.toJSON() 
           });
         } catch (error) {
@@ -358,58 +361,46 @@ function AppContent() {
         response: responseResult
       };
 
-      // Save to chrome.storage.local (only if per-request autoSaveHistory is enabled)
+      // Save to storage (only if per-request autoSaveHistory is enabled)
       if (shouldSaveHistory) {
       try {
-        const getStorageAPI = () => {
-          if (typeof chrome !== 'undefined' && chrome.storage) {
-            return chrome.storage.local;
+        const result = await storage.get(['history']);
+        
+        const history = result.history || [];
+        
+        // Encrypt the history item if passphrase is set
+        let itemToStore: any = historyItem;
+        if (isPassphraseSet && currentPassphrase) {
+          try {
+            itemToStore = {
+              id: historyItem.id,
+              timestamp: historyItem.timestamp,
+              encrypted: true,
+              request: await encryptData(JSON.stringify(historyItem.request), currentPassphrase),
+              response: await encryptData(JSON.stringify(historyItem.response), currentPassphrase)
+            };
+          } catch (error) {
+            console.error('Failed to encrypt history item:', error);
           }
-          return null;
-        };
-
-        const storageAPI = getStorageAPI();
-        if (storageAPI) {
-          const result = await new Promise<any>((resolve) => {
-            storageAPI.get(['history'], (result) => resolve(result));
-          });
+        }
+        
+        history.unshift(itemToStore);
+        if (history.length > maxHistoryItems) {
+          history.splice(maxHistoryItems);
+        }
+        
+        // Save to local storage
+        await storage.set({ history });
+        
+        // Try to save recent history to sync storage with auto-trimming
+        // Note: sync storage is Chrome-specific, skip for other platforms
+        const syncRecent = async (items: any[]): Promise<void> => {
+          if (items.length === 0) return;
           
-          const history = result.history || [];
-          
-          // Encrypt the history item if passphrase is set
-          let itemToStore: any = historyItem;
-          if (isPassphraseSet && currentPassphrase) {
+          // Only use sync storage if available
+          if (storage.isSyncAvailable()) {
             try {
-              itemToStore = {
-                id: historyItem.id,
-                timestamp: historyItem.timestamp,
-                encrypted: true,
-                request: await encryptData(JSON.stringify(historyItem.request), currentPassphrase),
-                response: await encryptData(JSON.stringify(historyItem.response), currentPassphrase)
-              };
-            } catch (error) {
-              console.error('Failed to encrypt history item:', error);
-            }
-          }
-          
-          history.unshift(itemToStore);
-          if (history.length > maxHistoryItems) {
-            history.splice(maxHistoryItems);
-          }
-          
-          // Save to local storage
-          await new Promise<void>((resolve) => {
-            storageAPI.set({ history }, () => {
-              resolve();
-            });
-          });
-          
-          // Try to save recent history to sync storage with auto-trimming
-          const syncRecent = async (items: any[]): Promise<void> => {
-            if (items.length === 0) return;
-            
-            try {
-              await chrome.storage.sync.set({ recentHistory: items });
+              await storage.set({ recentHistory: items }, 'sync');
             } catch (syncError: any) {
               // If quota exceeded, remove oldest item and retry
               if (syncError.message?.includes('quota') || syncError.message?.includes('QUOTA')) {
@@ -420,11 +411,11 @@ function AppContent() {
                 console.error('Failed to sync history:', syncError);
               }
             }
-          };
-          
-          // Start with last 15 items and let it auto-trim if needed
-          await syncRecent(history.slice(0, 15));
-        }
+          }
+        };
+        
+        // Start with last 15 items and let it auto-trim if needed
+        await syncRecent(history.slice(0, 15));
       } catch (storageError: any) {
         console.error('Failed to save history:', storageError);
       }
@@ -509,12 +500,12 @@ function AppContent() {
 
   const handlePassphraseSetup = async (passphrase: string) => {
     await setPassphrase(passphrase);
-    await chrome.storage.local.set({ passphraseSetupShown: true });
+    await storage.set({ passphraseSetupShown: true });
     setShowPassphraseSetup(false);
   };
 
   const handleSkipPassphrase = () => {
-    chrome.storage.local.set({ passphraseSetupShown: true });
+    storage.set({ passphraseSetupShown: true });
     setShowPassphraseSetup(false);
   };
 

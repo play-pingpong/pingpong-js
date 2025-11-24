@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import storage from '../utils/storage';
 
 type ThemeMode = 'light' | 'dark' | 'system';
 type ResolvedTheme = 'light' | 'dark';
@@ -66,29 +67,19 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
     applyTheme(resolved);
   }, []);
 
-  // Load theme from chrome storage on mount
+  // Load theme from storage on mount
   useEffect(() => {
     const loadTheme = async () => {
       try {
         // Get the saved theme directly from storage
-        const result = await new Promise<{themeMode?: string}>(
-          (resolve) => {
-            chrome.storage.local.get('themeMode', (result) => {
-              resolve(result);
-            });
-          }
-        );
+        const result = await storage.get('themeMode');
         
         const savedMode = result.themeMode as ThemeMode | undefined;
         const themeMode = savedMode || 'dark';
         
         // If no theme saved, save the default
         if (!savedMode) {
-          await new Promise<void>((resolve) => {
-            chrome.storage.local.set({ themeMode: 'dark' }, () => {
-              resolve();
-            });
-          });
+          await storage.set({ themeMode: 'dark' });
         }
         
         // Store in ref for next reload
@@ -144,12 +135,7 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
       console.log('Saving theme to storage:', newMode);
       
       // Save theme directly to storage
-      await new Promise<void>((resolve) => {
-        chrome.storage.local.set({ themeMode: newMode }, () => {
-          console.log('Theme saved successfully to storage');
-          resolve();
-        });
-      });
+      await storage.set({ themeMode: newMode });
       
       console.log('Theme saved to storage:', newMode);
     } catch (error) {

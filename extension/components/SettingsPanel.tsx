@@ -7,6 +7,7 @@ import ConfirmationPopup from './ConfirmationPopup';
 import PassphraseModal from './PassphraseModal';
 import { useConfirmation } from '../hooks/useConfirmation';
 import { maskSensitiveData, decryptData } from '../utils/encryption';
+import storage from '../utils/storage';
 
 const SettingsPanel: React.FC = () => {
   const { mode, setMode } = useTheme();
@@ -54,7 +55,7 @@ const SettingsPanel: React.FC = () => {
 
   const loadSettings = async () => {
     try {
-      const result = await chrome.storage.local.get(['appSettings', 'themeMode']);
+      const result = await storage.get(['appSettings', 'themeMode']);
       
       // Load theme
       if (result.themeMode) {
@@ -95,7 +96,7 @@ const SettingsPanel: React.FC = () => {
         defaultHttpVersion
       };
       
-      await chrome.storage.local.set({ 
+      await storage.set({ 
         appSettings: settings,
         themeMode: mode 
       });
@@ -131,7 +132,7 @@ const SettingsPanel: React.FC = () => {
       },
       async () => {
         try {
-          const result = await chrome.storage.local.get(null);
+          const result = await storage.get(null);
           
           // Decrypt and mask history items if encrypted
           if (result.history) {
@@ -189,7 +190,7 @@ const SettingsPanel: React.FC = () => {
     reader.onload = async (e) => {
       try {
         const data = JSON.parse(e.target?.result as string);
-        await chrome.storage.local.set(data);
+        await storage.set(data);
         toast.success('Data imported successfully! Please reload the extension.');
         loadSettings();
       } catch (error) {
@@ -210,7 +211,7 @@ const SettingsPanel: React.FC = () => {
       },
       async () => {
         try {
-          await chrome.storage.local.clear();
+          await storage.clear();
           toast.success('All data cleared successfully!');
           loadSettings();
         } catch (error) {
@@ -253,7 +254,7 @@ const SettingsPanel: React.FC = () => {
             headersViewFormat: 'table' as 'list' | 'table',
             panelRatio: '40-60' as '25-75' | '30-70' | '40-60' | '50-50' | '60-40' | '70-30' | '75-25'
           };
-          await chrome.storage.local.set({ 
+          await storage.set({ 
             appSettings: settings,
             themeMode: 'dark'
           });
@@ -682,7 +683,7 @@ const SettingsPanel: React.FC = () => {
           </button>
           <button
             onClick={async () => {
-              const all = await chrome.storage.local.get(null);
+              const all = await storage.get(null);
               console.log('=== ALL STORAGE DATA ===');
               console.log('Full storage:', JSON.stringify(all, null, 2));
               console.log('appSettings:', all.appSettings);

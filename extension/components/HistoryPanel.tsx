@@ -2,6 +2,7 @@ import React from 'react';
 import { Search, Trash2, Calendar, Clock, ExternalLink, Copy, Check } from 'lucide-react';
 import { usePassphrase } from '../contexts/PassphraseContext';
 import { decryptData } from '../utils/encryption';
+import storage from '../utils/storage';
 
 interface RequestHistory {
   id: string;
@@ -56,27 +57,17 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({ onLoadRequest }) => {
   const [copiedText, setCopiedText] = React.useState<string>('');
   const { currentPassphrase, isPassphraseSet } = usePassphrase();
 
-  const getStorageAPI = () => {
-    if (typeof chrome !== 'undefined' && chrome.storage) {
-      return chrome.storage.local;
-    }
-    return null;
-  };
-
   React.useEffect(() => {
     loadHistory();
     
     // Listen for storage changes to sync across tabs
-    const handleStorageChange = (changes: any) => {
+    const handleStorageChange = (changes: Record<string, { oldValue?: any; newValue?: any }>) => {
       if (changes.history) {
         setHistory(changes.history.newValue || []);
       }
     };
     
-    const storageAPI = getStorageAPI();
-    if (storageAPI && chrome && chrome.storage && chrome.storage.onChanged) {
-      chrome.storage.onChanged.addListener(handleStorageChange);
-    }
+    const removeListener = storage.onChanged(handleStorageChange);
 
     // Add visibility change listener to reload history when tab becomes visible
     const handleVisibilityChange = () => {
@@ -98,9 +89,7 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({ onLoadRequest }) => {
     }, 2000);
 
     return () => {
-      if (chrome.storage && chrome.storage.onChanged) {
-        chrome.storage.onChanged.removeListener(handleStorageChange);
-      }
+      removeListener();
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('focus', handleFocus);
       clearInterval(intervalId);
@@ -109,36 +98,31 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({ onLoadRequest }) => {
 
   const loadHistory = async () => {
     try {
-      const storageAPI = getStorageAPI();
-      if (storageAPI) {
-        const result = await new Promise<any>((resolve) => {
-          storageAPI.get('history', (result) => resolve(result));
-        });
-        if (result.history) {
-          // Decrypt encrypted history items if passphrase available
-          const decryptedHistory = await Promise.all(
-            result.history.map(async (item: any) => {
-              if (item.encrypted && currentPassphrase) {
-                try {
-                  return {
-                    ...item,
-                    request: JSON.parse(await decryptData(item.request, currentPassphrase)),
-                    response: JSON.parse(await decryptData(item.response, currentPassphrase))
-                  };
-                } catch (error) {
-                  console.error('Failed to decrypt history item:', error);
-                  return null;
-                }
-              } else if (item.encrypted && !currentPassphrase) {
-                // Can't decrypt without passphrase
+      const result = await storage.get('history');
+      if (result.history) {
+        // Decrypt encrypted history items if passphrase available
+        const decryptedHistory = await Promise.all(
+          result.history.map(async (item: any) => {
+            if (item.encrypted && currentPassphrase) {
+              try {
+                return {
+                  ...item,
+                  request: JSON.parse(await decryptData(item.request, currentPassphrase)),
+                  response: JSON.parse(await decryptData(item.response, currentPassphrase))
+                };
+              } catch (error) {
+                console.error('Failed to decrypt history item:', error);
                 return null;
               }
-              return item;
-            })
-          );
-          // Filter out any failed decryptions
-          setHistory(decryptedHistory.filter(Boolean));
-        }
+            } else if (item.encrypted && !currentPassphrase) {
+              // Can't decrypt without passphrase
+              return null;
+            }
+            return item;
+          })
+        );
+        // Filter out any failed decryptions
+        setHistory(decryptedHistory.filter(Boolean));
       }
     } catch (error) {
       console.error('Failed to load history:', error);
@@ -155,12 +139,7 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({ onLoadRequest }) => {
     }
     
     try {
-      const storageAPI = getStorageAPI();
-      if (storageAPI) {
-        await new Promise<void>((resolve) => {
-          storageAPI.set({ history: updatedHistory }, () => resolve());
-        });
-      }
+      await storage.set({ history: updatedHistory });
     } catch (error) {
       console.error('Failed to delete history item:', error);
     }

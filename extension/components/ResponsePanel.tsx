@@ -2,6 +2,7 @@ import React from 'react';
 import { ResponseData } from '../pages/App';
 import { Copy, FileText, Filter, X } from 'lucide-react';
 import { JSONPath } from '@pingpong/core';
+import storage from '../utils/storage';
 
 interface ResponsePanelProps {
   responseData: ResponseData | null;
@@ -20,7 +21,7 @@ const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading }
     // Load headers view format from settings
     const loadHeadersViewFormat = async () => {
       try {
-        const result = await chrome.storage.local.get('appSettings');
+        const result = await storage.get('appSettings');
         if (result.appSettings?.headersViewFormat) {
           setHeadersViewFormat(result.appSettings.headersViewFormat);
         }
