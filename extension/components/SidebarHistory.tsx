@@ -6,7 +6,7 @@ import { decryptData } from '../utils/encryption';
 import { SavedRequest, Collection } from '@pingpong/core';
 import CollectionsPanel from './CollectionsPanel';
 import CollectionRunnerPanel from './CollectionRunnerPanel';
-import storage from '../utils/storage';
+import platformAPI from '../utils/platformAPI';
 
 interface RequestHistory {
   id: string;
@@ -25,10 +25,9 @@ interface RequestHistory {
 
 interface SidebarHistoryProps {
   onLoadRequest: (request: RequestData, response: RequestHistory['response']) => void;
-  isCollapsed?: boolean;
 }
 
-const SidebarHistory: React.FC<SidebarHistoryProps> = ({ onLoadRequest, isCollapsed = false }) => {
+const SidebarHistory: React.FC<SidebarHistoryProps> = ({ onLoadRequest }) => {
   const [history, setHistory] = React.useState<RequestHistory[]>([]);
   const [searchTerm, setSearchTerm] = React.useState('');
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
@@ -56,7 +55,7 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({ onLoadRequest, isCollap
       }
     };
     
-    const removeListener = storage.onChanged(handleStorageChange);
+    const removeListener = platformAPI.storage.onChanged(handleStorageChange);
 
     // Periodic reload
     const intervalId = setInterval(() => {
@@ -71,7 +70,7 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({ onLoadRequest, isCollap
 
   const loadEnvironments = async () => {
     try {
-      const result = await storage.get(['environments', 'activeEnvironment']);
+      const result = await platformAPI.storage.get(['environments', 'activeEnvironment']);
       const envs = result.environments || [];
       const activeEnv = result.activeEnvironment || 'default';
       
@@ -82,7 +81,7 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({ onLoadRequest, isCollap
           { name: 'stage', variables: [] },
           { name: 'prod', variables: [] }
         ];
-        await storage.set({ environments: defaultEnvs });
+        await platformAPI.storage.set({ environments: defaultEnvs });
         setEnvironments(defaultEnvs);
       } else {
         setEnvironments(envs);
@@ -96,7 +95,7 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({ onLoadRequest, isCollap
 
   const loadHistory = async () => {
     try {
-      const result = await storage.get('history');
+      const result = await platformAPI.storage.get('history');
       if (result.history) {
         // Decrypt encrypted history items if passphrase available
         const decryptedHistory = await Promise.all(
@@ -133,7 +132,7 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({ onLoadRequest, isCollap
     setHistory(updatedHistory);
     
     try {
-      await storage.set({ history: updatedHistory });
+      await platformAPI.storage.set({ history: updatedHistory });
     } catch (error) {
       console.error('Failed to delete history item:', error);
     }
@@ -198,7 +197,7 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({ onLoadRequest, isCollap
     setHistory(updatedHistory);
     
     try {
-      await storage.set({ history: updatedHistory });
+      await platformAPI.storage.set({ history: updatedHistory });
     } catch (error) {
       console.error('Failed to delete history items:', error);
     }
@@ -250,35 +249,6 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({ onLoadRequest, isCollap
         }, {}) || {}}
         onClose={() => setRunningCollection(null)}
       />
-    );
-  }
-
-  if (isCollapsed) {
-    return (
-      <div className="h-full flex flex-col items-center py-2" style={{ backgroundColor: 'var(--bg-secondary)', borderRightColor: 'var(--border-color)', borderRightWidth: '1px' }}>
-        <button
-          onClick={() => setActiveTab('history')}
-          className="p-2 rounded transition-colors mb-2"
-          style={{
-            backgroundColor: activeTab === 'history' ? 'var(--bg-tertiary)' : 'transparent',
-            color: activeTab === 'history' ? 'var(--text-primary)' : 'var(--text-muted)'
-          }}
-          title="History"
-        >
-          <Clock className="w-4 h-4" />
-        </button>
-        <button
-          onClick={() => setActiveTab('collections')}
-          className="p-2 rounded transition-colors"
-          style={{
-            backgroundColor: activeTab === 'collections' ? 'var(--bg-tertiary)' : 'transparent',
-            color: activeTab === 'collections' ? 'var(--text-primary)' : 'var(--text-muted)'
-          }}
-          title="Collections"
-        >
-          <Folder className="w-4 h-4" />
-        </button>
-      </div>
     );
   }
 

@@ -7,7 +7,7 @@ import ConfirmationPopup from './ConfirmationPopup';
 import PassphraseModal from './PassphraseModal';
 import { useConfirmation } from '../hooks/useConfirmation';
 import { maskSensitiveData, decryptData } from '../utils/encryption';
-import storage from '../utils/storage';
+import platformAPI from '../utils/platformAPI';
 
 const SettingsPanel: React.FC = () => {
   const { mode, setMode } = useTheme();
@@ -22,7 +22,6 @@ const SettingsPanel: React.FC = () => {
   const [showResponseTime, setShowResponseTime] = React.useState(true);
   const [showRequestSize, setShowRequestSize] = React.useState(true);
   const [headersViewFormat, setHeadersViewFormat] = React.useState<'list' | 'table'>('table');
-  const [panelRatio, setPanelRatio] = React.useState<'25-75' | '30-70' | '40-60' | '50-50' | '60-40' | '70-30' | '75-25'>('40-60');
   // New default request settings
   const [defaultUserAgent, setDefaultUserAgent] = React.useState('Mozilla/5.0 (PingPong API Client)');
   const [defaultFollowRedirects, setDefaultFollowRedirects] = React.useState(true);
@@ -55,7 +54,7 @@ const SettingsPanel: React.FC = () => {
 
   const loadSettings = async () => {
     try {
-      const result = await storage.get(['appSettings', 'themeMode']);
+      const result = await platformAPI.storage.get(['appSettings', 'themeMode']);
       
       // Load theme
       if (result.themeMode) {
@@ -71,7 +70,6 @@ const SettingsPanel: React.FC = () => {
         setShowResponseTime(s.showResponseTime ?? true);
         setShowRequestSize(s.showRequestSize ?? true);
         setHeadersViewFormat(s.headersViewFormat ?? 'table');
-        setPanelRatio(s.panelRatio ?? '40-60');
         setDefaultUserAgent(s.defaultUserAgent ?? 'Mozilla/5.0 (PingPong API Client)');
         setDefaultFollowRedirects(s.defaultFollowRedirects ?? true);
         setDefaultHttpVersion(s.defaultHttpVersion ?? '1.1');
@@ -90,13 +88,12 @@ const SettingsPanel: React.FC = () => {
         showResponseTime,
         showRequestSize,
         headersViewFormat,
-        panelRatio,
         defaultUserAgent,
         defaultFollowRedirects,
         defaultHttpVersion
       };
       
-      await storage.set({ 
+      await platformAPI.storage.set({ 
         appSettings: settings,
         themeMode: mode 
       });
@@ -132,7 +129,7 @@ const SettingsPanel: React.FC = () => {
       },
       async () => {
         try {
-          const result = await storage.get(null);
+          const result = await platformAPI.storage.get(null);
           
           // Decrypt and mask history items if encrypted
           if (result.history) {
@@ -190,7 +187,7 @@ const SettingsPanel: React.FC = () => {
     reader.onload = async (e) => {
       try {
         const data = JSON.parse(e.target?.result as string);
-        await storage.set(data);
+        await platformAPI.storage.set(data);
         toast.success('Data imported successfully! Please reload the extension.');
         loadSettings();
       } catch (error) {
@@ -211,7 +208,7 @@ const SettingsPanel: React.FC = () => {
       },
       async () => {
         try {
-          await storage.clear();
+          await platformAPI.storage.clear();
           toast.success('All data cleared successfully!');
           loadSettings();
         } catch (error) {
@@ -241,7 +238,6 @@ const SettingsPanel: React.FC = () => {
         setShowResponseTime(true);
         setShowRequestSize(true);
         setHeadersViewFormat('table');
-        setPanelRatio('40-60');
         
         // Save the reset settings
         try {
@@ -251,10 +247,9 @@ const SettingsPanel: React.FC = () => {
             defaultTimeout: 30000,
             showResponseTime: true,
             showRequestSize: true,
-            headersViewFormat: 'table' as 'list' | 'table',
-            panelRatio: '40-60' as '25-75' | '30-70' | '40-60' | '50-50' | '60-40' | '70-30' | '75-25'
+            headersViewFormat: 'table' as 'list' | 'table'
           };
-          await storage.set({ 
+          await platformAPI.storage.set({ 
             appSettings: settings,
             themeMode: 'dark'
           });
@@ -489,45 +484,6 @@ const SettingsPanel: React.FC = () => {
               </label>
             </div>
 
-            <div className="lg:col-span-2">
-              <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
-                Panel Ratio (Request : Response)
-              </label>
-              <div className="w-full">
-                <input
-                  type="range"
-                  min="0"
-                  max="6"
-                  step="1"
-                  value={['25-75', '30-70', '40-60', '50-50', '60-40', '70-30', '75-25'].indexOf(panelRatio)}
-                  onChange={(e) => {
-                    const ratios: Array<'25-75' | '30-70' | '40-60' | '50-50' | '60-40' | '70-30' | '75-25'> = 
-                      ['25-75', '30-70', '40-60', '50-50', '60-40', '70-30', '75-25'];
-                    setPanelRatio(ratios[parseInt(e.target.value)]);
-                  }}
-                  className="w-full h-2 rounded-lg cursor-pointer"
-                  style={{
-                    background: 'var(--bg-tertiary)',
-                    accentColor: 'var(--color-primary)'
-                  }}
-                />
-                <div className="flex justify-between text-xs mt-2" style={{ color: 'var(--text-muted)' }}>
-                  <span>25:75</span>
-                  <span>30:70</span>
-                  <span>40:60</span>
-                  <span className="font-semibold" style={{ color: 'var(--text-secondary)' }}>50:50</span>
-                  <span>60:40</span>
-                  <span>70:30</span>
-                  <span>75:25</span>
-                </div>
-                <p className="text-center text-sm mt-2 font-medium" style={{ color: 'var(--color-primary)' }}>
-                  {panelRatio.replace('-', ' : ')}
-                </p>
-              </div>
-              <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
-                Adjust the width ratio between panels
-              </p>
-            </div>
           </div>
         </div>
 
@@ -683,7 +639,7 @@ const SettingsPanel: React.FC = () => {
           </button>
           <button
             onClick={async () => {
-              const all = await storage.get(null);
+              const all = await platformAPI.storage.get(null);
               console.log('=== ALL STORAGE DATA ===');
               console.log('Full storage:', JSON.stringify(all, null, 2));
               console.log('appSettings:', all.appSettings);

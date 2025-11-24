@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ExternalLink, Github, Coffee, Settings, Globe, HelpCircle, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ExternalLink, Github, Coffee, Settings, Globe, HelpCircle } from 'lucide-react';
 import { Toaster } from 'react-hot-toast';
 import toast from 'react-hot-toast';
 import { HttpClient } from '@pingpong/fetch';
@@ -13,7 +13,7 @@ import PassphraseModal from '../components/PassphraseModal';
 import { ThemeProvider } from '../contexts/ThemeContext';
 import { PassphraseProvider, usePassphrase } from '../contexts/PassphraseContext';
 import { encryptData, hasPassphrase } from '../utils/encryption';
-import storage from '../utils/storage';
+import platformAPI from '../utils/platformAPI';
 import pkg from '../../package.json';
 
 export interface RequestData {
@@ -51,37 +51,82 @@ function AppContent() {
   const [showSettings, setShowSettings] = useState(false);
   const [showEnvironment, setShowEnvironment] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarPercentage, setSidebarPercentage] = useState(15); // Default 15% of container width
+  const [isResizingSidebar, setIsResizingSidebar] = useState(false);
+  const sidebarResizeStartX = React.useRef<number>(0);
+  const sidebarResizeStartPercentage = React.useRef<number>(0);
+  const sidebarContainerRef = React.useRef<HTMLDivElement>(null);
 
-  // Load sidebar state from storage
+  // Load sidebar percentage from storage
   React.useEffect(() => {
-    const loadSidebarState = async () => {
+    const loadSidebarPercentage = async () => {
       try {
-        const storage = (await import('../utils/storage')).default;
-        const result = await storage.get('sidebarCollapsed');
-        if (result.sidebarCollapsed !== undefined) {
-          setSidebarCollapsed(result.sidebarCollapsed);
+        const platformAPI = (await import('../utils/platformAPI')).default;
+        const result = await platformAPI.storage.get('sidebarPercentage');
+        if (result.sidebarPercentage !== undefined && result.sidebarPercentage >= 10 && result.sidebarPercentage <= 40) {
+          setSidebarPercentage(result.sidebarPercentage);
         }
       } catch (error) {
-        console.error('Failed to load sidebar state:', error);
+        console.error('Failed to load sidebar percentage:', error);
       }
     };
-    loadSidebarState();
+    loadSidebarPercentage();
   }, []);
 
-  // Save sidebar state to storage
+  // Save sidebar percentage to storage (debounced)
   React.useEffect(() => {
-    const saveSidebarState = async () => {
+    const timeoutId = setTimeout(async () => {
       try {
-        const storage = (await import('../utils/storage')).default;
-        await storage.set({ sidebarCollapsed });
+        const platformAPI = (await import('../utils/platformAPI')).default;
+        await platformAPI.storage.set({ sidebarPercentage });
       } catch (error) {
-        console.error('Failed to save sidebar state:', error);
+        console.error('Failed to save sidebar percentage:', error);
       }
-    };
-    saveSidebarState();
-  }, [sidebarCollapsed]);
-  const [panelRatio, setPanelRatio] = useState<'25-75' | '30-70' | '40-60' | '50-50' | '60-40' | '70-30' | '75-25'>('40-60');
+    }, 500); // Debounce by 500ms
+
+    return () => clearTimeout(timeoutId);
+  }, [sidebarPercentage]);
+
+  // Handle sidebar resize move
+  const handleSidebarResizeMoveRef = React.useRef((e: MouseEvent | TouchEvent) => {
+    if (!sidebarContainerRef.current) return;
+    
+    const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX;
+    const containerRect = sidebarContainerRef.current.getBoundingClientRect();
+    const containerWidth = containerRect.width;
+    const deltaX = clientX - sidebarResizeStartX.current;
+    const deltaPercentage = (deltaX / containerWidth) * 100;
+    
+    let newPercentage = sidebarResizeStartPercentage.current + deltaPercentage;
+    
+    // Constrain between 10% and 40%
+    newPercentage = Math.max(10, Math.min(40, newPercentage));
+    
+    setSidebarPercentage(newPercentage);
+  });
+
+  // Handle sidebar resize end
+  const handleSidebarResizeEndRef = React.useRef(() => {
+    setIsResizingSidebar(false);
+    document.removeEventListener('mousemove', handleSidebarResizeMoveRef.current);
+    document.removeEventListener('mouseup', handleSidebarResizeEndRef.current);
+    document.removeEventListener('touchmove', handleSidebarResizeMoveRef.current);
+    document.removeEventListener('touchend', handleSidebarResizeEndRef.current);
+  });
+
+  // Handle sidebar resize start
+  const handleSidebarResizeStart = (e: React.MouseEvent | React.TouchEvent) => {
+    e.preventDefault();
+    setIsResizingSidebar(true);
+    const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX;
+    sidebarResizeStartX.current = clientX;
+    sidebarResizeStartPercentage.current = sidebarPercentage;
+    
+    document.addEventListener('mousemove', handleSidebarResizeMoveRef.current);
+    document.addEventListener('mouseup', handleSidebarResizeEndRef.current);
+    document.addEventListener('touchmove', handleSidebarResizeMoveRef.current);
+    document.addEventListener('touchend', handleSidebarResizeEndRef.current);
+  };
   const [activeEnvironment, setActiveEnvironment] = useState<string>('default');
   const [environments, setEnvironments] = useState<Array<{ name: string; variables: any[] }>>([]);
   const [showEnvDropdown, setShowEnvDropdown] = useState(false);
@@ -135,7 +180,7 @@ function AppContent() {
   // Check if first launch (no passphrase setup shown before)
   React.useEffect(() => {
     const checkFirstLaunch = async () => {
-      const result = await storage.get('passphraseSetupShown');
+      const result = await platformAPI.storage.get('passphraseSetupShown');
       if (!result.passphraseSetupShown) {
         setShowPassphraseSetup(true);
       }
@@ -147,7 +192,7 @@ function AppContent() {
   React.useEffect(() => {
     const loadCookies = async () => {
       try {
-        const result = await storage.get('cookieJar');
+        const result = await platformAPI.storage.get('cookieJar');
         if (result.cookieJar) {
           cookieJarRef.current.fromJSON(result.cookieJar);
         }
@@ -162,7 +207,7 @@ function AppContent() {
   React.useEffect(() => {
     const loadEnvironments = async () => {
       try {
-        const result = await storage.get(['activeEnvironment', 'environments']);
+        const result = await platformAPI.storage.get(['activeEnvironment', 'environments']);
         const activeEnv = result.activeEnvironment || 'default';
         let envs = result.environments || [];
         
@@ -174,7 +219,7 @@ function AppContent() {
             { name: 'stage', variables: [] },
             { name: 'prod', variables: [] }
           ];
-          await storage.set({ environments: envs });
+          await platformAPI.storage.set({ environments: envs });
         }
         
         setActiveEnvironment(activeEnv);
@@ -190,11 +235,10 @@ function AppContent() {
   React.useEffect(() => {
     const initializeSettings = async () => {
       try {
-        const result = await storage.get('appSettings');
+        const result = await platformAPI.storage.get('appSettings');
         
         // Load settings (defaults are handled by background.ts on install/update)
         if (result.appSettings) {
-          setPanelRatio(result.appSettings.panelRatio || '40-60');
           setMaxHistoryItems(result.appSettings.maxHistoryItems || 100);
           setAutoSaveHistory(result.appSettings.autoSaveHistory ?? true);
           setDefaultTimeout(result.appSettings.defaultTimeout || 30000);
@@ -210,10 +254,9 @@ function AppContent() {
     initializeSettings();
 
     // Listen for settings changes
-    const removeListener = storage.onChanged((changes) => {
+    const removeListener = platformAPI.storage.onChanged((changes) => {
       if (changes.appSettings?.newValue) {
         const newSettings = changes.appSettings.newValue;
-        if (newSettings.panelRatio) setPanelRatio(newSettings.panelRatio);
         if (newSettings.maxHistoryItems !== undefined) setMaxHistoryItems(newSettings.maxHistoryItems);
         if (newSettings.autoSaveHistory !== undefined) setAutoSaveHistory(newSettings.autoSaveHistory);
         if (newSettings.defaultTimeout !== undefined) setDefaultTimeout(newSettings.defaultTimeout);
@@ -229,31 +272,31 @@ function AppContent() {
   }, []);
 
   const openGitHub = () => {
-  chrome.tabs.create({ url: 'https://github.com/0xdps/pingpong-extension' });
+    platformAPI.tabs.create({ url: 'https://github.com/0xdps/pingpong-extension' });
   };
 
   const handleEnvironmentSwitch = async (envName: string) => {
     setActiveEnvironment(envName);
     setShowEnvDropdown(false);
     try {
-      await storage.set({ activeEnvironment: envName });
+      await platformAPI.storage.set({ activeEnvironment: envName });
     } catch (error) {
       console.error('Failed to save active environment:', error);
     }
   };
 
   const openWebsite = () => {
-    chrome.tabs.create({ url: 'https://pingpong.codes' });
+    platformAPI.tabs.create({ url: 'https://pingpong.codes' });
   };
 
   const openBuyMeACoffee = () => {
-    chrome.tabs.create({ url: 'https://www.buymeacoffee.com/0xdps' });
+    platformAPI.tabs.create({ url: 'https://www.buymeacoffee.com/0xdps' });
   };
 
   const handleSendRequest = async (tabId: string, requestData: RequestData) => {
     try {
       // Load environment variables from active environment
-      const result = await storage.get(['environments', 'activeEnvironment']);
+      const result = await platformAPI.storage.get(['environments', 'activeEnvironment']);
       const environments = result.environments || [];
       const activeEnv = result.activeEnvironment || 'default';
       const currentEnv = environments.find((e: any) => e.name === activeEnv);
@@ -330,7 +373,7 @@ function AppContent() {
 
         // Save cookies to storage
         try {
-          await storage.set({ 
+          await platformAPI.storage.set({ 
             cookieJar: cookieJarRef.current.toJSON() 
           });
         } catch (error) {
@@ -364,7 +407,7 @@ function AppContent() {
       // Save to storage (only if per-request autoSaveHistory is enabled)
       if (shouldSaveHistory) {
       try {
-        const result = await storage.get(['history']);
+        const result = await platformAPI.storage.get(['history']);
         
         const history = result.history || [];
         
@@ -390,7 +433,7 @@ function AppContent() {
         }
         
         // Save to local storage
-        await storage.set({ history });
+        await platformAPI.storage.set({ history });
         
         // Try to save recent history to sync storage with auto-trimming
         // Note: sync storage is Chrome-specific, skip for other platforms
@@ -398,9 +441,9 @@ function AppContent() {
           if (items.length === 0) return;
           
           // Only use sync storage if available
-          if (storage.isSyncAvailable()) {
+          if (platformAPI.storage.isSyncAvailable()) {
             try {
-              await storage.set({ recentHistory: items }, 'sync');
+              await platformAPI.storage.set({ recentHistory: items }, 'sync');
             } catch (syncError: any) {
               // If quota exceeded, remove oldest item and retry
               if (syncError.message?.includes('quota') || syncError.message?.includes('QUOTA')) {
@@ -500,12 +543,12 @@ function AppContent() {
 
   const handlePassphraseSetup = async (passphrase: string) => {
     await setPassphrase(passphrase);
-    await storage.set({ passphraseSetupShown: true });
+    await platformAPI.storage.set({ passphraseSetupShown: true });
     setShowPassphraseSetup(false);
   };
 
   const handleSkipPassphrase = () => {
-    storage.set({ passphraseSetupShown: true });
+    platformAPI.storage.set({ passphraseSetupShown: true });
     setShowPassphraseSetup(false);
   };
 
@@ -672,16 +715,17 @@ function AppContent() {
         </header>
 
         {/* Main Content - Sidebar + Tabs Layout */}
-        <main className="flex-1 flex overflow-hidden relative">
+        <main className="flex-1 flex overflow-hidden relative" ref={sidebarContainerRef}>
           {/* Left Sidebar - History (hidden when settings, environment, or help open) */}
           {!showSettings && !showEnvironment && !showHelp && (
             <>
               {/* Sidebar */}
               <div 
-                className="flex-shrink-0 transition-all duration-300 relative"
+                className="flex-shrink-0 relative"
                 style={{
-                  width: sidebarCollapsed ? '48px' : '384px',
-                  minWidth: sidebarCollapsed ? '48px' : '384px',
+                  width: `${sidebarPercentage}%`,
+                  minWidth: '10%',
+                  maxWidth: '40%',
                   borderRightColor: 'var(--border-color)',
                   borderRightWidth: '1px',
                 }}
@@ -689,50 +733,39 @@ function AppContent() {
                 <div className="h-full overflow-y-auto overflow-x-hidden">
                   <SidebarHistory
                     onLoadRequest={handleLoadRequest}
-                    isCollapsed={sidebarCollapsed}
                   />
                 </div>
               </div>
 
-              {/* Collapse Toggle Button - Positioned at the edge of sidebar */}
-              <button
-                onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
-                className="absolute z-50 rounded-full transition-all shadow-lg hover:shadow-xl"
+              {/* Resizable Divider */}
+              <div
+                onMouseDown={handleSidebarResizeStart}
+                onTouchStart={handleSidebarResizeStart}
+                className="flex-shrink-0 cursor-col-resize select-none relative z-10"
                 style={{
-                  bottom: '16px',
-                  left: sidebarCollapsed ? '48px' : '384px',
-                  transform: 'translateX(-50%)',
-                  backgroundColor: 'var(--bg-tertiary)',
-                  borderColor: 'var(--border-color)',
-                  borderWidth: '2px',
-                  color: 'var(--text-primary)',
-                  width: '36px',
-                  height: '36px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: 'pointer',
+                  width: '4px',
+                  backgroundColor: isResizingSidebar ? 'var(--accent-color)' : 'transparent',
+                  transition: isResizingSidebar ? 'none' : 'background-color 0.2s',
                 }}
                 onMouseEnter={(e) => {
-                  e.currentTarget.style.backgroundColor = '#60a5fa';
-                  e.currentTarget.style.color = 'white';
-                  e.currentTarget.style.borderColor = '#60a5fa';
-                  e.currentTarget.style.transform = 'translateX(-50%) scale(1.15)';
+                  if (!isResizingSidebar) {
+                    e.currentTarget.style.backgroundColor = 'var(--border-color)';
+                  }
                 }}
                 onMouseLeave={(e) => {
-                  e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
-                  e.currentTarget.style.color = 'var(--text-primary)';
-                  e.currentTarget.style.borderColor = 'var(--border-color)';
-                  e.currentTarget.style.transform = 'translateX(-50%) scale(1)';
+                  if (!isResizingSidebar) {
+                    e.currentTarget.style.backgroundColor = 'transparent';
+                  }
                 }}
-                title={sidebarCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
               >
-                {sidebarCollapsed ? (
-                  <ChevronRight className="w-5 h-5" strokeWidth={2.5} />
-                ) : (
-                  <ChevronLeft className="w-5 h-5" strokeWidth={2.5} />
-                )}
-              </button>
+                <div
+                  className="absolute inset-y-0 left-1/2 transform -translate-x-1/2"
+                  style={{
+                    width: '1px',
+                    backgroundColor: 'var(--border-color)',
+                  }}
+                />
+              </div>
             </>
           )}
 
@@ -917,7 +950,6 @@ function AppContent() {
               <TabManager
                 ref={tabManagerRef}
                 onSendRequest={handleSendRequest}
-                panelRatio={panelRatio}
                 defaultSettings={{
                   userAgent: defaultUserAgent,
                   followRedirects: defaultFollowRedirects,

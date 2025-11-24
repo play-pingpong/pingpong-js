@@ -2,7 +2,7 @@ import React from 'react';
 import { Search, Trash2, Calendar, Clock, ExternalLink, Copy, Check } from 'lucide-react';
 import { usePassphrase } from '../contexts/PassphraseContext';
 import { decryptData } from '../utils/encryption';
-import storage from '../utils/storage';
+import platformAPI from '../utils/platformAPI';
 
 interface RequestHistory {
   id: string;
@@ -67,7 +67,7 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({ onLoadRequest }) => {
       }
     };
     
-    const removeListener = storage.onChanged(handleStorageChange);
+    const removeListener = platformAPI.storage.onChanged(handleStorageChange);
 
     // Add visibility change listener to reload history when tab becomes visible
     const handleVisibilityChange = () => {
@@ -98,7 +98,7 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({ onLoadRequest }) => {
 
   const loadHistory = async () => {
     try {
-      const result = await storage.get('history');
+      const result = await platformAPI.storage.get('history');
       if (result.history) {
         // Decrypt encrypted history items if passphrase available
         const decryptedHistory = await Promise.all(
@@ -139,7 +139,7 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({ onLoadRequest }) => {
     }
     
     try {
-      await storage.set({ history: updatedHistory });
+      await platformAPI.storage.set({ history: updatedHistory });
     } catch (error) {
       console.error('Failed to delete history item:', error);
     }

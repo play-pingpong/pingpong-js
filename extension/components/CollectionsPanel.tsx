@@ -7,7 +7,7 @@ import { CollectionImportExport } from '../utils/collectionImportExport';
 import ConfirmationPopup from './ConfirmationPopup';
 import { useConfirmation } from '../hooks/useConfirmation';
 import { DEFAULT_SITEMAP_COLLECTION } from '../utils/defaultCollections';
-import storage from '../utils/storage';
+import platformAPI from '../utils/platformAPI';
 
 interface CollectionsPanelProps {
   onSelectRequest?: (request: SavedRequest, collection: Collection) => void;
@@ -34,13 +34,13 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
 
   const loadCollections = async () => {
     try {
-      const result = await storage.get(['collections', 'defaultCollectionLoaded']);
+      const result = await platformAPI.storage.get(['collections', 'defaultCollectionLoaded']);
       let colls = result.collections || [];
       
       // Load default collection on first run
       if (!result.defaultCollectionLoaded) {
         colls = [DEFAULT_SITEMAP_COLLECTION, ...colls];
-        await storage.set({ 
+        await platformAPI.storage.set({ 
           collections: colls,
           defaultCollectionLoaded: true 
         });
@@ -55,7 +55,7 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
 
   const saveCollections = async (colls: Collection[]) => {
     try {
-      await storage.set({ collections: colls });
+      await platformAPI.storage.set({ collections: colls });
       setCollections(colls);
     } catch (error) {
       console.error('Failed to save collections:', error);

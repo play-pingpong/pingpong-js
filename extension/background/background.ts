@@ -1,27 +1,17 @@
 // Background service worker for PingPong
 // Compatible with both Chrome (Manifest V3) and Firefox (Manifest V2)
 
-// Declare browser global for Firefox
-declare const browser: any;
-
-// Import storage abstraction
-import storage from '../utils/storage';
+// Import platform API abstraction
+import platformAPI from '../utils/platformAPI';
 
 // Handle extension icon click - open in full page
 const handleIconClick = () => {
-  const extensionUrl = chrome.runtime.getURL('index.html');
-  chrome.tabs.create({ url: extensionUrl });
+  const extensionUrl = platformAPI.runtime.getURL('index.html');
+  platformAPI.tabs.create({ url: extensionUrl });
 };
 
-// Register click listener for Chrome Manifest V3
-if (chrome && chrome.action) {
-  chrome.action.onClicked.addListener(handleIconClick);
-}
-
-// Register click listener for Firefox Manifest V2
-if (typeof browser !== 'undefined' && browser.browserAction) {
-  browser.browserAction.onClicked.addListener(handleIconClick);
-}
+// Register click listener for extension icon
+const removeActionListener = platformAPI.action.onClicked(handleIconClick);
 
 // Current settings version - increment when adding new settings
 const SETTINGS_VERSION = 1;
@@ -34,7 +24,6 @@ const getDefaultSettings = () => ({
   showResponseTime: true,
   showRequestSize: true,
   headersViewFormat: 'table',
-  panelRatio: '40-60',
   defaultUserAgent: 'Mozilla/5.0 (PingPong API Client)',
   defaultFollowRedirects: true,
   defaultHttpVersion: '1.1'
@@ -44,13 +33,13 @@ const getDefaultSettings = () => ({
 const handleInstall = async (details: { reason: string }) => {
   try {
     // Get current settings and version
-    const result = await storage.get(['appSettings', 'settingsVersion', 'themeMode']);
+    const result = await platformAPI.storage.get(['appSettings', 'settingsVersion', 'themeMode']);
     const currentVersion = result.settingsVersion || 0;
     const defaultSettings = getDefaultSettings();
     
     if (details.reason === 'install') {
       // Fresh install - set defaults
-      await storage.set({
+      await platformAPI.storage.set({
         appSettings: defaultSettings,
         settingsVersion: SETTINGS_VERSION,
         themeMode: result.themeMode || 'dark'
@@ -60,7 +49,7 @@ const handleInstall = async (details: { reason: string }) => {
       const existingSettings = result.appSettings || {};
       const mergedSettings = { ...defaultSettings, ...existingSettings };
       
-      await storage.set({
+      await platformAPI.storage.set({
         appSettings: mergedSettings,
         settingsVersion: SETTINGS_VERSION,
         themeMode: result.themeMode || 'dark'
@@ -78,10 +67,8 @@ const handleStartup = () => {
 };
 
 // Set up installation and startup listeners
-if (chrome && chrome.runtime) {
-  chrome.runtime.onInstalled.addListener(handleInstall);
-  chrome.runtime.onStartup.addListener(handleStartup);
-}
+const removeInstalledListener = platformAPI.runtime.onInstalled(handleInstall);
+const removeStartupListener = platformAPI.runtime.onStartup(handleStartup);
 
 // Export for TypeScript compatibility
 export {};

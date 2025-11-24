@@ -3,7 +3,7 @@
  * Uses AES-256-GCM encryption with a key derived from user passphrase
  */
 
-import storage from './storage';
+import platformAPI from './platformAPI';
 
 // Derive encryption key from user passphrase
 async function getEncryptionKeyFromPassphrase(passphrase: string): Promise<CryptoKey> {
@@ -113,7 +113,7 @@ export async function hashPassphrase(passphrase: string): Promise<string> {
  * Check if a passphrase is set
  */
 export async function hasPassphrase(): Promise<boolean> {
-  const result = await storage.get('passphraseHash');
+  const result = await platformAPI.storage.get('passphraseHash');
   return !!result.passphraseHash;
 }
 
@@ -121,7 +121,7 @@ export async function hasPassphrase(): Promise<boolean> {
  * Verify passphrase against stored hash
  */
 export async function verifyPassphrase(passphrase: string): Promise<boolean> {
-  const result = await storage.get('passphraseHash');
+  const result = await platformAPI.storage.get('passphraseHash');
   if (!result.passphraseHash) return true; // No passphrase set
   
   const hash = await hashPassphrase(passphrase);

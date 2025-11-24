@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Globe, Plus, X, Trash2, Download, Upload, Info, AlertCircle, Check } from 'lucide-react';
 import toast from 'react-hot-toast';
-import storage from '../utils/storage';
+import platformAPI from '../utils/platformAPI';
 import ConfirmationPopup from './ConfirmationPopup';
 import { useConfirmation } from '../hooks/useConfirmation';
 
@@ -38,7 +38,7 @@ const EnvironmentPanel: React.FC = () => {
 
   const loadEnvironments = async () => {
     try {
-      const result = await storage.get(['environments', 'activeEnvironment']);
+      const result = await platformAPI.storage.get(['environments', 'activeEnvironment']);
       const envs = result.environments || [
         { name: 'default', variables: [] },
         { name: 'dev', variables: [] },
@@ -65,7 +65,7 @@ const EnvironmentPanel: React.FC = () => {
   const switchEnvironment = async (envName: string) => {
     setActiveEnvironment(envName);
     try {
-      await storage.set({ activeEnvironment: envName });
+      await platformAPI.storage.set({ activeEnvironment: envName });
       loadVariablesForEnvironment(envName);
       toast.success(`Switched to ${envName} environment`, {
         duration: 2000,
@@ -83,7 +83,7 @@ const EnvironmentPanel: React.FC = () => {
           ? { ...env, variables: updatedVariables }
           : env
       );
-      await storage.set({ environments: updatedEnvs });
+      await platformAPI.storage.set({ environments: updatedEnvs });
       setEnvironments(updatedEnvs);
       setVariables(updatedVariables);
       toast.success('Variables saved');
@@ -105,7 +105,7 @@ const EnvironmentPanel: React.FC = () => {
     const newEnv: Environment = { name: newEnvName, variables: [] };
     const updatedEnvs = [...environments, newEnv];
     try {
-      await storage.set({ environments: updatedEnvs });
+      await platformAPI.storage.set({ environments: updatedEnvs });
       setEnvironments(updatedEnvs);
       setNewEnvName('');
       setShowNewEnvInput(false);
@@ -123,7 +123,7 @@ const EnvironmentPanel: React.FC = () => {
     }
     const updatedEnvs = environments.filter(e => e.name !== envName);
     try {
-      await storage.set({ environments: updatedEnvs });
+      await platformAPI.storage.set({ environments: updatedEnvs });
       setEnvironments(updatedEnvs);
       if (activeEnvironment === envName) {
         switchEnvironment('default');

@@ -1,8 +1,9 @@
-import React, { useState, forwardRef, useImperativeHandle } from 'react';
-import { Plus, X } from 'lucide-react';
+import React, { useState, forwardRef, useImperativeHandle, useRef, useEffect } from 'react';
+import { Plus, X, GripVertical } from 'lucide-react';
 import RequestPanel from './RequestPanel';
 import ResponsePanel from './ResponsePanel';
 import { RequestData, ResponseData } from '../pages/App';
+import platformAPI from '../utils/platformAPI';
 
 interface Tab {
   id: string;
@@ -17,7 +18,6 @@ interface Tab {
 
 interface TabManagerProps {
   onSendRequest: (tabId: string, requestData: RequestData) => Promise<void>;
-  panelRatio: '25-75' | '30-70' | '40-60' | '50-50' | '60-40' | '70-30' | '75-25';
   defaultSettings: {
     userAgent: string;
     followRedirects: boolean;
@@ -33,12 +33,41 @@ export interface TabManagerRef {
   loadHistoryIntoActiveTab: (request: RequestData, response: ResponseData) => void;
 }
 
-const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({ onSendRequest, panelRatio, defaultSettings }, ref) => {
-  // Convert ratio string to grid template columns
-  const getGridTemplateColumns = (ratio: string) => {
-    const [left, right] = ratio.split('-').map(Number);
-    return `${left}fr ${right}fr`;
-  };
+const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({ onSendRequest, defaultSettings }, ref) => {
+  // State for resizable split (default to 40% if not loaded from storage)
+  const [splitPercentage, setSplitPercentage] = useState<number>(40);
+  const [isResizing, setIsResizing] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const resizeStartX = useRef<number>(0);
+  const resizeStartPercentage = useRef<number>(0);
+
+  // Load saved split percentage from storage
+  useEffect(() => {
+    const loadSavedSplit = async () => {
+      try {
+        const result = await platformAPI.storage.get('panelSplitPercentage');
+        if (result.panelSplitPercentage !== undefined) {
+          setSplitPercentage(result.panelSplitPercentage);
+        }
+      } catch (error) {
+        console.error('Failed to load panel split:', error);
+      }
+    };
+    loadSavedSplit();
+  }, []);
+
+  // Save split percentage to storage (debounced)
+  useEffect(() => {
+    const timeoutId = setTimeout(async () => {
+      try {
+        await platformAPI.storage.set({ panelSplitPercentage: splitPercentage });
+      } catch (error) {
+        console.error('Failed to save panel split:', error);
+      }
+    }, 500); // Debounce by 500ms
+
+    return () => clearTimeout(timeoutId);
+  }, [splitPercentage]);
 
   // Handle responsive layout
   const [isLargeScreen, setIsLargeScreen] = useState(window.innerWidth >= 1024);
@@ -50,6 +79,47 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({ onSendRequest, 
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
+
+  // Handle resize move (using ref to avoid stale closures)
+  const handleResizeMoveRef = React.useRef((e: MouseEvent | TouchEvent) => {
+    if (!containerRef.current) return;
+    
+    const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX;
+    const containerRect = containerRef.current.getBoundingClientRect();
+    const containerWidth = containerRect.width;
+    const deltaX = clientX - resizeStartX.current;
+    const deltaPercentage = (deltaX / containerWidth) * 100;
+    
+    let newPercentage = resizeStartPercentage.current + deltaPercentage;
+    
+    // Constrain between 20% and 80%
+    newPercentage = Math.max(20, Math.min(80, newPercentage));
+    
+    setSplitPercentage(newPercentage);
+  });
+
+  // Handle resize end (using ref to avoid stale closures)
+  const handleResizeEndRef = React.useRef(() => {
+    setIsResizing(false);
+    document.removeEventListener('mousemove', handleResizeMoveRef.current);
+    document.removeEventListener('mouseup', handleResizeEndRef.current);
+    document.removeEventListener('touchmove', handleResizeMoveRef.current);
+    document.removeEventListener('touchend', handleResizeEndRef.current);
+  });
+
+  // Handle resize start
+  const handleResizeStart = (e: React.MouseEvent | React.TouchEvent) => {
+    e.preventDefault();
+    setIsResizing(true);
+    const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX;
+    resizeStartX.current = clientX;
+    resizeStartPercentage.current = splitPercentage;
+    
+    document.addEventListener('mousemove', handleResizeMoveRef.current);
+    document.addEventListener('mouseup', handleResizeEndRef.current);
+    document.addEventListener('touchmove', handleResizeMoveRef.current);
+    document.addEventListener('touchend', handleResizeEndRef.current);
+  };
 
   const [tabs, setTabs] = useState<Tab[]>([
     {
@@ -284,12 +354,21 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({ onSendRequest, 
       {/* Active Tab Content */}
       {activeTab && (
         <div 
-          className="flex-1 grid gap-0 overflow-hidden"
+          ref={containerRef}
+          className="flex-1 flex overflow-hidden relative"
           style={{
-            gridTemplateColumns: isLargeScreen ? getGridTemplateColumns(panelRatio) : '1fr'
+            flexDirection: isLargeScreen ? 'row' : 'column'
           }}
         >
-          <div className="h-full overflow-hidden">
+          {/* Request Panel */}
+          <div 
+            className="h-full overflow-hidden"
+            style={{
+              width: isLargeScreen ? `${splitPercentage}%` : '100%',
+              minWidth: isLargeScreen ? '300px' : 'auto',
+              maxWidth: isLargeScreen ? '80%' : '100%'
+            }}
+          >
             <RequestPanel
               requestData={activeTab.requestData}
               setRequestData={(data) => updateTabRequestData(activeTab.id, data)}
@@ -303,7 +382,45 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({ onSendRequest, 
               setEnabledFormFields={(data) => updateEnabledFormFields(activeTab.id, data)}
             />
           </div>
-          <div className="h-full overflow-hidden">
+
+          {/* Resizer */}
+          {isLargeScreen && (
+            <div
+              className="w-1 cursor-col-resize hover:w-1.5 transition-all group relative flex items-center justify-center"
+              style={{
+                backgroundColor: isResizing ? 'var(--primary-500)' : 'var(--border-color)',
+                minWidth: '4px'
+              }}
+              onMouseDown={handleResizeStart}
+              onTouchStart={handleResizeStart}
+            >
+              <div
+                className="absolute inset-y-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                style={{
+                  width: '20px',
+                  backgroundColor: isResizing ? 'var(--primary-500)' : 'transparent'
+                }}
+              >
+                <GripVertical 
+                  className="w-4 h-4" 
+                  style={{ 
+                    color: isResizing ? 'var(--text-primary)' : 'var(--text-muted)',
+                    opacity: isResizing ? 1 : 0.5
+                  }} 
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Response Panel */}
+          <div 
+            className="h-full overflow-hidden"
+            style={{
+              width: isLargeScreen ? `${100 - splitPercentage}%` : '100%',
+              minWidth: isLargeScreen ? '300px' : 'auto',
+              flex: 1
+            }}
+          >
             <ResponsePanel
               responseData={activeTab.responseData}
               isLoading={activeTab.isLoading}
