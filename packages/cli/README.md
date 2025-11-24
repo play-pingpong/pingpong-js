@@ -107,7 +107,7 @@ pingpong collection:run my-api --show-headers
 ```bash
 # Create environment
 pingpong env:create dev
-pingpong env:set dev BASE_URL http://localhost:3000
+pingpong env:set dev BASE_URL https://pingpong.codes/
 pingpong env:set dev API_KEY dev_key_123
 
 # Use in requests

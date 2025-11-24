@@ -340,7 +340,7 @@ async function testAPI() {
 import { VariableResolver } from '@pingpong/core';
 
 const envs = {
-  dev: { BASE_URL: 'http://localhost:3000', API_KEY: 'dev_key' },
+  dev: { BASE_URL: 'https://pingpong.codes/', API_KEY: 'dev_key' },
   prod: { BASE_URL: 'https://api.example.com', API_KEY: 'prod_key' }
 };
 

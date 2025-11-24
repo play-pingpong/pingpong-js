@@ -9,7 +9,7 @@
 
 A powerful, fast, and beautiful API testing solution available as a browser extension, command-line tool, universal HTTP client, and testing utilities library.
 
-**🌐 [Visit the Official Website](http://localhost:3000)** - Comprehensive documentation, guides, and blog
+**🌐 [Visit the Official Website](https://pingpong.codes/)** - Comprehensive documentation, guides, and blog
 
 ---
 
@@ -18,11 +18,11 @@ A powerful, fast, and beautiful API testing solution available as a browser exte
 Looking for specific package documentation?
 
 ### Documentation & Website
-- **[Official Website](http://localhost:3000)** - Homepage and guides
-- **[Extension Docs](http://localhost:3000/docs/extension)** - Browser extension documentation
-- **[CLI Docs](http://localhost:3000/docs/cli)** - Command-line tool documentation
-- **[Agent Docs](http://localhost:3000/docs/agent)** - Universal HTTP client documentation
-- **[Core Docs](http://localhost:3000/docs/core)** - Testing utilities API reference
+- **[Official Website](https://pingpong.codes/)** - Homepage and guides
+- **[Extension Docs](https://pingpong.codes//docs/extension)** - Browser extension documentation
+- **[CLI Docs](https://pingpong.codes//docs/cli)** - Command-line tool documentation
+- **[Agent Docs](https://pingpong.codes//docs/agent)** - Universal HTTP client documentation
+- **[Core Docs](https://pingpong.codes//docs/core)** - Testing utilities API reference
 
 ### Package READMEs
 - **[CLI README](packages/cli/README.md)** - CLI package details
@@ -327,7 +327,7 @@ pingpong env
 
 # Create and set variables
 pingpong env:create dev
-pingpong env:set dev BASE_URL http://localhost:3000
+pingpong env:set dev BASE_URL https://pingpong.codes/
 pingpong env:set dev API_KEY dev_key_123
 
 pingpong env:create prod
