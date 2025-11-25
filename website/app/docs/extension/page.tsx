@@ -70,8 +70,8 @@ export default function ExtensionDocs() {
             <li>Run <code className="bg-gray-900 px-2 py-1 rounded">npm install</code> to install dependencies</li>
             <li>Run <code className="bg-gray-900 px-2 py-1 rounded">npm run build:chrome</code> to build the extension</li>
             <li>Open Chrome and navigate to <code className="bg-gray-900 px-2 py-1 rounded">chrome://extensions/</code></li>
-            <li>Enable "Developer mode" in the top right</li>
-            <li>Click "Load unpacked" and select the <code className="bg-gray-900 px-2 py-1 rounded">builds/chrome</code> folder</li>
+            <li>Enable &quot;Developer mode&quot; in the top right</li>
+            <li>Click &quot;Load unpacked&quot; and select the <code className="bg-gray-900 px-2 py-1 rounded">builds/chrome</code> folder</li>
           </ol>
         </div>
 
@@ -82,15 +82,15 @@ export default function ExtensionDocs() {
             <li>Run <code className="bg-gray-900 px-2 py-1 rounded">npm install</code> to install dependencies</li>
             <li>Run <code className="bg-gray-900 px-2 py-1 rounded">npm run build:firefox</code> to build the extension</li>
             <li>Open Firefox and navigate to <code className="bg-gray-900 px-2 py-1 rounded">about:debugging</code></li>
-            <li>Click "This Firefox" in the sidebar</li>
-            <li>Click "Load Temporary Add-on" and select the <code className="bg-gray-900 px-2 py-1 rounded">builds/firefox/manifest.json</code> file</li>
+            <li>Click &quot;This Firefox&quot; in the sidebar</li>
+            <li>Click &quot;Load Temporary Add-on&quot; and select the <code className="bg-gray-900 px-2 py-1 rounded">builds/firefox/manifest.json</code> file</li>
           </ol>
         </div>
 
         <div className="bg-yellow-900/20 border border-yellow-600/50 rounded-lg p-4">
           <p className="text-yellow-200 text-sm">
             <strong>Note:</strong> The extension is currently in development. For production use, 
-            you'll need to build it from source or wait for the official release.
+            you&apos;ll need to build it from source or wait for the official release.
           </p>
         </div>
       </section>
@@ -130,7 +130,7 @@ OPTIONS - Get allowed methods`}</code>
               </pre>
             </div>
             <p className="text-gray-300 text-sm">
-              You can also use environment variables: <code className="bg-gray-900 px-2 py-1 rounded">{{BASE_URL}}/users</code>
+              You can also use environment variables: <code className="bg-gray-900 px-2 py-1 rounded">{'{BASE_URL}'}/users</code>
             </p>
           </div>
 
@@ -217,7 +217,7 @@ X-API-Key: your-api-key`}</code>
           <div>
             <h3 className="text-xl font-semibold text-white mb-3">Creating Collections</h3>
             <p className="text-gray-300 mb-4">
-              Click the "Collections" button in the sidebar to open the Collections panel. 
+              Click the &quot;Collections&quot; button in the sidebar to open the Collections panel. 
               Create a new collection and add requests to it.
             </p>
           </div>
@@ -281,7 +281,7 @@ Request 2: GET /users/me
           <div>
             <h3 className="text-xl font-semibold text-white mb-3">Using Variables</h3>
             <p className="text-gray-300 mb-4">
-              Use variables anywhere in your requests with the <code className="bg-gray-900 px-2 py-1 rounded">{{VAR}}</code> syntax:
+              Use variables anywhere in your requests with the <code className="bg-gray-900 px-2 py-1 rounded">{'{VAR}'}</code> syntax:
             </p>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">

@@ -118,10 +118,10 @@ const resolver = new VariableResolver(vars);
 resolver.resolve('{{BASE_URL}}/{{VERSION}}/users');
 // → https://api.example.com/v1/users
 
-resolver.resolve('${BASE_URL}/users');
+resolver.resolve('\${BASE_URL}/users');
 // → https://api.example.com/users
 
-resolver.resolve('$BASE_URL/users?key=$API_KEY');
+resolver.resolve('\$BASE_URL/users?key=\$API_KEY');
 // → https://api.example.com/users?key=secret123`}</code>
               </pre>
             </div>

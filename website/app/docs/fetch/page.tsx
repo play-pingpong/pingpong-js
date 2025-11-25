@@ -75,7 +75,7 @@ export default function FetchDocs() {
         </div>
 
         <p className="text-gray-300 mb-6">
-          That's it! The library automatically detects whether it's running in Node.js or a browser 
+          That&apos;s it! The library automatically detects whether it&apos;s running in Node.js or a browser 
           and uses the appropriate implementation.
         </p>
       </section>
