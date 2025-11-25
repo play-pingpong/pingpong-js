@@ -1,78 +1,164 @@
 import Link from 'next/link'
-import { Chrome, Terminal, Code2, Github, Twitter } from 'lucide-react'
 
 export default function Footer() {
   return (
-    <footer className="bg-dark-surface border-t border-dark-border text-gray-300">
-      <div className="container mx-auto px-4 py-12">
-        <div className="grid md:grid-cols-4 gap-8">
-          {/* Brand */}
-          <div>
-            <div className="text-2xl font-bold text-white mb-4">🏓 PingPong</div>
-            <p className="text-sm mb-4 text-gray-400">
-              Modern API testing ecosystem for developers
+    <footer className="border-t border-slate-800/50 bg-gradient-to-b from-slate-900/50 to-slate-950/80 backdrop-blur-md">
+      <div className="container mx-auto px-6 py-8 max-w-7xl">
+        <div className="grid grid-cols-1 md:grid-cols-[40%_20%_20%_20%] gap-8 text-sm">
+          {/* Column 1: Copyright & Info */}
+          <div className="space-y-2 text-slate-400 flex flex-col justify-center">
+            <p className="text-slate-300 leading-relaxed">
+              © 2025 PingPong. Modern API testing ecosystem for developers.
             </p>
-            <div className="flex space-x-4">
-              <a href="https://github.com/0xdps/pingpong-extension" target="_blank" rel="noopener noreferrer" className="hover:text-primary-400 transition">
-                <Github size={20} />
+            <p className="text-sm">
+              Crafted by{' '}
+              <a 
+                href="https://dps.codes" 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="text-blue-400 hover:text-blue-300 transition-colors font-medium underline decoration-blue-400/30 hover:decoration-blue-300"
+              >
+                0xdps
               </a>
-              <a href="https://twitter.com" target="_blank" rel="noopener noreferrer" className="hover:text-primary-400 transition">
-                <Twitter size={20} />
-              </a>
-            </div>
+            </p>
           </div>
-
-          {/* Products */}
+          
+          {/* Column 2: Resources */}
           <div>
-            <h3 className="text-white font-semibold mb-4">Products</h3>
-            <ul className="space-y-2 text-sm">
+            <h3 className="text-white font-semibold mb-3 text-sm uppercase tracking-wider">Resources</h3>
+            <ul className="space-y-2">
               <li>
-                <Link href="/docs/extension/installation" className="hover:text-primary-400 transition flex items-center gap-2">
-                  <Chrome size={16} /> Browser Extension
+                <Link 
+                  href="/docs" 
+                  className="text-slate-400 hover:text-white transition-colors duration-200 inline-flex items-center group"
+                >
+                  <span className="group-hover:translate-x-0.5 transition-transform">Documentation</span>
                 </Link>
               </li>
               <li>
-                <Link href="/docs/cli/installation" className="hover:text-primary-400 transition flex items-center gap-2">
-                  <Terminal size={16} /> CLI Tool
+                <Link 
+                  href="/blog/extension" 
+                  className="text-slate-400 hover:text-white transition-colors duration-200 inline-flex items-center group"
+                >
+                  <span className="group-hover:translate-x-0.5 transition-transform">Extension Blog</span>
                 </Link>
               </li>
               <li>
-                <Link href="/docs/core/installation" className="hover:text-primary-400 transition flex items-center gap-2">
-                  <Code2 size={16} /> Core Library
+                <Link 
+                  href="/blog/cli" 
+                  className="text-slate-400 hover:text-white transition-colors duration-200 inline-flex items-center group"
+                >
+                  <span className="group-hover:translate-x-0.5 transition-transform">CLI Blog</span>
+                </Link>
+              </li>
+              <li>
+                <Link 
+                  href="/blog/core" 
+                  className="text-slate-400 hover:text-white transition-colors duration-200 inline-flex items-center group"
+                >
+                  <span className="group-hover:translate-x-0.5 transition-transform">Core Blog</span>
                 </Link>
               </li>
             </ul>
           </div>
-
-          {/* Resources */}
+          
+          {/* Column 3: Legal */}
           <div>
-            <h3 className="text-white font-semibold mb-4">Resources</h3>
-            <ul className="space-y-2 text-sm">
-              <li><Link href="/docs" className="hover:text-primary-400 transition">Documentation</Link></li>
-              <li><Link href="/blog/extension" className="hover:text-primary-400 transition">Extension Blog</Link></li>
-              <li><Link href="/blog/cli" className="hover:text-primary-400 transition">CLI Blog</Link></li>
-              <li><Link href="/blog/core" className="hover:text-primary-400 transition">Core Blog</Link></li>
-            </ul>
-          </div>
-
-          {/* Legal */}
-          <div>
-            <h3 className="text-white font-semibold mb-4">Legal</h3>
-            <ul className="space-y-2 text-sm">
-              <li><Link href="/privacy" className="hover:text-primary-400 transition">Privacy Policy</Link></li>
-              <li><Link href="/support" className="hover:text-primary-400 transition">Support</Link></li>
-              <li><Link href="/contributing" className="hover:text-primary-400 transition">Contributing</Link></li>
+            <h3 className="text-white font-semibold mb-3 text-sm uppercase tracking-wider">Legal</h3>
+            <ul className="space-y-2">
               <li>
-                <a href="https://github.com/0xdps/pingpong-extension/blob/trunk/LICENSE" target="_blank" rel="noopener noreferrer" className="hover:text-primary-400 transition">
-                  License (MIT)
+                <Link 
+                  href="/privacy" 
+                  className="text-slate-400 hover:text-white transition-colors duration-200 inline-flex items-center group"
+                >
+                  <span className="group-hover:translate-x-0.5 transition-transform">Privacy Policy</span>
+                </Link>
+              </li>
+              <li>
+                <Link 
+                  href="/support" 
+                  className="text-slate-400 hover:text-white transition-colors duration-200 inline-flex items-center group"
+                >
+                  <span className="group-hover:translate-x-0.5 transition-transform">Support</span>
+                </Link>
+              </li>
+              <li>
+                <Link 
+                  href="/contributing" 
+                  className="text-slate-400 hover:text-white transition-colors duration-200 inline-flex items-center group"
+                >
+                  <span className="group-hover:translate-x-0.5 transition-transform">Contributing</span>
+                </Link>
+              </li>
+              <li>
+                <a 
+                  href="https://github.com/0xdps/pingpong-extension/blob/trunk/LICENSE" 
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-slate-400 hover:text-white transition-colors duration-200 inline-flex items-center group"
+                >
+                  <span className="group-hover:translate-x-0.5 transition-transform">License (MIT)</span>
                 </a>
               </li>
             </ul>
           </div>
-        </div>
-
-        <div className="border-t border-dark-border mt-8 pt-8 text-sm text-center text-gray-400">
-          <p>&copy; {new Date().getFullYear()} PingPong. Open source under MIT License.</p>
+          
+          {/* Column 4: Projects */}
+          <div>
+            <h3 className="text-white font-semibold mb-3 text-sm uppercase tracking-wider">Projects</h3>
+            <ul className="space-y-2">
+              <li>
+                <a 
+                  href="https://www.mockly.codes/" 
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-slate-400 hover:text-white transition-colors duration-200 inline-flex items-center group"
+                >
+                  <span className="group-hover:translate-x-0.5 transition-transform">Mockly</span>
+                </a>
+              </li>
+              <li>
+                <a 
+                  href="https://pinboard-gpt.dps.codes/" 
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-slate-400 hover:text-white transition-colors duration-200 inline-flex items-center group"
+                >
+                  <span className="group-hover:translate-x-0.5 transition-transform">Pinboard GPT</span>
+                </a>
+              </li>
+              <li>
+                <a 
+                  href="https://devutil.dps.codes/" 
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-slate-400 hover:text-white transition-colors duration-200 inline-flex items-center group"
+                >
+                  <span className="group-hover:translate-x-0.5 transition-transform">DevUtil</span>
+                </a>
+              </li>
+              <li>
+                <a 
+                  href="https://www.pingpong.codes/" 
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-slate-400 hover:text-white transition-colors duration-200 inline-flex items-center group"
+                >
+                  <span className="group-hover:translate-x-0.5 transition-transform">PingPong</span>
+                </a>
+              </li>
+              <li>
+                <a 
+                  href="https://fake-stack.readthedocs.io/" 
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-slate-400 hover:text-white transition-colors duration-200 inline-flex items-center group"
+                >
+                  <span className="group-hover:translate-x-0.5 transition-transform">Fake Stack</span>
+                </a>
+              </li>
+            </ul>
+          </div>
         </div>
       </div>
     </footer>

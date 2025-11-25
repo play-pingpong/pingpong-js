@@ -4,35 +4,35 @@
 
 @layer base {
   html {
-    @apply bg-dark-bg;
+    @apply bg-dark-bg overflow-x-hidden;
   }
 
   body {
-    @apply bg-dark-bg text-gray-100;
+    @apply bg-dark-bg text-gray-100 overflow-x-hidden;
   }
 }
 
 /* Custom scrollbar */
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  @apply bg-dark-surface;
+  @apply bg-transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  @apply bg-gray-600 rounded;
+  @apply bg-gray-700 rounded-full;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  @apply bg-gray-500;
+  @apply bg-gray-600;
 }
 
 /* Code blocks */
 pre {
-  @apply rounded-lg p-4 overflow-x-auto bg-gray-900 border border-gray-800;
+  @apply rounded-lg p-4 overflow-x-auto bg-gray-900/50 border border-gray-800/50;
 }
 
 code {
@@ -42,4 +42,45 @@ code {
 /* Smooth transitions */
 * {
   @apply transition-colors duration-200;
+}
+
+/* Documentation content styling */
+.prose {
+  @apply text-gray-300;
+}
+
+.prose h2 {
+  @apply text-2xl font-semibold text-white mt-12 mb-4 first:mt-0;
+}
+
+.prose h3 {
+  @apply text-xl font-semibold text-white mt-8 mb-3;
+}
+
+.prose p {
+  @apply leading-relaxed mb-4;
+}
+
+.prose ul, .prose ol {
+  @apply space-y-2 mb-6;
+}
+
+.prose li {
+  @apply text-gray-300;
+}
+
+.prose hr {
+  @apply border-gray-800/50 my-8;
+}
+
+.prose strong {
+  @apply text-white font-semibold;
+}
+
+.prose code {
+  @apply bg-gray-800/50 text-primary-300 px-1.5 py-0.5 rounded text-sm font-mono;
+}
+
+.prose pre code {
+  @apply bg-transparent p-0;
 }

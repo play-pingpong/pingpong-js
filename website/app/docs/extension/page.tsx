@@ -1,101 +1,526 @@
-import Link from 'next/link'
-import { ArrowLeft, Book, Chrome } from 'lucide-react'
+'use client'
+
+import DocLayout from '../../../components/DocLayout'
+import { Chrome } from 'lucide-react'
+
+const navItems = [
+  { id: 'getting-started', title: 'Getting Started' },
+  { id: 'installation', title: 'Installation' },
+  { id: 'making-requests', title: 'Making Requests' },
+  { id: 'collections', title: 'Collections' },
+  { id: 'environments', title: 'Environments & Variables' },
+  { id: 'assertions', title: 'Assertions' },
+  { id: 'response-viewing', title: 'Response Viewing' },
+  { id: 'keyboard-shortcuts', title: 'Keyboard Shortcuts' },
+  { id: 'settings', title: 'Settings' },
+  { id: 'features', title: 'Features' },
+]
 
 export default function ExtensionDocs() {
   return (
-    <div className="bg-dark-bg min-h-screen">
-      <div className="container mx-auto px-4 py-12">
-        <div className="max-w-4xl mx-auto">
-          <Link href="/" className="inline-flex items-center text-primary-400 hover:text-primary-300 mb-8">
-            <ArrowLeft size={20} className="mr-2" />
-            Back to Home
-          </Link>
-
-          <div className="flex items-center gap-4 mb-6">
-            <Chrome size={48} className="text-primary-400" />
-            <h1 className="text-4xl font-bold text-white">Browser Extension Documentation</h1>
-          </div>
-
-          <p className="text-xl text-gray-300 mb-12">
-            Test APIs directly in your browser with a beautiful, intuitive interface.
-          </p>
-
-        <div className="grid md:grid-cols-2 gap-6 mb-12">
-          <DocCard 
-            title="Installation"
-            description="Get started with the PingPong browser extension"
-            href="/docs/extension/installation"
-          />
-          <DocCard 
-            title="Making Requests"
-            description="Send HTTP requests with headers, body, and parameters"
-            href="/docs/extension/making-requests"
-          />
-          <DocCard 
-            title="Collections"
-            description="Organize and save your API requests"
-            href="/docs/extension/collections"
-          />
-          <DocCard 
-            title="Environment Variables"
-            description="Manage variables across different environments"
-            href="/docs/extension/environments"
-          />
-          <DocCard 
-            title="Authentication"
-            description="Handle cookies, tokens, and authentication"
-            href="/docs/extension/authentication"
-          />
-          <DocCard 
-            title="Import & Export"
-            description="Share collections and import cURL commands"
-            href="/docs/extension/import-export"
-          />
-        </div>
-
-          <div className="bg-dark-surface border border-dark-border rounded-lg p-8">
-            <h2 className="text-2xl font-semibold mb-4 text-white">Quick Start</h2>
-            <ol className="space-y-4">
-              <li className="flex gap-4">
-                <span className="flex-shrink-0 w-8 h-8 bg-primary-600 text-white rounded-full flex items-center justify-center font-semibold">1</span>
-                <div>
-                  <strong className="text-white">Install the extension</strong>
-                  <p className="text-gray-300">Download from Chrome Web Store or install manually</p>
-                </div>
-              </li>
-              <li className="flex gap-4">
-                <span className="flex-shrink-0 w-8 h-8 bg-primary-600 text-white rounded-full flex items-center justify-center font-semibold">2</span>
-                <div>
-                  <strong className="text-white">Click the extension icon</strong>
-                  <p className="text-gray-300">Open PingPong from your browser toolbar</p>
-                </div>
-              </li>
-              <li className="flex gap-4">
-                <span className="flex-shrink-0 w-8 h-8 bg-primary-600 text-white rounded-full flex items-center justify-center font-semibold">3</span>
-                <div>
-                  <strong className="text-white">Start testing</strong>
-                  <p className="text-gray-300">Enter a URL, select method, and hit send!</p>
-                </div>
-              </li>
-            </ol>
-          </div>
-        </div>
-      </div>
-    </div>
-  )
-}
-
-function DocCard({ title, description, href }: { title: string, description: string, href: string }) {
-  return (
-    <Link 
-      href={href}
-      className="block bg-dark-surface border border-dark-border rounded-lg p-6 hover:border-primary-600/50 hover:shadow-xl transition-all group"
+    <DocLayout
+      title="Browser Extension"
+      description="Full-featured API client for Chrome and Firefox"
+      icon={<Chrome size={32} className="text-primary-400" />}
+      navItems={navItems}
     >
-      <div className="flex items-start justify-between mb-2">
-        <h3 className="text-xl font-semibold text-white group-hover:text-primary-400">{title}</h3>
-        <Book size={20} className="text-gray-400 group-hover:text-primary-400" />
-      </div>
-      <p className="text-gray-300">{description}</p>
-    </Link>
+      {/* Getting Started */}
+      <section id="getting-started" className="mb-16 scroll-mt-20">
+        <h2 className="text-3xl font-bold text-white mb-4">Getting Started</h2>
+        <p className="text-gray-300 mb-6">
+          PingPong Browser Extension is a powerful API testing tool that runs directly in your browser. 
+          It provides a complete interface for building, testing, and debugging HTTP requests without leaving your browser.
+        </p>
+        
+        <div className="bg-dark-surface border border-dark-border rounded-lg p-6 mb-6">
+          <h3 className="text-xl font-semibold text-white mb-4">Why Use PingPong Extension?</h3>
+          <ul className="space-y-2 text-gray-300">
+            <li className="flex items-start gap-2">
+              <span className="text-primary-400 mt-1">✓</span>
+              <span><strong className="text-white">No Installation Required</strong> - Works directly in Chrome/Firefox</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <span className="text-primary-400 mt-1">✓</span>
+              <span><strong className="text-white">Visual Interface</strong> - Build requests with an intuitive UI</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <span className="text-primary-400 mt-1">✓</span>
+              <span><strong className="text-white">Collections</strong> - Organize requests into collections with folders</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <span className="text-primary-400 mt-1">✓</span>
+              <span><strong className="text-white">Environment Variables</strong> - Switch between dev/staging/prod</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <span className="text-primary-400 mt-1">✓</span>
+              <span><strong className="text-white">Assertions</strong> - Validate responses with built-in assertions</span>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      {/* Installation */}
+      <section id="installation" className="mb-16 scroll-mt-20">
+        <h2 className="text-3xl font-bold text-white mb-4">Installation</h2>
+        
+        <div className="bg-dark-surface border border-dark-border rounded-lg p-6 mb-6">
+          <h3 className="text-xl font-semibold text-white mb-4">Chrome</h3>
+          <ol className="list-decimal list-inside space-y-2 text-gray-300 mb-4">
+            <li>Download or clone the PingPong repository</li>
+            <li>Run <code className="bg-gray-900 px-2 py-1 rounded">npm install</code> to install dependencies</li>
+            <li>Run <code className="bg-gray-900 px-2 py-1 rounded">npm run build:chrome</code> to build the extension</li>
+            <li>Open Chrome and navigate to <code className="bg-gray-900 px-2 py-1 rounded">chrome://extensions/</code></li>
+            <li>Enable "Developer mode" in the top right</li>
+            <li>Click "Load unpacked" and select the <code className="bg-gray-900 px-2 py-1 rounded">builds/chrome</code> folder</li>
+          </ol>
+        </div>
+
+        <div className="bg-dark-surface border border-dark-border rounded-lg p-6 mb-6">
+          <h3 className="text-xl font-semibold text-white mb-4">Firefox</h3>
+          <ol className="list-decimal list-inside space-y-2 text-gray-300 mb-4">
+            <li>Download or clone the PingPong repository</li>
+            <li>Run <code className="bg-gray-900 px-2 py-1 rounded">npm install</code> to install dependencies</li>
+            <li>Run <code className="bg-gray-900 px-2 py-1 rounded">npm run build:firefox</code> to build the extension</li>
+            <li>Open Firefox and navigate to <code className="bg-gray-900 px-2 py-1 rounded">about:debugging</code></li>
+            <li>Click "This Firefox" in the sidebar</li>
+            <li>Click "Load Temporary Add-on" and select the <code className="bg-gray-900 px-2 py-1 rounded">builds/firefox/manifest.json</code> file</li>
+          </ol>
+        </div>
+
+        <div className="bg-yellow-900/20 border border-yellow-600/50 rounded-lg p-4">
+          <p className="text-yellow-200 text-sm">
+            <strong>Note:</strong> The extension is currently in development. For production use, 
+            you'll need to build it from source or wait for the official release.
+          </p>
+        </div>
+      </section>
+
+      {/* Making Requests */}
+      <section id="making-requests" className="mb-16 scroll-mt-20">
+        <h2 className="text-3xl font-bold text-white mb-4">Making Requests</h2>
+        
+        <div className="space-y-6">
+          <div>
+            <h3 className="text-xl font-semibold text-white mb-3">HTTP Methods</h3>
+            <p className="text-gray-300 mb-4">
+              PingPong supports all standard HTTP methods: GET, POST, PUT, PATCH, DELETE, HEAD, and OPTIONS.
+            </p>
+            <div className="bg-gray-900 border border-gray-800 rounded-lg p-4">
+              <pre className="text-sm text-gray-300">
+                <code>{`GET    - Retrieve data
+POST   - Create new resources
+PUT    - Update entire resource
+PATCH  - Partial update
+DELETE - Remove resource
+HEAD   - Get headers only
+OPTIONS - Get allowed methods`}</code>
+              </pre>
+            </div>
+          </div>
+
+          <div>
+            <h3 className="text-xl font-semibold text-white mb-3">URL and Query Parameters</h3>
+            <p className="text-gray-300 mb-4">
+              Enter your API endpoint in the URL field. Query parameters can be added directly in the URL 
+              or using the dedicated Query Parameters section. The extension automatically syncs between both views.
+            </p>
+            <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
+              <pre className="text-sm text-gray-300">
+                <code>{`https://api.example.com/users?page=1&limit=10`}</code>
+              </pre>
+            </div>
+            <p className="text-gray-300 text-sm">
+              You can also use environment variables: <code className="bg-gray-900 px-2 py-1 rounded">{{BASE_URL}}/users</code>
+            </p>
+          </div>
+
+          <div>
+            <h3 className="text-xl font-semibold text-white mb-3">Headers</h3>
+            <p className="text-gray-300 mb-4">
+              Add custom headers using the Headers section. Each header has a checkbox to enable/disable it 
+              without deleting. Common headers like Content-Type are automatically managed based on your body type.
+            </p>
+            <div className="bg-gray-900 border border-gray-800 rounded-lg p-4">
+              <pre className="text-sm text-gray-300">
+                <code>{`Authorization: Bearer your-token-here
+Content-Type: application/json
+X-API-Key: your-api-key`}</code>
+              </pre>
+            </div>
+          </div>
+
+          <div>
+            <h3 className="text-xl font-semibold text-white mb-3">Request Body</h3>
+            <p className="text-gray-300 mb-4">
+              PingPong supports multiple body types:
+            </p>
+            <ul className="list-disc list-inside space-y-2 text-gray-300 mb-4">
+              <li><strong className="text-white">JSON</strong> - With syntax highlighting and validation</li>
+              <li><strong className="text-white">Form Data</strong> - Key-value pairs for form submissions</li>
+              <li><strong className="text-white">x-www-form-urlencoded</strong> - URL-encoded form data</li>
+              <li><strong className="text-white">Raw</strong> - Plain text, XML, HTML, or any text format</li>
+              <li><strong className="text-white">Binary</strong> - File uploads</li>
+            </ul>
+            <div className="bg-gray-900 border border-gray-800 rounded-lg p-4">
+              <pre className="text-sm text-gray-300">
+                <code>{`{
+  "name": "John Doe",
+  "email": "john@example.com",
+  "age": 30
+}`}</code>
+              </pre>
+            </div>
+          </div>
+
+          <div>
+            <h3 className="text-xl font-semibold text-white mb-3">Authentication</h3>
+            <p className="text-gray-300 mb-4">
+              PingPong supports two authentication methods:
+            </p>
+            <ul className="list-disc list-inside space-y-2 text-gray-300 mb-4">
+              <li><strong className="text-white">Basic Auth</strong> - Username and password</li>
+              <li><strong className="text-white">Bearer Token</strong> - Token-based authentication</li>
+            </ul>
+            <p className="text-gray-300 text-sm">
+              Authentication headers are automatically added to your requests.
+            </p>
+          </div>
+
+          <div>
+            <h3 className="text-xl font-semibold text-white mb-3">cURL Import</h3>
+            <p className="text-gray-300 mb-4">
+              Paste any cURL command into the URL field and PingPong will automatically parse and fill in 
+              the method, URL, headers, and body for you.
+            </p>
+            <div className="bg-gray-900 border border-gray-800 rounded-lg p-4">
+              <pre className="text-sm text-gray-300 overflow-x-auto">
+                <code>{`curl -X POST https://api.example.com/users \\
+  -H "Content-Type: application/json" \\
+  -H "Authorization: Bearer token" \\
+  -d '{"name":"John"}'`}</code>
+              </pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Collections */}
+      <section id="collections" className="mb-16 scroll-mt-20">
+        <h2 className="text-3xl font-bold text-white mb-4">Collections</h2>
+        
+        <p className="text-gray-300 mb-6">
+          Collections allow you to organize related requests into groups. You can create folders, 
+          organize requests hierarchically, and run entire collections sequentially.
+        </p>
+
+        <div className="space-y-6">
+          <div>
+            <h3 className="text-xl font-semibold text-white mb-3">Creating Collections</h3>
+            <p className="text-gray-300 mb-4">
+              Click the "Collections" button in the sidebar to open the Collections panel. 
+              Create a new collection and add requests to it.
+            </p>
+          </div>
+
+          <div>
+            <h3 className="text-xl font-semibold text-white mb-3">Collection Runner</h3>
+            <p className="text-gray-300 mb-4">
+              The Collection Runner executes requests in a collection sequentially. You can:
+            </p>
+            <ul className="list-disc list-inside space-y-2 text-gray-300 mb-4">
+              <li>Run all requests in order</li>
+              <li>Chain variables between requests</li>
+              <li>View results for each request</li>
+              <li>Stop execution at any point</li>
+            </ul>
+          </div>
+
+          <div>
+            <h3 className="text-xl font-semibold text-white mb-3">Variable Chaining</h3>
+            <p className="text-gray-300 mb-4">
+              Extract values from responses and use them in subsequent requests:
+            </p>
+            <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
+              <pre className="text-sm text-gray-300">
+                <code>{`Request 1: POST /auth/login
+  Extract: token = $.token
+
+Request 2: GET /users/me
+  Header: Authorization: Bearer {{token}}`}</code>
+              </pre>
+            </div>
+            <p className="text-gray-300 text-sm">
+              Use JSONPath syntax (<code className="bg-gray-900 px-2 py-1 rounded">$.property</code>) to extract values from JSON responses.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Environments */}
+      <section id="environments" className="mb-16 scroll-mt-20">
+        <h2 className="text-3xl font-bold text-white mb-4">Environments & Variables</h2>
+        
+        <p className="text-gray-300 mb-6">
+          Environments let you switch between different configurations (dev, staging, prod) 
+          and use variables throughout your requests.
+        </p>
+
+        <div className="space-y-6">
+          <div>
+            <h3 className="text-xl font-semibold text-white mb-3">Creating Environments</h3>
+            <p className="text-gray-300 mb-4">
+              Open the Environment panel (Cmd/Ctrl + Shift + E) and create environments like:
+            </p>
+            <ul className="list-disc list-inside space-y-2 text-gray-300 mb-4">
+              <li><strong className="text-white">dev</strong> - Development environment</li>
+              <li><strong className="text-white">staging</strong> - Staging environment</li>
+              <li><strong className="text-white">prod</strong> - Production environment</li>
+            </ul>
+          </div>
+
+          <div>
+            <h3 className="text-xl font-semibold text-white mb-3">Using Variables</h3>
+            <p className="text-gray-300 mb-4">
+              Use variables anywhere in your requests with the <code className="bg-gray-900 px-2 py-1 rounded">{{VAR}}</code> syntax:
+            </p>
+            <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
+              <pre className="text-sm text-gray-300">
+                <code>{`URL: {{BASE_URL}}/api/users
+Header: X-API-Key: {{API_KEY}}
+Body: {
+  "userId": "{{USER_ID}}"
+}`}</code>
+              </pre>
+            </div>
+          </div>
+
+          <div>
+            <h3 className="text-xl font-semibold text-white mb-3">Switching Environments</h3>
+            <p className="text-gray-300 mb-4">
+              Use the environment dropdown in the top bar to switch between environments. 
+              All variables are automatically updated in your requests.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Assertions */}
+      <section id="assertions" className="mb-16 scroll-mt-20">
+        <h2 className="text-3xl font-bold text-white mb-4">Assertions</h2>
+        
+        <p className="text-gray-300 mb-6">
+          Assertions let you validate responses automatically. Use them to ensure your APIs 
+          return the expected data and meet performance requirements.
+        </p>
+
+        <div className="space-y-6">
+          <div>
+            <h3 className="text-xl font-semibold text-white mb-3">Status Assertions</h3>
+            <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
+              <pre className="text-sm text-gray-300">
+                <code>{`status == 200
+status >= 200 && status < 300`}</code>
+              </pre>
+            </div>
+          </div>
+
+          <div>
+            <h3 className="text-xl font-semibold text-white mb-3">Header Assertions</h3>
+            <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
+              <pre className="text-sm text-gray-300">
+                <code>{`header.content-type == "application/json"
+header.cache-control exists`}</code>
+              </pre>
+            </div>
+          </div>
+
+          <div>
+            <h3 className="text-xl font-semibold text-white mb-3">Body Assertions</h3>
+            <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
+              <pre className="text-sm text-gray-300">
+                <code>{`body.user.id == 123
+body.user.email exists
+body.user.email contains "@example.com"
+body.items.length > 0`}</code>
+              </pre>
+            </div>
+          </div>
+
+          <div>
+            <h3 className="text-xl font-semibold text-white mb-3">Timing Assertions</h3>
+            <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
+              <pre className="text-sm text-gray-300">
+                <code>{`time < 1000  // Response time less than 1 second`}</code>
+              </pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Response Viewing */}
+      <section id="response-viewing" className="mb-16 scroll-mt-20">
+        <h2 className="text-3xl font-bold text-white mb-4">Response Viewing</h2>
+        
+        <div className="space-y-6">
+          <div>
+            <h3 className="text-xl font-semibold text-white mb-3">Formatted Responses</h3>
+            <p className="text-gray-300 mb-4">
+              Responses are automatically formatted with syntax highlighting for JSON, XML, and HTML. 
+              Status codes are color-coded for quick visual feedback.
+            </p>
+          </div>
+
+          <div>
+            <h3 className="text-xl font-semibold text-white mb-3">Response Headers</h3>
+            <p className="text-gray-300 mb-4">
+              View all response headers in a searchable table format. Headers are automatically 
+              parsed and displayed with their values.
+            </p>
+          </div>
+
+          <div>
+            <h3 className="text-xl font-semibold text-white mb-3">JSONPath Filtering</h3>
+            <p className="text-gray-300 mb-4">
+              Use JSONPath expressions to filter and extract specific data from JSON responses:
+            </p>
+            <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
+              <pre className="text-sm text-gray-300">
+                <code>{`$.user.name           // Extract user name
+$.items[0].title      // First item's title
+$.items[*].id         // All item IDs
+$.user.email          // User email`}</code>
+              </pre>
+            </div>
+          </div>
+
+          <div>
+            <h3 className="text-xl font-semibold text-white mb-3">Response Metadata</h3>
+            <p className="text-gray-300 mb-4">
+              View response size, timing information, and status details for each request.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Keyboard Shortcuts */}
+      <section id="keyboard-shortcuts" className="mb-16 scroll-mt-20">
+        <h2 className="text-3xl font-bold text-white mb-4">Keyboard Shortcuts</h2>
+        
+        <div className="bg-dark-surface border border-dark-border rounded-lg p-6">
+          <div className="grid md:grid-cols-2 gap-4">
+            <div>
+              <h3 className="text-lg font-semibold text-white mb-3">Request</h3>
+              <ul className="space-y-2 text-gray-300 text-sm">
+                <li><kbd className="bg-gray-900 px-2 py-1 rounded">Cmd/Ctrl + K</kbd> - Focus URL</li>
+                <li><kbd className="bg-gray-900 px-2 py-1 rounded">Cmd/Ctrl + Enter</kbd> - Send request</li>
+              </ul>
+            </div>
+            <div>
+              <h3 className="text-lg font-semibold text-white mb-3">Panels</h3>
+              <ul className="space-y-2 text-gray-300 text-sm">
+                <li><kbd className="bg-gray-900 px-2 py-1 rounded">Cmd/Ctrl + Shift + S</kbd> - Toggle Settings</li>
+                <li><kbd className="bg-gray-900 px-2 py-1 rounded">Cmd/Ctrl + Shift + E</kbd> - Toggle Environment</li>
+                <li><kbd className="bg-gray-900 px-2 py-1 rounded">Cmd/Ctrl + Shift + H</kbd> - Toggle Help</li>
+                <li><kbd className="bg-gray-900 px-2 py-1 rounded">Esc</kbd> - Close panels</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Settings */}
+      <section id="settings" className="mb-16 scroll-mt-20">
+        <h2 className="text-3xl font-bold text-white mb-4">Settings</h2>
+        
+        <div className="space-y-6">
+          <div>
+            <h3 className="text-xl font-semibold text-white mb-3">Request Settings</h3>
+            <ul className="list-disc list-inside space-y-2 text-gray-300 mb-4">
+              <li><strong className="text-white">Default Timeout</strong> - Set default request timeout</li>
+              <li><strong className="text-white">User-Agent</strong> - Custom User-Agent header</li>
+              <li><strong className="text-white">Follow Redirects</strong> - Automatically follow redirects</li>
+              <li><strong className="text-white">HTTP Version</strong> - Choose HTTP/1.1 or HTTP/2</li>
+            </ul>
+          </div>
+
+          <div>
+            <h3 className="text-xl font-semibold text-white mb-3">History</h3>
+            <ul className="list-disc list-inside space-y-2 text-gray-300 mb-4">
+              <li><strong className="text-white">Auto-save</strong> - Automatically save requests to history</li>
+              <li><strong className="text-white">Max Items</strong> - Limit history size</li>
+            </ul>
+          </div>
+
+          <div>
+            <h3 className="text-xl font-semibold text-white mb-3">Theme</h3>
+            <p className="text-gray-300 mb-4">
+              Switch between light and dark themes, or use system preference.
+            </p>
+          </div>
+
+          <div>
+            <h3 className="text-xl font-semibold text-white mb-3">Security</h3>
+            <ul className="list-disc list-inside space-y-2 text-gray-300 mb-4">
+              <li><strong className="text-white">Passphrase Protection</strong> - Encrypt sensitive data</li>
+              <li><strong className="text-white">Data Export/Import</strong> - Backup your data</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      {/* Features */}
+      <section id="features" className="mb-16 scroll-mt-20">
+        <h2 className="text-3xl font-bold text-white mb-4">Features</h2>
+        
+        <div className="grid md:grid-cols-2 gap-6">
+          <div className="bg-dark-surface border border-dark-border rounded-lg p-6">
+            <h3 className="text-xl font-semibold text-white mb-3">Request Building</h3>
+            <ul className="space-y-2 text-gray-300 text-sm">
+              <li>✓ All HTTP methods</li>
+              <li>✓ Query parameter management</li>
+              <li>✓ Header management</li>
+              <li>✓ Multiple body types</li>
+              <li>✓ File uploads</li>
+              <li>✓ Authentication support</li>
+              <li>✓ cURL import</li>
+            </ul>
+          </div>
+
+          <div className="bg-dark-surface border border-dark-border rounded-lg p-6">
+            <h3 className="text-xl font-semibold text-white mb-3">Organization</h3>
+            <ul className="space-y-2 text-gray-300 text-sm">
+              <li>✓ Collections with folders</li>
+              <li>✓ Collection runner</li>
+              <li>✓ Request history</li>
+              <li>✓ Multi-tab support</li>
+              <li>✓ Environment variables</li>
+              <li>✓ Variable chaining</li>
+            </ul>
+          </div>
+
+          <div className="bg-dark-surface border border-dark-border rounded-lg p-6">
+            <h3 className="text-xl font-semibold text-white mb-3">Response</h3>
+            <ul className="space-y-2 text-gray-300 text-sm">
+              <li>✓ Syntax highlighting</li>
+              <li>✓ JSONPath filtering</li>
+              <li>✓ Header inspection</li>
+              <li>✓ Response metadata</li>
+              <li>✓ Assertions</li>
+            </ul>
+          </div>
+
+          <div className="bg-dark-surface border border-dark-border rounded-lg p-6">
+            <h3 className="text-xl font-semibold text-white mb-3">UI/UX</h3>
+            <ul className="space-y-2 text-gray-300 text-sm">
+              <li>✓ Dark theme</li>
+              <li>✓ Responsive design</li>
+              <li>✓ Keyboard shortcuts</li>
+              <li>✓ Settings panel</li>
+              <li>✓ Help panel</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+    </DocLayout>
   )
 }

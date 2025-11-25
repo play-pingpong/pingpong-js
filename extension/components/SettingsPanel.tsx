@@ -664,7 +664,7 @@ const SettingsPanel: React.FC = () => {
                 inspect responses, and manage your API workflow efficiently.
               </p>
               <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
-                © {new Date().getFullYear()} <span className="text-white font-semibold">PingPong</span> — All rights reserved. Powered by <a href="https://0xdps.xyz" target="_blank" rel="noopener noreferrer" className="text-primary-500 underline hover:text-primary-400">0xdps</a>
+                © {new Date().getFullYear()} <span className="text-white font-semibold">PingPong</span> — All rights reserved. Crafted by <a href="https://0xdps.xyz" target="_blank" rel="noopener noreferrer" className="text-primary-500 underline hover:text-primary-400">0xdps</a>
               </p>
             </div>
           </div>
