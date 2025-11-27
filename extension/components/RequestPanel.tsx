@@ -653,7 +653,7 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
           <input
             ref={urlInputRef}
             type="text"
-            placeholder="https://api.example.com/endpoint"
+            placeholder="https://api.mockly.codes"
             value={requestData.url}
             onChange={(e) => handleUrlChange(e.target.value)}
             className="input-field flex-1"
