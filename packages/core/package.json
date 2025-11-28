@@ -33,11 +33,11 @@
   ],
   "author": "Devendra Pratap <dps.manit@gmail.com>",
   "license": "MIT",
-  "devDependencies": {
-    "typescript": "^5.4.5"
+  "dependencies": {
+    "@pingpong/fetch": "file:../fetch"
   },
   "devDependencies": {
-    "@pingpong/fetch": "file:../fetch"
+    "typescript": "^5.4.5"
   },
   "engines": {
     "node": ">=18.0.0"

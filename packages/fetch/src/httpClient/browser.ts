@@ -87,7 +87,7 @@ export class BrowserHttpClient implements IHttpClient {
   private async sendWithRetry(req: HttpRequest, options?: RequestOptions): Promise<HttpResponse> {
     const retries = req.retries ?? options?.retries ?? 0;
     const retryDelay = req.retryDelay ?? options?.retryDelay ?? 1000;
-    const retryCondition = req.validateStatus ?? options?.retryCondition ?? this.defaultRetryCondition;
+    const retryCondition = options?.retryCondition ?? (req.validateStatus ? (response: HttpResponse) => !req.validateStatus!(response.status) : this.defaultRetryCondition);
     
     let lastError: HttpResponse | null = null;
     

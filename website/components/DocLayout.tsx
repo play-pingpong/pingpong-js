@@ -32,10 +32,10 @@ export default function DocLayout({
   const sidebarScrollRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    const sections = navItems.flatMap(item => 
-      item.children ? item.children.map(child => child.id) : [item.id]
-    )
-
+      const sections = navItems.flatMap(item => 
+        item.children ? item.children.map(child => child.id) : [item.id]
+      )
+      
     // Use Intersection Observer for better scroll detection
     const observerOptions = {
       root: null,
@@ -58,24 +58,24 @@ export default function DocLayout({
       // Fallback: if no section is intersecting, find the one closest to the top
       if (!mostVisibleSection && sections.length > 0) {
         const scrollPosition = window.scrollY + 150
-        for (let i = sections.length - 1; i >= 0; i--) {
-          const sectionId = sections[i]
-          const element = document.getElementById(sectionId)
-          if (element) {
+      for (let i = sections.length - 1; i >= 0; i--) {
+        const sectionId = sections[i]
+        const element = document.getElementById(sectionId)
+        if (element) {
             const elementTop = element.getBoundingClientRect().top + window.scrollY
-            if (scrollPosition >= elementTop) {
+          if (scrollPosition >= elementTop) {
               mostVisibleSection = sectionId
-              break
-            }
+            break
           }
         }
-        
-        // If we're at the top, select the first section
+      }
+      
+      // If we're at the top, select the first section
         if (window.scrollY < 200 && sections.length > 0) {
           mostVisibleSection = sections[0]
         }
       }
-
+      
       if (mostVisibleSection) {
         setActiveSection(prev => prev !== mostVisibleSection ? mostVisibleSection : prev)
       }
@@ -264,7 +264,7 @@ export default function DocLayout({
 
             {/* Documentation Content */}
             <div className="prose prose-invert prose-lg max-w-none">
-              {children}
+            {children}
             </div>
           </div>
         </main>

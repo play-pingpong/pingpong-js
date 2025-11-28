@@ -57,7 +57,7 @@ export class HttpClient {
       maxRedirects: options?.maxRedirects ?? this.config.maxRedirects,
       retries: request.retries ?? options?.retries ?? this.config.retries,
       retryDelay: request.retryDelay ?? options?.retryDelay ?? this.config.retryDelay,
-      retryCondition: request.validateStatus ?? options?.retryCondition ?? this.config.retryCondition,
+      retryCondition: options?.retryCondition ?? (request.validateStatus ? (response: any) => !request.validateStatus!(response.status) : this.config.retryCondition),
       headers: {
         ...this.config.headers,
         ...options?.headers,

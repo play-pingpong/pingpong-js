@@ -6,8 +6,8 @@ import { v4 as uuidv4 } from 'uuid';
  */
 export const DEFAULT_SITEMAP_COLLECTION: Collection = {
   id: 'default-sitemap-collection',
-  name: 'API Documentation Endpoints',
-  description: 'Default collection of API documentation endpoints',
+  name: 'API Documentation',
+  description: 'Default collection of API documentation',
   requests: [
     { id: uuidv4(), name: 'Docs', method: 'GET', url: 'https://api.mockly.codes', headers: {}, body: undefined, extracts: [], assertions: [], createdAt: Date.now(), updatedAt: Date.now() },
     { id: uuidv4(), name: 'Account', method: 'GET', url: 'https://api.mockly.codes/accounts', headers: {}, body: undefined, extracts: [], assertions: [], createdAt: Date.now(), updatedAt: Date.now() },
