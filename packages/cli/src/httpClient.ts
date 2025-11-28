@@ -38,7 +38,7 @@ export class HttpClient {
         body,
         time: endTime - startTime,
         size: Buffer.byteLength(body)
-      };
+      } as HttpResponse;
     } catch (error: any) {
       const endTime = Date.now();
       return {
@@ -48,7 +48,7 @@ export class HttpClient {
         body: JSON.stringify({ error: error.message }, null, 2),
         time: endTime - startTime,
         size: 0
-      };
+      } as HttpResponse;
     }
   }
 
