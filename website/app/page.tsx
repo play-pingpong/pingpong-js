@@ -83,7 +83,7 @@ export default function Home() {
             <div className="bg-dark-surface border border-dark-border rounded-lg p-8 shadow-xl mb-6">
               <h3 className="text-2xl font-semibold mb-4 text-white">The Solution</h3>
               <p className="text-gray-300 mb-4">
-                PingPong provides three products for API testing:
+                PingPong is an integrated API testing ecosystem with three primary products:
               </p>
               <ul className="space-y-2 text-gray-300">
                 <li className="flex items-start">
@@ -128,7 +128,7 @@ export default function Home() {
               manage collections, and view responses instantly.
             </p>
             <Link 
-              href="/docs/extension/installation" 
+              href="/docs/extension" 
               className="text-primary-400 font-semibold hover:text-primary-300 flex items-center gap-2"
             >
               Learn More <ArrowRight size={16} />
@@ -144,7 +144,7 @@ export default function Home() {
               automation. Perfect for CI/CD pipelines.
             </p>
             <Link 
-              href="/docs/cli/installation" 
+              href="/docs/cli" 
               className="text-primary-400 font-semibold hover:text-primary-300 flex items-center gap-2"
             >
               Learn More <ArrowRight size={16} />

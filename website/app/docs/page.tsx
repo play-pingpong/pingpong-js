@@ -21,7 +21,7 @@ export default function DocsHome() {
               Learn how to test APIs using the browser extension
             </p>
             <Link 
-              href="/docs/extension/installation"
+              href="/docs/extension"
               className="text-primary-400 font-semibold hover:text-primary-300 flex items-center gap-2"
             >
               Get Started <ArrowRight size={16} />
@@ -36,7 +36,7 @@ export default function DocsHome() {
               Master the command-line tool for automation and testing
             </p>
             <Link 
-              href="/docs/cli/installation"
+              href="/docs/cli"
               className="text-primary-400 font-semibold hover:text-primary-300 flex items-center gap-2"
             >
               Get Started <ArrowRight size={16} />
@@ -51,7 +51,7 @@ export default function DocsHome() {
               Universal HTTP client for Node.js and browsers
             </p>
             <Link 
-              href="/docs/fetch/installation"
+              href="/docs/fetch"
               className="text-primary-400 font-semibold hover:text-primary-300 flex items-center gap-2"
             >
               Get Started <ArrowRight size={16} />

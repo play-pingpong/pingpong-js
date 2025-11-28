@@ -21,7 +21,8 @@ export default function InstallationPage() {
             <h2 className="text-2xl font-semibold text-white mb-4">Chrome Web Store (Recommended)</h2>
             <div className="bg-dark-surface border border-dark-border rounded-lg p-6 mb-8">
               <ol className="space-y-3 text-gray-300">
-                <li>Visit the <a href="#" className="text-primary-400 hover:text-primary-300 underline">Chrome Web Store</a></li>
+                <li>Visit the <a href="https://chrome.google.com/webstore" target="_blank" rel="noopener noreferrer" className="text-primary-400 hover:text-primary-300 underline">Chrome Web Store</a></li>
+                <li>Search for &ldquo;PingPong&rdquo;</li>
                 <li>Click &ldquo;Add to Chrome&rdquo;</li>
                 <li>Click &ldquo;Add extension&rdquo; in the popup</li>
                 <li>Pin the extension to your toolbar for easy access</li>
@@ -31,7 +32,8 @@ export default function InstallationPage() {
             <h2 className="text-2xl font-semibold text-white mb-4">Firefox Add-ons</h2>
             <div className="bg-dark-surface border border-dark-border rounded-lg p-6 mb-8">
               <ol className="space-y-3 text-gray-300">
-                <li>Visit <a href="#" className="text-primary-400 hover:text-primary-300 underline">Firefox Add-ons</a></li>
+                <li>Visit <a href="https://addons.mozilla.org" target="_blank" rel="noopener noreferrer" className="text-primary-400 hover:text-primary-300 underline">Firefox Add-ons</a></li>
+                <li>Search for &ldquo;PingPong&rdquo;</li>
                 <li>Click &ldquo;Add to Firefox&rdquo;</li>
                 <li>Click &ldquo;Add&rdquo; in the popup</li>
                 <li>The extension icon will appear in your toolbar</li>

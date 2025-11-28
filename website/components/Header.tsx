@@ -25,26 +25,26 @@ export default function Header() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                 </svg>
               </button>
-              <div className="absolute left-0 mt-2 w-64 bg-dark-surface rounded-lg shadow-xl border border-dark-border opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200">
-                <Link href="/docs/extension/installation" className="flex items-center gap-3 px-4 py-3 hover:bg-dark-bg rounded-t-lg">
+              <div className="absolute left-0 mt-2 w-64 bg-dark-surface rounded-lg shadow-xl border border-dark-border opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
+                <Link href="/products/extension" className="flex items-center gap-3 px-4 py-3 hover:bg-dark-bg rounded-t-lg">
                   <Chrome size={20} className="text-primary-400" />
                   <div>
                     <div className="font-semibold text-white">Extension</div>
                     <div className="text-sm text-gray-400">Browser UI</div>
                   </div>
                 </Link>
-                <Link href="/docs/cli/installation" className="flex items-center gap-3 px-4 py-3 hover:bg-dark-bg">
+                <Link href="/products/cli" className="flex items-center gap-3 px-4 py-3 hover:bg-dark-bg">
                   <Terminal size={20} className="text-primary-400" />
                   <div>
                     <div className="font-semibold text-white">CLI</div>
                     <div className="text-sm text-gray-400">Command line tool</div>
                   </div>
                 </Link>
-                <Link href="/docs/core/installation" className="flex items-center gap-3 px-4 py-3 hover:bg-dark-bg rounded-b-lg">
+                <Link href="/products/fetch" className="flex items-center gap-3 px-4 py-3 hover:bg-dark-bg rounded-b-lg">
                   <Code2 size={20} className="text-primary-400" />
                   <div>
-                    <div className="font-semibold text-white">Core</div>
-                    <div className="text-sm text-gray-400">Node.js library</div>
+                    <div className="font-semibold text-white">Fetch</div>
+                    <div className="text-sm text-gray-400">HTTP client</div>
                   </div>
                 </Link>
               </div>
@@ -65,11 +65,8 @@ export default function Header() {
                 <Link href="/blog/extension" className="block px-4 py-3 hover:bg-dark-bg rounded-t-lg text-gray-300 hover:text-white">
                   Extension Blog
                 </Link>
-                <Link href="/blog/cli" className="block px-4 py-3 hover:bg-dark-bg text-gray-300 hover:text-white">
+                <Link href="/blog/cli" className="block px-4 py-3 hover:bg-dark-bg rounded-b-lg text-gray-300 hover:text-white">
                   CLI Blog
-                </Link>
-                <Link href="/blog/core" className="block px-4 py-3 hover:bg-dark-bg rounded-b-lg text-gray-300 hover:text-white">
-                  Core Blog
                 </Link>
               </div>
             </div>
@@ -98,14 +95,14 @@ export default function Header() {
           <div className="md:hidden mt-4 pb-4 space-y-3">
             <div className="space-y-2">
               <div className="font-semibold text-white text-sm">Products</div>
-              <Link href="/docs/extension/installation" className="block pl-4 py-2 text-gray-300 hover:text-primary-400">
+              <Link href="/products/extension" className="block pl-4 py-2 text-gray-300 hover:text-primary-400">
                 Browser Extension
               </Link>
-              <Link href="/docs/cli/installation" className="block pl-4 py-2 text-gray-300 hover:text-primary-400">
+              <Link href="/products/cli" className="block pl-4 py-2 text-gray-300 hover:text-primary-400">
                 CLI Tool
               </Link>
-              <Link href="/docs/core/installation" className="block pl-4 py-2 text-gray-300 hover:text-primary-400">
-                Core Library
+              <Link href="/products/fetch" className="block pl-4 py-2 text-gray-300 hover:text-primary-400">
+                Fetch Library
               </Link>
             </div>
 
@@ -120,9 +117,6 @@ export default function Header() {
               </Link>
               <Link href="/blog/cli" className="block pl-4 py-2 text-gray-300 hover:text-primary-400">
                 CLI Blog
-              </Link>
-              <Link href="/blog/core" className="block pl-4 py-2 text-gray-300 hover:text-primary-400">
-                Core Blog
               </Link>
             </div>
 

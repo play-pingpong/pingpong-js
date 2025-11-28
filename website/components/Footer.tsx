@@ -51,14 +51,6 @@ export default function Footer() {
                   <span className="group-hover:translate-x-0.5 transition-transform">CLI Blog</span>
                 </Link>
               </li>
-              <li>
-                <Link 
-                  href="/blog/core" 
-                  className="text-slate-400 hover:text-white transition-colors duration-200 inline-flex items-center group"
-                >
-                  <span className="group-hover:translate-x-0.5 transition-transform">Core Blog</span>
-                </Link>
-              </li>
             </ul>
           </div>
           

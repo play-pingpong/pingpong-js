@@ -534,6 +534,259 @@ const data = await client.getJson('https://api.example.com/data');`}</code>
           </div>
         </div>
       </section>
+
+      {/* Installation */}
+      <section id="installation" className="mb-16 scroll-mt-20">
+        <h2 className="text-3xl font-bold text-white mb-4">Installation</h2>
+        <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
+          <pre className="text-sm text-gray-300">
+            <code>{`npm install @pingpong/fetch`}</code>
+          </pre>
+        </div>
+      </section>
+
+      {/* Quick Start */}
+      <section id="quick-start" className="mb-16 scroll-mt-20">
+        <h2 className="text-3xl font-bold text-white mb-4">Quick Start</h2>
+        <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
+          <pre className="text-sm text-gray-300">
+            <code>{`import { HttpClient } from '@pingpong/fetch';
+
+const client = new HttpClient();
+
+// Simple GET request
+const response = await client.send({
+  method: 'GET',
+  url: 'https://api.example.com/users'
+});
+
+console.log(response.status); // 200
+console.log(response.body);   // Response body as string`}</code>
+          </pre>
+        </div>
+      </section>
+
+      {/* API Reference */}
+      <section id="api-reference" className="mb-16 scroll-mt-20">
+        <h2 className="text-3xl font-bold text-white mb-4">API Reference</h2>
+        <h3 className="text-xl font-semibold text-white mb-3">HttpClient Methods</h3>
+        <div className="bg-dark-surface border border-dark-border rounded-lg p-6 mb-6">
+          <ul className="space-y-3 text-gray-300">
+            <li><code className="bg-gray-900 px-2 py-1 rounded">send(request: HttpRequest)</code> - Send HTTP request</li>
+            <li><code className="bg-gray-900 px-2 py-1 rounded">getJson(url: string)</code> - GET and parse JSON</li>
+            <li><code className="bg-gray-900 px-2 py-1 rounded">postJson(url: string, data: any)</code> - POST JSON</li>
+            <li><code className="bg-gray-900 px-2 py-1 rounded">sendStream(request: HttpRequest)</code> - Stream response</li>
+          </ul>
+        </div>
+      </section>
+
+      {/* JSON Parsing */}
+      <section id="json-parsing" className="mb-16 scroll-mt-20">
+        <h2 className="text-3xl font-bold text-white mb-4">JSON Parsing</h2>
+        <p className="text-gray-300 mb-4">Automatically parse JSON responses:</p>
+        <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
+          <pre className="text-sm text-gray-300">
+            <code>{`const client = new HttpClient();
+
+// Parse JSON automatically
+const data = await client.getJson('https://api.example.com/users');
+console.log(data); // Parsed JSON object`}</code>
+          </pre>
+        </div>
+      </section>
+
+      {/* Retry Logic */}
+      <section id="retry-logic" className="mb-16 scroll-mt-20">
+        <h2 className="text-3xl font-bold text-white mb-4">Retry Logic</h2>
+        <p className="text-gray-300 mb-4">Configure automatic retry on failure:</p>
+        <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
+          <pre className="text-sm text-gray-300">
+            <code>{`const response = await client.send({
+  method: 'GET',
+  url: 'https://api.example.com/data',
+  retries: 3,
+  retryDelay: 1000,
+  retryCondition: (response) => response.status >= 500
+});`}</code>
+          </pre>
+        </div>
+      </section>
+
+      {/* Streaming */}
+      <section id="streaming" className="mb-16 scroll-mt-20">
+        <h2 className="text-3xl font-bold text-white mb-4">Streaming</h2>
+        <p className="text-gray-300 mb-4">Handle streaming responses:</p>
+        <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
+          <pre className="text-sm text-gray-300">
+            <code>{`const response = await client.sendStream({
+  method: 'GET',
+  url: 'https://api.example.com/stream'
+});
+
+for await (const chunk of response.body) {
+  console.log(chunk);
+}`}</code>
+          </pre>
+        </div>
+      </section>
+
+      {/* Request Cancellation */}
+      <section id="cancellation" className="mb-16 scroll-mt-20">
+        <h2 className="text-3xl font-bold text-white mb-4">Request Cancellation</h2>
+        <p className="text-gray-300 mb-4">Cancel requests with AbortController:</p>
+        <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
+          <pre className="text-sm text-gray-300">
+            <code>{`const controller = new AbortController();
+
+const response = await client.send({
+  method: 'GET',
+  url: 'https://api.example.com/data',
+  signal: controller.signal
+});
+
+// Cancel the request
+setTimeout(() => controller.abort(), 5000);`}</code>
+          </pre>
+        </div>
+      </section>
+
+      {/* Base URL & Headers */}
+      <section id="base-url" className="mb-16 scroll-mt-20">
+        <h2 className="text-3xl font-bold text-white mb-4">Base URL & Headers</h2>
+        <p className="text-gray-300 mb-4">Set default base URL and headers:</p>
+        <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
+          <pre className="text-sm text-gray-300">
+            <code>{`const client = new HttpClient({
+  baseURL: 'https://api.example.com',
+  headers: {
+    'Authorization': 'Bearer token123',
+    'Content-Type': 'application/json'
+  }
+});
+
+// This will request https://api.example.com/users
+const response = await client.send({
+  method: 'GET',
+  url: '/users'
+});`}</code>
+          </pre>
+        </div>
+      </section>
+
+      {/* Proxy Support */}
+      <section id="proxy" className="mb-16 scroll-mt-20">
+        <h2 className="text-3xl font-bold text-white mb-4">Proxy Support</h2>
+        <p className="text-gray-300 mb-4">Route requests through a proxy (Node.js only):</p>
+        <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
+          <pre className="text-sm text-gray-300">
+            <code>{`const response = await client.send({
+  method: 'GET',
+  url: 'https://api.example.com/data',
+  proxy: 'http://proxy.example.com:8080'
+});`}</code>
+          </pre>
+        </div>
+      </section>
+
+      {/* Redirect Handling */}
+      <section id="redirects" className="mb-16 scroll-mt-20">
+        <h2 className="text-3xl font-bold text-white mb-4">Redirect Handling</h2>
+        <p className="text-gray-300 mb-4">Control redirect behavior:</p>
+        <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
+          <pre className="text-sm text-gray-300">
+            <code>{`const response = await client.send({
+  method: 'GET',
+  url: 'https://api.example.com/data',
+  followRedirects: true,
+  maxRedirects: 5
+});`}</code>
+          </pre>
+        </div>
+      </section>
+
+      {/* TypeScript */}
+      <section id="typescript" className="mb-16 scroll-mt-20">
+        <h2 className="text-3xl font-bold text-white mb-4">TypeScript</h2>
+        <p className="text-gray-300 mb-4">Full TypeScript support with type-safe API:</p>
+        <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
+          <pre className="text-sm text-gray-300">
+            <code>{`import { HttpClient, HttpRequest, HttpResponse } from '@pingpong/fetch';
+
+interface User {
+  id: number;
+  name: string;
+}
+
+const request: HttpRequest = {
+  method: 'GET',
+  url: 'https://api.example.com/users/1'
+};
+
+const response: HttpResponse = await client.send(request);`}</code>
+          </pre>
+        </div>
+      </section>
+
+      {/* Environment Detection */}
+      <section id="environment-detection" className="mb-16 scroll-mt-20">
+        <h2 className="text-3xl font-bold text-white mb-4">Environment Detection</h2>
+        <p className="text-gray-300 mb-4">Automatic environment detection:</p>
+        <div className="bg-dark-surface border border-dark-border rounded-lg p-6 mb-6">
+          <ul className="space-y-3 text-gray-300">
+            <li><strong className="text-white">Node.js:</strong> Uses undici for performance</li>
+            <li><strong className="text-white">Browser:</strong> Uses native fetch API</li>
+            <li><strong className="text-white">Transparent:</strong> Same API in both environments</li>
+          </ul>
+        </div>
+      </section>
+
+      {/* Comparison */}
+      <section id="comparison" className="mb-16 scroll-mt-20">
+        <h2 className="text-3xl font-bold text-white mb-4">Comparison with Other Libraries</h2>
+        <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
+          <pre className="text-sm text-gray-300">
+            <code>{`// @pingpong/fetch - Universal, automatic
+import { HttpClient } from '@pingpong/fetch';
+const client = new HttpClient();
+const response = await client.send({ method: 'GET', url: '...' });
+
+// Fetch API - Browser only
+const response = await fetch('...');
+
+// Axios - Needs different setup for Node/browser
+import axios from 'axios';
+const response = await axios.get('...');`}</code>
+          </pre>
+        </div>
+      </section>
+
+      {/* Migration Guide */}
+      <section id="migration" className="mb-16 scroll-mt-20">
+        <h2 className="text-3xl font-bold text-white mb-4">Migration Guide</h2>
+        <h3 className="text-xl font-semibold text-white mb-3">From Fetch API</h3>
+        <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
+          <pre className="text-sm text-gray-300">
+            <code>{`// Before: Fetch API
+const response = await fetch('https://api.example.com/users');
+const data = await response.json();
+
+// After: @pingpong/fetch
+const client = new HttpClient();
+const data = await client.getJson('https://api.example.com/users');`}</code>
+          </pre>
+        </div>
+        <h3 className="text-xl font-semibold text-white mb-3">From Axios</h3>
+        <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
+          <pre className="text-sm text-gray-300">
+            <code>{`// Before: Axios
+const { data } = await axios.get('https://api.example.com/users');
+
+// After: @pingpong/fetch
+const client = new HttpClient();
+const data = await client.getJson('https://api.example.com/users');`}</code>
+          </pre>
+        </div>
+      </section>
     </DocLayout>
   )
 }
