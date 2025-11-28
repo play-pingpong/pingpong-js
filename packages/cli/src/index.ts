@@ -91,6 +91,7 @@ async function runCollectionLoadTest(
     }, 100);
 
     // Run load test by iterating through collection requests
+    let lastResponse: any = null;
     const result = await loadTester.run(async (req) => {
       // Execute each request in the collection sequentially
       for (const savedReq of requests) {
@@ -122,10 +123,12 @@ async function runCollectionLoadTest(
           timeout: config.timeout,
         });
 
+        lastResponse = response;
+
         // Extract variables for next request in sequence
         if (savedReq.extracts && savedReq.extracts.length > 0) {
           try {
-            const responseData = JSON.parse(response.body);
+            const responseData = response.json();
             for (const extraction of savedReq.extracts) {
               const extract = extraction as any;
               if (extract.type === 'json' && extract.path) {
@@ -140,7 +143,7 @@ async function runCollectionLoadTest(
       }
 
       // Return last response
-      return {
+      return lastResponse || {
         status: 200,
         statusText: 'OK',
         headers: {},
@@ -310,7 +313,7 @@ program
         console.log('\n' + chalk.bold('Extracted Variables:\n'));
         
         try {
-          const responseData = JSON.parse(response.body);
+          const responseData = response.json();
           
           for (const extraction of options.extract) {
             const [varName, jsonPath] = extraction.split('=');
@@ -753,7 +756,7 @@ program
           console.log('\n' + chalk.bold('Extracted Variables:\n'));
           
           try {
-            const responseData = JSON.parse(response.body);
+            const responseData = response.json();
             
             for (const extraction of savedReq.extracts) {
               const extract = extraction as any;

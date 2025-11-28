@@ -130,7 +130,7 @@ export class CollectionRunner {
             : [];
 
         const allAssertionsPassed = assertionResults.every((a) => a.passed);
-        const passed = response.status >= 200 && response.status < 300 && allAssertionsPassed;
+        const passed = response.ok() && allAssertionsPassed;
 
         if (passed) {
           passedRequests++;
