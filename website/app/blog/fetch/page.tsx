@@ -1,28 +1,30 @@
+'use client'
+
 import Link from 'next/link'
 import { Calendar, User, ArrowRight } from 'lucide-react'
 
-export default function CoreBlog() {
+export default function FetchBlog() {
   const posts = [
     {
-      title: "Introducing PingPong Core Library",
-      excerpt: "Programmatic API testing for Node.js applications. Learn how to integrate PingPong into your code.",
-      date: "November 13, 2025",
-      author: "Core Team",
-      slug: "introducing-core-library"
+      title: "Universal HTTP Client: Introducing @pingpong/fetch",
+      excerpt: "A lightweight HTTP client that works seamlessly in Node.js and browsers. Automatic environment detection with zero configuration.",
+      date: "November 12, 2025",
+      author: "Fetch Team",
+      slug: "introducing-fetch-library"
     },
     {
-      title: "TypeScript Best Practices with PingPong Core",
-      excerpt: "Leverage TypeScript's type system for safer and more maintainable API testing code.",
-      date: "November 7, 2025",
+      title: "Fetch vs Axios: Choosing the Right HTTP Client",
+      excerpt: "Compare @pingpong/fetch with axios, node-fetch, and native fetch. Understand the trade-offs and pick the best tool.",
+      date: "November 6, 2025",
       author: "Dev Team",
-      slug: "typescript-best-practices"
+      slug: "fetch-vs-axios"
     },
     {
-      title: "Building Custom API Testing Frameworks",
-      excerpt: "Use PingPong Core as the foundation for your own testing tools and frameworks.",
-      date: "November 1, 2025",
+      title: "Building Universal Applications with @pingpong/fetch",
+      excerpt: "Write once, run anywhere. Create isomorphic applications that work on both client and server with the same HTTP client.",
+      date: "October 31, 2025",
       author: "Architecture Team",
-      slug: "custom-testing-frameworks"
+      slug: "universal-applications"
     },
   ]
 
@@ -31,9 +33,9 @@ export default function CoreBlog() {
       <div className="container mx-auto px-4 py-12">
         <div className="max-w-4xl mx-auto">
           <div className="mb-12">
-            <h1 className="text-4xl font-bold mb-4 text-white">Core Library Blog</h1>
+            <h1 className="text-4xl font-bold mb-4 text-white">Fetch Library Blog</h1>
             <p className="text-xl text-gray-300">
-              Development guides, API tutorials, and library updates
+              Universal HTTP client tips, patterns, and best practices
             </p>
           </div>
 
@@ -41,7 +43,7 @@ export default function CoreBlog() {
             {posts.map((post) => (
               <article key={post.slug} className="bg-dark-surface border border-dark-border rounded-lg p-8 hover:border-primary-600/50 hover:shadow-xl transition-all">
                 <h2 className="text-2xl font-semibold mb-3">
-                  <Link href={`/blog/core/${post.slug}`} className="text-white hover:text-primary-400">
+                  <Link href={`/blog/fetch/${post.slug}`} className="text-white hover:text-primary-400">
                     {post.title}
                   </Link>
                 </h2>
@@ -57,7 +59,7 @@ export default function CoreBlog() {
                 </div>
                 <p className="text-gray-300 mb-4">{post.excerpt}</p>
                 <Link 
-                  href={`/blog/core/${post.slug}`}
+                  href={`/blog/fetch/${post.slug}`}
                   className="text-primary-400 font-semibold hover:text-primary-300 inline-flex items-center gap-2"
                 >
                   Read more <ArrowRight size={16} />
@@ -74,3 +76,4 @@ export default function CoreBlog() {
     </div>
   )
 }
+

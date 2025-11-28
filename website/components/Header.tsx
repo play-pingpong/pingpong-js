@@ -65,8 +65,11 @@ export default function Header() {
                 <Link href="/blog/extension" className="block px-4 py-3 hover:bg-dark-bg rounded-t-lg text-gray-300 hover:text-white">
                   Extension Blog
                 </Link>
-                <Link href="/blog/cli" className="block px-4 py-3 hover:bg-dark-bg rounded-b-lg text-gray-300 hover:text-white">
+                <Link href="/blog/cli" className="block px-4 py-3 hover:bg-dark-bg text-gray-300 hover:text-white">
                   CLI Blog
+                </Link>
+                <Link href="/blog/fetch" className="block px-4 py-3 hover:bg-dark-bg rounded-b-lg text-gray-300 hover:text-white">
+                  Fetch Blog
                 </Link>
               </div>
             </div>
@@ -117,6 +120,9 @@ export default function Header() {
               </Link>
               <Link href="/blog/cli" className="block pl-4 py-2 text-gray-300 hover:text-primary-400">
                 CLI Blog
+              </Link>
+              <Link href="/blog/fetch" className="block pl-4 py-2 text-gray-300 hover:text-primary-400">
+                Fetch Blog
               </Link>
             </div>
 
