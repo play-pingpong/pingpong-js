@@ -8,6 +8,7 @@ const navItems = [
   { id: 'installation', title: 'Installation' },
   { id: 'quick-start', title: 'Quick Start' },
   { id: 'api-reference', title: 'API Reference' },
+  { id: 'response-methods', title: 'Response Methods' },
   { id: 'json-parsing', title: 'JSON Parsing' },
   { id: 'retry-logic', title: 'Retry Logic' },
   { id: 'streaming', title: 'Streaming' },
@@ -34,7 +35,7 @@ export default function FetchDocs() {
         <h2 className="text-3xl font-bold text-white mb-4">Getting Started</h2>
         <p className="text-gray-300 mb-6">
           @pingpong/fetch is a lightweight, universal HTTP client that automatically detects your environment 
-          and uses the optimal implementation. Works seamlessly in both Node.js and browsers.
+          and uses the optimal implementation. Works seamlessly in both Node.js and browsers with a simple, chainable API.
         </p>
         
         <div className="bg-dark-surface border border-dark-border rounded-lg p-6 mb-6">
@@ -51,6 +52,10 @@ export default function FetchDocs() {
             <li className="flex items-start gap-2">
               <span className="text-primary-400 mt-1">🔄</span>
               <span><strong className="text-white">Zero Config</strong> - Automatic environment detection</span>
+            </li>
+            <li className="flex items-start gap-2">
+              <span className="text-primary-400 mt-1">⛓️</span>
+              <span><strong className="text-white">Chainable API</strong> - Fluent response methods: .json(), .text(), .ok()</span>
             </li>
             <li className="flex items-start gap-2">
               <span className="text-primary-400 mt-1">🔁</span>
@@ -94,18 +99,20 @@ export default function FetchDocs() {
 const client = new HttpClient({ timeout: 5000 });
 
 // Simple GET request
-const response = await client.get('https://api.github.com/users/octocat');
-console.log(response.status, response.body);
+const response = await client.get('https://api.mockly.codes/users');
+console.log(response.status);
+console.log(response.text()); // Get body as string
 
-// POST with JSON (automatically stringified)
-const createResponse = await client.post('https://api.mockly.codes/users', {
+// Parse JSON
+const user = await client.get('https://api.mockly.codes/users/1').then(r => r.json());
+console.log(user.name);
+
+// POST with JSON
+const newUser = await client.post('https://api.mockly.codes/users', {
   name: 'John Doe',
-  email: 'john@example.com'
-});
-
-// Automatic JSON parsing
-const user = await client.getJson('https://api.mockly.codes/users/1');
-console.log(user.name); // Already parsed!`}</code>
+  email: 'john@mockly.codes'
+}).then(r => r.json());
+console.log(newUser.id);`}</code>
               </pre>
             </div>
           </div>
@@ -140,26 +147,23 @@ console.log(user.name); // Already parsed!`}</code>
           </div>
 
           <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Convenience Methods</h3>
+            <h3 className="text-xl font-semibold text-white mb-3">HTTP Methods</h3>
             <div className="bg-dark-surface border border-dark-border rounded-lg p-6">
               <ul className="space-y-3 text-gray-300 text-sm">
                 <li><code className="bg-gray-900 px-2 py-1 rounded">client.get(url, options?)</code> - GET request</li>
-                <li><code className="bg-gray-900 px-2 py-1 rounded">client.getJson&lt;T&gt;(url, options?)</code> - GET with JSON parsing</li>
                 <li><code className="bg-gray-900 px-2 py-1 rounded">client.getStream(url, options?)</code> - GET returning stream</li>
                 <li><code className="bg-gray-900 px-2 py-1 rounded">client.post(url, data?, options?)</code> - POST request</li>
-                <li><code className="bg-gray-900 px-2 py-1 rounded">client.postJson&lt;T&gt;(url, data?, options?)</code> - POST with JSON parsing</li>
                 <li><code className="bg-gray-900 px-2 py-1 rounded">client.put(url, data?, options?)</code> - PUT request</li>
                 <li><code className="bg-gray-900 px-2 py-1 rounded">client.patch(url, data?, options?)</code> - PATCH request</li>
                 <li><code className="bg-gray-900 px-2 py-1 rounded">client.delete(url, options?)</code> - DELETE request</li>
                 <li><code className="bg-gray-900 px-2 py-1 rounded">client.head(url, options?)</code> - HEAD request</li>
                 <li><code className="bg-gray-900 px-2 py-1 rounded">client.options(url, options?)</code> - OPTIONS request</li>
-                <li><code className="bg-gray-900 px-2 py-1 rounded">client.json&lt;T&gt;(response)</code> - Parse JSON from HttpResponse</li>
               </ul>
             </div>
           </div>
 
           <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Response Types</h3>
+            <h3 className="text-xl font-semibold text-white mb-3">Response Type</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`interface HttpResponse {
@@ -169,6 +173,15 @@ console.log(user.name); // Already parsed!`}</code>
   body: string;          // Response body (as string)
   time: number;          // Request duration (ms)
   size: number;          // Response size (bytes)
+
+  // Chainable methods
+  raw(): HttpResponseBase;       // Get raw response
+  json<T>(): T;                  // Parse as JSON
+  text(): string;                // Get body as text
+  getHeaders(): HttpHeaders;     // Get headers
+  ok(): boolean;                 // Check if 2xx
+  redirected(): boolean;         // Check if 3xx
+  isError(): boolean;            // Check if 4xx/5xx
 }
 
 interface StreamResponse {
@@ -184,13 +197,101 @@ interface StreamResponse {
         </div>
       </section>
 
+      {/* Response Methods */}
+      <section id="response-methods" className="mb-16 scroll-mt-20">
+        <h2 className="text-3xl font-bold text-white mb-4">Response Methods</h2>
+        <p className="text-gray-300 mb-6">
+          All HTTP methods return an <code className="bg-gray-900 px-2 py-1 rounded">HttpResponse</code> with chainable helper methods.
+        </p>
+        
+        <div className="space-y-6">
+          <div>
+            <h3 className="text-xl font-semibold text-white mb-3"><code>.json&lt;T&gt;()</code> - Parse as JSON</h3>
+            <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
+              <pre className="text-sm text-gray-300">
+                <code>{`const user = await client.get('https://api.mockly.codes/users/1')
+  .then(r => r.json<User>());
+console.log(user.name);`}</code>
+              </pre>
+            </div>
+          </div>
+
+          <div>
+            <h3 className="text-xl font-semibold text-white mb-3"><code>.text()</code> - Get body as text</h3>
+            <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
+              <pre className="text-sm text-gray-300">
+                <code>{`const html = await client.get('https://example.com')
+  .then(r => r.text());
+console.log(html);`}</code>
+              </pre>
+            </div>
+          </div>
+
+          <div>
+            <h3 className="text-xl font-semibold text-white mb-3"><code>.ok()</code> - Check if 2xx status</h3>
+            <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
+              <pre className="text-sm text-gray-300">
+                <code>{`const response = await client.get('/data');
+if (response.ok()) {
+  console.log('Success!');
+  const data = response.json();
+}`}</code>
+              </pre>
+            </div>
+          </div>
+
+          <div>
+            <h3 className="text-xl font-semibold text-white mb-3"><code>.isError()</code> - Check if 4xx or 5xx</h3>
+            <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
+              <pre className="text-sm text-gray-300">
+                <code>{`const response = await client.get('/data');
+if (response.isError()) {
+  console.error('Error:', response.json());
+}`}</code>
+              </pre>
+            </div>
+          </div>
+
+          <div>
+            <h3 className="text-xl font-semibold text-white mb-3"><code>.redirected()</code> - Check if 3xx</h3>
+            <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
+              <pre className="text-sm text-gray-300">
+                <code>{`const response = await client.get('/redirect');
+console.log(response.redirected()); // true`}</code>
+              </pre>
+            </div>
+          </div>
+
+          <div>
+            <h3 className="text-xl font-semibold text-white mb-3"><code>.getHeaders()</code> - Get response headers</h3>
+            <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
+              <pre className="text-sm text-gray-300">
+                <code>{`const response = await client.get('/data');
+const headers = response.getHeaders();
+console.log(headers['content-type']);`}</code>
+              </pre>
+            </div>
+          </div>
+
+          <div>
+            <h3 className="text-xl font-semibold text-white mb-3"><code>.raw()</code> - Get raw response</h3>
+            <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
+              <pre className="text-sm text-gray-300">
+                <code>{`const response = await client.get('/data');
+const raw = response.raw(); // HttpResponseBase without methods`}</code>
+              </pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* JSON Parsing */}
       <section id="json-parsing" className="mb-16 scroll-mt-20">
         <h2 className="text-3xl font-bold text-white mb-4">JSON Parsing</h2>
         
         <div className="space-y-6">
           <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Using getJson()</h3>
+            <h3 className="text-xl font-semibold text-white mb-3">Chainable JSON Parsing</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`interface User {
@@ -199,19 +300,15 @@ interface StreamResponse {
   email: string;
 }
 
-const user = await client.getJson<User>('https://api.mockly.codes/users/1');
-console.log(user.name); // Already parsed!`}</code>
-              </pre>
-            </div>
-          </div>
+// Use .then() for chaining
+const user = await client.get('https://api.mockly.codes/users/1')
+  .then(r => r.json<User>());
+console.log(user.name);
 
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Using json() Helper</h3>
-            <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
-              <pre className="text-sm text-gray-300">
-                <code>{`const response = await client.get('https://api.mockly.codes/users/1');
-const user = client.json<User>(response);
-console.log(user.name);`}</code>
+// Or use async/await
+const response = await client.get('https://api.mockly.codes/users/1');
+const userData = response.json<User>();
+console.log(userData.name);`}</code>
               </pre>
             </div>
           </div>
@@ -220,11 +317,11 @@ console.log(user.name);`}</code>
             <h3 className="text-xl font-semibold text-white mb-3">POST with JSON</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
-                <code>{`const newUser = await client.postJson<User>('https://api.mockly.codes/users', {
+                <code>{`const newUser = await client.post('https://api.mockly.codes/users', {
   name: 'John Doe',
-  email: 'john@example.com'
-});
-console.log(newUser.id); // Already parsed!`}</code>
+  email: 'john@mockly.codes'
+}).then(r => r.json<User>());
+console.log(newUser.id);`}</code>
               </pre>
             </div>
           </div>
@@ -271,7 +368,7 @@ const response = await client.get('https://api.mockly.codes/data', {
 
           <div>
             <h3 className="text-xl font-semibold text-white mb-3">Exponential Backoff</h3>
-            <p className="text-gray-300 mb-4">
+            <p className="text-gray-300">
               Retry delays use exponential backoff: delay × 2^attempt (1s, 2s, 4s, 8s...)
             </p>
           </div>
@@ -345,7 +442,7 @@ controller.abort();`}</code>
     const response = await client.get('https://api.mockly.codes/data', {
       signal: controller.signal
     });
-    setData(client.json(response));
+    setData(response.json());
   }
   
   fetchData();
@@ -374,7 +471,7 @@ controller.abort();`}</code>
 });
 
 // Relative URL (uses baseURL)
-const users = await client.getJson('/users');
+const users = await client.get('/users').then(r => r.json());
 
 // Absolute URL (ignores baseURL)
 const external = await client.get('https://other-api.com/data');
@@ -435,19 +532,32 @@ const response2 = await client.get('https://api.mockly.codes/redirect', {
         
         <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
           <pre className="text-sm text-gray-300">
-            <code>{`interface User {
+            <code>{`import { HttpClient, HttpResponse } from '@pingpong/fetch';
+
+interface User {
   id: number;
   name: string;
   email: string;
 }
 
-// Type-safe JSON parsing
-const user = await client.getJson<User>('https://api.mockly.codes/users/1');
+interface ApiResponse<T> {
+  data: T;
+  status: 'success' | 'error';
+}
+
+const client = new HttpClient();
+
+// Type-safe JSON parsing with chainable methods
+const user = await client.get('https://api.mockly.codes/users/1')
+  .then(r => r.json<User>());
 console.log(user.name); // TypeScript knows this is a string
 
 // Type-safe response handling
 const response: HttpResponse = await client.get('https://api.mockly.codes/users');
-const users: ApiResponse<User[]> = client.json(response);`}</code>
+if (response.ok()) {
+  const users = response.json<ApiResponse<User[]>>();
+  users.data.forEach(u => console.log(u.email));
+}`}</code>
           </pre>
         </div>
       </section>
@@ -490,9 +600,9 @@ import { HttpClient } from '@pingpong/fetch/node';`}</code>
           <ul className="list-disc list-inside space-y-2 text-gray-300">
             <li><strong className="text-white">Universal</strong> - Works in both Node.js and browsers (unlike axios, got, node-fetch)</li>
             <li><strong className="text-white">Fast</strong> - Uses undici in Node.js (faster than axios)</li>
+            <li><strong className="text-white">Simple</strong> - Chainable API, no interceptors or complex configuration</li>
             <li><strong className="text-white">Small</strong> - Minimal dependencies (~15KB)</li>
             <li><strong className="text-white">Type-Safe</strong> - Full TypeScript support</li>
-            <li><strong className="text-white">Simple</strong> - No interceptors, no complex configuration</li>
           </ul>
         </div>
       </section>
@@ -511,10 +621,9 @@ const response = await axios.get('https://api.mockly.codes/data');
 const data = response.data;
 
 // @pingpong/fetch
-const response = await client.get('https://api.mockly.codes/data');
-const data = client.json(response);
-// or
-const data = await client.getJson('https://api.mockly.codes/data');`}</code>
+const client = new HttpClient();
+const data = await client.get('https://api.mockly.codes/data')
+  .then(r => r.json());`}</code>
               </pre>
             </div>
           </div>
@@ -528,263 +637,29 @@ const response = await fetch('https://api.mockly.codes/data');
 const data = await response.json();
 
 // @pingpong/fetch (works everywhere)
-const data = await client.getJson('https://api.mockly.codes/data');`}</code>
+const client = new HttpClient();
+const data = await client.get('https://api.mockly.codes/data')
+  .then(r => r.json());`}</code>
               </pre>
             </div>
           </div>
-        </div>
-      </section>
 
-      {/* Installation */}
-      <section id="installation" className="mb-16 scroll-mt-20">
-        <h2 className="text-3xl font-bold text-white mb-4">Installation</h2>
-        <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
-          <pre className="text-sm text-gray-300">
-            <code>{`npm install @pingpong/fetch`}</code>
-          </pre>
-        </div>
-      </section>
-
-      {/* Quick Start */}
-      <section id="quick-start" className="mb-16 scroll-mt-20">
-        <h2 className="text-3xl font-bold text-white mb-4">Quick Start</h2>
-        <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
-          <pre className="text-sm text-gray-300">
-            <code>{`import { HttpClient } from '@pingpong/fetch';
-
-const client = new HttpClient();
-
-// Simple GET request
-const response = await client.send({
-  method: 'GET',
-  url: 'https://api.mockly.codes/users'
-});
-
-console.log(response.status); // 200
-console.log(response.body);   // Response body as string`}</code>
-          </pre>
-        </div>
-      </section>
-
-      {/* API Reference */}
-      <section id="api-reference" className="mb-16 scroll-mt-20">
-        <h2 className="text-3xl font-bold text-white mb-4">API Reference</h2>
-        <h3 className="text-xl font-semibold text-white mb-3">HttpClient Methods</h3>
-        <div className="bg-dark-surface border border-dark-border rounded-lg p-6 mb-6">
-          <ul className="space-y-3 text-gray-300">
-            <li><code className="bg-gray-900 px-2 py-1 rounded">send(request: HttpRequest)</code> - Send HTTP request</li>
-            <li><code className="bg-gray-900 px-2 py-1 rounded">getJson(url: string)</code> - GET and parse JSON</li>
-            <li><code className="bg-gray-900 px-2 py-1 rounded">postJson(url: string, data: any)</code> - POST JSON</li>
-            <li><code className="bg-gray-900 px-2 py-1 rounded">sendStream(request: HttpRequest)</code> - Stream response</li>
-          </ul>
-        </div>
-      </section>
-
-      {/* JSON Parsing */}
-      <section id="json-parsing" className="mb-16 scroll-mt-20">
-        <h2 className="text-3xl font-bold text-white mb-4">JSON Parsing</h2>
-        <p className="text-gray-300 mb-4">Automatically parse JSON responses:</p>
-        <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
-          <pre className="text-sm text-gray-300">
-            <code>{`const client = new HttpClient();
-
-// Parse JSON automatically
-const data = await client.getJson('https://api.mockly.codes/users');
-console.log(data); // Parsed JSON object`}</code>
-          </pre>
-        </div>
-      </section>
-
-      {/* Retry Logic */}
-      <section id="retry-logic" className="mb-16 scroll-mt-20">
-        <h2 className="text-3xl font-bold text-white mb-4">Retry Logic</h2>
-        <p className="text-gray-300 mb-4">Configure automatic retry on failure:</p>
-        <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
-          <pre className="text-sm text-gray-300">
-            <code>{`const response = await client.send({
-  method: 'GET',
-  url: 'https://api.mockly.codes/data',
-  retries: 3,
-  retryDelay: 1000,
-  retryCondition: (response) => response.status >= 500
-});`}</code>
-          </pre>
-        </div>
-      </section>
-
-      {/* Streaming */}
-      <section id="streaming" className="mb-16 scroll-mt-20">
-        <h2 className="text-3xl font-bold text-white mb-4">Streaming</h2>
-        <p className="text-gray-300 mb-4">Handle streaming responses:</p>
-        <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
-          <pre className="text-sm text-gray-300">
-            <code>{`const response = await client.sendStream({
-  method: 'GET',
-  url: 'https://api.mockly.codes/stream'
-});
-
-for await (const chunk of response.body) {
-  console.log(chunk);
-}`}</code>
-          </pre>
-        </div>
-      </section>
-
-      {/* Request Cancellation */}
-      <section id="cancellation" className="mb-16 scroll-mt-20">
-        <h2 className="text-3xl font-bold text-white mb-4">Request Cancellation</h2>
-        <p className="text-gray-300 mb-4">Cancel requests with AbortController:</p>
-        <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
-          <pre className="text-sm text-gray-300">
-            <code>{`const controller = new AbortController();
-
-const response = await client.send({
-  method: 'GET',
-  url: 'https://api.mockly.codes/data',
-  signal: controller.signal
-});
-
-// Cancel the request
-setTimeout(() => controller.abort(), 5000);`}</code>
-          </pre>
-        </div>
-      </section>
-
-      {/* Base URL & Headers */}
-      <section id="base-url" className="mb-16 scroll-mt-20">
-        <h2 className="text-3xl font-bold text-white mb-4">Base URL & Headers</h2>
-        <p className="text-gray-300 mb-4">Set default base URL and headers:</p>
-        <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
-          <pre className="text-sm text-gray-300">
-            <code>{`const client = new HttpClient({
-  baseURL: 'https://api.mockly.codes',
-  headers: {
-    'Authorization': 'Bearer token123',
-    'Content-Type': 'application/json'
-  }
-});
-
-// This will request https://api.mockly.codes/users
-const response = await client.send({
-  method: 'GET',
-  url: '/users'
-});`}</code>
-          </pre>
-        </div>
-      </section>
-
-      {/* Proxy Support */}
-      <section id="proxy" className="mb-16 scroll-mt-20">
-        <h2 className="text-3xl font-bold text-white mb-4">Proxy Support</h2>
-        <p className="text-gray-300 mb-4">Route requests through a proxy (Node.js only):</p>
-        <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
-          <pre className="text-sm text-gray-300">
-            <code>{`const response = await client.send({
-  method: 'GET',
-  url: 'https://api.mockly.codes/data',
-  proxy: 'http://proxy.example.com:8080'
-});`}</code>
-          </pre>
-        </div>
-      </section>
-
-      {/* Redirect Handling */}
-      <section id="redirects" className="mb-16 scroll-mt-20">
-        <h2 className="text-3xl font-bold text-white mb-4">Redirect Handling</h2>
-        <p className="text-gray-300 mb-4">Control redirect behavior:</p>
-        <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
-          <pre className="text-sm text-gray-300">
-            <code>{`const response = await client.send({
-  method: 'GET',
-  url: 'https://api.mockly.codes/data',
-  followRedirects: true,
-  maxRedirects: 5
-});`}</code>
-          </pre>
-        </div>
-      </section>
-
-      {/* TypeScript */}
-      <section id="typescript" className="mb-16 scroll-mt-20">
-        <h2 className="text-3xl font-bold text-white mb-4">TypeScript</h2>
-        <p className="text-gray-300 mb-4">Full TypeScript support with type-safe API:</p>
-        <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
-          <pre className="text-sm text-gray-300">
-            <code>{`import { HttpClient, HttpRequest, HttpResponse } from '@pingpong/fetch';
-
-interface User {
-  id: number;
-  name: string;
-}
-
-const request: HttpRequest = {
-  method: 'GET',
-  url: 'https://api.mockly.codes/users/1'
-};
-
-const response: HttpResponse = await client.send(request);`}</code>
-          </pre>
-        </div>
-      </section>
-
-      {/* Environment Detection */}
-      <section id="environment-detection" className="mb-16 scroll-mt-20">
-        <h2 className="text-3xl font-bold text-white mb-4">Environment Detection</h2>
-        <p className="text-gray-300 mb-4">Automatic environment detection:</p>
-        <div className="bg-dark-surface border border-dark-border rounded-lg p-6 mb-6">
-          <ul className="space-y-3 text-gray-300">
-            <li><strong className="text-white">Node.js:</strong> Uses undici for performance</li>
-            <li><strong className="text-white">Browser:</strong> Uses native fetch API</li>
-            <li><strong className="text-white">Transparent:</strong> Same API in both environments</li>
-          </ul>
-        </div>
-      </section>
-
-      {/* Comparison */}
-      <section id="comparison" className="mb-16 scroll-mt-20">
-        <h2 className="text-3xl font-bold text-white mb-4">Comparison with Other Libraries</h2>
-        <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
-          <pre className="text-sm text-gray-300">
-            <code>{`// @pingpong/fetch - Universal, automatic
-import { HttpClient } from '@pingpong/fetch';
-const client = new HttpClient();
-const response = await client.send({ method: 'GET', url: '...' });
-
-// Fetch API - Browser only
-const response = await fetch('...');
-
-// Axios - Needs different setup for Node/browser
-import axios from 'axios';
-const response = await axios.get('...');`}</code>
-          </pre>
-        </div>
-      </section>
-
-      {/* Migration Guide */}
-      <section id="migration" className="mb-16 scroll-mt-20">
-        <h2 className="text-3xl font-bold text-white mb-4">Migration Guide</h2>
-        <h3 className="text-xl font-semibold text-white mb-3">From Fetch API</h3>
-        <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
-          <pre className="text-sm text-gray-300">
-            <code>{`// Before: Fetch API
-const response = await fetch('https://api.mockly.codes/users');
+          <div>
+            <h3 className="text-xl font-semibold text-white mb-3">From node-fetch</h3>
+            <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
+              <pre className="text-sm text-gray-300">
+                <code>{`// node-fetch (Node.js only)
+import fetch from 'node-fetch';
+const response = await fetch('https://api.mockly.codes/data');
 const data = await response.json();
 
-// After: @pingpong/fetch
+// @pingpong/fetch (works everywhere)
 const client = new HttpClient();
-const data = await client.getJson('https://api.mockly.codes/users');`}</code>
-          </pre>
-        </div>
-        <h3 className="text-xl font-semibold text-white mb-3">From Axios</h3>
-        <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
-          <pre className="text-sm text-gray-300">
-            <code>{`// Before: Axios
-const { data } = await axios.get('https://api.mockly.codes/users');
-
-// After: @pingpong/fetch
-const client = new HttpClient();
-const data = await client.getJson('https://api.mockly.codes/users');`}</code>
-          </pre>
+const data = await client.get('https://api.mockly.codes/data')
+  .then(r => r.json());`}</code>
+              </pre>
+            </div>
+          </div>
         </div>
       </section>
     </DocLayout>

@@ -17,7 +17,7 @@ A lightweight, universal HTTP client that automatically detects your environment
 - 📦 **Small** - Minimal dependencies (~15KB), tree-shakeable
 - 🎯 **Type-Safe** - Full TypeScript support with type inference
 - 🔁 **Retry Logic** - Built-in retry with exponential backoff
-- 📄 **JSON Parsing** - Convenient `.json()` method and `*Json()` helpers
+- 📄 **Response Methods** - Chainable methods: `.json()`, `.text()`, `.raw()`, `.ok()`, `.isError()`
 - 📡 **Streaming** - Support for streaming large files and responses
 - 🛠️ **Convenience Methods** - `.get()`, `.post()`, `.put()`, `.delete()`, `.patch()`, `.head()`, `.options()`
 - ⏱️ **Timeout Support** - Configurable timeouts at client and request level
@@ -41,7 +41,12 @@ const client = new HttpClient({ timeout: 5000 });
 
 // Simple GET request
 const response = await client.get('https://api.github.com/users/octocat');
-console.log(response.status, response.body);
+console.log(response.status);
+console.log(response.text());  // Get body as text
+
+// Parse JSON from response
+const user = await client.get('https://api.mockly.codes/users/1').then(r => r.json());
+console.log(user.name);
 
 // POST with JSON (automatically stringified)
 const createResponse = await client.post('https://api.mockly.codes/users', {
@@ -49,9 +54,12 @@ const createResponse = await client.post('https://api.mockly.codes/users', {
   email: 'john@example.com'
 });
 
-// Automatic JSON parsing
-const user = await client.getJson('https://api.mockly.codes/users/1');
-console.log(user.name); // Already parsed!
+// Chain response methods
+const newUser = await client.post('https://api.mockly.codes/users', {
+  name: 'Jane Doe',
+  email: 'jane@mockly.codes'
+}).then(r => r.json());
+console.log(newUser.id);
 ```
 
 ## 📚 Table of Contents
@@ -130,11 +138,8 @@ All convenience methods accept an optional `RequestOptions` parameter to overrid
 ##### GET Requests
 
 ```typescript
-// Standard GET
+// GET request returning response with chainable methods
 client.get(url: string, options?: RequestOptions): Promise<HttpResponse>
-
-// GET with automatic JSON parsing
-client.getJson<T>(url: string, options?: RequestOptions): Promise<T>
 
 // GET returning stream
 client.getStream(url: string, options?: RequestOptions): Promise<StreamResponse>
@@ -143,31 +148,22 @@ client.getStream(url: string, options?: RequestOptions): Promise<StreamResponse>
 ##### POST Requests
 
 ```typescript
-// Standard POST (data automatically stringified if object)
+// POST request (data automatically stringified if object)
 client.post(url: string, data?: any, options?: RequestOptions): Promise<HttpResponse>
-
-// POST with automatic JSON parsing
-client.postJson<T>(url: string, data?: any, options?: RequestOptions): Promise<T>
 ```
 
 ##### PUT Requests
 
 ```typescript
-// Standard PUT
+// PUT request
 client.put(url: string, data?: any, options?: RequestOptions): Promise<HttpResponse>
-
-// PUT with automatic JSON parsing
-client.putJson<T>(url: string, data?: any, options?: RequestOptions): Promise<T>
 ```
 
 ##### PATCH Requests
 
 ```typescript
-// Standard PATCH
+// PATCH request
 client.patch(url: string, data?: any, options?: RequestOptions): Promise<HttpResponse>
-
-// PATCH with automatic JSON parsing
-client.patchJson<T>(url: string, data?: any, options?: RequestOptions): Promise<T>
 ```
 
 ##### DELETE, HEAD, OPTIONS
@@ -178,15 +174,72 @@ client.head(url: string, options?: RequestOptions): Promise<HttpResponse>
 client.options(url: string, options?: RequestOptions): Promise<HttpResponse>
 ```
 
-#### Helper Methods
+#### Response Methods
 
-##### `json<T>(response: HttpResponse): T`
+All convenience methods return an `HttpResponse` with chainable helper methods:
 
-Parse JSON from an `HttpResponse` object.
+##### `json<T>(): T`
+
+Parse response body as JSON.
 
 ```typescript
-const response = await client.get('https://api.mockly.codes/users/1');
-const user = client.json<User>(response);
+const user = await client.get('https://api.mockly.codes/users/1').then(r => r.json());
+```
+
+##### `text(): string`
+
+Get response body as text.
+
+```typescript
+const html = await client.get('https://example.com').then(r => r.text());
+```
+
+##### `raw(): HttpResponseBase`
+
+Get the raw response object (without methods).
+
+```typescript
+const response = await client.get('/data');
+const raw = response.raw();
+```
+
+##### `getHeaders(): HttpHeaders`
+
+Get response headers.
+
+```typescript
+const contentType = await client.get('/data').then(r => r.getHeaders()['content-type']);
+```
+
+##### `ok(): boolean`
+
+Check if status is 2xx (200-299).
+
+```typescript
+const response = await client.get('/data');
+if (response.ok()) {
+  console.log('Success!');
+}
+```
+
+##### `redirected(): boolean`
+
+Check if response was a redirect (3xx).
+
+```typescript
+const response = await client.get('/redirect');
+console.log(response.redirected()); // true
+```
+
+##### `isError(): boolean`
+
+Check if status is 4xx or 5xx.
+
+```typescript
+const response = await client.get('/data');
+if (response.isError()) {
+  console.error(response.json());
+}
 ```
 
 ##### `create(options: HttpClientOptions): HttpClient`
@@ -228,6 +281,15 @@ interface HttpResponse {
   body: string;                    // Response body (as string)
   time: number;                    // Request duration (ms)
   size: number;                    // Response size (bytes)
+
+  // Chainable methods
+  raw(): HttpResponseBase;         // Get raw response
+  json<T>(): T;                    // Parse as JSON
+  text(): string;                  // Get body as text
+  getHeaders(): HttpHeaders;       // Get headers
+  ok(): boolean;                   // Check if 2xx
+  redirected(): boolean;           // Check if 3xx
+  isError(): boolean;              // Check if 4xx/5xx
 }
 ```
 
@@ -270,12 +332,14 @@ import { HttpClient } from '@pingpong/fetch';
 
 const client = new HttpClient();
 
-// GET request
+// GET request with chainable response methods
 const response = await client.get('https://api.mockly.codes/users');
-console.log(response.status);  // 200
-console.log(response.body);    // Response body as string
-console.log(response.time);    // Request duration in ms
-console.log(response.size);    // Response size in bytes
+console.log(response.status);     // 200
+console.log(response.text());     // Response body as string
+console.log(response.time);       // Request duration in ms
+console.log(response.size);       // Response size in bytes
+console.log(response.ok());       // true (status 2xx)
+console.log(response.getHeaders());  // Response headers
 ```
 
 ### JSON Parsing
@@ -285,26 +349,27 @@ import { HttpClient } from '@pingpong/fetch';
 
 const client = new HttpClient();
 
-// Method 1: Use convenience method (recommended)
 interface User {
   id: number;
   name: string;
   email: string;
 }
 
-const user = await client.getJson<User>('https://api.mockly.codes/users/1');
+// GET and parse JSON using chainable method
+const user = await client.get('https://api.mockly.codes/users/1').then(r => r.json<User>());
 console.log(user.name);  // Already parsed!
 
-// Method 2: Use .json() helper
-const response = await client.get('https://api.mockly.codes/users/1');
-const user2 = client.json<User>(response);
-
 // POST with automatic JSON parsing
-const newUser = await client.postJson<User>('https://api.mockly.codes/users', {
+const newUser = await client.post('https://api.mockly.codes/users', {
   name: 'John Doe',
-  email: 'john@example.com'
-});
+  email: 'john@mockly.codes'
+}).then(r => r.json<User>());
 console.log(newUser.id);  // Already parsed!
+
+// Or use async/await
+const response = await client.get('https://api.mockly.codes/users/1');
+const userData = response.json<User>();
+console.log(userData.name);
 ```
 
 ### Retry Logic
@@ -419,7 +484,7 @@ function DataComponent() {
         const response = await client.get('https://api.mockly.codes/data', {
           signal: controller.signal
         });
-        setData(client.json(response));
+        setData(response.json());
       } catch (error) {
         if (!controller.signal.aborted) {
           console.error('Failed to fetch:', error);
@@ -527,16 +592,22 @@ interface ApiResponse<T> {
 
 const client = new HttpClient();
 
-// Type-safe JSON parsing
-const user = await client.getJson<User>('https://api.mockly.codes/users/1');
+// Type-safe JSON parsing with chainable methods
+const user = await client.get('https://api.mockly.codes/users/1').then(r => r.json<User>());
 console.log(user.name);  // TypeScript knows this is a string
 
 // Type-safe response handling
 const response: HttpResponse = await client.get('https://api.mockly.codes/users');
-const users: ApiResponse<User[]> = client.json(response);
+const users: ApiResponse<User[]> = response.json<ApiResponse<User[]>>();
 users.data.forEach(user => {
   console.log(user.email);  // Fully typed!
 });
+
+// Check response status with type-safe methods
+if (response.ok()) {
+  const data = response.json<User>();
+  console.log(data);
+}
 ```
 
 ### Error Handling
@@ -549,11 +620,14 @@ const client = new HttpClient();
 try {
   const response = await client.get('https://api.mockly.codes/data');
   
-  // Check for HTTP errors
-  if (response.status >= 400) {
+  // Use chainable methods to check response
+  if (response.isError()) {
     console.error('HTTP Error:', response.status, response.statusText);
-    const error = client.json(response);
+    const error = response.json();
     console.error('Error details:', error);
+  } else if (response.ok()) {
+    const data = response.json();
+    console.log('Success!', data);
   }
 } catch (error) {
   // Network errors, timeouts, etc.
@@ -626,15 +700,11 @@ const data = response.data;  // Already parsed
 // @pingpong/fetch
 import { HttpClient } from '@pingpong/fetch';
 const client = new HttpClient();
-const response = await client.get('https://api.mockly.codes/data');
-const data = client.json(response);  // Use .json() helper
-
-// Or use convenience method
-const data = await client.getJson('https://api.mockly.codes/data');
+const data = await client.get('https://api.mockly.codes/data').then(r => r.json());
 ```
 
 **Key Differences:**
-- Response body is a string, use `.json()` or `*Json()` methods to parse
+- Response has chainable methods like `.json()`, `.text()`, `.ok()`, `.isError()`
 - No interceptors - create wrapper functions instead
 - No automatic cookie handling - use `@pingpong/core`'s `CookieJar` if needed
 
@@ -648,18 +718,14 @@ const data = await response.json();
 // @pingpong/fetch (works everywhere)
 import { HttpClient } from '@pingpong/fetch';
 const client = new HttpClient();
-const response = await client.get('https://api.mockly.codes/data');
-const data = client.json(response);
-
-// Or use convenience method
-const data = await client.getJson('https://api.mockly.codes/data');
+const data = await client.get('https://api.mockly.codes/data').then(r => r.json());
 ```
 
 **Key Differences:**
 - Works in both Node.js and browser
-- Response body is a string, not a stream
 - Built-in timeout support
 - Automatic redirect handling
+- Additional helper methods like `.ok()`, `.isError()`, `.text()`
 
 ### From node-fetch
 
@@ -672,18 +738,14 @@ const data = await response.json();
 // @pingpong/fetch (works everywhere)
 import { HttpClient } from '@pingpong/fetch';
 const client = new HttpClient();
-const response = await client.get('https://api.mockly.codes/data');
-const data = client.json(response);
-
-// Or use convenience method
-const data = await client.getJson('https://api.mockly.codes/data');
+const data = await client.get('https://api.mockly.codes/data').then(r => r.json());
 ```
 
 **Key Differences:**
 - Works in both Node.js and browser
 - Uses `undici` in Node.js (faster than node-fetch)
-- Response body is a string, not a stream
 - Built-in timeout and retry support
+- Chainable response methods
 
 ## 🌍 Environment Detection
 

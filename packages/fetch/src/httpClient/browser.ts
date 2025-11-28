@@ -4,7 +4,7 @@
 
 import type { HttpRequest, HttpResponse, RequestOptions, StreamResponse } from '../types.js';
 import type { IHttpClient } from './base.js';
-import { calculateSize } from './base.js';
+import { calculateSize, enhanceHttpResponse } from './base.js';
 
 export class BrowserHttpClient implements IHttpClient {
   async send(req: HttpRequest, options?: RequestOptions): Promise<HttpResponse> {
@@ -94,14 +94,14 @@ export class BrowserHttpClient implements IHttpClient {
     for (let attempt = 0; attempt <= retries; attempt++) {
       // Check if request was aborted
       if (req.signal?.aborted || options?.signal?.aborted) {
-        return {
+        return enhanceHttpResponse({
           status: 0,
           statusText: 'Cancelled',
           headers: {},
           body: JSON.stringify({ error: 'Request cancelled' }, null, 2),
           time: 0,
           size: 0
-        };
+        });
       }
       
       try {
@@ -119,7 +119,7 @@ export class BrowserHttpClient implements IHttpClient {
         return response;
       } catch (error: any) {
         // If sendOnce throws an exception, create error response and retry
-        const errorResponse: HttpResponse = {
+        const errorResponse = {
           status: 0,
           statusText: 'Error',
           headers: {},
@@ -129,25 +129,25 @@ export class BrowserHttpClient implements IHttpClient {
         };
         
         if (attempt < retries) {
-          lastError = errorResponse;
+          lastError = enhanceHttpResponse(errorResponse);
           const delay = retryDelay * Math.pow(2, attempt);
           await this.sleep(delay);
           continue;
         }
         
-        return errorResponse;
+        return enhanceHttpResponse(errorResponse);
       }
     }
     
     // All retries exhausted
-    return lastError || {
+    return enhanceHttpResponse(lastError || {
       status: 0,
       statusText: 'Error',
       headers: {},
       body: JSON.stringify({ error: 'Max retries exceeded' }, null, 2),
       time: 0,
       size: 0
-    };
+    });
   }
 
   private defaultRetryCondition(response: HttpResponse): boolean {
@@ -211,14 +211,14 @@ export class BrowserHttpClient implements IHttpClient {
         headers[key] = value;
       });
       
-      return {
+      return enhanceHttpResponse({
         status: response.status,
         statusText: response.statusText,
         headers,
         body,
         time: endTime - startTime,
         size: calculateSize(body)
-      };
+      });
     } catch (error: any) {
       const endTime = Date.now();
       
@@ -228,7 +228,7 @@ export class BrowserHttpClient implements IHttpClient {
       
       const isAborted = error.name === 'AbortError' || error.name === 'AbortSignalError';
       
-      return {
+      return enhanceHttpResponse({
         status: 0,
         statusText: isAborted ? 'Cancelled' : 'Error',
         headers: {},
@@ -237,7 +237,7 @@ export class BrowserHttpClient implements IHttpClient {
         }, null, 2),
         time: endTime - startTime,
         size: 0
-      };
+      });
     }
   }
 }

@@ -9,6 +9,7 @@ export type {
   HttpHeaders,
   HttpRequest,
   HttpResponse,
+  HttpResponseBase,
   HttpClientOptions,
   RequestOptions,
   StreamResponse,

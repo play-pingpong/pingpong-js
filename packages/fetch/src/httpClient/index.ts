@@ -119,21 +119,6 @@ export class HttpClient {
   }
 
   /**
-   * Convenience method: GET request returning parsed JSON
-   */
-  async getJson<T = any>(url: string, options?: RequestOptions): Promise<T> {
-    const response = await this.get(url, options);
-    if (response.status === 0) {
-      throw new Error(`Request failed: ${response.body}`);
-    }
-    try {
-      return JSON.parse(response.body) as T;
-    } catch (error) {
-      throw new Error(`Failed to parse JSON response: ${error instanceof Error ? error.message : 'Unknown error'}`);
-    }
-  }
-
-  /**
    * Convenience method: GET request returning stream
    */
   async getStream(url: string, options?: RequestOptions): Promise<StreamResponse> {
@@ -169,25 +154,6 @@ export class HttpClient {
   }
 
   /**
-   * Convenience method: POST request returning parsed JSON
-   */
-  async postJson<T = any>(
-    url: string,
-    data?: any,
-    options?: RequestOptions
-  ): Promise<T> {
-    const response = await this.post(url, data, options);
-    if (response.status === 0) {
-      throw new Error(`Request failed: ${response.body}`);
-    }
-    try {
-      return JSON.parse(response.body) as T;
-    } catch (error) {
-      throw new Error(`Failed to parse JSON response: ${error instanceof Error ? error.message : 'Unknown error'}`);
-    }
-  }
-
-  /**
    * Convenience method: PUT request
    */
   async put(
@@ -210,25 +176,6 @@ export class HttpClient {
   }
 
   /**
-   * Convenience method: PUT request returning parsed JSON
-   */
-  async putJson<T = any>(
-    url: string,
-    data?: any,
-    options?: RequestOptions
-  ): Promise<T> {
-    const response = await this.put(url, data, options);
-    if (response.status === 0) {
-      throw new Error(`Request failed: ${response.body}`);
-    }
-    try {
-      return JSON.parse(response.body) as T;
-    } catch (error) {
-      throw new Error(`Failed to parse JSON response: ${error instanceof Error ? error.message : 'Unknown error'}`);
-    }
-  }
-
-  /**
    * Convenience method: PATCH request
    */
   async patch(
@@ -248,39 +195,6 @@ export class HttpClient {
       },
       options
     );
-  }
-
-  /**
-   * Convenience method: PATCH request returning parsed JSON
-   */
-  async patchJson<T = any>(
-    url: string,
-    data?: any,
-    options?: RequestOptions
-  ): Promise<T> {
-    const response = await this.patch(url, data, options);
-    if (response.status === 0) {
-      throw new Error(`Request failed: ${response.body}`);
-    }
-    try {
-      return JSON.parse(response.body) as T;
-    } catch (error) {
-      throw new Error(`Failed to parse JSON response: ${error instanceof Error ? error.message : 'Unknown error'}`);
-    }
-  }
-
-  /**
-   * Parse JSON from HttpResponse
-   */
-  json<T = any>(response: HttpResponse): T {
-    if (response.status === 0) {
-      throw new Error(`Request failed: ${response.body}`);
-    }
-    try {
-      return JSON.parse(response.body) as T;
-    } catch (error) {
-      throw new Error(`Failed to parse JSON response: ${error instanceof Error ? error.message : 'Unknown error'}`);
-    }
   }
 
   /**
@@ -336,5 +250,5 @@ export class HttpClient {
 // Export everything
 export { NodeHttpClient } from './node.js';
 export { BrowserHttpClient } from './browser.js';
-export { calculateSize } from './base.js';
+export { calculateSize, enhanceHttpResponse } from './base.js';
 export type { IHttpClient } from './base.js';

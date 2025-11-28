@@ -54,13 +54,50 @@ export interface RequestOptions {
   retryCondition?: (response: HttpResponse) => boolean; // Override retry condition for this request
 }
 
-export interface HttpResponse {
+export interface HttpResponseBase {
   status: number;
   statusText: string;
   headers: HttpHeaders;
   body: string;
   time: number;
   size: number;
+}
+
+export interface HttpResponse extends HttpResponseBase {
+  /**
+   * Get the raw response object
+   */
+  raw(): HttpResponseBase;
+
+  /**
+   * Parse response body as JSON
+   */
+  json<T = any>(): T;
+
+  /**
+   * Get response body as text
+   */
+  text(): string;
+
+  /**
+   * Get response headers
+   */
+  getHeaders(): HttpHeaders;
+
+  /**
+   * Check if status is 2xx (200-299)
+   */
+  ok(): boolean;
+
+  /**
+   * Check if response was redirected (3xx)
+   */
+  redirected(): boolean;
+
+  /**
+   * Check if status is 4xx or 5xx
+   */
+  isError(): boolean;
 }
 
 export interface StreamResponse {

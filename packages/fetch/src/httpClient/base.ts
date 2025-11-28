@@ -2,11 +2,48 @@
  * Base HTTP client interface
  */
 
-import type { HttpRequest, HttpResponse, RequestOptions, StreamResponse } from '../types.js';
+import type { HttpRequest, HttpResponse, HttpResponseBase, RequestOptions, StreamResponse } from '../types.js';
 
 export interface IHttpClient {
   send(request: HttpRequest, options?: RequestOptions): Promise<HttpResponse>;
   sendStream(request: HttpRequest, options?: RequestOptions): Promise<StreamResponse>;
+}
+
+/**
+ * Add chainable methods to HttpResponse
+ */
+export function enhanceHttpResponse(response: HttpResponseBase): HttpResponse {
+  return {
+    ...response,
+    raw(): HttpResponseBase {
+      return response;
+    },
+    json<T = any>(): T {
+      if (response.status === 0) {
+        throw new Error(`Request failed: ${response.body}`);
+      }
+      try {
+        return JSON.parse(response.body) as T;
+      } catch (error) {
+        throw new Error(`Failed to parse JSON response: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      }
+    },
+    text(): string {
+      return response.body;
+    },
+    getHeaders(): HttpResponseBase['headers'] {
+      return response.headers;
+    },
+    ok(): boolean {
+      return response.status >= 200 && response.status < 300;
+    },
+    redirected(): boolean {
+      return response.status >= 300 && response.status < 400;
+    },
+    isError(): boolean {
+      return response.status >= 400;
+    }
+  };
 }
 
 /**
