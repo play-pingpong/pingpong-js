@@ -102,7 +102,7 @@ Add `--output-csv` flag to export results in CSV format.
 
 **Use case:**
 ```bash
-pingpong load https://api.example.com -n 100 --output-csv results.csv
+pingpong load https://api.mockly.codes -n 100 --output-csv results.csv
 ```
 
 **Impact:**

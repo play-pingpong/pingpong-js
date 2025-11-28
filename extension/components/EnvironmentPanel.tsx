@@ -377,7 +377,7 @@ const EnvironmentPanel: React.FC = () => {
               <div className="text-left max-w-md mx-auto text-xs p-4 rounded" style={{ backgroundColor: 'var(--bg-primary)', color: 'var(--text-muted)' }}>
                 <p className="font-semibold mb-2">💡 Example Variables:</p>
                 <ul className="space-y-1 ml-4">
-                  <li><code className="text-primary-400">BASE_URL</code> → https://api.example.com</li>
+                  <li><code className="text-primary-400">BASE_URL</code> → https://api.mockly.codes</li>
                   <li><code className="text-primary-400">API_KEY</code> → your-secret-key (mark as secret)</li>
                   <li><code className="text-primary-400">USER_ID</code> → 12345</li>
                 </ul>

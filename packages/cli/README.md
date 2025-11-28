@@ -36,7 +36,7 @@ npx @pingpong/cli send GET https://api.github.com/users/octocat
 pingpong send GET https://api.github.com/users/octocat
 
 # POST with JSON
-pingpong send POST https://api.example.com/users \
+pingpong send POST https://api.mockly.codes/users \
   -H "Content-Type: application/json" \
   -d '{"name":"John","email":"john@example.com"}'
 
@@ -44,7 +44,7 @@ pingpong send POST https://api.example.com/users \
 pingpong request
 
 # Load testing
-pingpong load https://api.example.com/health -n 100 -c 10
+pingpong load https://api.mockly.codes/health -n 100 -c 10
 ```
 
 ## 📚 Commands
@@ -69,16 +69,16 @@ Options:
 
 Examples:
   pingpong send GET https://httpbin.org/get
-  pingpong send POST https://api.example.com/users -d @body.json
-  pingpong send POST https://api.example.com/upload -f "avatar=@photo.jpg"
-  pingpong send GET https://api.example.com/users --show-headers
+  pingpong send POST https://api.mockly.codes/users -d @body.json
+  pingpong send POST https://api.mockly.codes/upload -f "avatar=@photo.jpg"
+  pingpong send GET https://api.mockly.codes/users --show-headers
 ```
 
 ### `collection` - Manage Collections
 
 ```bash
 # Create collection
-pingpong collection:create my-api --base-url https://api.example.com
+pingpong collection:create my-api --base-url https://api.mockly.codes
 
 # Add requests with chaining
 pingpong collection:add my-api login \
@@ -119,10 +119,10 @@ pingpong send GET "{{BASE_URL}}/users" -H "X-API-Key: {{API_KEY}}"
 
 ```bash
 # Simple load test
-pingpong load https://api.example.com/users -n 100 -c 10
+pingpong load https://api.mockly.codes/users -n 100 -c 10
 
 # Duration-based test
-pingpong load https://api.example.com/health \
+pingpong load https://api.mockly.codes/health \
   --duration 60 \
   --rate 20 \
   -c 20
@@ -143,12 +143,12 @@ Extract values from responses and use them in subsequent requests:
 
 ```bash
 # Extract token from login
-pingpong send POST https://api.example.com/auth/login \
+pingpong send POST https://api.mockly.codes/auth/login \
   -d '{"email":"user@example.com","password":"pass"}' \
   --extract "token=$.token"
 
 # Use token in next request
-pingpong send GET https://api.example.com/users/me \
+pingpong send GET https://api.mockly.codes/users/me \
   -H "Authorization: Bearer {{token}}"
 ```
 
@@ -164,16 +164,16 @@ Validate responses for CI/CD:
 
 ```bash
 # Status and timing
-pingpong send GET https://api.example.com/health \
+pingpong send GET https://api.mockly.codes/health \
   -a "status == 200" \
   -a "time < 1000"
 
 # Headers
-pingpong send GET https://api.example.com \
+pingpong send GET https://api.mockly.codes \
   -a "header.content-type == 'application/json'"
 
 # JSON body
-pingpong send GET https://api.example.com/users/1 \
+pingpong send GET https://api.mockly.codes/users/1 \
   -a "body.id == 1" \
   -a "body.email exists"
 ```
@@ -196,7 +196,7 @@ pingpong cookies:import cookies.json
 
 ```bash
 # 1. Create collection
-pingpong collection:create my-api --base-url https://api.example.com
+pingpong collection:create my-api --base-url https://api.mockly.codes
 
 # 2. Add login (extracts token)
 pingpong collection:add my-api login \
@@ -263,10 +263,10 @@ jobs:
 
 ```bash
 # Load body from file
-pingpong send POST https://api.example.com/data -d @body.json
+pingpong send POST https://api.mockly.codes/data -d @body.json
 
 # Multiple headers
-pingpong send GET https://api.example.com \
+pingpong send GET https://api.mockly.codes \
   -H "Accept: application/json" \
   -H "User-Agent: MyApp/1.0"
 
@@ -274,10 +274,10 @@ pingpong send GET https://api.example.com \
 pingpong send GET https://slow-api.example.com --timeout 60000
 
 # Don't save sensitive requests
-pingpong send POST https://api.example.com/auth --no-save
+pingpong send POST https://api.mockly.codes/auth --no-save
 
 # Use proxy for debugging
-pingpong send GET https://api.example.com -x http://localhost:8888
+pingpong send GET https://api.mockly.codes -x http://localhost:8888
 ```
 
 ## 🔧 Configuration

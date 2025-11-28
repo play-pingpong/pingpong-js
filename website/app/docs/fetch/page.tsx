@@ -98,13 +98,13 @@ const response = await client.get('https://api.github.com/users/octocat');
 console.log(response.status, response.body);
 
 // POST with JSON (automatically stringified)
-const createResponse = await client.post('https://api.example.com/users', {
+const createResponse = await client.post('https://api.mockly.codes/users', {
   name: 'John Doe',
   email: 'john@example.com'
 });
 
 // Automatic JSON parsing
-const user = await client.getJson('https://api.example.com/users/1');
+const user = await client.getJson('https://api.mockly.codes/users/1');
 console.log(user.name); // Already parsed!`}</code>
               </pre>
             </div>
@@ -199,7 +199,7 @@ interface StreamResponse {
   email: string;
 }
 
-const user = await client.getJson<User>('https://api.example.com/users/1');
+const user = await client.getJson<User>('https://api.mockly.codes/users/1');
 console.log(user.name); // Already parsed!`}</code>
               </pre>
             </div>
@@ -209,7 +209,7 @@ console.log(user.name); // Already parsed!`}</code>
             <h3 className="text-xl font-semibold text-white mb-3">Using json() Helper</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
-                <code>{`const response = await client.get('https://api.example.com/users/1');
+                <code>{`const response = await client.get('https://api.mockly.codes/users/1');
 const user = client.json<User>(response);
 console.log(user.name);`}</code>
               </pre>
@@ -220,7 +220,7 @@ console.log(user.name);`}</code>
             <h3 className="text-xl font-semibold text-white mb-3">POST with JSON</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
-                <code>{`const newUser = await client.postJson<User>('https://api.example.com/users', {
+                <code>{`const newUser = await client.postJson<User>('https://api.mockly.codes/users', {
   name: 'John Doe',
   email: 'john@example.com'
 });
@@ -250,7 +250,7 @@ console.log(newUser.id); // Already parsed!`}</code>
 });
 
 // All requests will automatically retry
-const response = await client.get('https://api.example.com/flaky-endpoint');`}</code>
+const response = await client.get('https://api.mockly.codes/flaky-endpoint');`}</code>
               </pre>
             </div>
           </div>
@@ -260,7 +260,7 @@ const response = await client.get('https://api.example.com/flaky-endpoint');`}</
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`// Override retry for specific request
-const response = await client.get('https://api.example.com/data', {
+const response = await client.get('https://api.mockly.codes/data', {
   retries: 5,
   retryDelay: 2000,
   retryCondition: (res) => res.status === 503
@@ -324,7 +324,7 @@ while (true) {
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`const controller = new AbortController();
-const requestPromise = client.get('https://api.example.com/slow-endpoint', {
+const requestPromise = client.get('https://api.mockly.codes/slow-endpoint', {
   signal: controller.signal
 });
 
@@ -342,7 +342,7 @@ controller.abort();`}</code>
   const controller = new AbortController();
   
   async function fetchData() {
-    const response = await client.get('https://api.example.com/data', {
+    const response = await client.get('https://api.mockly.codes/data', {
       signal: controller.signal
     });
     setData(client.json(response));
@@ -366,7 +366,7 @@ controller.abort();`}</code>
         <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
           <pre className="text-sm text-gray-300">
             <code>{`const client = new HttpClient({
-  baseURL: 'https://api.example.com',
+  baseURL: 'https://api.mockly.codes',
   headers: {
     'Authorization': 'Bearer token',
     'Content-Type': 'application/json'
@@ -402,7 +402,7 @@ const response = await client.get('/users', {
 });
 
 // All requests go through proxy
-const response = await client.get('https://api.example.com/data');`}</code>
+const response = await client.get('https://api.mockly.codes/data');`}</code>
           </pre>
         </div>
       </section>
@@ -419,10 +419,10 @@ const response = await client.get('https://api.example.com/data');`}</code>
 });
 
 // Automatically follows redirects
-const response = await client.get('https://api.example.com/redirect');
+const response = await client.get('https://api.mockly.codes/redirect');
 
 // Disable redirects for specific request
-const response2 = await client.get('https://api.example.com/redirect', {
+const response2 = await client.get('https://api.mockly.codes/redirect', {
   followRedirects: false
 });`}</code>
           </pre>
@@ -442,11 +442,11 @@ const response2 = await client.get('https://api.example.com/redirect', {
 }
 
 // Type-safe JSON parsing
-const user = await client.getJson<User>('https://api.example.com/users/1');
+const user = await client.getJson<User>('https://api.mockly.codes/users/1');
 console.log(user.name); // TypeScript knows this is a string
 
 // Type-safe response handling
-const response: HttpResponse = await client.get('https://api.example.com/users');
+const response: HttpResponse = await client.get('https://api.mockly.codes/users');
 const users: ApiResponse<User[]> = client.json(response);`}</code>
           </pre>
         </div>
@@ -507,14 +507,14 @@ import { HttpClient } from '@pingpong/fetch/node';`}</code>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`// axios
-const response = await axios.get('https://api.example.com/data');
+const response = await axios.get('https://api.mockly.codes/data');
 const data = response.data;
 
 // @pingpong/fetch
-const response = await client.get('https://api.example.com/data');
+const response = await client.get('https://api.mockly.codes/data');
 const data = client.json(response);
 // or
-const data = await client.getJson('https://api.example.com/data');`}</code>
+const data = await client.getJson('https://api.mockly.codes/data');`}</code>
               </pre>
             </div>
           </div>
@@ -524,11 +524,11 @@ const data = await client.getJson('https://api.example.com/data');`}</code>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`// fetch (browser only)
-const response = await fetch('https://api.example.com/data');
+const response = await fetch('https://api.mockly.codes/data');
 const data = await response.json();
 
 // @pingpong/fetch (works everywhere)
-const data = await client.getJson('https://api.example.com/data');`}</code>
+const data = await client.getJson('https://api.mockly.codes/data');`}</code>
               </pre>
             </div>
           </div>
@@ -557,7 +557,7 @@ const client = new HttpClient();
 // Simple GET request
 const response = await client.send({
   method: 'GET',
-  url: 'https://api.example.com/users'
+  url: 'https://api.mockly.codes/users'
 });
 
 console.log(response.status); // 200
@@ -589,7 +589,7 @@ console.log(response.body);   // Response body as string`}</code>
             <code>{`const client = new HttpClient();
 
 // Parse JSON automatically
-const data = await client.getJson('https://api.example.com/users');
+const data = await client.getJson('https://api.mockly.codes/users');
 console.log(data); // Parsed JSON object`}</code>
           </pre>
         </div>
@@ -603,7 +603,7 @@ console.log(data); // Parsed JSON object`}</code>
           <pre className="text-sm text-gray-300">
             <code>{`const response = await client.send({
   method: 'GET',
-  url: 'https://api.example.com/data',
+  url: 'https://api.mockly.codes/data',
   retries: 3,
   retryDelay: 1000,
   retryCondition: (response) => response.status >= 500
@@ -620,7 +620,7 @@ console.log(data); // Parsed JSON object`}</code>
           <pre className="text-sm text-gray-300">
             <code>{`const response = await client.sendStream({
   method: 'GET',
-  url: 'https://api.example.com/stream'
+  url: 'https://api.mockly.codes/stream'
 });
 
 for await (const chunk of response.body) {
@@ -640,7 +640,7 @@ for await (const chunk of response.body) {
 
 const response = await client.send({
   method: 'GET',
-  url: 'https://api.example.com/data',
+  url: 'https://api.mockly.codes/data',
   signal: controller.signal
 });
 
@@ -657,14 +657,14 @@ setTimeout(() => controller.abort(), 5000);`}</code>
         <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
           <pre className="text-sm text-gray-300">
             <code>{`const client = new HttpClient({
-  baseURL: 'https://api.example.com',
+  baseURL: 'https://api.mockly.codes',
   headers: {
     'Authorization': 'Bearer token123',
     'Content-Type': 'application/json'
   }
 });
 
-// This will request https://api.example.com/users
+// This will request https://api.mockly.codes/users
 const response = await client.send({
   method: 'GET',
   url: '/users'
@@ -681,7 +681,7 @@ const response = await client.send({
           <pre className="text-sm text-gray-300">
             <code>{`const response = await client.send({
   method: 'GET',
-  url: 'https://api.example.com/data',
+  url: 'https://api.mockly.codes/data',
   proxy: 'http://proxy.example.com:8080'
 });`}</code>
           </pre>
@@ -696,7 +696,7 @@ const response = await client.send({
           <pre className="text-sm text-gray-300">
             <code>{`const response = await client.send({
   method: 'GET',
-  url: 'https://api.example.com/data',
+  url: 'https://api.mockly.codes/data',
   followRedirects: true,
   maxRedirects: 5
 });`}</code>
@@ -719,7 +719,7 @@ interface User {
 
 const request: HttpRequest = {
   method: 'GET',
-  url: 'https://api.example.com/users/1'
+  url: 'https://api.mockly.codes/users/1'
 };
 
 const response: HttpResponse = await client.send(request);`}</code>
@@ -767,23 +767,23 @@ const response = await axios.get('...');`}</code>
         <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
           <pre className="text-sm text-gray-300">
             <code>{`// Before: Fetch API
-const response = await fetch('https://api.example.com/users');
+const response = await fetch('https://api.mockly.codes/users');
 const data = await response.json();
 
 // After: @pingpong/fetch
 const client = new HttpClient();
-const data = await client.getJson('https://api.example.com/users');`}</code>
+const data = await client.getJson('https://api.mockly.codes/users');`}</code>
           </pre>
         </div>
         <h3 className="text-xl font-semibold text-white mb-3">From Axios</h3>
         <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
           <pre className="text-sm text-gray-300">
             <code>{`// Before: Axios
-const { data } = await axios.get('https://api.example.com/users');
+const { data } = await axios.get('https://api.mockly.codes/users');
 
 // After: @pingpong/fetch
 const client = new HttpClient();
-const data = await client.getJson('https://api.example.com/users');`}</code>
+const data = await client.getJson('https://api.mockly.codes/users');`}</code>
           </pre>
         </div>
       </section>

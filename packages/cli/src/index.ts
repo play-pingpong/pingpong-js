@@ -1169,7 +1169,7 @@ program.on('--help', () => {
   console.log('');
   console.log('Examples:');
   console.log('  $ pingpong send GET https://api.github.com/users/octocat');
-  console.log('  $ pingpong send POST https://api.example.com/users -H "Content-Type: application/json" -d \'{"name":"John"}\'');
+  console.log('  $ pingpong send POST https://api.mockly.codes/users -H "Content-Type: application/json" -d \'{"name":"John"}\'');
   console.log('  $ pingpong request  # Interactive mode');
   console.log('  $ pingpong history');
   console.log('  $ pingpong config --set defaultTimeout=5000');

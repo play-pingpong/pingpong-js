@@ -98,7 +98,7 @@ export default function MakingRequests() {
               <pre className="text-sm overflow-x-auto">
 <code>{`{
   "name": "John Doe",
-  "email": "john@example.com",
+  "email": "john@mockly.codes",
   "role": "developer"
 }`}</code>
               </pre>
@@ -112,7 +112,7 @@ export default function MakingRequests() {
               <p className="mb-2 text-gray-300">Key-value pairs:</p>
               <ul className="space-y-1 text-sm text-gray-300">
                 <li><code className="bg-gray-900 px-2 py-1 rounded text-primary-300">name</code> = <code className="bg-gray-900 px-2 py-1 rounded text-primary-300">John Doe</code></li>
-                <li><code className="bg-gray-900 px-2 py-1 rounded text-primary-300">email</code> = <code className="bg-gray-900 px-2 py-1 rounded text-primary-300">john@example.com</code></li>
+                <li><code className="bg-gray-900 px-2 py-1 rounded text-primary-300">email</code> = <code className="bg-gray-900 px-2 py-1 rounded text-primary-300">john@mockly.codes</code></li>
                 <li><code className="bg-gray-900 px-2 py-1 rounded text-primary-300">file</code> = <code className="bg-gray-900 px-2 py-1 rounded text-primary-300">[Select File]</code></li>
               </ul>
             </div>

@@ -79,7 +79,7 @@ npm install -g @pingpong/cli
 pingpong send GET https://api.github.com/users/octocat
 
 # POST with JSON
-pingpong send POST https://api.example.com/users \
+pingpong send POST https://api.mockly.codes/users \
   -H "Content-Type: application/json" \
   -d '{"name":"John","email":"john@example.com"}'
 
@@ -87,7 +87,7 @@ pingpong send POST https://api.example.com/users \
 pingpong request
 
 # Load testing
-pingpong load https://api.example.com/health -n 100 -c 10
+pingpong load https://api.mockly.codes/health -n 100 -c 10
 ```
 
 ### Fetch Library (Universal HTTP Client)
@@ -115,7 +115,7 @@ npm install @pingpong/core
 import { VariableResolver, JSONPath, AssertionEngine } from '@pingpong/core';
 
 const resolver = new VariableResolver({ API_KEY: 'secret' });
-const url = resolver.resolve('https://api.example.com?key={{API_KEY}}');
+const url = resolver.resolve('https://api.mockly.codes?key={{API_KEY}}');
 ```
 
 ---
@@ -248,11 +248,11 @@ Options:
 
 Examples:
   pingpong send GET https://httpbin.org/get
-  pingpong send POST https://api.example.com/users -d @body.json
-  pingpong send POST https://api.example.com/upload -f "avatar=@photo.jpg"
+  pingpong send POST https://api.mockly.codes/users -d @body.json
+  pingpong send POST https://api.mockly.codes/upload -f "avatar=@photo.jpg"
   
   # With assertions for CI/CD
-  pingpong send GET https://api.example.com/health \
+  pingpong send GET https://api.mockly.codes/health \
     --assert "status == 200" \
     --assert "time < 1000" \
     --assert "body.status == 'ok'"
@@ -297,7 +297,7 @@ pingpong collection:import <file>
 
 Examples:
   # Create API collection with chaining
-  pingpong collection:create my-api --base-url https://api.example.com
+  pingpong collection:create my-api --base-url https://api.mockly.codes
   
   # Add login request that extracts token
   pingpong collection:add my-api login --method POST --url /auth/login \
@@ -331,7 +331,7 @@ pingpong env:set dev BASE_URL https://pingpong.codes/
 pingpong env:set dev API_KEY dev_key_123
 
 pingpong env:create prod
-pingpong env:set prod BASE_URL https://api.example.com
+pingpong env:set prod BASE_URL https://api.mockly.codes
 pingpong env:set prod API_KEY prod_key_456
 
 # Activate environment
@@ -347,10 +347,10 @@ Performance testing with detailed metrics:
 
 ```bash
 # Simple load test
-pingpong load https://api.example.com/users -n 100 -c 10
+pingpong load https://api.mockly.codes/users -n 100 -c 10
 
 # Duration-based test
-pingpong load https://api.example.com/health \
+pingpong load https://api.mockly.codes/health \
   --duration 60 \
   --rate 20 \
   -c 20
@@ -443,12 +443,12 @@ Extract values from responses and use them in subsequent requests:
 
 ```bash
 # Extract token from login
-pingpong send POST https://api.example.com/auth/login \
+pingpong send POST https://api.mockly.codes/auth/login \
   -d '{"email":"user@example.com","password":"pass"}' \
   --extract "token=$.token"
 
 # Use token in next request
-pingpong send GET https://api.example.com/users/me \
+pingpong send GET https://api.mockly.codes/users/me \
   -H "Authorization: Bearer {{token}}" \
   --extract "userId=$.id"
 ```
@@ -465,17 +465,17 @@ Validate responses for CI/CD:
 
 ```bash
 # Status and timing
-pingpong send GET https://api.example.com/health \
+pingpong send GET https://api.mockly.codes/health \
   -a "status == 200" \
   -a "time < 1000"
 
 # Headers
-pingpong send GET https://api.example.com \
+pingpong send GET https://api.mockly.codes \
   -a "header.content-type == 'application/json'" \
   -a "header.server contains 'nginx'"
 
 # JSON body
-pingpong send GET https://api.example.com/users/1 \
+pingpong send GET https://api.mockly.codes/users/1 \
   -a "body.id == 1" \
   -a "body.email exists" \
   -a "body.name startsWith 'John'"
@@ -551,11 +551,11 @@ const client = new HttpClient({
 });
 
 // Simple GET
-const response = await client.get('https://api.example.com/users');
+const response = await client.get('https://api.mockly.codes/users');
 console.log(response.status, response.body);
 
 // POST with JSON
-const createResponse = await client.post('https://api.example.com/users', {
+const createResponse = await client.post('https://api.mockly.codes/users', {
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify({ name: 'John Doe', email: 'john@example.com' })
 });
@@ -570,7 +570,7 @@ For browser applications, the library automatically uses the browser entry point
 import { HttpClient } from '@pingpong/fetch';
 
 const client = new HttpClient();
-const response = await client.get('https://api.example.com/data');
+const response = await client.get('https://api.mockly.codes/data');
 ```
 
 ### Bundler Configuration
@@ -603,7 +603,7 @@ npm install @pingpong/core
 import { VariableResolver } from '@pingpong/core';
 
 const resolver = new VariableResolver({ API_KEY: 'secret123' });
-const url = resolver.resolve('https://api.example.com?key={{API_KEY}}');
+const url = resolver.resolve('https://api.mockly.codes?key={{API_KEY}}');
 ```
 
 **CookieJar** - Cookie management
@@ -639,7 +639,7 @@ const assertions = AssertionEngine.runAssertions(response, [
 import { LoadTester } from '@pingpong/core';
 
 const tester = new LoadTester({
-  target: 'https://api.example.com/users',
+  target: 'https://api.mockly.codes/users',
   phases: [{ duration: 60, arrivalRate: 10 }]
 });
 const results = await tester.run(async () => {
@@ -746,7 +746,7 @@ npm run type-check
 
 ```bash
 # 1. Create collection
-pingpong collection:create my-api --base-url https://api.example.com
+pingpong collection:create my-api --base-url https://api.mockly.codes
 
 # 2. Add login (extracts token)
 pingpong collection:add my-api login \

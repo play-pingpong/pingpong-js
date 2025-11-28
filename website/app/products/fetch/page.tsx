@@ -146,7 +146,7 @@ const client = new HttpClient();`}</code>
                   <h3 className="text-xl font-semibold text-white mb-2">Make Your First Request</h3>
                   <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
                     <code className="text-gray-300 text-sm">{`const response = await client.getJson(
-  'https://api.example.com/users'
+  'https://api.mockly.codes/users'
 );`}</code>
                   </div>
                   <Link 

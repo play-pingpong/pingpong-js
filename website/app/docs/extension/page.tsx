@@ -126,7 +126,7 @@ OPTIONS - Get allowed methods`}</code>
             </p>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
-                <code>{`https://api.example.com/users?page=1&limit=10`}</code>
+                <code>{`https://api.mockly.codes/users?page=1&limit=10`}</code>
               </pre>
             </div>
             <p className="text-gray-300 text-sm">
@@ -194,7 +194,7 @@ X-API-Key: your-api-key`}</code>
             </p>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4">
               <pre className="text-sm text-gray-300 overflow-x-auto">
-                <code>{`curl -X POST https://api.example.com/users \\
+                <code>{`curl -X POST https://api.mockly.codes/users \\
   -H "Content-Type: application/json" \\
   -H "Authorization: Bearer token" \\
   -d '{"name":"John"}'`}</code>

@@ -72,7 +72,7 @@ const CurlImportModal: React.FC<CurlImportModalProps> = ({ isOpen, onClose, onIm
             <textarea
               value={curlText}
               onChange={(e) => setCurlText(e.target.value)}
-              placeholder="Example: curl -X GET 'https://api.example.com/users?id=123' -H 'Authorization: Bearer token' -H 'Content-Type: application/json'"
+              placeholder="Example: curl -X GET 'https://api.mockly.codes/users?id=123' -H 'Authorization: Bearer token' -H 'Content-Type: application/json'"
               className="textarea-field h-40"
             />
             <p className="text-xs mt-2" style={{ color: 'var(--text-muted)' }}>

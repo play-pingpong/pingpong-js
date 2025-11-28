@@ -121,8 +121,8 @@ pp --version`}</code>
 
 Examples:
   pingpong send GET https://api.github.com/users/octocat
-  pingpong send POST https://api.example.com/users -d '{"name":"John"}'
-  pingpong send DELETE https://api.example.com/users/123`}</code>
+  pingpong send POST https://api.mockly.codes/users -d '{"name":"John"}'
+  pingpong send DELETE https://api.mockly.codes/users/123`}</code>
               </pre>
             </div>
           </div>
@@ -203,7 +203,7 @@ Examples:
                 <p className="text-gray-300 mb-2">POST with JSON body:</p>
                 <div className="bg-gray-900 border border-gray-800 rounded-lg p-4">
                   <pre className="text-sm text-gray-300">
-                    <code>{`pingpong send POST https://api.example.com/users \\
+                    <code>{`pingpong send POST https://api.mockly.codes/users \\
   -H "Content-Type: application/json" \\
   -d '{"name":"John","email":"john@example.com"}'`}</code>
                   </pre>
@@ -214,7 +214,7 @@ Examples:
                 <p className="text-gray-300 mb-2">POST with file body:</p>
                 <div className="bg-gray-900 border border-gray-800 rounded-lg p-4">
                   <pre className="text-sm text-gray-300">
-                    <code>{`pingpong send POST https://api.example.com/users -d @body.json`}</code>
+                    <code>{`pingpong send POST https://api.mockly.codes/users -d @body.json`}</code>
                   </pre>
                 </div>
               </div>
@@ -223,7 +223,7 @@ Examples:
                 <p className="text-gray-300 mb-2">File upload:</p>
                 <div className="bg-gray-900 border border-gray-800 rounded-lg p-4">
                   <pre className="text-sm text-gray-300">
-                    <code>{`pingpong send POST https://api.example.com/upload \\
+                    <code>{`pingpong send POST https://api.mockly.codes/upload \\
   -f "avatar=@photo.jpg" \\
   -f "document=@file.pdf"`}</code>
                   </pre>
@@ -234,7 +234,7 @@ Examples:
                 <p className="text-gray-300 mb-2">With proxy:</p>
                 <div className="bg-gray-900 border border-gray-800 rounded-lg p-4">
                   <pre className="text-sm text-gray-300">
-                    <code>{`pingpong send GET https://api.example.com/data \\
+                    <code>{`pingpong send GET https://api.mockly.codes/data \\
   -x http://proxy.example.com:8080`}</code>
                   </pre>
                 </div>
@@ -287,7 +287,7 @@ pp request`}</code>
             <h3 className="text-xl font-semibold text-white mb-3">Creating Collections</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
-                <code>{`pingpong collection:create my-api --base-url https://api.example.com`}</code>
+                <code>{`pingpong collection:create my-api --base-url https://api.mockly.codes`}</code>
               </pre>
             </div>
           </div>
@@ -407,7 +407,7 @@ pingpong send GET "{{BASE_URL}}/users" -H "X-API-Key: {{API_KEY}}"`}</code>
             <h3 className="text-xl font-semibold text-white mb-3">Extracting Values</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
-                <code>{`pingpong send POST https://api.example.com/auth/login \\
+                <code>{`pingpong send POST https://api.mockly.codes/auth/login \\
   -d '{"email":"user@example.com","password":"pass"}' \\
   --extract "token=$.token" \\
   --extract "userId=$.user.id"`}</code>
@@ -419,7 +419,7 @@ pingpong send GET "{{BASE_URL}}/users" -H "X-API-Key: {{API_KEY}}"`}</code>
             <h3 className="text-xl font-semibold text-white mb-3">Using Extracted Values</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
-                <code>{`pingpong send GET https://api.example.com/users/me \\
+                <code>{`pingpong send GET https://api.mockly.codes/users/me \\
   -H "Authorization: Bearer {{token}}"`}</code>
               </pre>
             </div>
@@ -456,7 +456,7 @@ pingpong send GET "{{BASE_URL}}/users" -H "X-API-Key: {{API_KEY}}"`}</code>
             <h3 className="text-xl font-semibold text-white mb-3">Status Assertions</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
-                <code>{`pingpong send GET https://api.example.com/health \\
+                <code>{`pingpong send GET https://api.mockly.codes/health \\
   -a "status == 200" \\
   -a "status >= 200 && status < 300"`}</code>
               </pre>
@@ -467,7 +467,7 @@ pingpong send GET "{{BASE_URL}}/users" -H "X-API-Key: {{API_KEY}}"`}</code>
             <h3 className="text-xl font-semibold text-white mb-3">Header Assertions</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
-                <code>{`pingpong send GET https://api.example.com \\
+                <code>{`pingpong send GET https://api.mockly.codes \\
   -a "header.content-type == 'application/json'" \\
   -a "header.cache-control exists"`}</code>
               </pre>
@@ -478,7 +478,7 @@ pingpong send GET "{{BASE_URL}}/users" -H "X-API-Key: {{API_KEY}}"`}</code>
             <h3 className="text-xl font-semibold text-white mb-3">Body Assertions</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
-                <code>{`pingpong send GET https://api.example.com/users/1 \\
+                <code>{`pingpong send GET https://api.mockly.codes/users/1 \\
   -a "body.id == 1" \\
   -a "body.email exists" \\
   -a "body.email contains '@example.com'" \\
@@ -491,7 +491,7 @@ pingpong send GET "{{BASE_URL}}/users" -H "X-API-Key: {{API_KEY}}"`}</code>
             <h3 className="text-xl font-semibold text-white mb-3">Timing Assertions</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
-                <code>{`pingpong send GET https://api.example.com/data \\
+                <code>{`pingpong send GET https://api.mockly.codes/data \\
   -a "time < 1000"  # Response time less than 1 second`}</code>
               </pre>
             </div>
@@ -525,7 +525,7 @@ pingpong send GET "{{BASE_URL}}/users" -H "X-API-Key: {{API_KEY}}"`}</code>
             <h3 className="text-xl font-semibold text-white mb-3">Basic Load Test</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
-                <code>{`pingpong load https://api.example.com/users \\
+                <code>{`pingpong load https://api.mockly.codes/users \\
   -n 100 \\
   -c 10`}</code>
               </pre>
@@ -540,7 +540,7 @@ pingpong send GET "{{BASE_URL}}/users" -H "X-API-Key: {{API_KEY}}"`}</code>
             <h3 className="text-xl font-semibold text-white mb-3">Duration-Based Test</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
-                <code>{`pingpong load https://api.example.com/health \\
+                <code>{`pingpong load https://api.mockly.codes/health \\
   --duration 60 \\
   --rate 20 \\
   -c 20`}</code>
@@ -577,7 +577,7 @@ pingpong send GET "{{BASE_URL}}/users" -H "X-API-Key: {{API_KEY}}"`}</code>
             <h3 className="text-xl font-semibold text-white mb-3">Export Results</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
-                <code>{`pingpong load https://api.example.com/users -n 100 -c 10 -o results.json`}</code>
+                <code>{`pingpong load https://api.mockly.codes/users -n 100 -c 10 -o results.json`}</code>
               </pre>
             </div>
             <p className="text-gray-300 text-sm">

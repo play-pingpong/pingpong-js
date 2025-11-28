@@ -39,8 +39,8 @@ import {
 
 // Variable substitution
 const resolver = new VariableResolver({ API_KEY: 'secret123' });
-const url = resolver.resolve('https://api.example.com?key={{API_KEY}}');
-// → https://api.example.com?key=secret123
+const url = resolver.resolve('https://api.mockly.codes?key={{API_KEY}}');
+// → https://api.mockly.codes?key=secret123
 
 // JSON extraction
 const data = { user: { id: 123, name: 'John' } };
@@ -70,7 +70,7 @@ Substitute variables in strings with support for multiple formats.
 import { VariableResolver } from '@pingpong/core';
 
 const vars = {
-  BASE_URL: 'https://api.example.com',
+  BASE_URL: 'https://api.mockly.codes',
   API_KEY: 'secret123',
   VERSION: 'v1'
 };
@@ -79,13 +79,13 @@ const resolver = new VariableResolver(vars);
 
 // Supports multiple formats
 resolver.resolve('{{BASE_URL}}/{{VERSION}}/users');
-// → https://api.example.com/v1/users
+// → https://api.mockly.codes/v1/users
 
 resolver.resolve('${BASE_URL}/users');
-// → https://api.example.com/users
+// → https://api.mockly.codes/users
 
 resolver.resolve('$BASE_URL/users?key=$API_KEY');
-// → https://api.example.com/users?key=secret123
+// → https://api.mockly.codes/users?key=secret123
 
 // Nested objects
 resolver.resolve('{{user.name}}'); // Supports nested paths
@@ -235,7 +235,7 @@ const tester = new LoadTester();
 
 // Simple load test
 const results = await tester.run({
-  url: 'https://api.example.com/users',
+  url: 'https://api.mockly.codes/users',
   method: 'GET',
   totalRequests: 100,
   concurrency: 10
@@ -243,7 +243,7 @@ const results = await tester.run({
 
 // Advanced configuration
 const results = await tester.run({
-  url: 'https://api.example.com/users',
+  url: 'https://api.mockly.codes/users',
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify({ name: 'Test User' }),
@@ -317,7 +317,7 @@ async function testAPI() {
   const jar = new CookieJar();
   
   // Login
-  const loginResponse = await fetch('https://api.example.com/auth/login', {
+  const loginResponse = await fetch('https://api.mockly.codes/auth/login', {
     method: 'POST',
     body: JSON.stringify({ email: 'user@example.com', password: 'pass' })
   });
@@ -341,7 +341,7 @@ import { VariableResolver } from '@pingpong/core';
 
 const envs = {
   dev: { BASE_URL: 'https://pingpong.codes/', API_KEY: 'dev_key' },
-  prod: { BASE_URL: 'https://api.example.com', API_KEY: 'prod_key' }
+  prod: { BASE_URL: 'https://api.mockly.codes', API_KEY: 'prod_key' }
 };
 
 const resolver = new VariableResolver(envs.dev);
@@ -378,7 +378,7 @@ async function benchmarkAPI() {
   const tester = new LoadTester();
   
   const results = await tester.run({
-    url: 'https://api.example.com/health',
+    url: 'https://api.mockly.codes/health',
     method: 'GET',
     phases: [
       { duration: 10, arrivalRate: 1 },
