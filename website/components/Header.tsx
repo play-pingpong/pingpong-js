@@ -8,7 +8,7 @@ export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   return (
-    <header className="bg-dark-bg sticky top-0 z-50">
+    <header className="bg-dark-bg fixed top-0 left-0 right-0 z-[100]">
       <nav className="container mx-auto px-4 py-3">
         <div className="flex items-center justify-between">
           {/* Logo - PingPong Minimalist */}

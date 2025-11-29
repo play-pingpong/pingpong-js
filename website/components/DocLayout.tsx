@@ -29,8 +29,9 @@ export default function DocLayout({
 }: DocLayoutProps) {
   const [activeSection, setActiveSection] = useState<string>('')
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
-  const [navLeft, setNavLeft] = useState<number>(0)
+  const [isNavFixed, setIsNavFixed] = useState(true)
   const containerRef = useRef<HTMLDivElement>(null)
+  const footerRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const sections = navItems.flatMap(item => 
@@ -111,18 +112,25 @@ export default function DocLayout({
     }
   }, [navItems])
 
-  // Calculate left position for fixed navigation
+  // Handle scroll to detect when near footer
   useEffect(() => {
-    const updateNavPosition = () => {
-      if (containerRef.current) {
-        const rect = containerRef.current.getBoundingClientRect()
-        setNavLeft(rect.left)
+    const handleScroll = () => {
+      if (footerRef.current) {
+        const footerRect = footerRef.current.getBoundingClientRect()
+        const footerDistanceFromTop = footerRect.top
+        
+        // When footer is less than 600px from top of viewport, make nav moveable
+        // Otherwise keep it fixed
+        if (footerDistanceFromTop < 600) {
+          setIsNavFixed(false)
+        } else {
+          setIsNavFixed(true)
+        }
       }
     }
 
-    updateNavPosition()
-    window.addEventListener('resize', updateNavPosition)
-    return () => window.removeEventListener('resize', updateNavPosition)
+    window.addEventListener('scroll', handleScroll)
+    return () => window.removeEventListener('scroll', handleScroll)
   }, [])
 
   const scrollToSection = (id: string) => {
@@ -168,7 +176,7 @@ export default function DocLayout({
   }
 
   return (
-    <div className="bg-dark-bg min-h-screen">
+    <div className="bg-dark-bg min-h-screen pt-16">
       {/* Mobile Header */}
       <div className="md:hidden sticky top-0 z-50 bg-dark-bg border-b border-dark-border px-4 py-3 flex items-center justify-between">
         <div className="text-sm font-medium text-white truncate">{title}</div>
@@ -192,37 +200,43 @@ export default function DocLayout({
       {/* Main Container */}
       <div ref={containerRef} className="container mx-auto max-w-7xl px-4 py-8 lg:py-12">
         <div className="flex gap-8">
-          {/* Left Navigation - Fixed but positioned correctly */}
-          <div className="hidden md:block md:w-72 flex-shrink-0">
+          {/* Left Navigation - Fixed until footer, then moveable */}
+          <div className="hidden md:block md:w-80 flex-shrink-0">
             <nav 
-              className="fixed space-y-0.5 max-h-[calc(100vh-100px)] overflow-y-auto w-72"
+              className={`w-80 space-y-0.5 p-6 overflow-y-auto ${
+                isNavFixed 
+                  ? 'fixed h-screen' 
+                  : 'relative'
+              }`}
               style={{
-                left: `${navLeft}px`,
-                top: '128px'
+                transition: 'position 0.3s ease-in-out'
               }}
             >
               {navItems.map(item => renderNavItem(item))}
             </nav>
           </div>
 
-          {/* Right Content */}
+          {/* Right Content - Scrollable area */}
           <main className="flex-1">
-            <div className="max-w-4xl">
-              {/* Header with border */}
-              <div className="mb-12 pb-8 border-b border-dark-border">
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="text-accent-cyan text-4xl">{icon}</div>
-                  <div>
-                    <h1 className="text-4xl font-bold text-white">{title}</h1>
-                    <p className="text-gray-400 text-sm mt-1">{description}</p>
-                  </div>
+            {/* Header with border */}
+            <div className="mb-12 pb-8 border-b border-dark-border">
+              <div className="flex items-center gap-3 mb-3">
+                <div className="text-accent-cyan text-4xl">{icon}</div>
+                <div>
+                  <h1 className="text-4xl font-bold text-white">{title}</h1>
+                  <p className="text-gray-400 text-sm mt-1">{description}</p>
                 </div>
               </div>
+            </div>
 
+            <div className="max-w-4xl">
               {/* Documentation Content */}
               <div className="prose prose-invert prose-lg max-w-none">
                 {children}
               </div>
+
+              {/* Footer Reference Point - Hidden but tracks position */}
+              <div ref={footerRef} className="mt-20 pt-20" />
             </div>
           </main>
         </div>
