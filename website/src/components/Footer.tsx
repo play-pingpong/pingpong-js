@@ -30,7 +30,7 @@ export default function Footer() {
             <ul className="space-y-2 text-gray-400">
               <li>
                 <Link 
-                  href="/docs/extension" 
+                  to="/docs/extension" 
                   className="hover:text-white transition-colors text-sm"
                 >
                   Extension
@@ -38,7 +38,7 @@ export default function Footer() {
               </li>
               <li>
                 <Link 
-                  href="/docs/cli" 
+                  to="/docs/cli" 
                   className="hover:text-white transition-colors text-sm"
                 >
                   CLI
@@ -46,7 +46,7 @@ export default function Footer() {
               </li>
               <li>
                 <Link 
-                  href="/docs/fetch" 
+                  to="/docs/fetch" 
                   className="hover:text-white transition-colors text-sm"
                 >
                   Fetch
@@ -61,7 +61,7 @@ export default function Footer() {
             <ul className="space-y-2 text-gray-400">
               <li>
                 <Link 
-                  href="/blog/extension" 
+                  to="/blog/extension" 
                   className="hover:text-white transition-colors text-sm"
                 >
                   Blog
@@ -86,7 +86,7 @@ export default function Footer() {
             <ul className="space-y-2 text-gray-400">
               <li>
                 <Link 
-                  href="/privacy" 
+                  to="/privacy" 
                   className="hover:text-white transition-colors text-sm"
                 >
                   Privacy
@@ -94,7 +94,7 @@ export default function Footer() {
               </li>
               <li>
                 <Link 
-                  href="/contributing" 
+                  to="/contributing" 
                   className="hover:text-white transition-colors text-sm"
                 >
                   Contributing
