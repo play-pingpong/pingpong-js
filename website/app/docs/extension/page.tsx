@@ -406,8 +406,8 @@ $.user.email          // User email`}</code>
       <section id="keyboard-shortcuts" className="mb-16 scroll-mt-20">
         <h2 className="text-3xl font-bold text-white mb-4">Keyboard Shortcuts</h2>
         
-        <div className="pl-6 border-l-4 border-accent-cyan">
-          <div className="grid md:grid-cols-2 gap-4">
+        <div className="pl-6 border-l-4 border-accent-cyan inline-block w-full">
+          <div className="flex flex-col md:flex-row gap-12">
             <div>
               <h3 className="text-lg font-semibold text-white mb-3">Request</h3>
               <ul className="space-y-2 text-gray-300 text-sm">

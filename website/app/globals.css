@@ -3,41 +3,142 @@
 @tailwind utilities;
 
 @layer base {
+  /* Global resets */
+  * {
+    @apply m-0 p-0 box-border;
+  }
+
+  *::before,
+  *::after {
+    @apply m-0 p-0 box-border;
+  }
+
   html {
-    @apply bg-dark-bg overflow-x-hidden;
+    @apply bg-dark-bg overflow-x-hidden text-base font-sans;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   body {
-    @apply bg-dark-bg text-gray-100 overflow-x-hidden;
+    @apply bg-dark-bg text-gray-100 overflow-x-hidden leading-normal;
+    min-height: 100vh;
   }
 
-  /* Comprehensive heading resets */
-  h1, h2, h3, h4, h5, h6 {
+  /* Remove default margins and padding from all elements */
+  h1, h2, h3, h4, h5, h6,
+  p, ul, ol, dl, dd,
+  blockquote, pre,
+  form, fieldset, legend,
+  table, tbody, thead, tr, th, td {
     @apply m-0 p-0;
   }
 
+  /* Heading resets */
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-bold leading-tight;
+  }
+
   h1 {
-    @apply text-4xl font-bold;
+    @apply text-4xl;
   }
 
   h2 {
-    @apply text-3xl font-bold;
+    @apply text-3xl;
   }
 
   h3 {
-    @apply text-xl font-semibold;
+    @apply text-xl;
   }
 
   h4 {
-    @apply text-lg font-semibold;
+    @apply text-lg;
   }
 
-  h5 {
-    @apply text-base font-semibold;
+  h5, h6 {
+    @apply text-base;
   }
 
-  h6 {
-    @apply text-sm font-semibold;
+  /* List resets */
+  ul, ol {
+    @apply list-none;
+  }
+
+  li {
+    @apply m-0 p-0;
+  }
+
+  /* Link resets */
+  a {
+    @apply bg-transparent no-underline;
+    color: inherit;
+  }
+
+  /* Button resets */
+  button {
+    @apply bg-transparent border-0 cursor-pointer;
+    font: inherit;
+    color: inherit;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+  }
+
+  input, textarea, select {
+    font: inherit;
+    color: inherit;
+  }
+
+  /* Table resets */
+  table {
+    border-collapse: collapse;
+    border-spacing: 0;
+  }
+
+  th, td {
+    @apply text-left;
+  }
+
+  /* Form element resets */
+  input, textarea, select {
+    @apply m-0;
+  }
+
+  fieldset {
+    @apply border-0;
+  }
+
+  /* Code resets */
+  code, kbd, samp {
+    @apply font-mono text-sm;
+  }
+
+  /* Blockquote and pre resets */
+  blockquote, pre {
+    @apply m-0 p-0;
+  }
+
+  /* HR reset */
+  hr {
+    @apply border-0 border-t border-dark-border my-4;
+  }
+
+  /* Image resets */
+  img {
+    @apply max-w-full h-auto block;
+  }
+
+  /* Strong and emphasis */
+  strong {
+    @apply font-bold;
+  }
+
+  em {
+    @apply italic;
+  }
+
+  /* Small text */
+  small {
+    @apply text-sm;
   }
 }
 
