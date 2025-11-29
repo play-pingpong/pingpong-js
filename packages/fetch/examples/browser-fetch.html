@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>@pingpong/fetch Browser Example</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      color: #333;
+    }
+
+    .container {
+      background: white;
+      border-radius: 8px;
+      padding: 30px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+    }
+
+    h1 {
+      color: #667eea;
+      margin-bottom: 10px;
+    }
+
+    .subtitle {
+      color: #999;
+      margin-bottom: 20px;
+    }
+
+    .button-group {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin: 20px 0;
+    }
+
+    button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 4px;
+      background: #667eea;
+      color: white;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      transition: background 0.3s;
+    }
+
+    button:hover {
+      background: #764ba2;
+    }
+
+    button:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+
+    .output {
+      background: #f5f5f5;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      padding: 15px;
+      margin: 20px 0;
+      font-family: 'Courier New', monospace;
+      font-size: 13px;
+      max-height: 400px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+
+    .loading {
+      color: #667eea;
+    }
+
+    .success {
+      color: #28a745;
+    }
+
+    .error {
+      color: #dc3545;
+    }
+
+    .info {
+      background: #e7f3ff;
+      border-left: 4px solid #2196F3;
+      padding: 10px;
+      border-radius: 4px;
+      margin: 20px 0;
+      color: #0c5460;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🏓 @pingpong/fetch Browser Example</h1>
+    <p class="subtitle">Example: Using @pingpong/fetch in the browser</p>
+
+    <div class="info">
+      ℹ️ This example shows how to use @pingpong/fetch in browser environments. The library automatically detects the environment and uses the native fetch() API.
+    </div>
+
+    <div class="button-group">
+      <button onclick="getRequest()">GET Request</button>
+      <button onclick="postRequest()">POST Request</button>
+      <button onclick="errorRequest()">Error Handling</button>
+      <button onclick="clearOutput()">Clear Output</button>
+    </div>
+
+    <div class="output" id="output">Ready to run examples...</div>
+  </div>
+
+  <script type="module">
+    import { HttpClient } from '@pingpong/fetch';
+
+    // Create client
+    const client = new HttpClient({
+      timeout: 5000,
+      baseURL: 'https://api.mockly.codes'
+    });
+
+    // Expose functions to global scope
+    window.getRequest = async () => {
+      log('📝 GET Request...');
+      try {
+        const response = await client.get('/users/1');
+        log(`Status: ${response.status}`);
+        log(`Response Time: ${response.time}ms`);
+        
+        const user = response.json();
+        log('User Data:');
+        log(JSON.stringify(user, null, 2), 'success');
+      } catch (error) {
+        log(`Error: ${error.message}`, 'error');
+      }
+    };
+
+    window.postRequest = async () => {
+      log('📝 POST Request...');
+      try {
+        const response = await client.post('/users', {
+          name: 'Browser User',
+          email: 'browser@example.com'
+        });
+
+        log(`Status: ${response.status}`);
+        
+        if (response.ok()) {
+          const newUser = response.json();
+          log('Created User:');
+          log(JSON.stringify(newUser, null, 2), 'success');
+        } else {
+          log(`Error: ${response.statusText}`, 'error');
+        }
+      } catch (error) {
+        log(`Error: ${error.message}`, 'error');
+      }
+    };
+
+    window.errorRequest = async () => {
+      log('📝 Error Handling...');
+      try {
+        const response = await client.get('/users/99999');
+        log(`Status: ${response.status}`);
+        
+        if (response.isError()) {
+          log('Error detected!', 'error');
+          log(`Status Code: ${response.status}`);
+        }
+      } catch (error) {
+        log(`Network Error: ${error.message}`, 'error');
+      }
+    };
+
+    window.clearOutput = () => {
+      document.getElementById('output').textContent = '';
+    };
+
+    window.log = (message, type = '') => {
+      const output = document.getElementById('output');
+      const className = type ? ` class="${type}"` : '';
+      output.innerHTML += `<div${className}>${escapeHtml(message)}</div>`;
+      output.scrollTop = output.scrollHeight;
+    };
+
+    window.escapeHtml = (text) => {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    };
+
+    log('✅ @pingpong/fetch loaded and ready!');
+    log('Click buttons above to run examples', 'info');
+  </script>
+</body>
+</html>
+

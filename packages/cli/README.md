@@ -7,7 +7,7 @@ Fast, beautiful, and powerful command-line API testing tool.
 
 ## ✨ Features
 
-- 🚀 **Blazing fast** - Built with Undici (2-3x faster than native fetch)
+- 🚀 **Blazing fast** - Built with Undici (2-3x faster than native fetch), ~42KB gzipped
 - 🎨 **Beautiful output** - Colorful responses with syntax highlighting
 - 📝 **Interactive mode** - Build requests with guided prompts
 - 📁 **Collections** - Organize and reuse requests
@@ -29,6 +29,13 @@ npm install -g @pingpong/cli
 npx @pingpong/cli send GET https://api.github.com/users/octocat
 ```
 
+## ⚡ Performance
+
+- **Bundle Size**: ~42KB gzipped (optimized with minification)
+- **Build Time**: Fast compilation with TypeScript
+- **Runtime Speed**: Built on Undici for maximum performance
+- **Memory Usage**: Efficient multipart/form-data handling
+
 ## 🚀 Quick Start
 
 ```bash
@@ -46,6 +53,21 @@ pingpong request
 # Load testing
 pingpong load https://api.mockly.codes/health -n 100 -c 10
 ```
+
+## 📖 Examples
+
+Check out the [examples](./examples) directory for complete working examples of all features:
+
+- **[Basic Requests](./examples/simple-get.sh)** - GET, POST, Headers
+- **[Request Chaining](./examples/request-chaining.sh)** - Extract and reuse values
+- **[Collections](./examples/collection-create.sh)** - Organize and manage requests
+- **[Assertions](./examples/assertions-basic.sh)** - Validate responses
+- **[File Operations](./examples/file-upload.sh)** - Upload files and send from files
+- **[Load Testing](./examples/load-test-basic.sh)** - Performance testing
+- **[Advanced Features](./examples/proxy-support.sh)** - Proxies, cookies, interactive mode
+- **[CI/CD Integration](./examples/ci-cd-integration.sh)** - GitHub Actions workflow
+
+See [examples/README.md](./examples/README.md) for complete example documentation.
 
 ## 📚 Commands
 
