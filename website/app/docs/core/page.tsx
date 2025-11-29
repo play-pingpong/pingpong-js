@@ -32,14 +32,14 @@ export default function CoreDocs() {
           API automation, and request/response manipulation. Used by the PingPong CLI and Browser Extension.
         </p>
         
-        <div className="bg-yellow-900/20 border border-yellow-600/50 rounded-lg p-4 mb-6">
-          <p className="text-yellow-200 text-sm">
+        <div className="border-l-4 border-accent-cyan rounded-lg p-4 mb-6">
+          <p className="text-gray-300 text-sm">
             <strong>Note:</strong> For HTTP requests, use <Link href="/docs/fetch" className="text-primary-400 hover:text-primary-300 underline">@pingpong/fetch</Link> instead. 
             Core focuses on testing utilities and is used internally by the CLI.
           </p>
         </div>
 
-        <div className="bg-dark-surface border border-dark-border rounded-lg p-6 mb-6">
+        <div className="p-6 border-l-4 border-accent-cyan mb-6">
           <h3 className="text-xl font-semibold text-white mb-4">Features</h3>
           <ul className="space-y-2 text-gray-300">
             <li className="flex items-start gap-2">
@@ -129,7 +129,7 @@ resolver.resolve('\$BASE_URL/users?key=\$API_KEY');
 
           <div>
             <h3 className="text-xl font-semibold text-white mb-3">Methods</h3>
-            <div className="bg-dark-surface border border-dark-border rounded-lg p-6">
+            <div className="p-6 border-l-4 border-accent-cyan">
               <ul className="space-y-2 text-gray-300 text-sm">
                 <li><code className="bg-gray-900 px-2 py-1 rounded">resolve(input: string): string</code> - Replace variables in string</li>
                 <li><code className="bg-gray-900 px-2 py-1 rounded">resolveObject(obj: any): any</code> - Deep resolve variables in objects</li>
@@ -182,7 +182,7 @@ JSONPath.extract(data, '$.user.emails[*]');
 
           <div>
             <h3 className="text-xl font-semibold text-white mb-3">Supported Syntax</h3>
-            <div className="bg-dark-surface border border-dark-border rounded-lg p-6">
+            <div className="p-6 border-l-4 border-accent-cyan">
               <ul className="space-y-2 text-gray-300 text-sm">
                 <li><code className="bg-gray-900 px-2 py-1 rounded">$.property</code> - Root property</li>
                 <li><code className="bg-gray-900 px-2 py-1 rounded">$.nested.value</code> - Nested property</li>
@@ -233,7 +233,7 @@ const allPassed = results.every(r => r.passed);`}</code>
 
           <div>
             <h3 className="text-xl font-semibold text-white mb-3">Supported Operators</h3>
-            <div className="bg-dark-surface border border-dark-border rounded-lg p-6">
+            <div className="p-6 border-l-4 border-accent-cyan">
               <ul className="space-y-2 text-gray-300 text-sm">
                 <li><code className="bg-gray-900 px-2 py-1 rounded">==</code>, <code className="bg-gray-900 px-2 py-1 rounded">!=</code> - Equality</li>
                 <li><code className="bg-gray-900 px-2 py-1 rounded">&gt;</code>, <code className="bg-gray-900 px-2 py-1 rounded">&gt;=</code>, <code className="bg-gray-900 px-2 py-1 rounded">&lt;</code>, <code className="bg-gray-900 px-2 py-1 rounded">&lt;=</code> - Comparison</li>
@@ -246,7 +246,7 @@ const allPassed = results.every(r => r.passed);`}</code>
 
           <div>
             <h3 className="text-xl font-semibold text-white mb-3">Supported Paths</h3>
-            <div className="bg-dark-surface border border-dark-border rounded-lg p-6">
+            <div className="p-6 border-l-4 border-accent-cyan">
               <ul className="space-y-2 text-gray-300 text-sm">
                 <li><code className="bg-gray-900 px-2 py-1 rounded">status</code> - HTTP status code</li>
                 <li><code className="bg-gray-900 px-2 py-1 rounded">time</code> - Response time in milliseconds</li>
@@ -297,7 +297,7 @@ jar.import(exported);`}</code>
 
           <div>
             <h3 className="text-xl font-semibold text-white mb-3">Methods</h3>
-            <div className="bg-dark-surface border border-dark-border rounded-lg p-6">
+            <div className="p-6 border-l-4 border-accent-cyan">
               <ul className="space-y-2 text-gray-300 text-sm">
                 <li><code className="bg-gray-900 px-2 py-1 rounded">setCookie(cookieString, url?)</code> - Add cookie</li>
                 <li><code className="bg-gray-900 px-2 py-1 rounded">getCookiesForRequest(url)</code> - Get cookies for URL</li>
@@ -352,7 +352,7 @@ const results = await tester.run({
 
           <div>
             <h3 className="text-xl font-semibold text-white mb-3">Metrics Provided</h3>
-            <div className="bg-dark-surface border border-dark-border rounded-lg p-6">
+            <div className="p-6 border-l-4 border-accent-cyan">
               <ul className="space-y-2 text-gray-300 text-sm">
                 <li><strong className="text-white">Latency:</strong> min, mean, median, p95, p99, max</li>
                 <li><strong className="text-white">Throughput:</strong> requests/sec, bytes/sec</li>

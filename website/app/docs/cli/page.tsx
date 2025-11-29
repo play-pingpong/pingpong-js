@@ -35,7 +35,7 @@ export default function CLIDocs() {
           Built with Undici for maximum performance, it&apos;s 2-3x faster than native fetch.
         </p>
         
-        <div className="bg-dark-surface border border-dark-border rounded-lg p-6 mb-6">
+        <div className="p-6 border-l-4 border-accent-cyan mb-6">
           <h3 className="text-xl font-semibold text-white mb-4">Why PingPong CLI?</h3>
           <ul className="space-y-2 text-gray-300">
             <li className="flex items-start gap-2">
@@ -129,7 +129,7 @@ Examples:
 
           <div>
             <h3 className="text-xl font-semibold text-white mb-3">Options</h3>
-            <div className="bg-dark-surface border border-dark-border rounded-lg p-6">
+            <div className="p-6 border-l-4 border-accent-cyan">
               <table className="w-full text-sm text-gray-300">
                 <thead>
                   <tr className="border-b border-dark-border">
@@ -329,7 +329,7 @@ pingpong collection:run my-api --show-headers`}</code>
 
           <div>
             <h3 className="text-xl font-semibold text-white mb-3">Collection Commands</h3>
-            <div className="bg-dark-surface border border-dark-border rounded-lg p-6">
+            <div className="p-6 border-l-4 border-accent-cyan">
               <ul className="space-y-2 text-gray-300 text-sm">
                 <li><code className="bg-gray-900 px-2 py-1 rounded">collection:create</code> - Create new collection</li>
                 <li><code className="bg-gray-900 px-2 py-1 rounded">collection:add</code> - Add request to collection</li>
@@ -380,7 +380,7 @@ pingpong send GET "{{BASE_URL}}/users" -H "X-API-Key: {{API_KEY}}"`}</code>
 
           <div>
             <h3 className="text-xl font-semibold text-white mb-3">Environment Commands</h3>
-            <div className="bg-dark-surface border border-dark-border rounded-lg p-6">
+            <div className="p-6 border-l-4 border-accent-cyan">
               <ul className="space-y-2 text-gray-300 text-sm">
                 <li><code className="bg-gray-900 px-2 py-1 rounded">env:create</code> - Create new environment</li>
                 <li><code className="bg-gray-900 px-2 py-1 rounded">env:set</code> - Set variable in environment</li>
@@ -430,7 +430,7 @@ pingpong send GET "{{BASE_URL}}/users" -H "X-API-Key: {{API_KEY}}"`}</code>
 
           <div>
             <h3 className="text-xl font-semibold text-white mb-3">JSONPath Syntax</h3>
-            <div className="bg-dark-surface border border-dark-border rounded-lg p-6">
+            <div className="p-6 border-l-4 border-accent-cyan">
               <ul className="space-y-2 text-gray-300 text-sm">
                 <li><code className="bg-gray-900 px-2 py-1 rounded">$.property</code> - Root property</li>
                 <li><code className="bg-gray-900 px-2 py-1 rounded">$.nested.value</code> - Nested property</li>
@@ -499,7 +499,7 @@ pingpong send GET "{{BASE_URL}}/users" -H "X-API-Key: {{API_KEY}}"`}</code>
 
           <div>
             <h3 className="text-xl font-semibold text-white mb-3">Supported Operators</h3>
-            <div className="bg-dark-surface border border-dark-border rounded-lg p-6">
+            <div className="p-6 border-l-4 border-accent-cyan">
               <ul className="space-y-2 text-gray-300 text-sm">
                 <li><code className="bg-gray-900 px-2 py-1 rounded">==</code>, <code className="bg-gray-900 px-2 py-1 rounded">!=</code> - Equality</li>
                 <li><code className="bg-gray-900 px-2 py-1 rounded">&gt;</code>, <code className="bg-gray-900 px-2 py-1 rounded">&gt;=</code>, <code className="bg-gray-900 px-2 py-1 rounded">&lt;</code>, <code className="bg-gray-900 px-2 py-1 rounded">&lt;=</code> - Comparison</li>
@@ -562,7 +562,7 @@ pingpong send GET "{{BASE_URL}}/users" -H "X-API-Key: {{API_KEY}}"`}</code>
 
           <div>
             <h3 className="text-xl font-semibold text-white mb-3">Metrics Provided</h3>
-            <div className="bg-dark-surface border border-dark-border rounded-lg p-6">
+            <div className="p-6 border-l-4 border-accent-cyan">
               <ul className="space-y-2 text-gray-300 text-sm">
                 <li><strong className="text-white">Latency:</strong> min, mean, median, p95, p99, max</li>
                 <li><strong className="text-white">Throughput:</strong> requests/sec, bytes/sec</li>

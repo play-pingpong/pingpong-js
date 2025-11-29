@@ -5,23 +5,23 @@ export default function CLIBlog() {
   const posts = [
     {
       title: "Getting Started with PingPong CLI",
-      excerpt: "Learn how to install and use the PingPong CLI for API testing from your terminal.",
-      date: "November 14, 2025",
-      author: "CLI Team",
+      excerpt: "A comprehensive guide to installing and using PingPong CLI for API testing automation.",
+      date: "November 20, 2025",
+      author: "PingPong Team",
       slug: "getting-started-cli"
     },
     {
       title: "Load Testing Your APIs with PingPong",
-      excerpt: "Performance test your APIs using the powerful load-test command.",
-      date: "November 8, 2025",
+      excerpt: "Learn how to use PingPong CLI for performance testing and load testing your APIs.",
+      date: "November 12, 2025",
       author: "Dev Team",
       slug: "load-testing-guide"
     },
     {
-      title: "Integrating PingPong CLI in CI/CD Pipelines",
-      excerpt: "Automate API testing in your GitHub Actions, GitLab CI, or Jenkins workflows.",
-      date: "November 2, 2025",
-      author: "DevOps Team",
+      title: "CI/CD Integration: Automate Your API Tests",
+      excerpt: "Integrate PingPong CLI into GitHub Actions, Jenkins, and other CI/CD platforms.",
+      date: "November 8, 2025",
+      author: "PingPong Team",
       slug: "cicd-integration"
     },
   ]
@@ -31,17 +31,17 @@ export default function CLIBlog() {
       <div className="container mx-auto px-4 py-12">
         <div className="max-w-4xl mx-auto">
           <div className="mb-12">
-            <h1 className="text-4xl font-bold mb-4 text-white">CLI Blog</h1>
-            <p className="text-xl text-gray-300">
-              Command-line tips, automation guides, and CLI updates
+            <h1 className="text-4xl font-bold mb-4 text-white">CLI Tool Blog</h1>
+            <p className="text-gray-300">
+              Tutorials and guides for automating API testing with PingPong CLI
             </p>
           </div>
 
-          <div className="space-y-8">
+          <div className="space-y-6">
             {posts.map((post) => (
-              <article key={post.slug} className="bg-dark-surface border border-dark-border rounded-lg p-8 hover:border-primary-600/50 hover:shadow-xl transition-all">
+              <article key={post.slug} className="p-6 border-l-4 border-accent-purple hover:border-accent-purple/60 transition">
                 <h2 className="text-2xl font-semibold mb-3">
-                  <Link href={`/blog/cli/${post.slug}`} className="text-white hover:text-primary-400">
+                  <Link href={`/blog/cli/${post.slug}`} className="text-white hover:text-accent-purple transition">
                     {post.title}
                   </Link>
                 </h2>
@@ -58,16 +58,12 @@ export default function CLIBlog() {
                 <p className="text-gray-300 mb-4">{post.excerpt}</p>
                 <Link 
                   href={`/blog/cli/${post.slug}`}
-                  className="text-primary-400 font-semibold hover:text-primary-300 inline-flex items-center gap-2"
+                  className="text-accent-purple hover:text-accent-purple/80 font-semibold flex items-center gap-2 transition text-sm"
                 >
-                  Read more <ArrowRight size={16} />
+                  Read More <ArrowRight size={16} />
                 </Link>
               </article>
             ))}
-          </div>
-
-          <div className="mt-12 text-center">
-            <p className="text-gray-400">More posts coming soon...</p>
           </div>
         </div>
       </div>

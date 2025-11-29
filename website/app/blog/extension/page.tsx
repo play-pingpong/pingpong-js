@@ -32,16 +32,16 @@ export default function ExtensionBlog() {
         <div className="max-w-4xl mx-auto">
           <div className="mb-12">
             <h1 className="text-4xl font-bold mb-4 text-white">Browser Extension Blog</h1>
-            <p className="text-xl text-gray-300">
+            <p className="text-gray-300">
               Updates, tips, and tutorials for the PingPong browser extension
             </p>
           </div>
 
-          <div className="space-y-8">
+          <div className="space-y-6">
             {posts.map((post) => (
-              <article key={post.slug} className="bg-dark-surface border border-dark-border rounded-lg p-8 hover:border-primary-600/50 hover:shadow-xl transition-all">
+              <article key={post.slug} className="p-6 border-l-4 border-accent-cyan hover:border-accent-cyan/60 transition">
                 <h2 className="text-2xl font-semibold mb-3">
-                  <Link href={`/blog/extension/${post.slug}`} className="text-white hover:text-primary-400">
+                  <Link href={`/blog/extension/${post.slug}`} className="text-white hover:text-accent-cyan transition">
                     {post.title}
                   </Link>
                 </h2>
@@ -58,16 +58,12 @@ export default function ExtensionBlog() {
                 <p className="text-gray-300 mb-4">{post.excerpt}</p>
                 <Link 
                   href={`/blog/extension/${post.slug}`}
-                  className="text-primary-400 font-semibold hover:text-primary-300 inline-flex items-center gap-2"
+                  className="text-accent-cyan hover:text-accent-cyan/80 font-semibold flex items-center gap-2 transition text-sm"
                 >
-                  Read more <ArrowRight size={16} />
+                  Read More <ArrowRight size={16} />
                 </Link>
               </article>
             ))}
-          </div>
-
-          <div className="mt-12 text-center">
-            <p className="text-gray-400">More posts coming soon...</p>
           </div>
         </div>
       </div>

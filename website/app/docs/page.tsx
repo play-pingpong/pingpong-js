@@ -6,61 +6,67 @@ export default function DocsHome() {
     <div className="bg-dark-bg min-h-screen">
       <div className="container mx-auto px-4 py-20">
         <div className="max-w-4xl mx-auto text-center mb-16">
-          <h1 className="text-5xl font-bold text-white mb-6">Documentation</h1>
-          <p className="text-xl text-gray-300">
-            Complete guides and references for PingPong Extension, CLI, and Fetch
+          <h1 className="text-4xl font-bold text-white mb-4">Documentation</h1>
+          <p className="text-gray-300">
+            Complete guides and references for all PingPong products
           </p>
         </div>
 
-        <div className="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">
+        <div className="grid md:grid-cols-3 gap-6 max-w-6xl mx-auto mb-16">
           {/* Extension Docs */}
-          <div className="bg-dark-surface border border-dark-border rounded-lg p-8 hover:border-primary-600/50 transition-all">
-            <Chrome className="text-primary-400 mb-4" size={48} />
-            <h2 className="text-2xl font-semibold mb-4 text-white">Extension</h2>
-            <p className="text-gray-300 mb-6">
+          <div className="p-6 border-l-4 border-accent-cyan hover:border-accent-cyan/60 transition">
+            <div className="flex items-center gap-3 mb-3">
+              <Chrome className="text-accent-cyan" size={24} />
+              <h2 className="text-lg font-bold text-white">Extension</h2>
+            </div>
+            <p className="text-gray-400 text-sm mb-4">
               Learn how to test APIs using the browser extension
             </p>
             <Link 
               href="/docs/extension"
-              className="text-primary-400 font-semibold hover:text-primary-300 flex items-center gap-2"
+              className="text-accent-cyan font-semibold hover:text-accent-cyan/80 text-sm transition"
             >
-              Get Started <ArrowRight size={16} />
+              Get Started →
             </Link>
           </div>
 
           {/* CLI Docs */}
-          <div className="bg-dark-surface border border-dark-border rounded-lg p-8 hover:border-primary-600/50 transition-all">
-            <Terminal className="text-primary-400 mb-4" size={48} />
-            <h2 className="text-2xl font-semibold mb-4 text-white">CLI</h2>
-            <p className="text-gray-300 mb-6">
+          <div className="p-6 border-l-4 border-accent-purple hover:border-accent-purple/60 transition">
+            <div className="flex items-center gap-3 mb-3">
+              <Terminal className="text-accent-purple" size={24} />
+              <h2 className="text-lg font-bold text-white">CLI</h2>
+            </div>
+            <p className="text-gray-400 text-sm mb-4">
               Master the command-line tool for automation and testing
             </p>
             <Link 
               href="/docs/cli"
-              className="text-primary-400 font-semibold hover:text-primary-300 flex items-center gap-2"
+              className="text-accent-purple font-semibold hover:text-accent-purple/80 text-sm transition"
             >
-              Get Started <ArrowRight size={16} />
+              Get Started →
             </Link>
           </div>
 
           {/* Fetch Docs */}
-          <div className="bg-dark-surface border border-dark-border rounded-lg p-8 hover:border-primary-600/50 transition-all">
-            <Code2 className="text-primary-400 mb-4" size={48} />
-            <h2 className="text-2xl font-semibold mb-4 text-white">Fetch</h2>
-            <p className="text-gray-300 mb-6">
+          <div className="p-6 border-l-4 border-primary-400 hover:border-primary-400/60 transition">
+            <div className="flex items-center gap-3 mb-3">
+              <Code2 className="text-primary-400" size={24} />
+              <h2 className="text-lg font-bold text-white">Fetch</h2>
+            </div>
+            <p className="text-gray-400 text-sm mb-4">
               Universal HTTP client for Node.js and browsers
             </p>
             <Link 
               href="/docs/fetch"
-              className="text-primary-400 font-semibold hover:text-primary-300 flex items-center gap-2"
+              className="text-primary-400 font-semibold hover:text-primary-300 text-sm transition"
             >
-              Get Started <ArrowRight size={16} />
+              Get Started →
             </Link>
           </div>
         </div>
 
         {/* Common Topics */}
-        <div className="max-w-6xl mx-auto mt-16">
+        <div className="max-w-6xl mx-auto">
           <h2 className="text-3xl font-bold text-white mb-8">Common Topics</h2>
           <div className="grid md:grid-cols-2 gap-6">
             <TopicCard 
@@ -96,7 +102,7 @@ export default function DocsHome() {
 
 function TopicCard({ title, description }: { title: string, description: string }) {
   return (
-    <div className="bg-dark-surface border border-dark-border p-6 rounded-lg hover:border-primary-600/50 transition-all">
+    <div className="p-6 border-l-2 border-dark-border hover:border-accent-cyan transition">
       <h3 className="text-lg font-semibold mb-2 text-white">{title}</h3>
       <p className="text-gray-400 text-sm">{description}</p>
     </div>

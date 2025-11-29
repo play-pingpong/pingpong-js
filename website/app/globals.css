@@ -23,16 +23,16 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  @apply bg-gray-700 rounded-full;
+  @apply bg-gray-700/60 rounded-full;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  @apply bg-gray-600;
+  @apply bg-accent-cyan/60;
 }
 
 /* Code blocks */
 pre {
-  @apply rounded-lg p-4 overflow-x-auto bg-gray-900/50 border border-gray-800/50;
+  @apply rounded-lg p-4 overflow-x-auto bg-dark-surface border border-dark-border;
 }
 
 code {
@@ -41,7 +41,17 @@ code {
 
 /* Smooth transitions */
 * {
-  @apply transition-colors duration-200;
+  @apply transition-all duration-200;
+}
+
+/* Button and link styling */
+button, a {
+  @apply transition-all duration-300;
+}
+
+/* Gradient text utility */
+.bg-gradient-text {
+  @apply bg-gradient-to-r from-accent-purple via-primary-400 to-accent-cyan bg-clip-text text-transparent;
 }
 
 /* Documentation content styling */
@@ -50,19 +60,23 @@ code {
 }
 
 .prose h2 {
-  @apply text-2xl font-semibold text-white mt-12 mb-4 first:mt-0;
+  @apply text-3xl font-bold text-white mt-12 mb-6 first:mt-0;
 }
 
 .prose h3 {
-  @apply text-xl font-semibold text-white mt-8 mb-3;
+  @apply text-xl font-semibold text-white mt-8 mb-4;
+}
+
+.prose h4 {
+  @apply text-lg font-semibold text-white mt-6 mb-3;
 }
 
 .prose p {
-  @apply leading-relaxed mb-4;
+  @apply leading-relaxed mb-5 text-gray-300;
 }
 
 .prose ul, .prose ol {
-  @apply space-y-2 mb-6;
+  @apply space-y-2 mb-6 text-gray-300;
 }
 
 .prose li {
@@ -70,7 +84,7 @@ code {
 }
 
 .prose hr {
-  @apply border-gray-800/50 my-8;
+  @apply border-dark-border my-12;
 }
 
 .prose strong {
@@ -78,9 +92,21 @@ code {
 }
 
 .prose code {
-  @apply bg-gray-800/50 text-primary-300 px-1.5 py-0.5 rounded text-sm font-mono;
+  @apply bg-dark-surface text-primary-300 px-2 py-1 rounded text-sm font-mono border border-dark-border;
+}
+
+.prose pre {
+  @apply bg-dark-surface border border-dark-border rounded-lg overflow-x-auto;
 }
 
 .prose pre code {
-  @apply bg-transparent p-0;
+  @apply bg-transparent p-0 border-0 text-primary-300;
+}
+
+.prose a {
+  @apply text-accent-cyan hover:text-accent-cyan/80 transition-colors underline;
+}
+
+.prose blockquote {
+  @apply border-l-4 border-accent-cyan bg-dark-surface/50 p-4 pl-6 italic text-gray-300 my-6;
 }

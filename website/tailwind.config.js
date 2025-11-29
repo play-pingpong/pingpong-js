@@ -26,6 +26,12 @@ module.exports = {
           surface: '#1e293b',
           border: '#334155',
         },
+        accent: {
+          purple: '#a855f7',
+          cyan: '#06b6d4',
+          emerald: '#10b981',
+          amber: '#f59e0b',
+        },
       },
       typography: (theme) => ({
         DEFAULT: {
