@@ -5,6 +5,7 @@
 import type { HttpRequest, HttpResponse, RequestOptions, StreamResponse } from '../types.js';
 import type { IHttpClient } from './base.js';
 import { calculateSize, enhanceHttpResponse } from './base.js';
+import { getDefaultRetryCondition, getBackoffDelay, sleep, shouldRetry, createErrorResponse, createCancelledResponse } from './retry.js';
 
 export class NodeHttpClient implements IHttpClient {
   async send(req: HttpRequest, options?: RequestOptions): Promise<HttpResponse> {
@@ -69,78 +70,39 @@ export class NodeHttpClient implements IHttpClient {
   private async sendWithRetry(req: HttpRequest, options?: RequestOptions): Promise<HttpResponse> {
     const retries = req.retries ?? options?.retries ?? 0;
     const retryDelay = req.retryDelay ?? options?.retryDelay ?? 1000;
-    const retryCondition = options?.retryCondition ?? (req.validateStatus ? (response: HttpResponse) => !req.validateStatus!(response.status) : this.defaultRetryCondition);
+    const retryCondition = options?.retryCondition ?? getDefaultRetryCondition(req.validateStatus);
     
     let lastError: HttpResponse | null = null;
     
     for (let attempt = 0; attempt <= retries; attempt++) {
-      // Check if request was aborted
       if (req.signal?.aborted || options?.signal?.aborted) {
-        return enhanceHttpResponse({
-          status: 0,
-          statusText: 'Cancelled',
-          headers: {},
-          body: JSON.stringify({ error: 'Request cancelled' }, null, 2),
-          time: 0,
-          size: 0
-        });
+        return enhanceHttpResponse(createCancelledResponse() as any);
       }
       
       try {
         const response = await this.sendOnce(req, options);
         
-        // Check if we should retry
-        if (attempt < retries && retryCondition(response)) {
+        if (shouldRetry(attempt, retries, response, retryCondition)) {
           lastError = response;
-          // Exponential backoff: delay * 2^attempt
-          const delay = retryDelay * Math.pow(2, attempt);
-          await this.sleep(delay);
+          await sleep(getBackoffDelay(retryDelay, attempt));
           continue;
         }
         
         return response;
       } catch (error: any) {
-        // If sendOnce throws an exception, create error response and retry
-        const errorResponse = {
-          status: 0,
-          statusText: 'Error',
-          headers: {},
-          body: JSON.stringify({ error: error.message }, null, 2),
-          time: 0,
-          size: 0
-        };
+        const errorResponse = createErrorResponse(error.message);
         
         if (attempt < retries) {
-          lastError = enhanceHttpResponse(errorResponse);
-          const delay = retryDelay * Math.pow(2, attempt);
-          await this.sleep(delay);
+          lastError = enhanceHttpResponse(errorResponse as any);
+          await sleep(getBackoffDelay(retryDelay, attempt));
           continue;
         }
         
-        return enhanceHttpResponse(errorResponse);
+        return enhanceHttpResponse(errorResponse as any);
       }
     }
     
-    // All retries exhausted
-    return enhanceHttpResponse(lastError || {
-      status: 0,
-      statusText: 'Error',
-      headers: {},
-      body: JSON.stringify({ error: 'Max retries exceeded' }, null, 2),
-      time: 0,
-      size: 0
-    });
-  }
-
-  private defaultRetryCondition(response: HttpResponse): boolean {
-    // Retry on network errors (status 0) or server errors (5xx) or rate limiting (429)
-    return response.status === 0 || 
-           response.status >= 500 || 
-           response.status === 429;
-  }
-
-  private sleep(ms: number): Promise<void> {
-    return new Promise(resolve => setTimeout(resolve, ms));
+    return enhanceHttpResponse((lastError || createErrorResponse('Max retries exceeded')) as any);
   }
 
   private async sendOnce(req: HttpRequest, options?: RequestOptions): Promise<HttpResponse> {

@@ -12,8 +12,10 @@
     "resolveJsonModule": true,
     "moduleResolution": "nodenext",
     "declaration": true,
-    "declarationMap": true,
-    "sourceMap": true,
+    "declarationMap": false,
+    "sourceMap": false,
+    "stripInternal": true,
+    "removeComments": true,
     "paths": {
       "@pingpong/fetch": ["../fetch/dist/index.d.ts"]
     }
