@@ -39,32 +39,32 @@ export default function CLIProduct() {
         <div className="max-w-4xl mx-auto">
           <h2 className="text-3xl font-bold text-white mb-12">Key Features</h2>
           <div className="grid md:grid-cols-2 gap-6 space-y-6">
-            <div className="p-6 border-l-4 border-accent-purple hover:border-accent-purple/60 transition">
+            <div className="pl-6 border-l-4 border-accent-purple hover:border-accent-purple/60 transition">
               <h3 className="text-lg font-semibold text-white mb-2">Send HTTP Requests</h3>
               <p className="text-gray-300 text-sm">Full-featured HTTP client with support for all methods and headers</p>
             </div>
 
-            <div className="p-6 border-l-4 border-accent-cyan hover:border-accent-cyan/60 transition">
+            <div className="pl-6 border-l-4 border-accent-cyan hover:border-accent-cyan/60 transition">
               <h3 className="text-lg font-semibold text-white mb-2">Load Testing</h3>
               <p className="text-gray-300 text-sm">Performance test endpoints with concurrent requests and metrics</p>
             </div>
 
-            <div className="p-6 border-l-4 border-primary-400 hover:border-primary-400/60 transition">
+            <div className="pl-6 border-l-4 border-primary-400 hover:border-primary-400/60 transition">
               <h3 className="text-lg font-semibold text-white mb-2">Collections</h3>
               <p className="text-gray-300 text-sm">Organize and manage request collections for efficient workflows</p>
             </div>
 
-            <div className="p-6 border-l-4 border-accent-purple hover:border-accent-purple/60 transition">
+            <div className="pl-6 border-l-4 border-accent-purple hover:border-accent-purple/60 transition">
               <h3 className="text-lg font-semibold text-white mb-2">CI/CD Ready</h3>
               <p className="text-gray-300 text-sm">Perfect for integration into GitHub Actions, Jenkins, and more</p>
             </div>
 
-            <div className="p-6 border-l-4 border-accent-cyan hover:border-accent-cyan/60 transition">
+            <div className="pl-6 border-l-4 border-accent-cyan hover:border-accent-cyan/60 transition">
               <h3 className="text-lg font-semibold text-white mb-2">Assertions</h3>
               <p className="text-gray-300 text-sm">Write and run tests with comprehensive assertion support</p>
             </div>
 
-            <div className="p-6 border-l-4 border-primary-400 hover:border-primary-400/60 transition">
+            <div className="pl-6 border-l-4 border-primary-400 hover:border-primary-400/60 transition">
               <h3 className="text-lg font-semibold text-white mb-2">Environment Management</h3>
               <p className="text-gray-300 text-sm">Manage variables across different deployment environments</p>
             </div>
@@ -78,7 +78,7 @@ export default function CLIProduct() {
           <h2 className="text-3xl font-bold text-white mb-8">Quick Start</h2>
           
           <div className="space-y-6">
-            <div className="p-6 border-l-4 border-accent-purple">
+            <div className="pl-6 border-l-4 border-accent-purple">
               <div className="flex items-start gap-4">
                 <div className="bg-accent-purple text-white rounded-full w-10 h-10 flex items-center justify-center flex-shrink-0 font-bold text-sm">1</div>
                 <div className="flex-1">
@@ -96,7 +96,7 @@ export default function CLIProduct() {
               </div>
             </div>
 
-            <div className="p-6 border-l-4 border-accent-cyan">
+            <div className="pl-6 border-l-4 border-accent-cyan">
               <div className="flex items-start gap-4">
                 <div className="bg-accent-cyan text-dark-bg rounded-full w-10 h-10 flex items-center justify-center flex-shrink-0 font-bold text-sm">2</div>
                 <div className="flex-1">
@@ -104,11 +104,8 @@ export default function CLIProduct() {
                   <div className="bg-dark-surface border border-dark-border rounded-lg p-3">
                     <code className="text-gray-300 text-sm">pingpong --version</code>
                   </div>
-                </div>
-              </div>
-            </div>
 
-            <div className="p-6 border-l-4 border-primary-400">
+            <div className="pl-6 border-l-4 border-primary-400">
               <div className="flex items-start gap-4">
                 <div className="bg-primary-400 text-dark-bg rounded-full w-10 h-10 flex items-center justify-center flex-shrink-0 font-bold text-sm">3</div>
                 <div className="flex-1">
@@ -126,7 +123,7 @@ export default function CLIProduct() {
               </div>
             </div>
 
-            <div className="p-6 border-l-4 border-accent-purple">
+            <div className="pl-6 border-l-4 border-accent-purple">
               <div className="flex items-start gap-4">
                 <div className="bg-accent-purple text-white rounded-full w-10 h-10 flex items-center justify-center flex-shrink-0 font-bold text-sm">4</div>
                 <div className="flex-1">
@@ -141,9 +138,6 @@ export default function CLIProduct() {
                     View Guide →
                   </Link>
                 </div>
-              </div>
-            </div>
-          </div>
         </div>
       </section>
 
@@ -152,22 +146,22 @@ export default function CLIProduct() {
         <div className="max-w-4xl mx-auto">
           <h2 className="text-3xl font-bold text-white mb-8">Perfect For</h2>
           <div className="grid md:grid-cols-2 gap-6">
-            <div className="p-6 border-l-4 border-accent-purple hover:border-accent-purple/60 transition">
+            <div className="pl-6 border-l-4 border-accent-purple hover:border-accent-purple/60 transition">
               <h3 className="text-lg font-semibold text-white mb-2">API Testing Automation</h3>
               <p className="text-gray-300 text-sm">Automate API testing workflows in your development pipeline</p>
             </div>
 
-            <div className="p-6 border-l-4 border-accent-cyan hover:border-accent-cyan/60 transition">
+            <div className="pl-6 border-l-4 border-accent-cyan hover:border-accent-cyan/60 transition">
               <h3 className="text-lg font-semibold text-white mb-2">CI/CD Integration</h3>
               <p className="text-gray-300 text-sm">Integrate with GitHub Actions, Jenkins, GitLab, and more</p>
             </div>
 
-            <div className="p-6 border-l-4 border-primary-400 hover:border-primary-400/60 transition">
+            <div className="pl-6 border-l-4 border-primary-400 hover:border-primary-400/60 transition">
               <h3 className="text-lg font-semibold text-white mb-2">Performance Testing</h3>
               <p className="text-gray-300 text-sm">Load test your APIs and monitor performance metrics</p>
             </div>
 
-            <div className="p-6 border-l-4 border-accent-purple hover:border-accent-purple/60 transition">
+            <div className="pl-6 border-l-4 border-accent-purple hover:border-accent-purple/60 transition">
               <h3 className="text-lg font-semibold text-white mb-2">Scripting & Automation</h3>
               <p className="text-gray-300 text-sm">Use in shell scripts and automation tools</p>
             </div>

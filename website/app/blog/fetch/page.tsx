@@ -39,7 +39,7 @@ export default function FetchBlog() {
 
           <div className="space-y-6">
             {posts.map((post) => (
-              <article key={post.slug} className="p-6 border-l-4 border-primary-400 hover:border-primary-400/60 transition">
+              <article key={post.slug} className="pl-6 border-l-4 border-primary-400 hover:border-primary-400/60 transition">
                 <h2 className="text-2xl font-semibold mb-3">
                   <Link href={`/blog/fetch/${post.slug}`} className="text-white hover:text-primary-400 transition">
                     {post.title}
@@ -65,8 +65,5 @@ export default function FetchBlog() {
               </article>
             ))}
           </div>
-        </div>
-      </div>
-    </div>
   )
 }

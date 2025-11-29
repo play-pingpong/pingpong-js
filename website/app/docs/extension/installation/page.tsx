@@ -81,9 +81,6 @@ curl -LO https://github.com/0xdps/pingpong-extension/releases/latest/download/pi
                 <li>🔧 Set up <Link href="/docs/extension#environments" className="text-primary-400 hover:text-primary-300 underline">environment variables</Link></li>
               </ul>
             </div>
-          </div>
-        </div>
-      </div>
     </div>
   )
 }

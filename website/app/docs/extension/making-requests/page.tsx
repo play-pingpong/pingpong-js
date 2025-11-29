@@ -169,9 +169,6 @@ export default function MakingRequests() {
                 Back to Overview
               </Link>
             </div>
-          </div>
-        </div>
-      </div>
     </div>
   )
 }

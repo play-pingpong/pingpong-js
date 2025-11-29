@@ -14,7 +14,7 @@ export default function DocsHome() {
 
         <div className="grid md:grid-cols-3 gap-6 max-w-6xl mx-auto mb-16">
           {/* Extension Docs */}
-          <div className="p-6 border-l-4 border-accent-cyan hover:border-accent-cyan/60 transition">
+          <div className="pl-6 border-l-4 border-accent-cyan hover:border-accent-cyan/60 transition">
             <div className="flex items-center gap-3 mb-3">
               <Chrome className="text-accent-cyan" size={24} />
               <h2 className="text-lg font-bold text-white">Extension</h2>
@@ -31,7 +31,7 @@ export default function DocsHome() {
           </div>
 
           {/* CLI Docs */}
-          <div className="p-6 border-l-4 border-accent-purple hover:border-accent-purple/60 transition">
+          <div className="pl-6 border-l-4 border-accent-purple hover:border-accent-purple/60 transition">
             <div className="flex items-center gap-3 mb-3">
               <Terminal className="text-accent-purple" size={24} />
               <h2 className="text-lg font-bold text-white">CLI</h2>
@@ -48,7 +48,7 @@ export default function DocsHome() {
           </div>
 
           {/* Fetch Docs */}
-          <div className="p-6 border-l-4 border-primary-400 hover:border-primary-400/60 transition">
+          <div className="pl-6 border-l-4 border-primary-400 hover:border-primary-400/60 transition">
             <div className="flex items-center gap-3 mb-3">
               <Code2 className="text-primary-400" size={24} />
               <h2 className="text-lg font-bold text-white">Fetch</h2>
@@ -94,15 +94,12 @@ export default function DocsHome() {
               description="Integrate PingPong into your deployment pipelines"
             />
           </div>
-        </div>
-      </div>
-    </div>
   )
 }
 
 function TopicCard({ title, description }: { title: string, description: string }) {
   return (
-    <div className="p-6 border-l-2 border-dark-border hover:border-accent-cyan transition">
+    <div className="pl-6 border-l-2 border-dark-border hover:border-accent-cyan transition">
       <h3 className="text-lg font-semibold mb-2 text-white">{title}</h3>
       <p className="text-gray-400 text-sm">{description}</p>
     </div>

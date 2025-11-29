@@ -39,32 +39,32 @@ export default function FetchProduct() {
         <div className="max-w-4xl mx-auto">
           <h2 className="text-3xl font-bold text-white mb-12">Key Features</h2>
           <div className="grid md:grid-cols-2 gap-6 space-y-6">
-            <div className="p-6 border-l-4 border-primary-400 hover:border-primary-400/60 transition">
+            <div className="pl-6 border-l-4 border-primary-400 hover:border-primary-400/60 transition">
               <h3 className="text-lg font-semibold text-white mb-2">Universal</h3>
               <p className="text-gray-300 text-sm">Works in both Node.js and browsers with single API</p>
             </div>
 
-            <div className="p-6 border-l-4 border-accent-cyan hover:border-accent-cyan/60 transition">
+            <div className="pl-6 border-l-4 border-accent-cyan hover:border-accent-cyan/60 transition">
               <h3 className="text-lg font-semibold text-white mb-2">Type-Safe</h3>
               <p className="text-gray-300 text-sm">Full TypeScript support with complete type definitions</p>
             </div>
 
-            <div className="p-6 border-l-4 border-accent-purple hover:border-accent-purple/60 transition">
+            <div className="pl-6 border-l-4 border-accent-purple hover:border-accent-purple/60 transition">
               <h3 className="text-lg font-semibold text-white mb-2">Lightweight</h3>
               <p className="text-gray-300 text-sm">Minimal dependencies and fast performance</p>
             </div>
 
-            <div className="p-6 border-l-4 border-primary-400 hover:border-primary-400/60 transition">
+            <div className="pl-6 border-l-4 border-primary-400 hover:border-primary-400/60 transition">
               <h3 className="text-lg font-semibold text-white mb-2">Auto-Detection</h3>
               <p className="text-gray-300 text-sm">Automatically detect and use optimal implementation</p>
             </div>
 
-            <div className="p-6 border-l-4 border-accent-cyan hover:border-accent-cyan/60 transition">
+            <div className="pl-6 border-l-4 border-accent-cyan hover:border-accent-cyan/60 transition">
               <h3 className="text-lg font-semibold text-white mb-2">Retry Logic</h3>
               <p className="text-gray-300 text-sm">Built-in exponential backoff and retry configuration</p>
             </div>
 
-            <div className="p-6 border-l-4 border-accent-purple hover:border-accent-purple/60 transition">
+            <div className="pl-6 border-l-4 border-accent-purple hover:border-accent-purple/60 transition">
               <h3 className="text-lg font-semibold text-white mb-2">Streaming Support</h3>
               <p className="text-gray-300 text-sm">Handle large responses with streaming</p>
             </div>
@@ -78,7 +78,7 @@ export default function FetchProduct() {
           <h2 className="text-3xl font-bold text-white mb-8">Quick Start</h2>
           
           <div className="space-y-6">
-            <div className="p-6 border-l-4 border-primary-400">
+            <div className="pl-6 border-l-4 border-primary-400">
               <div className="flex items-start gap-4">
                 <div className="bg-primary-400 text-dark-bg rounded-full w-10 h-10 flex items-center justify-center flex-shrink-0 font-bold text-sm">1</div>
                 <div className="flex-1">
@@ -96,7 +96,7 @@ export default function FetchProduct() {
               </div>
             </div>
 
-            <div className="p-6 border-l-4 border-accent-cyan">
+            <div className="pl-6 border-l-4 border-accent-cyan">
               <div className="flex items-start gap-4">
                 <div className="bg-accent-cyan text-dark-bg rounded-full w-10 h-10 flex items-center justify-center flex-shrink-0 font-bold text-sm">2</div>
                 <div className="flex-1">
@@ -105,11 +105,8 @@ export default function FetchProduct() {
                     <code className="text-gray-300 text-sm">{`import { HttpClient } from '@pingpong/fetch';
 const client = new HttpClient();`}</code>
                   </div>
-                </div>
-              </div>
-            </div>
 
-            <div className="p-6 border-l-4 border-accent-purple">
+            <div className="pl-6 border-l-4 border-accent-purple">
               <div className="flex items-start gap-4">
                 <div className="bg-accent-purple text-white rounded-full w-10 h-10 flex items-center justify-center flex-shrink-0 font-bold text-sm">3</div>
                 <div className="flex-1">
@@ -129,7 +126,7 @@ const client = new HttpClient();`}</code>
               </div>
             </div>
 
-            <div className="p-6 border-l-4 border-primary-400">
+            <div className="pl-6 border-l-4 border-primary-400">
               <div className="flex items-start gap-4">
                 <div className="bg-primary-400 text-dark-bg rounded-full w-10 h-10 flex items-center justify-center flex-shrink-0 font-bold text-sm">4</div>
                 <div className="flex-1">
@@ -142,9 +139,6 @@ const client = new HttpClient();`}</code>
                     View API Reference →
                   </Link>
                 </div>
-              </div>
-            </div>
-          </div>
         </div>
       </section>
 
@@ -153,7 +147,7 @@ const client = new HttpClient();`}</code>
         <div className="max-w-4xl mx-auto">
           <h2 className="text-3xl font-bold text-white mb-8">Works Everywhere</h2>
           <div className="grid md:grid-cols-2 gap-6">
-            <div className="p-6 border-l-4 border-accent-cyan hover:border-accent-cyan/60 transition">
+            <div className="pl-6 border-l-4 border-accent-cyan hover:border-accent-cyan/60 transition">
               <h3 className="text-lg font-semibold text-white mb-3">Node.js</h3>
               <p className="text-gray-300 text-sm mb-4">Uses undici for fast, optimized performance</p>
               <code className="text-gray-300 text-sm bg-dark-surface p-2 rounded block border border-dark-border">
@@ -161,7 +155,7 @@ const client = new HttpClient();`}</code>
               </code>
             </div>
 
-            <div className="p-6 border-l-4 border-primary-400 hover:border-primary-400/60 transition">
+            <div className="pl-6 border-l-4 border-primary-400 hover:border-primary-400/60 transition">
               <h3 className="text-lg font-semibold text-white mb-3">Browser</h3>
               <p className="text-gray-300 text-sm mb-4">Uses native fetch API with polyfills</p>
               <code className="text-gray-300 text-sm bg-dark-surface p-2 rounded block border border-dark-border">
@@ -177,22 +171,22 @@ const client = new HttpClient();`}</code>
         <div className="max-w-4xl mx-auto">
           <h2 className="text-3xl font-bold text-white mb-8">Perfect For</h2>
           <div className="grid md:grid-cols-2 gap-6">
-            <div className="p-6 border-l-4 border-primary-400 hover:border-primary-400/60 transition">
+            <div className="pl-6 border-l-4 border-primary-400 hover:border-primary-400/60 transition">
               <h3 className="text-lg font-semibold text-white mb-2">Server-Side Applications</h3>
               <p className="text-gray-300 text-sm">Build backend services with reliable HTTP client</p>
             </div>
 
-            <div className="p-6 border-l-4 border-accent-cyan hover:border-accent-cyan/60 transition">
+            <div className="pl-6 border-l-4 border-accent-cyan hover:border-accent-cyan/60 transition">
               <h3 className="text-lg font-semibold text-white mb-2">Web Applications</h3>
               <p className="text-gray-300 text-sm">Use the same library in React, Vue, or any frontend framework</p>
             </div>
 
-            <div className="p-6 border-l-4 border-accent-purple hover:border-accent-purple/60 transition">
+            <div className="pl-6 border-l-4 border-accent-purple hover:border-accent-purple/60 transition">
               <h3 className="text-lg font-semibold text-white mb-2">Full-Stack Projects</h3>
               <p className="text-gray-300 text-sm">Unified HTTP client across your entire stack</p>
             </div>
 
-            <div className="p-6 border-l-4 border-primary-400 hover:border-primary-400/60 transition">
+            <div className="pl-6 border-l-4 border-primary-400 hover:border-primary-400/60 transition">
               <h3 className="text-lg font-semibold text-white mb-2">Isomorphic Applications</h3>
               <p className="text-gray-300 text-sm">Code that runs on both client and server seamlessly</p>
             </div>

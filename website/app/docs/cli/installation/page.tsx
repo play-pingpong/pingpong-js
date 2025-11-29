@@ -107,9 +107,6 @@ pingpong --version`}</code>
                 <li>📁 Create and manage <Link href="/docs/cli#collections" className="text-primary-400 hover:text-primary-300 underline">collections</Link></li>
               </ul>
             </div>
-          </div>
-        </div>
-      </div>
     </div>
   )
 }

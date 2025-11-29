@@ -39,32 +39,32 @@ export default function ExtensionProduct() {
         <div className="max-w-4xl mx-auto">
           <h2 className="text-3xl font-bold text-white mb-12">Key Features</h2>
           <div className="grid md:grid-cols-2 gap-6 space-y-6">
-            <div className="p-6 border-l-4 border-accent-cyan hover:border-accent-cyan/60 transition">
+            <div className="pl-6 border-l-4 border-accent-cyan hover:border-accent-cyan/60 transition">
               <h3 className="text-lg font-semibold text-white mb-2">Request Management</h3>
               <p className="text-gray-300 text-sm">Save, organize, and reuse API requests with powerful collections</p>
             </div>
 
-            <div className="p-6 border-l-4 border-accent-purple hover:border-accent-purple/60 transition">
+            <div className="pl-6 border-l-4 border-accent-purple hover:border-accent-purple/60 transition">
               <h3 className="text-lg font-semibold text-white mb-2">Environment Variables</h3>
               <p className="text-gray-300 text-sm">Manage different environments (dev, staging, prod) seamlessly</p>
             </div>
 
-            <div className="p-6 border-l-4 border-primary-400 hover:border-primary-400/60 transition">
+            <div className="pl-6 border-l-4 border-primary-400 hover:border-primary-400/60 transition">
               <h3 className="text-lg font-semibold text-white mb-2">Response Viewing</h3>
               <p className="text-gray-300 text-sm">Beautiful response rendering with JSON syntax highlighting</p>
             </div>
 
-            <div className="p-6 border-l-4 border-accent-cyan hover:border-accent-cyan/60 transition">
+            <div className="pl-6 border-l-4 border-accent-cyan hover:border-accent-cyan/60 transition">
               <h3 className="text-lg font-semibold text-white mb-2">Assertions</h3>
               <p className="text-gray-300 text-sm">Write tests and assertions for your API responses</p>
             </div>
 
-            <div className="p-6 border-l-4 border-accent-purple hover:border-accent-purple/60 transition">
+            <div className="pl-6 border-l-4 border-accent-purple hover:border-accent-purple/60 transition">
               <h3 className="text-lg font-semibold text-white mb-2">Cookie Management</h3>
               <p className="text-gray-300 text-sm">Automatic cookie and session handling across requests</p>
             </div>
 
-            <div className="p-6 border-l-4 border-primary-400 hover:border-primary-400/60 transition">
+            <div className="pl-6 border-l-4 border-primary-400 hover:border-primary-400/60 transition">
               <h3 className="text-lg font-semibold text-white mb-2">Request Chaining</h3>
               <p className="text-gray-300 text-sm">Use responses from one request in subsequent requests</p>
             </div>
@@ -78,7 +78,7 @@ export default function ExtensionProduct() {
           <h2 className="text-3xl font-bold text-white mb-8">Quick Start</h2>
           
           <div className="space-y-6">
-            <div className="p-6 border-l-4 border-accent-cyan">
+            <div className="pl-6 border-l-4 border-accent-cyan">
               <div className="flex items-start gap-4">
                 <div className="bg-accent-cyan text-dark-bg rounded-full w-10 h-10 flex items-center justify-center flex-shrink-0 font-bold text-sm">1</div>
                 <div className="flex-1">
@@ -94,7 +94,7 @@ export default function ExtensionProduct() {
               </div>
             </div>
 
-            <div className="p-6 border-l-4 border-accent-purple">
+            <div className="pl-6 border-l-4 border-accent-purple">
               <div className="flex items-start gap-4">
                 <div className="bg-accent-purple text-white rounded-full w-10 h-10 flex items-center justify-center flex-shrink-0 font-bold text-sm">2</div>
                 <div className="flex-1">
@@ -104,7 +104,7 @@ export default function ExtensionProduct() {
               </div>
             </div>
 
-            <div className="p-6 border-l-4 border-primary-400">
+            <div className="pl-6 border-l-4 border-primary-400">
               <div className="flex items-start gap-4">
                 <div className="bg-primary-400 text-dark-bg rounded-full w-10 h-10 flex items-center justify-center flex-shrink-0 font-bold text-sm">3</div>
                 <div className="flex-1">
@@ -120,7 +120,7 @@ export default function ExtensionProduct() {
               </div>
             </div>
 
-            <div className="p-6 border-l-4 border-accent-cyan">
+            <div className="pl-6 border-l-4 border-accent-cyan">
               <div className="flex items-start gap-4">
                 <div className="bg-accent-cyan text-dark-bg rounded-full w-10 h-10 flex items-center justify-center flex-shrink-0 font-bold text-sm">4</div>
                 <div className="flex-1">
@@ -133,9 +133,6 @@ export default function ExtensionProduct() {
                     View Guide →
                   </Link>
                 </div>
-              </div>
-            </div>
-          </div>
         </div>
       </section>
 
@@ -144,7 +141,7 @@ export default function ExtensionProduct() {
         <div className="max-w-4xl mx-auto">
           <h2 className="text-3xl font-bold text-white mb-8">Browser Support</h2>
           <div className="grid md:grid-cols-2 gap-6">
-            <div className="p-6 border-l-4 border-accent-cyan hover:border-accent-cyan/60 transition">
+            <div className="pl-6 border-l-4 border-accent-cyan hover:border-accent-cyan/60 transition">
               <h3 className="text-lg font-semibold text-white mb-3">Chrome & Chromium</h3>
               <p className="text-gray-300 text-sm mb-4">Works on Chrome, Edge, Brave, and other Chromium-based browsers</p>
               <Link 
@@ -157,7 +154,7 @@ export default function ExtensionProduct() {
               </Link>
             </div>
 
-            <div className="p-6 border-l-4 border-accent-purple hover:border-accent-purple/60 transition">
+            <div className="pl-6 border-l-4 border-accent-purple hover:border-accent-purple/60 transition">
               <h3 className="text-lg font-semibold text-white mb-3">Firefox</h3>
               <p className="text-gray-300 text-sm mb-4">Fully compatible with Firefox on Windows, Mac, and Linux</p>
               <Link 

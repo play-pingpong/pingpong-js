@@ -78,9 +78,6 @@ export default function Home() {
 
                 {/* Cyan accent shapes */}
                 <div className="absolute -bottom-10 -right-10 w-40 h-40 bg-accent-cyan/10 rounded-full blur-2xl"></div>
-              </div>
-            </div>
-          </div>
         </div>
 
         {/* Scroll Indicator */}
@@ -137,9 +134,6 @@ export default function Home() {
               <div className="flex justify-center">
                 <Code2 className="text-primary-400" size={96} />
               </div>
-            </div>
-          </div>
-        </div>
       </section>
 
 
@@ -147,27 +141,27 @@ export default function Home() {
       <section className="container mx-auto px-4 py-20">
         <h2 className="text-3xl font-bold text-center mb-16 text-white">Powerful features</h2>
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-6xl mx-auto">
-          <div className="p-6 border-l-2 border-accent-cyan hover:border-accent-cyan/60 transition">
+          <div className="pl-6 border-l-2 border-accent-cyan hover:border-accent-cyan/60 transition">
             <h3 className="text-lg font-bold mb-2 text-white">Request Management</h3>
             <p className="text-gray-300 text-sm">Save, organize, and reuse API requests with collections</p>
           </div>
-          <div className="p-6 border-l-2 border-accent-purple hover:border-accent-purple/60 transition">
+          <div className="pl-6 border-l-2 border-accent-purple hover:border-accent-purple/60 transition">
             <h3 className="text-lg font-bold mb-2 text-white">Environment Variables</h3>
             <p className="text-gray-300 text-sm">Manage different environments (dev, staging, prod) easily</p>
           </div>
-          <div className="p-6 border-l-2 border-primary-400 hover:border-primary-400/60 transition">
+          <div className="pl-6 border-l-2 border-primary-400 hover:border-primary-400/60 transition">
             <h3 className="text-lg font-bold mb-2 text-white">Load Testing</h3>
             <p className="text-gray-300 text-sm">Test API performance with concurrent requests and metrics</p>
           </div>
-          <div className="p-6 border-l-2 border-accent-cyan hover:border-accent-cyan/60 transition">
+          <div className="pl-6 border-l-2 border-accent-cyan hover:border-accent-cyan/60 transition">
             <h3 className="text-lg font-bold mb-2 text-white">Cookie Management</h3>
             <p className="text-gray-300 text-sm">Handle authentication cookies and sessions automatically</p>
           </div>
-          <div className="p-6 border-l-2 border-accent-purple hover:border-accent-purple/60 transition">
+          <div className="pl-6 border-l-2 border-accent-purple hover:border-accent-purple/60 transition">
             <h3 className="text-lg font-bold mb-2 text-white">Import/Export</h3>
             <p className="text-gray-300 text-sm">Share requests and collections with your team via JSON</p>
           </div>
-          <div className="p-6 border-l-2 border-primary-400 hover:border-primary-400/60 transition">
+          <div className="pl-6 border-l-2 border-primary-400 hover:border-primary-400/60 transition">
             <h3 className="text-lg font-bold mb-2 text-white">cURL Support</h3>
             <p className="text-gray-300 text-sm">Import cURL commands directly into PingPong</p>
           </div>

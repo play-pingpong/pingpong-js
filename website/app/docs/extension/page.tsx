@@ -32,7 +32,7 @@ export default function ExtensionDocs() {
           It provides a complete interface for building, testing, and debugging HTTP requests without leaving your browser.
         </p>
         
-        <div className="p-6 border-l-4 border-accent-cyan mb-6">
+        <div className="pl-6 border-l-4 border-accent-cyan mb-6">
           <h3 className="text-xl font-semibold text-white mb-4">Why Use PingPong Extension?</h3>
           <ul className="space-y-2 text-gray-300">
             <li className="flex items-start gap-2">
@@ -63,7 +63,7 @@ export default function ExtensionDocs() {
       <section id="installation" className="mb-16 scroll-mt-20">
         <h2 className="text-3xl font-bold text-white mb-4">Installation</h2>
         
-        <div className="p-6 border-l-4 border-accent-cyan mb-6">
+        <div className="pl-6 border-l-4 border-accent-cyan mb-6">
           <h3 className="text-xl font-semibold text-white mb-4">Chrome</h3>
           <ol className="list-decimal list-inside space-y-2 text-gray-300 mb-4">
             <li>Download or clone the PingPong repository</li>
@@ -75,7 +75,7 @@ export default function ExtensionDocs() {
           </ol>
         </div>
 
-        <div className="p-6 border-l-4 border-accent-cyan mb-6">
+        <div className="pl-6 border-l-4 border-accent-cyan mb-6">
           <h3 className="text-xl font-semibold text-white mb-4">Firefox</h3>
           <ol className="list-decimal list-inside space-y-2 text-gray-300 mb-4">
             <li>Download or clone the PingPong repository</li>
@@ -406,7 +406,7 @@ $.user.email          // User email`}</code>
       <section id="keyboard-shortcuts" className="mb-16 scroll-mt-20">
         <h2 className="text-3xl font-bold text-white mb-4">Keyboard Shortcuts</h2>
         
-        <div className="p-6 border-l-4 border-accent-cyan">
+        <div className="pl-6 border-l-4 border-accent-cyan">
           <div className="grid md:grid-cols-2 gap-4">
             <div>
               <h3 className="text-lg font-semibold text-white mb-3">Request</h3>
@@ -473,7 +473,7 @@ $.user.email          // User email`}</code>
         <h2 className="text-3xl font-bold text-white mb-4">Features</h2>
         
         <div className="grid md:grid-cols-2 gap-6">
-          <div className="p-6 border-l-4 border-accent-cyan">
+          <div className="pl-6 border-l-4 border-accent-cyan">
             <h3 className="text-xl font-semibold text-white mb-3">Request Building</h3>
             <ul className="space-y-2 text-gray-300 text-sm">
               <li>✓ All HTTP methods</li>
@@ -486,7 +486,7 @@ $.user.email          // User email`}</code>
             </ul>
           </div>
 
-          <div className="p-6 border-l-4 border-accent-cyan">
+          <div className="pl-6 border-l-4 border-accent-cyan">
             <h3 className="text-xl font-semibold text-white mb-3">Organization</h3>
             <ul className="space-y-2 text-gray-300 text-sm">
               <li>✓ Collections with folders</li>
@@ -498,7 +498,7 @@ $.user.email          // User email`}</code>
             </ul>
           </div>
 
-          <div className="p-6 border-l-4 border-accent-cyan">
+          <div className="pl-6 border-l-4 border-accent-cyan">
             <h3 className="text-xl font-semibold text-white mb-3">Response</h3>
             <ul className="space-y-2 text-gray-300 text-sm">
               <li>✓ Syntax highlighting</li>
@@ -509,7 +509,7 @@ $.user.email          // User email`}</code>
             </ul>
           </div>
 
-          <div className="p-6 border-l-4 border-accent-cyan">
+          <div className="pl-6 border-l-4 border-accent-cyan">
             <h3 className="text-xl font-semibold text-white mb-3">UI/UX</h3>
             <ul className="space-y-2 text-gray-300 text-sm">
               <li>✓ Dark theme</li>

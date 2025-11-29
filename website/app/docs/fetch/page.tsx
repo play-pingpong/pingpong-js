@@ -38,7 +38,7 @@ export default function FetchDocs() {
           and uses the optimal implementation. Works seamlessly in both Node.js and browsers with a simple, chainable API.
         </p>
         
-        <div className="p-6 border-l-4 border-accent-cyan mb-6">
+        <div className="pl-6 border-l-4 border-accent-cyan mb-6">
           <h3 className="text-xl font-semibold text-white mb-4">Key Features</h3>
           <ul className="space-y-2 text-gray-300">
             <li className="flex items-start gap-2">
@@ -148,7 +148,7 @@ console.log(newUser.id);`}</code>
 
           <div>
             <h3 className="text-xl font-semibold text-white mb-3">HTTP Methods</h3>
-            <div className="p-6 border-l-4 border-accent-cyan">
+            <div className="pl-6 border-l-4 border-accent-cyan">
               <ul className="space-y-3 text-gray-300 text-sm">
                 <li><code className="bg-gray-900 px-2 py-1 rounded">client.get(url, options?)</code> - GET request</li>
                 <li><code className="bg-gray-900 px-2 py-1 rounded">client.getStream(url, options?)</code> - GET returning stream</li>
@@ -593,7 +593,7 @@ import { HttpClient } from '@pingpong/fetch/node';`}</code>
       <section id="comparison" className="mb-16 scroll-mt-20">
         <h2 className="text-3xl font-bold text-white mb-4">Comparison</h2>
         
-        <div className="p-6 border-l-4 border-accent-cyan">
+        <div className="pl-6 border-l-4 border-accent-cyan">
           <p className="text-gray-300 mb-4">
             @pingpong/fetch is designed to be:
           </p>

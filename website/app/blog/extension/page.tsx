@@ -39,7 +39,7 @@ export default function ExtensionBlog() {
 
           <div className="space-y-6">
             {posts.map((post) => (
-              <article key={post.slug} className="p-6 border-l-4 border-accent-cyan hover:border-accent-cyan/60 transition">
+              <article key={post.slug} className="pl-6 border-l-4 border-accent-cyan hover:border-accent-cyan/60 transition">
                 <h2 className="text-2xl font-semibold mb-3">
                   <Link href={`/blog/extension/${post.slug}`} className="text-white hover:text-accent-cyan transition">
                     {post.title}
@@ -65,8 +65,5 @@ export default function ExtensionBlog() {
               </article>
             ))}
           </div>
-        </div>
-      </div>
-    </div>
   )
 }
