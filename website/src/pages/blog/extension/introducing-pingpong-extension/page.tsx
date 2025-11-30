@@ -5,46 +5,50 @@ import { Calendar, User, ArrowLeft, Chrome } from 'lucide-react'
 export default function BlogPost() {
   return (
     <div className="bg-dark-bg min-h-screen">
-      <div className="container mx-auto px-4 py-12">
-        <div className="max-w-3xl mx-auto">
-          <Link href="/blog/extension" className="inline-flex items-center text-primary-400 hover:text-primary-300 mb-8">
-            <ArrowLeft size={20} className="mr-2" />
+      <div className="container mx-auto px-4 py-16">
+        <div className="max-w-4xl mx-auto">
+          <Link to="/blog/extension" className="inline-flex items-center text-accent-cyan hover:text-accent-cyan/80 mb-12 font-semibold transition-all hover:gap-3 gap-2">
+            <ArrowLeft size={20} />
             Back to Blog
           </Link>
 
           <article className="prose prose-invert max-w-none">
-            <div className="mb-8 border-b border-dark-border pb-8">
-              <h1 className="text-4xl font-bold text-white mb-4">Introducing PingPong Browser Extension</h1>
-              <div className="flex items-center gap-6 text-gray-400">
+            <div className="mb-12 pb-8 border-b border-gray-700/50">
+              <div className="inline-flex items-center gap-2 bg-accent-cyan/10 border border-accent-cyan/20 rounded-full px-4 py-2 mb-6">
+                <Chrome className="text-accent-cyan" size={18} />
+                <span className="text-sm font-semibold text-gray-200">Browser Extension</span>
+              </div>
+              <h1 className="text-5xl lg:text-6xl font-bold text-white mb-6 leading-tight">Introducing PingPong Browser Extension</h1>
+              <div className="flex items-center gap-6 text-gray-400 text-sm">
                 <span className="flex items-center gap-2">
-                  <Calendar size={16} />
+                  <Calendar size={18} />
                   November 15, 2025
                 </span>
                 <span className="flex items-center gap-2">
-                  <User size={16} />
+                  <User size={18} />
                   PingPong Team
                 </span>
               </div>
             </div>
 
-            <div className="space-y-6 text-gray-300">
-              <p className="text-xl leading-relaxed">
+            <div className="space-y-6 text-gray-300 text-lg leading-relaxed">
+              <p className="text-xl lg:text-2xl leading-relaxed text-gray-200">
                 We're thrilled to announce the release of PingPong Browser Extension – a powerful, beautiful API testing tool that works directly in your browser. Whether you're testing REST APIs, debugging webhooks, or exploring GraphQL endpoints, PingPong has you covered.
               </p>
 
-              <h2 className="text-2xl font-bold text-white mt-8 mb-4">Why Another API Testing Tool?</h2>
+              <h2 className="text-3xl lg:text-4xl font-bold text-white mt-12 mb-6">Why Another API Testing Tool?</h2>
               <p>
                 Existing API testing tools are often bloated, require constant switching between applications, and don't integrate well with your browser workflow. We built PingPong to be different:
               </p>
-              <ul className="space-y-2 ml-6 list-disc">
-                <li><strong>Always Available</strong> – Never switch apps again. Test APIs right where you are</li>
-                <li><strong>Privacy First</strong> – All data stays local. No cloud sync, no accounts required</li>
-                <li><strong>Beautiful UI</strong> – Dark theme optimized for developers who spend hours testing APIs</li>
-                <li><strong>Zero Setup</strong> – Install and start testing immediately</li>
+              <ul className="space-y-3 ml-6 list-disc marker:text-accent-cyan">
+                <li><strong className="text-white">Always Available</strong> – Never switch apps again. Test APIs right where you are</li>
+                <li><strong className="text-white">Privacy First</strong> – All data stays local. No cloud sync, no accounts required</li>
+                <li><strong className="text-white">Beautiful UI</strong> – Dark theme optimized for developers who spend hours testing APIs</li>
+                <li><strong className="text-white">Zero Setup</strong> – Install and start testing immediately</li>
               </ul>
 
-              <h2 className="text-2xl font-bold text-white mt-8 mb-4">Key Features</h2>
-              <div className="bg-dark-surface border border-dark-border rounded-lg p-6 space-y-4">
+              <h2 className="text-3xl lg:text-4xl font-bold text-white mt-12 mb-6">Key Features</h2>
+              <div className="bg-dark-surface/30 backdrop-blur-sm border border-gray-700/50 rounded-xl p-8 space-y-6">
                 <div>
                   <h3 className="text-lg font-semibold text-white mb-2">📝 Request Builder</h3>
                   <p>Build requests with full control. Support for all HTTP methods, custom headers, JSON/form data, file uploads, and more.</p>
@@ -71,28 +75,28 @@ export default function BlogPost() {
                 </div>
               </div>
 
-              <h2 className="text-2xl font-bold text-white mt-8 mb-4">Getting Started</h2>
+              <h2 className="text-3xl lg:text-4xl font-bold text-white mt-12 mb-6">Getting Started</h2>
               <p>Installation is super simple:</p>
-              <ol className="space-y-2 ml-6 list-decimal">
-                <li>Go to <a href="https://chrome.google.com/webstore" target="_blank" className="text-primary-400 hover:text-primary-300">Chrome Web Store</a> or <a href="https://addons.mozilla.org" target="_blank" className="text-primary-400 hover:text-primary-300">Firefox Add-ons</a></li>
+              <ol className="space-y-3 ml-6 list-decimal marker:text-accent-cyan marker:font-bold">
+                <li>Go to <a href="https://chrome.google.com/webstore" target="_blank" className="text-accent-cyan hover:text-accent-cyan/80 font-semibold transition-colors">Chrome Web Store</a> or <a href="https://addons.mozilla.org" target="_blank" className="text-accent-cyan hover:text-accent-cyan/80 font-semibold transition-colors">Firefox Add-ons</a></li>
                 <li>Search for "PingPong"</li>
                 <li>Click "Add to Browser"</li>
                 <li>Start testing!</li>
               </ol>
 
-              <p className="pt-4">We've even included a pre-loaded demo collection with 100+ mock API endpoints from <a href="https://api.mockly.codes" target="_blank" className="text-primary-400 hover:text-primary-300">api.mockly.codes</a> so you can start testing immediately.</p>
+              <p className="pt-4">We've even included a pre-loaded demo collection with 100+ mock API endpoints from <a href="https://api.mockly.codes" target="_blank" className="text-accent-cyan hover:text-accent-cyan/80 font-semibold transition-colors">api.mockly.codes</a> so you can start testing immediately.</p>
 
-              <h2 className="text-2xl font-bold text-white mt-8 mb-4">Browser Support</h2>
-              <ul className="space-y-2 ml-6 list-disc">
-                <li><strong>Chrome:</strong> Chrome 88+, Edge, Brave, and all Chromium-based browsers</li>
-                <li><strong>Firefox:</strong> Firefox 91+</li>
+              <h2 className="text-3xl lg:text-4xl font-bold text-white mt-12 mb-6">Browser Support</h2>
+              <ul className="space-y-3 ml-6 list-disc marker:text-accent-cyan">
+                <li><strong className="text-white">Chrome:</strong> Chrome 88+, Edge, Brave, and all Chromium-based browsers</li>
+                <li><strong className="text-white">Firefox:</strong> Firefox 91+</li>
               </ul>
 
-              <h2 className="text-2xl font-bold text-white mt-8 mb-4">What's Next?</h2>
+              <h2 className="text-3xl lg:text-4xl font-bold text-white mt-12 mb-6">What's Next?</h2>
               <p>
                 We have an exciting roadmap ahead:
               </p>
-              <ul className="space-y-2 ml-6 list-disc">
+              <ul className="space-y-3 ml-6 list-disc marker:text-accent-cyan">
                 <li>GraphQL support with intelligent query builder</li>
                 <li>WebSocket testing</li>
                 <li>Performance profiling and metrics</li>
@@ -100,14 +104,14 @@ export default function BlogPost() {
                 <li>Integration with CI/CD pipelines</li>
               </ul>
 
-              <h2 className="text-2xl font-bold text-white mt-8 mb-4">We Want Your Feedback</h2>
+              <h2 className="text-3xl lg:text-4xl font-bold text-white mt-12 mb-6">We Want Your Feedback</h2>
               <p>
-                PingPong is open-source and community-driven. Found a bug? Have a feature request? Want to contribute? Visit us on <a href="https://github.com/0xdps/pingpong-extension" target="_blank" className="text-primary-400 hover:text-primary-300">GitHub</a> or reach out at dps.manit@gmail.com.
+                PingPong is open-source and community-driven. Found a bug? Have a feature request? Want to contribute? Visit us on <a href="https://github.com/0xdps/pingpong-extension" target="_blank" className="text-accent-cyan hover:text-accent-cyan/80 font-semibold transition-colors">GitHub</a> or reach out at dps.manit@gmail.com.
               </p>
 
-              <div className="bg-primary-900/20 border-l-4 border-primary-500 p-6 rounded mt-8">
-                <p className="font-semibold text-white mb-2">Ready to test your first API?</p>
-                <Link href="/products/extension" className="text-primary-400 hover:text-primary-300 font-semibold inline-flex items-center gap-2">
+              <div className="bg-gradient-to-br from-accent-cyan/10 to-primary-400/10 border border-accent-cyan/30 rounded-xl p-8 mt-12 backdrop-blur-sm">
+                <p className="font-bold text-white text-xl mb-3">Ready to test your first API?</p>
+                <Link to="/products/extension" className="text-accent-cyan hover:text-accent-cyan/80 font-semibold inline-flex items-center gap-2 transition-all hover:gap-3 text-lg">
                   Install PingPong Extension →
                 </Link>
               </div>

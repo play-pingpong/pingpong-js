@@ -277,31 +277,33 @@ button, a {
 }
 
 .prose h2 {
-  @apply text-3xl font-bold text-white mt-12 mb-6 first:mt-0;
+  @apply text-4xl font-bold text-white mt-16 mb-8 first:mt-0 leading-tight;
+  scroll-margin-top: 100px;
 }
 
 .prose h3 {
-  @apply text-xl font-semibold text-white mt-8 mb-4;
+  @apply text-2xl font-bold text-white mt-10 mb-5 leading-tight;
+  scroll-margin-top: 100px;
 }
 
 .prose h4 {
-  @apply text-lg font-semibold text-white mt-6 mb-3;
+  @apply text-xl font-semibold text-white mt-8 mb-4;
 }
 
 .prose p {
-  @apply leading-relaxed mb-5 text-gray-300;
+  @apply leading-relaxed mb-6 text-gray-300 text-lg;
 }
 
 .prose ul, .prose ol {
-  @apply space-y-2 mb-6 text-gray-300;
+  @apply space-y-3 mb-8 text-gray-300 text-lg;
 }
 
 .prose li {
-  @apply text-gray-300;
+  @apply text-gray-300 leading-relaxed;
 }
 
 .prose hr {
-  @apply border-dark-border my-12;
+  @apply border-gray-700/50 my-16;
 }
 
 .prose strong {
@@ -309,21 +311,44 @@ button, a {
 }
 
 .prose code {
-  @apply bg-dark-surface text-primary-300 px-2 py-1 rounded text-sm font-mono border border-dark-border;
+  @apply bg-dark-surface/80 text-accent-cyan px-2 py-1 rounded text-sm font-mono border border-gray-700/50;
+  font-feature-settings: 'liga' 1, 'calt' 1;
 }
 
 .prose pre {
-  @apply bg-dark-surface border border-dark-border rounded-lg overflow-x-auto;
+  @apply bg-dark-surface/80 backdrop-blur-sm border border-gray-700/50 rounded-xl overflow-x-auto shadow-lg;
 }
 
 .prose pre code {
   @apply bg-transparent p-0 border-0 text-primary-300;
+  font-feature-settings: 'liga' 1, 'calt' 1;
 }
 
 .prose a {
-  @apply text-accent-cyan hover:text-accent-cyan/80 transition-colors underline;
+  @apply text-accent-cyan hover:text-accent-cyan/80 transition-all underline decoration-accent-cyan/30 hover:decoration-accent-cyan/80 underline-offset-4;
 }
 
 .prose blockquote {
-  @apply border-l-4 border-accent-cyan bg-dark-surface/50 p-4 pl-6 italic text-gray-300 my-6;
+  @apply border-l-4 border-accent-cyan bg-dark-surface/30 backdrop-blur-sm p-6 pl-8 italic text-gray-300 my-8 rounded-r-xl;
+}
+
+.prose table {
+  @apply w-full border-collapse my-8;
+}
+
+.prose th {
+  @apply bg-dark-surface/50 text-white font-semibold text-left px-4 py-3 border-b-2 border-accent-cyan/30;
+}
+
+.prose td {
+  @apply text-gray-300 px-4 py-3 border-b border-gray-700/30;
+}
+
+.prose tr:hover {
+  @apply bg-dark-surface/30;
+}
+
+.prose kbd {
+  @apply bg-dark-surface/80 text-accent-cyan px-2 py-1 rounded text-sm font-mono border border-gray-700/50 shadow-sm;
+  font-feature-settings: 'liga' 1, 'calt' 1;
 }

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Calendar, User, ArrowRight } from 'lucide-react'
+import { Calendar, User, ArrowRight, Terminal, BookOpen } from 'lucide-react'
 
 export default function CLIBlog() {
   const posts = [
@@ -28,40 +28,57 @@ export default function CLIBlog() {
 
   return (
     <div className="bg-dark-bg min-h-screen">
-      <div className="container mx-auto px-4 py-12">
-        <div className="max-w-4xl mx-auto">
-          <div className="mb-12">
-            <h1 className="text-4xl font-bold mb-4 text-white">CLI Tool Blog</h1>
-            <p className="text-gray-300">
+      <div className="container mx-auto px-4 py-24">
+        <div className="max-w-5xl mx-auto">
+          {/* Header */}
+          <div className="mb-16 text-center">
+            <div className="inline-flex items-center gap-3 bg-gradient-to-r from-accent-purple/5 via-primary-400/5 to-accent-cyan/5 border border-accent-purple/20 rounded-full px-6 py-3 mb-8 backdrop-blur-md">
+              <BookOpen className="text-accent-purple" size={20} />
+              <span className="text-sm font-semibold text-gray-200">CLI Tool</span>
+            </div>
+            <h1 className="text-5xl lg:text-6xl font-bold mb-6 text-white">CLI Blog</h1>
+            <p className="text-xl text-gray-300 leading-relaxed">
               Tutorials and guides for automating API testing with PingPong CLI
             </p>
           </div>
 
-          <div className="space-y-6">
-            {posts.map((post) => (
-              <article key={post.slug} className="pl-6 border-l-4 border-accent-purple hover:border-accent-purple/60 transition">
-                <h2 className="text-2xl font-semibold mb-3">
-                  <Link href={`/blog/cli/${post.slug}`} className="text-white hover:text-accent-purple transition">
-                    {post.title}
+          {/* Blog Posts */}
+          <div className="space-y-8">
+            {posts.map((post, index) => (
+              <article key={post.slug} className="group relative bg-dark-surface/30 backdrop-blur-sm border border-gray-700/50 rounded-xl p-8 hover:border-accent-purple/50 transition-all hover:shadow-2xl hover:shadow-accent-purple/10 hover:-translate-y-2">
+                <div className="absolute inset-0 bg-gradient-to-br from-accent-purple/5 to-transparent rounded-xl opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                <div className="relative">
+                  <div className="flex items-center gap-4 mb-4">
+                    <div className="w-12 h-12 bg-accent-purple/10 rounded-xl flex items-center justify-center border border-accent-purple/20 group-hover:scale-110 transition-transform">
+                      <Terminal className="text-accent-purple" size={24} />
+                    </div>
+                    <div className="flex items-center gap-4 text-sm text-gray-400">
+                      <span className="flex items-center gap-2">
+                        <Calendar size={16} />
+                        {post.date}
+                      </span>
+                      <span className="flex items-center gap-2">
+                        <User size={16} />
+                        {post.author}
+                      </span>
+                    </div>
+                  </div>
+                  
+                  <Link to={`/blog/cli/${post.slug}`}>
+                    <h2 className="text-3xl font-bold mb-4 text-white group-hover:text-accent-purple transition-colors">
+                      {post.title}
+                    </h2>
                   </Link>
-                </h2>
-                <div className="flex items-center gap-4 text-sm text-gray-400 mb-4">
-                  <span className="flex items-center gap-1">
-                    <Calendar size={16} />
-                    {post.date}
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <User size={16} />
-                    {post.author}
-                  </span>
+                  
+                  <p className="text-gray-300 text-lg mb-6 leading-relaxed">{post.excerpt}</p>
+                  
+                  <Link 
+                    to={`/blog/cli/${post.slug}`}
+                    className="inline-flex items-center gap-2 text-accent-purple hover:text-accent-purple/80 font-semibold transition-all group-hover:gap-3"
+                  >
+                    Read More <ArrowRight size={18} />
+                  </Link>
                 </div>
-                <p className="text-gray-300 mb-4">{post.excerpt}</p>
-                <Link 
-                  href={`/blog/cli/${post.slug}`}
-                  className="text-accent-purple hover:text-accent-purple/80 font-semibold flex items-center gap-2 transition text-sm"
-                >
-                  Read More <ArrowRight size={16} />
-                </Link>
               </article>
             ))}
           </div>
