@@ -1,3 +1,6 @@
+/* Google Fonts */
+@import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@300;400;500;600;700&family=Manrope:wght@200;300;400;500;600;700;800&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -162,11 +165,13 @@
 
 /* Code blocks */
 pre {
-  @apply rounded-lg p-4 overflow-x-auto bg-dark-surface border border-dark-border;
+  @apply rounded-lg p-4 overflow-x-auto bg-dark-surface border border-dark-border font-mono;
+  font-feature-settings: 'liga' 1, 'calt' 1; /* Enable ligatures in Fira Code */
 }
 
 code {
   @apply text-sm font-mono text-primary-300;
+  font-feature-settings: 'liga' 1, 'calt' 1; /* Enable ligatures in Fira Code */
 }
 
 /* Smooth transitions */
@@ -177,6 +182,88 @@ code {
 /* Button and link styling */
 button, a {
   @apply transition-all duration-300;
+}
+
+/* Floating animations */
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0px) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-20px) rotate(-3deg);
+  }
+}
+
+@keyframes float-delayed {
+  0%, 100% {
+    transform: translateY(0px) rotate(2deg);
+  }
+  50% {
+    transform: translateY(-25px) rotate(2deg);
+  }
+}
+
+@keyframes bounce-slow {
+  0%, 100% {
+    transform: translateY(0px) rotate(12deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(12deg);
+  }
+}
+
+@keyframes gradient {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes morph {
+  0%, 100% {
+    border-radius: 40% 60% 70% 30% / 60% 30% 70% 40%;
+    transform: rotate(0deg);
+  }
+  25% {
+    border-radius: 60% 40% 30% 70% / 40% 70% 30% 60%;
+  }
+  50% {
+    border-radius: 30% 70% 60% 40% / 50% 60% 40% 50%;
+    transform: rotate(180deg);
+  }
+  75% {
+    border-radius: 70% 30% 50% 50% / 60% 40% 60% 40%;
+  }
+}
+
+.animate-float {
+  animation: float 6s ease-in-out infinite;
+}
+
+.animate-float-delayed {
+  animation: float-delayed 6s ease-in-out infinite 1s;
+}
+
+.animate-bounce-slow {
+  animation: bounce-slow 3s ease-in-out infinite;
+}
+
+.animate-gradient {
+  animation: gradient 8s ease infinite;
+}
+
+.animate-morph {
+  animation: morph 20s ease-in-out infinite;
+}
+
+/* Smooth curves for all elements */
+* {
+  will-change: auto;
 }
 
 /* Gradient text utility */

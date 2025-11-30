@@ -9,6 +9,10 @@ export default {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['Manrope', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
+        mono: ['Fira Code', 'JetBrains Mono', 'Consolas', 'Monaco', 'monospace'],
+      },
       colors: {
         primary: {
           50: '#f0f9ff',
@@ -45,20 +49,36 @@ export default {
                 color: theme('colors.primary.300'),
               },
             },
-            h1: { color: theme('colors.gray.100') },
-            h2: { color: theme('colors.gray.100') },
-            h3: { color: theme('colors.gray.100') },
-            h4: { color: theme('colors.gray.100') },
+            h1: { 
+              color: theme('colors.gray.100'),
+              fontFamily: theme('fontFamily.sans').join(', '),
+            },
+            h2: { 
+              color: theme('colors.gray.100'),
+              fontFamily: theme('fontFamily.sans').join(', '),
+            },
+            h3: { 
+              color: theme('colors.gray.100'),
+              fontFamily: theme('fontFamily.sans').join(', '),
+            },
+            h4: { 
+              color: theme('colors.gray.100'),
+              fontFamily: theme('fontFamily.sans').join(', '),
+            },
             strong: { color: theme('colors.gray.100') },
             code: {
               backgroundColor: theme('colors.gray.800'),
               color: theme('colors.primary.300'),
               padding: '0.25rem 0.4rem',
               borderRadius: '0.25rem',
-              fontWeight: '600',
+              fontWeight: '500',
+              fontFamily: theme('fontFamily.mono').join(', '),
             },
             'code::before': { content: '""' },
             'code::after': { content: '""' },
+            pre: {
+              fontFamily: theme('fontFamily.mono').join(', '),
+            },
           },
         },
       }),
