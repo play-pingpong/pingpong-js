@@ -6,19 +6,82 @@ const navItems = [
   { id: 'getting-started', title: 'Getting Started' },
   { id: 'installation', title: 'Installation' },
   { id: 'quick-start', title: 'Quick Start' },
-  { id: 'api-reference', title: 'API Reference' },
-  { id: 'response-methods', title: 'Response Methods' },
-  { id: 'json-parsing', title: 'JSON Parsing' },
-  { id: 'retry-logic', title: 'Retry Logic' },
-  { id: 'streaming', title: 'Streaming' },
-  { id: 'cancellation', title: 'Request Cancellation' },
+  { 
+    id: 'api-reference', 
+    title: 'API Reference',
+    children: [
+      { id: 'http-client', title: 'HttpClient Constructor' },
+      { id: 'http-methods', title: 'HTTP Methods' },
+      { id: 'response-type', title: 'Response Type' },
+    ]
+  },
+  { 
+    id: 'response-methods', 
+    title: 'Response Methods',
+    children: [
+      { id: 'method-json', title: '.json() - Parse as JSON' },
+      { id: 'method-text', title: '.text() - Get as Text' },
+      { id: 'method-ok', title: '.ok() - Check 2xx' },
+      { id: 'method-iserror', title: '.isError() - Check 4xx/5xx' },
+      { id: 'method-redirected', title: '.redirected() - Check 3xx' },
+      { id: 'method-getheaders', title: '.getHeaders()' },
+      { id: 'method-raw', title: '.raw()' },
+    ]
+  },
+  { 
+    id: 'json-parsing', 
+    title: 'JSON Parsing',
+    children: [
+      { id: 'chainable-json', title: 'Chainable JSON Parsing' },
+      { id: 'post-json', title: 'POST with JSON' },
+    ]
+  },
+  { 
+    id: 'retry-logic', 
+    title: 'Retry Logic',
+    children: [
+      { id: 'client-retry', title: 'Client-Level Retry' },
+      { id: 'request-retry', title: 'Request-Level Retry' },
+      { id: 'exponential-backoff', title: 'Exponential Backoff' },
+    ]
+  },
+  { 
+    id: 'streaming', 
+    title: 'Streaming',
+    children: [
+      { id: 'nodejs-streaming', title: 'Node.js Streaming' },
+      { id: 'browser-streaming', title: 'Browser Streaming' },
+    ]
+  },
+  { 
+    id: 'cancellation', 
+    title: 'Request Cancellation',
+    children: [
+      { id: 'basic-cancellation', title: 'Basic Cancellation' },
+      { id: 'react-cancellation', title: 'React Example' },
+    ]
+  },
   { id: 'base-url', title: 'Base URL & Headers' },
   { id: 'proxy', title: 'Proxy Support' },
   { id: 'redirects', title: 'Redirect Handling' },
   { id: 'typescript', title: 'TypeScript' },
-  { id: 'environment-detection', title: 'Environment Detection' },
+  { 
+    id: 'environment-detection', 
+    title: 'Environment Detection',
+    children: [
+      { id: 'explicit-entry', title: 'Explicit Entry Points' },
+    ]
+  },
   { id: 'comparison', title: 'Comparison' },
-  { id: 'migration', title: 'Migration Guide' },
+  { 
+    id: 'migration', 
+    title: 'Migration Guide',
+    children: [
+      { id: 'from-axios', title: 'From axios' },
+      { id: 'from-fetch', title: 'From fetch' },
+      { id: 'from-node-fetch', title: 'From node-fetch' },
+    ]
+  },
 ]
 
 export default function FetchDocs() {
@@ -88,9 +151,9 @@ export default function FetchDocs() {
       <section id="quick-start" className="mb-16 scroll-mt-20">
         <h2 className="text-3xl font-bold text-white mb-4">Quick Start</h2>
         
-        <div className="space-y-6">
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Basic Usage</h3>
+        <div className="space-y-8">
+          <div id="basic-usage" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">Basic Usage</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300 overflow-x-auto">
                 <code>{`import { HttpClient } from '@pingpong/fetch';
@@ -122,9 +185,9 @@ console.log(newUser.id);`}</code>
       <section id="api-reference" className="mb-16 scroll-mt-20">
         <h2 className="text-3xl font-bold text-white mb-4">API Reference</h2>
         
-        <div className="space-y-6">
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">HttpClient Constructor</h3>
+        <div className="space-y-8">
+          <div id="http-client" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">HttpClient Constructor</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`const client = new HttpClient(options?: HttpClientOptions);
@@ -145,8 +208,8 @@ console.log(newUser.id);`}</code>
             </div>
           </div>
 
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">HTTP Methods</h3>
+          <div id="http-methods" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">HTTP Methods</h3>
             <div className="pl-6 border-l-4 border-accent-cyan">
               <ul className="space-y-3 text-gray-300 text-sm">
                 <li><code className="bg-gray-900 px-2 py-1 rounded">client.get(url, options?)</code> - GET request</li>
@@ -161,8 +224,8 @@ console.log(newUser.id);`}</code>
             </div>
           </div>
 
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Response Type</h3>
+          <div id="response-type" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">Response Type</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`interface HttpResponse {
@@ -203,9 +266,9 @@ interface StreamResponse {
           All HTTP methods return an <code className="bg-gray-900 px-2 py-1 rounded">HttpResponse</code> with chainable helper methods.
         </p>
         
-        <div className="space-y-6">
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3"><code>.json&lt;T&gt;()</code> - Parse as JSON</h3>
+        <div className="space-y-8">
+          <div id="method-json" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3"><code>.json&lt;T&gt;()</code> - Parse as JSON</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`const user = await client.get('https://api.mockly.codes/users/1')
@@ -215,8 +278,8 @@ console.log(user.name);`}</code>
             </div>
           </div>
 
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3"><code>.text()</code> - Get body as text</h3>
+          <div id="method-text" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3"><code>.text()</code> - Get body as text</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`const html = await client.get('https://example.com')
@@ -226,8 +289,8 @@ console.log(html);`}</code>
             </div>
           </div>
 
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3"><code>.ok()</code> - Check if 2xx status</h3>
+          <div id="method-ok" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3"><code>.ok()</code> - Check if 2xx status</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`const response = await client.get('/data');
@@ -239,8 +302,8 @@ if (response.ok()) {
             </div>
           </div>
 
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3"><code>.isError()</code> - Check if 4xx or 5xx</h3>
+          <div id="method-iserror" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3"><code>.isError()</code> - Check if 4xx or 5xx</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`const response = await client.get('/data');
@@ -251,8 +314,8 @@ if (response.isError()) {
             </div>
           </div>
 
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3"><code>.redirected()</code> - Check if 3xx</h3>
+          <div id="method-redirected" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3"><code>.redirected()</code> - Check if 3xx</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`const response = await client.get('/redirect');
@@ -261,8 +324,8 @@ console.log(response.redirected()); // true`}</code>
             </div>
           </div>
 
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3"><code>.getHeaders()</code> - Get response headers</h3>
+          <div id="method-getheaders" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3"><code>.getHeaders()</code> - Get response headers</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`const response = await client.get('/data');
@@ -272,8 +335,8 @@ console.log(headers['content-type']);`}</code>
             </div>
           </div>
 
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3"><code>.raw()</code> - Get raw response</h3>
+          <div id="method-raw" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3"><code>.raw()</code> - Get raw response</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`const response = await client.get('/data');
@@ -288,9 +351,9 @@ const raw = response.raw(); // HttpResponseBase without methods`}</code>
       <section id="json-parsing" className="mb-16 scroll-mt-20">
         <h2 className="text-3xl font-bold text-white mb-4">JSON Parsing</h2>
         
-        <div className="space-y-6">
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Chainable JSON Parsing</h3>
+        <div className="space-y-8">
+          <div id="chainable-json" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">Chainable JSON Parsing</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`interface User {
@@ -312,8 +375,8 @@ console.log(userData.name);`}</code>
             </div>
           </div>
 
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">POST with JSON</h3>
+          <div id="post-json" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">POST with JSON</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`const newUser = await client.post('https://api.mockly.codes/users', {
@@ -331,9 +394,9 @@ console.log(newUser.id);`}</code>
       <section id="retry-logic" className="mb-16 scroll-mt-20">
         <h2 className="text-3xl font-bold text-white mb-4">Retry Logic</h2>
         
-        <div className="space-y-6">
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Client-Level Retry</h3>
+        <div className="space-y-8">
+          <div id="client-retry" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">Client-Level Retry</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`const client = new HttpClient({
@@ -351,8 +414,8 @@ const response = await client.get('https://api.mockly.codes/flaky-endpoint');`}<
             </div>
           </div>
 
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Request-Level Retry</h3>
+          <div id="request-retry" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">Request-Level Retry</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`// Override retry for specific request
@@ -365,8 +428,8 @@ const response = await client.get('https://api.mockly.codes/data', {
             </div>
           </div>
 
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Exponential Backoff</h3>
+          <div id="exponential-backoff" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">Exponential Backoff</h3>
             <p className="text-gray-300">
               Retry delays use exponential backoff: delay × 2^attempt (1s, 2s, 4s, 8s...)
             </p>
@@ -378,9 +441,9 @@ const response = await client.get('https://api.mockly.codes/data', {
       <section id="streaming" className="mb-16 scroll-mt-20">
         <h2 className="text-3xl font-bold text-white mb-4">Streaming</h2>
         
-        <div className="space-y-6">
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Node.js Streaming</h3>
+        <div className="space-y-8">
+          <div id="nodejs-streaming" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">Node.js Streaming</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`const streamResponse = await client.getStream('https://example.com/large-file.zip');
@@ -392,8 +455,8 @@ stream.pipe(writeStream);`}</code>
             </div>
           </div>
 
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Browser Streaming</h3>
+          <div id="browser-streaming" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">Browser Streaming</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`const streamResponse = await client.getStream('https://example.com/large-file.zip');
@@ -414,9 +477,9 @@ while (true) {
       <section id="cancellation" className="mb-16 scroll-mt-20">
         <h2 className="text-3xl font-bold text-white mb-4">Request Cancellation</h2>
         
-        <div className="space-y-6">
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Basic Cancellation</h3>
+        <div className="space-y-8">
+          <div id="basic-cancellation" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">Basic Cancellation</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`const controller = new AbortController();
@@ -430,8 +493,8 @@ controller.abort();`}</code>
             </div>
           </div>
 
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">React Example</h3>
+          <div id="react-cancellation" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">React Example</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`useEffect(() => {
@@ -574,8 +637,8 @@ if (response.ok()) {
           <li><strong className="text-white">Browser:</strong> Uses native <code className="bg-gray-900 px-2 py-1 rounded">fetch()</code> API</li>
         </ul>
 
-        <div>
-          <h3 className="text-xl font-semibold text-white mb-3">Explicit Entry Points</h3>
+        <div id="explicit-entry" className="scroll-mt-20">
+          <h3 className="text-2xl font-semibold text-white mb-3">Explicit Entry Points</h3>
           <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
             <pre className="text-sm text-gray-300">
               <code>{`// Browser-only (smaller bundle)
@@ -610,9 +673,9 @@ import { HttpClient } from '@pingpong/fetch/node';`}</code>
       <section id="migration" className="mb-16 scroll-mt-20">
         <h2 className="text-3xl font-bold text-white mb-4">Migration Guide</h2>
         
-        <div className="space-y-6">
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">From axios</h3>
+        <div className="space-y-8">
+          <div id="from-axios" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">From axios</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`// axios
@@ -627,8 +690,8 @@ const data = await client.get('https://api.mockly.codes/data')
             </div>
           </div>
 
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">From fetch</h3>
+          <div id="from-fetch" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">From fetch</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`// fetch (browser only)
@@ -643,8 +706,8 @@ const data = await client.get('https://api.mockly.codes/data')
             </div>
           </div>
 
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">From node-fetch</h3>
+          <div id="from-node-fetch" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">From node-fetch</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`// node-fetch (Node.js only)

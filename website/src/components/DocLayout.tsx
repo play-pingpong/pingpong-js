@@ -29,6 +29,7 @@ export default function DocLayout({
   const [activeSection, setActiveSection] = useState<string>('')
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [isNavFixed, setIsNavFixed] = useState(true)
+  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set())
   const containerRef = useRef<HTMLDivElement>(null)
   const footerRef = useRef<HTMLDivElement>(null)
 
@@ -74,7 +75,25 @@ export default function DocLayout({
       }
       
       if (mostVisibleSection) {
-        setActiveSection(prev => prev !== mostVisibleSection ? mostVisibleSection : prev)
+        setActiveSection(prev => {
+          if (prev !== mostVisibleSection) {
+            // Auto-expand parent section when child becomes active
+            navItems.forEach(item => {
+              if (item.children) {
+                const childIds = item.children.map(c => c.id)
+                if (childIds.includes(mostVisibleSection)) {
+                  setExpandedSections(prevExpanded => {
+                    const newExpanded = new Set(prevExpanded)
+                    newExpanded.add(item.id)
+                    return newExpanded
+                  })
+                }
+              }
+            })
+            return mostVisibleSection
+          }
+          return prev
+        })
       }
     }
 
@@ -132,7 +151,25 @@ export default function DocLayout({
     return () => window.removeEventListener('scroll', handleScroll)
   }, [])
 
-  const scrollToSection = (id: string) => {
+  const toggleSection = (id: string) => {
+    setExpandedSections(prev => {
+      const newExpanded = new Set(prev)
+      if (newExpanded.has(id)) {
+        newExpanded.delete(id)
+      } else {
+        newExpanded.add(id)
+      }
+      return newExpanded
+    })
+  }
+
+  const scrollToSection = (id: string, hasChildren: boolean = false) => {
+    // If it has children, toggle expansion
+    if (hasChildren) {
+      toggleSection(id)
+    }
+    
+    // Always scroll to the section (both parent and child)
     const element = document.getElementById(id)
     if (element) {
       const offset = 100
@@ -152,24 +189,39 @@ export default function DocLayout({
   const renderNavItem = (item: NavItem, level = 0) => {
     const isActive = activeSection === item.id
     const hasChildren = item.children && item.children.length > 0
+    const isExpanded = expandedSections.has(item.id)
+    
+    // Check if any child is active
+    const hasActiveChild = hasChildren && item.children!.some(child => child.id === activeSection)
+    const isParentActive = isActive || hasActiveChild
 
     return (
       <div key={item.id}>
         <button
-          onClick={() => scrollToSection(item.id)}
-          className={`w-full text-left px-4 py-2.5 rounded-lg transition-all text-sm relative group ${
-            isActive
+          onClick={() => scrollToSection(item.id, hasChildren)}
+          className={`w-full text-left px-4 py-2.5 rounded-lg transition-all text-sm relative group flex items-center justify-between ${
+            isParentActive
               ? 'text-white bg-gradient-to-r from-accent-cyan/15 to-accent-cyan/5 border-l-2 border-accent-cyan shadow-md shadow-accent-cyan/10'
               : 'text-gray-400 hover:text-white hover:bg-dark-surface/30 hover:translate-x-1'
-          } ${level === 0 ? 'font-semibold' : 'ml-4 text-xs'}`}
+          } ${level === 0 ? 'font-semibold' : 'ml-4 text-xs font-normal'}`}
         >
-          {!isActive && level === 0 && (
+          {!isParentActive && level === 0 && (
             <div className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-0 bg-accent-cyan group-hover:h-full transition-all duration-300 rounded-full"></div>
           )}
-          {item.title}
+          <span>{item.title}</span>
+          {hasChildren && level === 0 && (
+            <svg 
+              className={`w-4 h-4 transition-transform duration-200 ${isExpanded ? 'rotate-90' : ''}`}
+              fill="none" 
+              stroke="currentColor" 
+              viewBox="0 0 24 24"
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+            </svg>
+          )}
         </button>
-        {hasChildren && (
-          <div className="space-y-1 mt-1">
+        {hasChildren && isExpanded && (
+          <div className="space-y-1 mt-1 ml-2">
             {item.children!.map(child => renderNavItem(child, level + 1))}
           </div>
         )}

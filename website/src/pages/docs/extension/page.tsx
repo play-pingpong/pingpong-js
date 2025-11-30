@@ -5,11 +5,56 @@ import { Chrome } from 'lucide-react'
 const navItems = [
   { id: 'getting-started', title: 'Getting Started' },
   { id: 'installation', title: 'Installation' },
-  { id: 'making-requests', title: 'Making Requests' },
-  { id: 'collections', title: 'Collections' },
-  { id: 'environments', title: 'Environments & Variables' },
-  { id: 'assertions', title: 'Assertions' },
-  { id: 'response-viewing', title: 'Response Viewing' },
+  { 
+    id: 'making-requests', 
+    title: 'Making Requests',
+    children: [
+      { id: 'http-methods', title: 'HTTP Methods' },
+      { id: 'url-and-params', title: 'URL & Query Parameters' },
+      { id: 'headers', title: 'Headers' },
+      { id: 'request-body', title: 'Request Body' },
+      { id: 'authentication', title: 'Authentication' },
+      { id: 'curl-import', title: 'cURL Import' },
+    ]
+  },
+  { 
+    id: 'collections', 
+    title: 'Collections',
+    children: [
+      { id: 'creating-collections', title: 'Creating Collections' },
+      { id: 'collection-runner', title: 'Collection Runner' },
+      { id: 'variable-chaining', title: 'Variable Chaining' },
+    ]
+  },
+  { 
+    id: 'environments', 
+    title: 'Environments & Variables',
+    children: [
+      { id: 'creating-environments', title: 'Creating Environments' },
+      { id: 'using-variables', title: 'Using Variables' },
+      { id: 'switching-environments', title: 'Switching Environments' },
+    ]
+  },
+  { 
+    id: 'assertions', 
+    title: 'Assertions',
+    children: [
+      { id: 'status-assertions', title: 'Status Code Assertions' },
+      { id: 'header-assertions', title: 'Header Assertions' },
+      { id: 'body-assertions', title: 'Body Assertions' },
+      { id: 'timing-assertions', title: 'Timing Assertions' },
+    ]
+  },
+  { 
+    id: 'response-viewing', 
+    title: 'Response Viewing',
+    children: [
+      { id: 'response-body', title: 'Formatted Responses' },
+      { id: 'response-headers', title: 'Response Headers' },
+      { id: 'jsonpath-filtering', title: 'JSONPath Filtering' },
+      { id: 'response-metadata', title: 'Response Metadata' },
+    ]
+  },
   { id: 'keyboard-shortcuts', title: 'Keyboard Shortcuts' },
   { id: 'settings', title: 'Settings' },
   { id: 'features', title: 'Features' },
@@ -98,9 +143,9 @@ export default function ExtensionDocs() {
       <section id="making-requests" className="mb-16 scroll-mt-20">
         <h2 className="text-3xl font-bold text-white mb-4">Making Requests</h2>
         
-        <div className="space-y-6">
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">HTTP Methods</h3>
+        <div className="space-y-8">
+          <div id="http-methods" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">HTTP Methods</h3>
             <p className="text-gray-300 mb-4">
               PingPong supports all standard HTTP methods: GET, POST, PUT, PATCH, DELETE, HEAD, and OPTIONS.
             </p>
@@ -117,8 +162,8 @@ OPTIONS - Get allowed methods`}</code>
             </div>
           </div>
 
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">URL and Query Parameters</h3>
+          <div id="url-and-params" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">URL & Query Parameters</h3>
             <p className="text-gray-300 mb-4">
               Enter your API endpoint in the URL field. Query parameters can be added directly in the URL 
               or using the dedicated Query Parameters section. The extension automatically syncs between both views.
@@ -133,8 +178,8 @@ OPTIONS - Get allowed methods`}</code>
             </p>
           </div>
 
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Headers</h3>
+          <div id="headers" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">Headers</h3>
             <p className="text-gray-300 mb-4">
               Add custom headers using the Headers section. Each header has a checkbox to enable/disable it 
               without deleting. Common headers like Content-Type are automatically managed based on your body type.
@@ -148,8 +193,8 @@ X-API-Key: your-api-key`}</code>
             </div>
           </div>
 
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Request Body</h3>
+          <div id="request-body" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">Request Body</h3>
             <p className="text-gray-300 mb-4">
               PingPong supports multiple body types:
             </p>
@@ -171,8 +216,8 @@ X-API-Key: your-api-key`}</code>
             </div>
           </div>
 
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Authentication</h3>
+          <div id="authentication" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">Authentication</h3>
             <p className="text-gray-300 mb-4">
               PingPong supports two authentication methods:
             </p>
@@ -185,8 +230,8 @@ X-API-Key: your-api-key`}</code>
             </p>
           </div>
 
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">cURL Import</h3>
+          <div id="curl-import" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">cURL Import</h3>
             <p className="text-gray-300 mb-4">
               Paste any cURL command into the URL field and PingPong will automatically parse and fill in 
               the method, URL, headers, and body for you.
@@ -212,17 +257,17 @@ X-API-Key: your-api-key`}</code>
           organize requests hierarchically, and run entire collections sequentially.
         </p>
 
-        <div className="space-y-6">
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Creating Collections</h3>
+        <div className="space-y-8">
+          <div id="creating-collections" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">Creating Collections</h3>
             <p className="text-gray-300 mb-4">
               Click the &quot;Collections&quot; button in the sidebar to open the Collections panel. 
               Create a new collection and add requests to it.
             </p>
           </div>
 
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Collection Runner</h3>
+          <div id="collection-runner" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">Collection Runner</h3>
             <p className="text-gray-300 mb-4">
               The Collection Runner executes requests in a collection sequentially. You can:
             </p>
@@ -234,8 +279,8 @@ X-API-Key: your-api-key`}</code>
             </ul>
           </div>
 
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Variable Chaining</h3>
+          <div id="variable-chaining" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">Variable Chaining</h3>
             <p className="text-gray-300 mb-4">
               Extract values from responses and use them in subsequent requests:
             </p>
@@ -264,9 +309,9 @@ Request 2: GET /users/me
           and use variables throughout your requests.
         </p>
 
-        <div className="space-y-6">
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Creating Environments</h3>
+        <div className="space-y-8">
+          <div id="creating-environments" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">Creating Environments</h3>
             <p className="text-gray-300 mb-4">
               Open the Environment panel (Cmd/Ctrl + Shift + E) and create environments like:
             </p>
@@ -277,8 +322,8 @@ Request 2: GET /users/me
             </ul>
           </div>
 
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Using Variables</h3>
+          <div id="using-variables" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">Using Variables</h3>
             <p className="text-gray-300 mb-4">
               Use variables anywhere in your requests with the <code className="bg-gray-900 px-2 py-1 rounded">{'{VAR}'}</code> syntax:
             </p>
@@ -293,8 +338,8 @@ Body: {
             </div>
           </div>
 
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Switching Environments</h3>
+          <div id="switching-environments" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">Switching Environments</h3>
             <p className="text-gray-300 mb-4">
               Use the environment dropdown in the top bar to switch between environments. 
               All variables are automatically updated in your requests.
@@ -312,9 +357,9 @@ Body: {
           return the expected data and meet performance requirements.
         </p>
 
-        <div className="space-y-6">
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Status Assertions</h3>
+        <div className="space-y-8">
+          <div id="status-assertions" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">Status Assertions</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`status == 200
@@ -323,8 +368,8 @@ status >= 200 && status < 300`}</code>
             </div>
           </div>
 
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Header Assertions</h3>
+          <div id="header-assertions" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">Header Assertions</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`header.content-type == "application/json"
@@ -333,8 +378,8 @@ header.cache-control exists`}</code>
             </div>
           </div>
 
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Body Assertions</h3>
+          <div id="body-assertions" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">Body Assertions</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`body.user.id == 123
@@ -345,8 +390,8 @@ body.items.length > 0`}</code>
             </div>
           </div>
 
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Timing Assertions</h3>
+          <div id="timing-assertions" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">Timing Assertions</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`time < 1000  // Response time less than 1 second`}</code>
@@ -360,25 +405,25 @@ body.items.length > 0`}</code>
       <section id="response-viewing" className="mb-16 scroll-mt-20">
         <h2 className="text-3xl font-bold text-white mb-4">Response Viewing</h2>
         
-        <div className="space-y-6">
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Formatted Responses</h3>
+        <div className="space-y-8">
+          <div id="response-body" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">Formatted Responses</h3>
             <p className="text-gray-300 mb-4">
               Responses are automatically formatted with syntax highlighting for JSON, XML, and HTML. 
               Status codes are color-coded for quick visual feedback.
             </p>
           </div>
 
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Response Headers</h3>
+          <div id="response-headers" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">Response Headers</h3>
             <p className="text-gray-300 mb-4">
               View all response headers in a searchable table format. Headers are automatically 
               parsed and displayed with their values.
             </p>
           </div>
 
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">JSONPath Filtering</h3>
+          <div id="jsonpath-filtering" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">JSONPath Filtering</h3>
             <p className="text-gray-300 mb-4">
               Use JSONPath expressions to filter and extract specific data from JSON responses:
             </p>
@@ -392,8 +437,8 @@ $.user.email          // User email`}</code>
             </div>
           </div>
 
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Response Metadata</h3>
+          <div id="response-metadata" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">Response Metadata</h3>
             <p className="text-gray-300 mb-4">
               View response size, timing information, and status details for each request.
             </p>

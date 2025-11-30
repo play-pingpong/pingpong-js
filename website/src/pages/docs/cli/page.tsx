@@ -5,13 +5,66 @@ import { Terminal } from 'lucide-react'
 const navItems = [
   { id: 'getting-started', title: 'Getting Started' },
   { id: 'installation', title: 'Installation' },
-  { id: 'send-command', title: 'Send Command' },
+  { 
+    id: 'send-command', 
+    title: 'Send Command',
+    children: [
+      { id: 'basic-usage', title: 'Basic Usage' },
+      { id: 'send-options', title: 'Options' },
+      { id: 'send-examples', title: 'Examples' },
+    ]
+  },
   { id: 'interactive-mode', title: 'Interactive Mode' },
-  { id: 'collections', title: 'Collections' },
-  { id: 'environments', title: 'Environments' },
-  { id: 'request-chaining', title: 'Request Chaining' },
-  { id: 'assertions', title: 'Assertions' },
-  { id: 'load-testing', title: 'Load Testing' },
+  { 
+    id: 'collections', 
+    title: 'Collections',
+    children: [
+      { id: 'creating-collections', title: 'Creating Collections' },
+      { id: 'adding-requests', title: 'Adding Requests' },
+      { id: 'running-collections', title: 'Running Collections' },
+      { id: 'collection-commands', title: 'Collection Commands' },
+    ]
+  },
+  { 
+    id: 'environments', 
+    title: 'Environments',
+    children: [
+      { id: 'creating-environments', title: 'Creating Environments' },
+      { id: 'using-variables', title: 'Using Variables' },
+      { id: 'environment-commands', title: 'Environment Commands' },
+    ]
+  },
+  { 
+    id: 'request-chaining', 
+    title: 'Request Chaining',
+    children: [
+      { id: 'extracting-values', title: 'Extracting Values' },
+      { id: 'using-extracted-values', title: 'Using Extracted Values' },
+      { id: 'jsonpath-syntax', title: 'JSONPath Syntax' },
+    ]
+  },
+  { 
+    id: 'assertions', 
+    title: 'Assertions',
+    children: [
+      { id: 'status-assertions', title: 'Status Assertions' },
+      { id: 'header-assertions', title: 'Header Assertions' },
+      { id: 'body-assertions', title: 'Body Assertions' },
+      { id: 'timing-assertions', title: 'Timing Assertions' },
+      { id: 'supported-operators', title: 'Supported Operators' },
+    ]
+  },
+  { 
+    id: 'load-testing', 
+    title: 'Load Testing',
+    children: [
+      { id: 'basic-load-test', title: 'Basic Load Test' },
+      { id: 'duration-based-test', title: 'Duration-Based Test' },
+      { id: 'collection-load-test', title: 'Collection Load Test' },
+      { id: 'metrics-provided', title: 'Metrics Provided' },
+      { id: 'export-results', title: 'Export Results' },
+    ]
+  },
   { id: 'cookies', title: 'Cookie Management' },
   { id: 'history', title: 'Request History' },
   { id: 'configuration', title: 'Configuration' },
@@ -111,9 +164,9 @@ pp --version`}</code>
           The <code className="bg-gray-900 px-2 py-1 rounded">send</code> command is the primary way to make HTTP requests.
         </p>
 
-        <div className="space-y-6">
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Basic Usage</h3>
+        <div className="space-y-8">
+          <div id="basic-usage" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">Basic Usage</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`pingpong send <METHOD> <URL> [options]
@@ -126,8 +179,8 @@ Examples:
             </div>
           </div>
 
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Options</h3>
+          <div id="send-options" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">Options</h3>
             <div className="pl-6 border-l-4 border-accent-cyan">
               <table className="w-full text-sm text-gray-300">
                 <thead>
@@ -186,8 +239,8 @@ Examples:
             </div>
           </div>
 
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Examples</h3>
+          <div id="send-examples" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">Examples</h3>
             <div className="space-y-4">
               <div>
                 <p className="text-gray-300 mb-2">Simple GET request:</p>
@@ -281,9 +334,9 @@ pp request`}</code>
           and testing sequences.
         </p>
 
-        <div className="space-y-6">
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Creating Collections</h3>
+        <div className="space-y-8">
+          <div id="creating-collections" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">Creating Collections</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`pingpong collection:create my-api --base-url https://api.mockly.codes`}</code>
@@ -291,8 +344,8 @@ pp request`}</code>
             </div>
           </div>
 
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Adding Requests</h3>
+          <div id="adding-requests" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">Adding Requests</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`pingpong collection:add my-api login \\
@@ -310,8 +363,8 @@ pingpong collection:add my-api get-profile \\
             </div>
           </div>
 
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Running Collections</h3>
+          <div id="running-collections" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">Running Collections</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`# Run collection
@@ -326,8 +379,8 @@ pingpong collection:run my-api --show-headers`}</code>
             </div>
           </div>
 
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Collection Commands</h3>
+          <div id="collection-commands" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">Collection Commands</h3>
             <div className="pl-6 border-l-4 border-accent-cyan">
               <ul className="space-y-2 text-gray-300 text-sm">
                 <li><code className="bg-gray-900 px-2 py-1 rounded">collection:create</code> - Create new collection</li>
@@ -351,9 +404,9 @@ pingpong collection:run my-api --show-headers`}</code>
           in your requests.
         </p>
 
-        <div className="space-y-6">
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Creating Environments</h3>
+        <div className="space-y-8">
+          <div id="creating-environments" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">Creating Environments</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`pingpong env:create dev
@@ -363,8 +416,8 @@ pingpong env:set dev API_KEY dev_key_123`}</code>
             </div>
           </div>
 
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Using Variables</h3>
+          <div id="using-variables" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">Using Variables</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`pingpong env:use dev
@@ -377,8 +430,8 @@ pingpong send GET "{{BASE_URL}}/users" -H "X-API-Key: {{API_KEY}}"`}</code>
             </p>
           </div>
 
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Environment Commands</h3>
+          <div id="environment-commands" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">Environment Commands</h3>
             <div className="pl-6 border-l-4 border-accent-cyan">
               <ul className="space-y-2 text-gray-300 text-sm">
                 <li><code className="bg-gray-900 px-2 py-1 rounded">env:create</code> - Create new environment</li>
@@ -401,9 +454,9 @@ pingpong send GET "{{BASE_URL}}/users" -H "X-API-Key: {{API_KEY}}"`}</code>
           flows and dependent API calls.
         </p>
 
-        <div className="space-y-6">
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Extracting Values</h3>
+        <div className="space-y-8">
+          <div id="extracting-values" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">Extracting Values</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`pingpong send POST https://api.mockly.codes/auth/login \\
@@ -414,8 +467,8 @@ pingpong send GET "{{BASE_URL}}/users" -H "X-API-Key: {{API_KEY}}"`}</code>
             </div>
           </div>
 
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Using Extracted Values</h3>
+          <div id="using-extracted-values" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">Using Extracted Values</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`pingpong send GET https://api.mockly.codes/users/me \\
@@ -427,8 +480,8 @@ pingpong send GET "{{BASE_URL}}/users" -H "X-API-Key: {{API_KEY}}"`}</code>
             </p>
           </div>
 
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">JSONPath Syntax</h3>
+          <div id="jsonpath-syntax" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">JSONPath Syntax</h3>
             <div className="pl-6 border-l-4 border-accent-cyan">
               <ul className="space-y-2 text-gray-300 text-sm">
                 <li><code className="bg-gray-900 px-2 py-1 rounded">$.property</code> - Root property</li>
@@ -450,9 +503,9 @@ pingpong send GET "{{BASE_URL}}/users" -H "X-API-Key: {{API_KEY}}"`}</code>
           Validate responses automatically. Perfect for CI/CD pipelines and automated testing.
         </p>
 
-        <div className="space-y-6">
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Status Assertions</h3>
+        <div className="space-y-8">
+          <div id="status-assertions" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">Status Assertions</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`pingpong send GET https://api.mockly.codes/health \\
@@ -462,8 +515,8 @@ pingpong send GET "{{BASE_URL}}/users" -H "X-API-Key: {{API_KEY}}"`}</code>
             </div>
           </div>
 
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Header Assertions</h3>
+          <div id="header-assertions" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">Header Assertions</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`pingpong send GET https://api.mockly.codes \\
@@ -473,8 +526,8 @@ pingpong send GET "{{BASE_URL}}/users" -H "X-API-Key: {{API_KEY}}"`}</code>
             </div>
           </div>
 
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Body Assertions</h3>
+          <div id="body-assertions" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">Body Assertions</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`pingpong send GET https://api.mockly.codes/users/1 \\
@@ -486,8 +539,8 @@ pingpong send GET "{{BASE_URL}}/users" -H "X-API-Key: {{API_KEY}}"`}</code>
             </div>
           </div>
 
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Timing Assertions</h3>
+          <div id="timing-assertions" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">Timing Assertions</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`pingpong send GET https://api.mockly.codes/data \\
@@ -496,8 +549,8 @@ pingpong send GET "{{BASE_URL}}/users" -H "X-API-Key: {{API_KEY}}"`}</code>
             </div>
           </div>
 
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Supported Operators</h3>
+          <div id="supported-operators" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">Supported Operators</h3>
             <div className="pl-6 border-l-4 border-accent-cyan">
               <ul className="space-y-2 text-gray-300 text-sm">
                 <li><code className="bg-gray-900 px-2 py-1 rounded">==</code>, <code className="bg-gray-900 px-2 py-1 rounded">!=</code> - Equality</li>
@@ -519,9 +572,9 @@ pingpong send GET "{{BASE_URL}}/users" -H "X-API-Key: {{API_KEY}}"`}</code>
           Performance test your APIs with concurrent requests and detailed metrics.
         </p>
 
-        <div className="space-y-6">
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Basic Load Test</h3>
+        <div className="space-y-8">
+          <div id="basic-load-test" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">Basic Load Test</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`pingpong load https://api.mockly.codes/users \\
@@ -535,8 +588,8 @@ pingpong send GET "{{BASE_URL}}/users" -H "X-API-Key: {{API_KEY}}"`}</code>
             </p>
           </div>
 
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Duration-Based Test</h3>
+          <div id="duration-based-test" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">Duration-Based Test</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`pingpong load https://api.mockly.codes/health \\
@@ -550,8 +603,8 @@ pingpong send GET "{{BASE_URL}}/users" -H "X-API-Key: {{API_KEY}}"`}</code>
             </p>
           </div>
 
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Collection Load Test</h3>
+          <div id="collection-load-test" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">Collection Load Test</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`pingpong collection:run my-api --load -n 50 -c 5`}</code>
@@ -559,8 +612,8 @@ pingpong send GET "{{BASE_URL}}/users" -H "X-API-Key: {{API_KEY}}"`}</code>
             </div>
           </div>
 
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Metrics Provided</h3>
+          <div id="metrics-provided" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">Metrics Provided</h3>
             <div className="pl-6 border-l-4 border-accent-cyan">
               <ul className="space-y-2 text-gray-300 text-sm">
                 <li><strong className="text-white">Latency:</strong> min, mean, median, p95, p99, max</li>
@@ -572,8 +625,8 @@ pingpong send GET "{{BASE_URL}}/users" -H "X-API-Key: {{API_KEY}}"`}</code>
             </div>
           </div>
 
-          <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Export Results</h3>
+          <div id="export-results" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3">Export Results</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`pingpong load https://api.mockly.codes/users -n 100 -c 10 -o results.json`}</code>

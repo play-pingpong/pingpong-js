@@ -28,6 +28,7 @@
     "dev:cli": "npm run dev --workspace=packages/cli",
     "cli": "npm run --workspace=packages/cli",
     "type-check": "npm run type-check --workspace=extension",
-    "type-check:all": "npm run type-check --workspaces --if-present"
+    "type-check:all": "npm run type-check --workspaces --if-present",
+    "web": "npm run dev --workspace=website"
   }
 }
