@@ -6,45 +6,40 @@ export default function Home() {
     <div className="bg-dark-bg min-h-screen overflow-hidden">
       {/* Hero Section */}
       <section className="relative container mx-auto px-4 py-32 overflow-hidden">
-        {/* Enhanced background with organic curved shapes */}
+        {/* Subtle background blobs */}
         <div className="absolute top-0 left-0 w-full h-full pointer-events-none overflow-hidden">
-          {/* Organic blob shapes with morph animation */}
-          <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-accent-emerald/20 blur-3xl animate-morph"></div>
-          <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-accent-cyan/20 blur-3xl animate-morph" style={{ animationDelay: '5s' }}></div>
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-gradient-to-br from-primary-400/10 to-transparent blur-3xl animate-morph" style={{ animationDelay: '10s' }}></div>
-          
-          {/* Curved accent shapes */}
-          <div className="absolute top-10 right-10 w-64 h-64 bg-primary-600/10 blur-2xl animate-morph" style={{ animationDelay: '3s' }}></div>
-          <div className="absolute bottom-20 left-10 w-48 h-48 bg-accent-purple/10 blur-2xl animate-morph" style={{ animationDelay: '7s' }}></div>
+          {/* Static blob shapes */}
+          <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-accent-emerald/10 rounded-full blur-3xl"></div>
+          <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-accent-cyan/10 rounded-full blur-3xl"></div>
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-gradient-to-br from-primary-400/5 to-transparent rounded-full blur-3xl"></div>
         </div>
         
         <div className="grid lg:grid-cols-2 gap-12 items-center max-w-7xl mx-auto relative z-10">
           {/* Left side - Text content */}
           <div className="relative z-10">
             {/* Decorative badge with more curves */}
-            <div className="inline-flex items-center gap-3 bg-gradient-to-r from-accent-emerald/10 via-accent-cyan/10 to-primary-400/10 border border-accent-cyan/30 rounded-full px-6 py-3 mb-8 backdrop-blur-md shadow-lg hover:shadow-accent-cyan/20 transition-all hover:scale-105">
-              <div className="w-2.5 h-2.5 rounded-full bg-accent-emerald animate-pulse shadow-lg shadow-accent-emerald/50"></div>
+            <div className="inline-flex items-center gap-3 bg-gradient-to-r from-accent-emerald/5 via-accent-cyan/5 to-primary-400/5 border border-accent-cyan/20 rounded-full px-6 py-3 mb-8 backdrop-blur-md shadow-md hover:shadow-accent-cyan/10 transition-all hover:scale-105">
+              <div className="w-2.5 h-2.5 rounded-full bg-accent-emerald animate-pulse shadow-md shadow-accent-emerald/30"></div>
               <span className="text-sm font-semibold text-gray-200 tracking-wide">Modern API Testing Tools</span>
             </div>
             
             <h1 className="text-6xl lg:text-7xl font-bold text-white mb-10 leading-tight tracking-tight">
-              {/* FLOW with subtle curved background */}
+              {/* FLOW with subtle background */}
               <span className="inline-block relative mb-3">
-                <span className="absolute inset-0 bg-gradient-to-r from-primary-600/15 to-primary-500/15 rounded-3xl transform -skew-x-6 blur-xl"></span>
+                <span className="absolute inset-0 bg-gradient-to-r from-primary-600/15 to-primary-500/15 rounded-xl transform -skew-x-6 blur-xl"></span>
                 <span className="relative px-3 hover:scale-105 transition-transform duration-300">FLOW</span>
               </span>
               <br />
-              {/* THROUGH with subtle curved background */}
+              {/* THROUGH with subtle background */}
               <span className="inline-block relative mb-3">
-                <span className="absolute inset-0 bg-gradient-to-r from-accent-cyan/15 to-primary-400/15 rounded-3xl transform skew-x-6 blur-xl"></span>
+                <span className="absolute inset-0 bg-gradient-to-r from-accent-cyan/15 to-primary-400/15 rounded-xl transform skew-x-6 blur-xl"></span>
                 <span className="relative px-3 hover:scale-105 transition-transform duration-300">THROUGH</span>
               </span>
               <br />
-              {/* APIs with subtle curved background */}
+              {/* APIs with minimal curved background */}
               <span className="inline-block relative">
-                <span className="absolute inset-0 bg-gradient-to-r from-accent-emerald/40 via-accent-cyan/40 to-primary-400/40 rounded-[1.5rem] transform -skew-x-3 shadow-lg animate-gradient" style={{ 
-                  boxShadow: '0 10px 40px rgba(6, 182, 212, 0.3)',
-                  backgroundSize: '200% auto'
+                <span className="absolute inset-0 bg-gradient-to-r from-accent-emerald/10 via-accent-cyan/10 to-primary-400/10 rounded-xl transform -skew-x-2 shadow-sm" style={{ 
+                  boxShadow: '0 4px 20px rgba(6, 182, 212, 0.1)'
                 }}></span>
                 <span className="relative px-5 py-1 text-white font-bold hover:scale-105 transition-transform duration-300">
                   APIs
@@ -61,27 +56,25 @@ export default function Home() {
             <div className="flex flex-wrap gap-6">
               <Link 
                 to="/docs/extension/installation" 
-                className="group relative bg-gradient-to-r from-accent-emerald to-accent-cyan text-white px-10 py-5 rounded-[2rem] font-bold text-xl hover:shadow-2xl hover:shadow-accent-cyan/50 transition-all hover:scale-105 flex items-center gap-3 overflow-hidden"
-                style={{ borderRadius: '2rem' }}
+                className="group relative bg-gradient-to-r from-accent-emerald/90 to-accent-cyan/90 text-white px-10 py-5 rounded-full font-bold text-xl hover:shadow-xl hover:shadow-accent-cyan/30 transition-all hover:scale-105 flex items-center gap-3 overflow-hidden"
               >
-                <div className="absolute inset-0 bg-gradient-to-r from-accent-cyan to-accent-emerald opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-[2rem]"></div>
+                <div className="absolute inset-0 bg-gradient-to-r from-accent-cyan/90 to-accent-emerald/90 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-full"></div>
                 <span className="relative z-10">Get Started</span>
                 <ArrowRight size={24} className="relative z-10 group-hover:translate-x-1 transition-transform" />
               </Link>
               <Link 
                 to="/docs" 
-                className="group relative bg-dark-surface/50 backdrop-blur-md text-white px-10 py-5 rounded-[2rem] font-bold text-xl border-2 border-gray-700 hover:border-accent-cyan hover:bg-dark-surface/80 transition-all hover:scale-105 overflow-hidden"
-                style={{ borderRadius: '2rem' }}
+                className="group relative bg-dark-surface/50 backdrop-blur-md text-white px-10 py-5 rounded-full font-bold text-xl border-2 border-gray-700/60 hover:border-accent-cyan/60 hover:bg-dark-surface/80 transition-all hover:scale-105 overflow-hidden"
               >
-                <div className="absolute inset-0 bg-gradient-to-r from-accent-cyan/10 to-accent-emerald/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-[2rem]"></div>
+                <div className="absolute inset-0 bg-gradient-to-r from-accent-cyan/5 to-accent-emerald/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-full"></div>
                 <span className="relative z-10 group-hover:text-accent-cyan transition-colors">View Docs</span>
               </Link>
             </div>
             
-            {/* Stats/Features badges with curves */}
+            {/* Stats/Features badges */}
             <div className="flex flex-wrap gap-6 mt-12 pt-12">
-              <div className="flex items-center gap-4 bg-dark-surface/30 backdrop-blur-sm px-6 py-4 rounded-[1.5rem] border border-gray-700/50 hover:border-accent-emerald/50 transition-all hover:scale-105">
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-accent-emerald/20 to-accent-emerald/5 flex items-center justify-center border border-accent-emerald/30 shadow-lg shadow-accent-emerald/20">
+              {/* <div className="flex items-center gap-4 bg-dark-surface/20 backdrop-blur-sm px-6 py-4 rounded-xl border border-gray-700/40 hover:border-accent-emerald/30 transition-all hover:scale-105">
+                <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-accent-emerald/15 to-accent-emerald/5 flex items-center justify-center border border-accent-emerald/20 shadow-md shadow-accent-emerald/10">
                   <Sparkles className="text-accent-emerald" size={26} />
                 </div>
                 <div>
@@ -89,17 +82,17 @@ export default function Home() {
                   <div className="text-sm text-gray-400">Active Users</div>
                 </div>
               </div>
-              <div className="flex items-center gap-4 bg-dark-surface/30 backdrop-blur-sm px-6 py-4 rounded-[1.5rem] border border-gray-700/50 hover:border-accent-cyan/50 transition-all hover:scale-105">
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-accent-cyan/20 to-accent-cyan/5 flex items-center justify-center border border-accent-cyan/30 shadow-lg shadow-accent-cyan/20">
+              <div className="flex items-center gap-4 bg-dark-surface/20 backdrop-blur-sm px-6 py-4 rounded-xl border border-gray-700/40 hover:border-accent-cyan/30 transition-all hover:scale-105">
+                <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-accent-cyan/15 to-accent-cyan/5 flex items-center justify-center border border-accent-cyan/20 shadow-md shadow-accent-cyan/10">
                   <Zap className="text-accent-cyan" size={26} />
                 </div>
                 <div>
                   <div className="text-2xl font-bold text-white">100K+</div>
                   <div className="text-sm text-gray-400">API Requests</div>
                 </div>
-              </div>
-              <div className="flex items-center gap-4 bg-dark-surface/30 backdrop-blur-sm px-6 py-4 rounded-[1.5rem] border border-gray-700/50 hover:border-primary-400/50 transition-all hover:scale-105">
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary-400/20 to-primary-400/5 flex items-center justify-center border border-primary-400/30 shadow-lg shadow-primary-400/20">
+              </div> */}
+              <div className="flex items-center gap-4 bg-dark-surface/20 backdrop-blur-sm px-6 py-4 rounded-xl border border-gray-700/40 hover:border-primary-400/30 transition-all hover:scale-105">
+                <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-primary-400/15 to-primary-400/5 flex items-center justify-center border border-primary-400/20 shadow-md shadow-primary-400/10">
                   <Chrome className="text-primary-400" size={26} />
                 </div>
                 <div>
@@ -113,14 +106,14 @@ export default function Home() {
           {/* Right side - Visual mockups */}
           <div className="relative h-[600px] hidden lg:block">
             {/* Enhanced background decorative elements */}
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-gradient-to-br from-accent-emerald/20 via-accent-cyan/20 to-primary-400/20 rounded-full blur-3xl animate-pulse"></div>
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-gradient-to-br from-accent-emerald/10 via-accent-cyan/10 to-primary-400/10 rounded-full blur-3xl animate-pulse"></div>
             
             {/* Animated rings */}
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] border border-accent-cyan/20 rounded-full animate-ping" style={{ animationDuration: '3s' }}></div>
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[450px] h-[450px] border border-accent-emerald/20 rounded-full animate-ping" style={{ animationDuration: '4s', animationDelay: '0.5s' }}></div>
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] border border-accent-cyan/10 rounded-full animate-ping" style={{ animationDuration: '3s' }}></div>
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[450px] h-[450px] border border-accent-emerald/10 rounded-full animate-ping" style={{ animationDuration: '4s', animationDelay: '0.5s' }}></div>
             
-            {/* Terminal Window 1 - Background with more curves */}
-            <div className="absolute top-0 left-0 w-[400px] bg-dark-surface/95 backdrop-blur-md rounded-[2rem] shadow-2xl border border-accent-purple/40 overflow-hidden transform -rotate-3 animate-float hover:scale-105 transition-transform duration-500" style={{ boxShadow: '0 20px 60px rgba(168, 85, 247, 0.3)', borderRadius: '2rem' }}>
+            {/* Terminal Window 1 - Background */}
+            <div className="absolute top-0 left-0 w-[400px] bg-dark-surface/95 backdrop-blur-md rounded-xl shadow-2xl border border-accent-purple/40 overflow-hidden transform -rotate-3 animate-float hover:scale-105 transition-transform duration-500" style={{ boxShadow: '0 20px 60px rgba(168, 85, 247, 0.3)' }}>
               <div className="bg-gradient-to-r from-dark-border/80 to-accent-purple/10 px-4 py-3 flex items-center gap-2 border-b border-gray-700/50">
                 <div className="flex gap-2">
                   <div className="w-3 h-3 rounded-full bg-red-500/90 hover:bg-red-500 transition-colors cursor-pointer"></div>
@@ -155,8 +148,8 @@ export default function Home() {
               </div>
             </div>
 
-            {/* Terminal Window 2 - Foreground with more curves */}
-            <div className="absolute top-32 right-0 w-[420px] bg-dark-surface/95 backdrop-blur-md rounded-[2rem] shadow-2xl border border-accent-cyan/50 overflow-hidden transform rotate-2 animate-float-delayed hover:scale-105 transition-transform duration-500" style={{ boxShadow: '0 25px 70px rgba(6, 182, 212, 0.4)', borderRadius: '2rem' }}>
+            {/* Terminal Window 2 - Foreground */}
+            <div className="absolute top-32 right-0 w-[420px] bg-dark-surface/95 backdrop-blur-md rounded-xl shadow-2xl border border-accent-cyan/50 overflow-hidden transform rotate-2 animate-float-delayed hover:scale-105 transition-transform duration-500" style={{ boxShadow: '0 25px 70px rgba(6, 182, 212, 0.4)' }}>
               <div className="bg-gradient-to-r from-accent-cyan/10 to-dark-border/80 px-4 py-3 flex items-center gap-2 border-b border-accent-cyan/30">
                 <div className="flex gap-2">
                   <div className="w-3 h-3 rounded-full bg-red-500/90 hover:bg-red-500 transition-colors cursor-pointer"></div>
@@ -195,8 +188,8 @@ export default function Home() {
             </div>
 
             {/* Icon badge */}
-            <div className="absolute bottom-12 left-12 w-24 h-24 bg-gradient-to-br from-dark-surface to-dark-surface/80 border-2 border-accent-emerald rounded-3xl flex items-center justify-center shadow-2xl transform rotate-12 animate-bounce-slow hover:rotate-0 hover:scale-110 transition-all duration-500 cursor-pointer backdrop-blur-sm" style={{ boxShadow: '0 20px 50px rgba(16, 185, 129, 0.4)' }}>
-              <div className="absolute inset-0 bg-gradient-to-br from-accent-emerald/20 to-transparent rounded-3xl"></div>
+            <div className="absolute bottom-12 left-12 w-24 h-24 bg-gradient-to-br from-dark-surface to-dark-surface/80 border-2 border-accent-emerald rounded-2xl flex items-center justify-center shadow-2xl transform rotate-12 animate-bounce-slow hover:rotate-0 hover:scale-110 transition-all duration-500 cursor-pointer backdrop-blur-sm" style={{ boxShadow: '0 20px 50px rgba(16, 185, 129, 0.4)' }}>
+              <div className="absolute inset-0 bg-gradient-to-br from-accent-emerald/20 to-transparent rounded-2xl"></div>
               <Terminal className="text-accent-emerald relative z-10" size={44} />
             </div>
           </div>
