@@ -744,3 +744,17 @@ http-client.private.env.json
 # Apifox Helper cache
 .idea/.cache/.Apifox_Helper
 .idea/ApifoxUploaderProjectSetting.xml
+
+# Markdown Files
+*.md
+!README.md
+!PRIVACY.md
+!SUPPORT.md
+!LICENSE
+!CONTRIBUTING.md
+!CODE_OF_CONDUCT.md
+!SECURITY.md
+!CHANGELOG.md
+!TODO.md
+!CHANGELOG.md
+!CHANGELOG.md

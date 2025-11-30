@@ -10,6 +10,7 @@ import SettingsPanel from '../components/SettingsPanel';
 import EnvironmentPanel from '../components/EnvironmentPanel';
 import HelpPanel from '../components/HelpPanel';
 import PassphraseModal from '../components/PassphraseModal';
+import InstallPWABanner from '../components/InstallPWABanner';
 import { ThemeProvider } from '../contexts/ThemeContext';
 import { PassphraseProvider, usePassphrase } from '../contexts/PassphraseContext';
 import { encryptData, hasPassphrase } from '../utils/encryption';
@@ -565,6 +566,9 @@ function AppContent() {
           mode="setup"
           showSkip={true}
         />
+
+        {/* PWA Installation Banner (only shows in extension mode) */}
+        <InstallPWABanner pwaUrl="https://app.pingpong.codes" />
 
         {/* Header */}
         <header className="px-6 py-3 select-none flex-shrink-0" style={{ backgroundColor: 'var(--bg-secondary)', borderBottomColor: 'var(--border-color)', borderBottomWidth: '1px' }}>

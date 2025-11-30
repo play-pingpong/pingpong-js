@@ -257,7 +257,7 @@ function copyManifestAndAssets() {
   return {
     name: 'copy-manifest-and-assets',
     closeBundle() {
-      const outDir = resolve(__dirname, `builds/${TARGET_BROWSER}`);
+      const outDir = resolve(__dirname, `../builds/${TARGET_BROWSER}`);
       
       // Copy manifest
       const manifestSrc = resolve(__dirname, `manifests/${TARGET_BROWSER}-manifest.json`);
@@ -291,7 +291,7 @@ function generateHtml() {
     name: 'generate-html',
     writeBundle(options, bundle) {
       // Find the CSS file in the bundle after it's written
-      const outDir = options.dir || resolve(__dirname, `builds/${TARGET_BROWSER}`);
+      const outDir = options.dir || resolve(__dirname, `../builds/${TARGET_BROWSER}`);
       
       // Look for CSS files in the output directory
       try {
@@ -305,7 +305,7 @@ function generateHtml() {
       }
     },
     closeBundle() {
-      const outDir = resolve(__dirname, `builds/${TARGET_BROWSER}`);
+      const outDir = resolve(__dirname, `../builds/${TARGET_BROWSER}`);
       
       // Try to find CSS file one more time
       if (!cssFileName) {
@@ -353,7 +353,7 @@ export default defineConfig({
   ],
   
   build: {
-    outDir: `builds/${TARGET_BROWSER}`,
+    outDir: `../builds/${TARGET_BROWSER}`,
     emptyOutDir: true,
     // Don't minify background script - it needs to be readable for service worker debugging
     // and our inlining plugin works better with unminified code
@@ -362,8 +362,8 @@ export default defineConfig({
     
     rollupOptions: {
       input: {
-        background: resolve(__dirname, 'extension/background/background.ts'),
-        app: resolve(__dirname, 'extension/pages/index.tsx')
+        background: resolve(__dirname, 'background/background.ts'),
+        app: resolve(__dirname, 'pages/index.tsx')
       },
       output: {
         entryFileNames: '[name].js',
@@ -389,18 +389,18 @@ export default defineConfig({
           const moduleInfo = getModuleInfo(id);
           if (moduleInfo) {
             // Check if this module is imported by background
-            const isBackgroundEntry = id.includes('extension/background/background');
+            const isBackgroundEntry = id.includes('background/background');
             const isImportedByBackground = isBackgroundEntry || 
               (moduleInfo.importers && moduleInfo.importers.some((importer: string) => 
-                importer.includes('extension/background') || 
+                importer.includes('background/') || 
                 importer.includes('background.ts')
               ));
             
             // Also check if this is a dependency of background (like platformAPI)
-            const isPlatformAPI = id.includes('extension/utils/platformAPI');
+            const isPlatformAPI = id.includes('utils/platformAPI');
             
             // For background script and its direct dependencies, don't create chunks
-            if (isBackgroundEntry || (isImportedByBackground && !id.includes('extension/pages'))) {
+            if (isBackgroundEntry || (isImportedByBackground && !id.includes('pages/'))) {
               return null; // Inline - don't create separate chunk
             }
             
@@ -408,7 +408,7 @@ export default defineConfig({
             if (isPlatformAPI && isImportedByBackground) {
               // Check if it's also used by app
               const isUsedByApp = moduleInfo.importers && moduleInfo.importers.some((importer: string) => 
-                importer.includes('extension/pages') || importer.includes('extension/components')
+                importer.includes('pages/') || importer.includes('components/')
               );
               if (!isUsedByApp) {
                 return null; // Inline if only used by background
@@ -433,11 +433,11 @@ export default defineConfig({
   resolve: {
     extensions: ['.ts', '.tsx', '.js', '.jsx'],
     alias: {
-      '@': resolve(__dirname, 'extension'),
-      '@components': resolve(__dirname, 'extension/components'),
-      '@pages': resolve(__dirname, 'extension/pages'),
+      '@': resolve(__dirname, '.'),
+      '@components': resolve(__dirname, 'components'),
+      '@pages': resolve(__dirname, 'pages'),
       // Force browser entry point for @pingpong/fetch
-      '@pingpong/fetch': resolve(__dirname, 'packages/fetch/dist/browser.js')
+      '@pingpong/fetch': resolve(__dirname, '../packages/fetch/dist/browser.js')
     }
   },
   
@@ -447,7 +447,7 @@ export default defineConfig({
   },
   
   css: {
-    postcss: './postcss.config.js'
+    postcss: './postcss.config.cjs'
   },
   
   // Optimize dependencies

@@ -1,13 +1,13 @@
 # 🏓 PingPong
 
-**Modern API Testing Toolkit** - Browser Extension + CLI + Fetch + Core
+**Modern API Testing Toolkit** - Browser Extension + PWA + CLI + Fetch + Core
 
 ![License](https://img.shields.io/badge/license-MIT-green)
-![Platform](https://img.shields.io/badge/platform-Chrome%20%7C%20Firefox%20%7C%20CLI-orange)
+![Platform](https://img.shields.io/badge/platform-Chrome%20%7C%20Firefox%20%7C%20PWA%20%7C%20CLI-orange)
 [![npm version](https://img.shields.io/npm/v/@pingpong/cli.svg)](https://www.npmjs.com/package/@pingpong/cli)
 [![npm version](https://img.shields.io/npm/v/@pingpong/fetch.svg)](https://www.npmjs.com/package/@pingpong/fetch)
 
-A powerful, fast, and beautiful API testing solution available as a browser extension, command-line tool, universal HTTP client, and testing utilities library.
+A powerful, fast, and beautiful API testing solution available as a browser extension, Progressive Web App (PWA), command-line tool, universal HTTP client, and testing utilities library.
 
 **🌐 [Visit the Official Website](https://pingpong.codes/)** - Comprehensive documentation, guides, and blog
 
@@ -39,11 +39,12 @@ Looking for specific package documentation?
 
 ## 🎯 What is PingPong?
 
-PingPong is a comprehensive API testing toolkit with four products:
+PingPong is a comprehensive API testing toolkit with five products:
 
 | Product | Description | Best For |
 |---------|-------------|----------|
 | **🌐 Browser Extension** | Full-featured API client in Chrome/Firefox | Interactive testing, debugging, quick experiments |
+| **📱 Progressive Web App** | Installable standalone web app | Cross-platform testing without extension stores |
 | **⚡ CLI Tool** | Fast command-line API testing | CI/CD, automation, scripting, load testing |
 | **🚀 Fetch Library** | Universal HTTP client for Node.js & browsers | Building apps, integrating HTTP in any environment |
 | **📦 Core Library** | Testing utilities (variables, assertions, cookies) | Advanced testing features, CLI internals |
@@ -68,6 +69,21 @@ npm run build:firefox
 ```
 
 Then install the unpacked extension in your browser.
+
+### Progressive Web App (PWA)
+
+```bash
+# Install dependencies
+npm install
+
+# Build PWA
+npm run build:pwa
+
+# Preview locally
+npm run preview:pwa
+```
+
+Then visit http://localhost:3000 and install the PWA by clicking the install icon in your browser's address bar. For deployment, see [PWA_DEPLOYMENT.md](PWA_DEPLOYMENT.md).
 
 ### CLI Tool
 
@@ -117,6 +133,65 @@ import { VariableResolver, JSONPath, AssertionEngine } from '@pingpong/core';
 const resolver = new VariableResolver({ API_KEY: 'secret' });
 const url = resolver.resolve('https://api.mockly.codes?key={{API_KEY}}');
 ```
+
+---
+
+## 📱 Progressive Web App (PWA)
+
+The PWA version provides the **same full-featured experience** as the browser extension, but installable directly from your browser without needing an extension store!
+
+### 🎯 Two Ways to Install PWA
+
+#### Option 1: From the Extension (Recommended)
+1. Install the PingPong browser extension
+2. Open the extension - you'll see a banner at the top
+3. Click "Install" in the banner
+4. Browser opens the PWA URL with install prompt
+5. Click the install icon (⊕) and confirm
+6. Done! PingPong opens as a standalone app
+
+**Benefits:**
+- Discover via extension stores (better SEO)
+- Try extension first, upgrade to PWA later
+- Both versions can coexist
+
+See detailed guide: **[PWA_FROM_EXTENSION.md](PWA_FROM_EXTENSION.md)**
+
+#### Option 2: Direct Installation
+1. Visit the hosted PWA URL (e.g., `https://app.pingpong.codes`)
+2. Click the install icon (⊕) in the browser address bar
+3. Click "Install" in the popup
+4. PingPong opens as a standalone app!
+
+### Why Use PWA?
+
+- ✅ **No Extension Store** - Install directly from any URL
+- ✅ **Cross-Browser** - Works on Chrome, Edge, Firefox, Safari
+- ✅ **Offline Support** - Service worker caching for offline use
+- ✅ **Standalone App** - Runs in its own window like a native app
+- ✅ **Easy Sharing** - Just share a URL
+- ✅ **Auto Updates** - Updates automatically when you refresh
+
+### Deployment
+
+The PWA can be deployed to:
+- **GitHub Pages** (free)
+- **Netlify** (free)
+- **Vercel** (free)
+- **Self-hosted** (requires HTTPS)
+
+**Documentation:**
+- **[PWA_FROM_EXTENSION.md](PWA_FROM_EXTENSION.md)** - Install from extension (user flow)
+- **[PWA_DEPLOYMENT.md](PWA_DEPLOYMENT.md)** - Complete deployment guide
+- **[PWA_SUMMARY.md](PWA_SUMMARY.md)** - Technical details
+
+### Platform Differences
+
+The PWA uses the same codebase but with a few platform-specific adaptations:
+- **Storage**: Uses `localStorage` instead of `chrome.storage` (seamless to users)
+- **Tabs**: Opens links in browser tabs/windows
+- **Offline**: Full offline support with service worker
+- **Updates**: Automatic via service worker (no manual updates needed)
 
 ---
 

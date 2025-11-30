@@ -1,5 +1,5 @@
 import React from 'react';
-import { Settings, Trash2, Download, Upload, Save, RotateCcw, Info, Moon, Sun, Monitor, Shield, Key, Lock } from 'lucide-react';
+import { Settings, Trash2, Download, Upload, Save, RotateCcw, Info, Moon, Sun, Monitor, Shield, Key, Lock, Smartphone } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useTheme } from '../contexts/ThemeContext';
 import { usePassphrase } from '../contexts/PassphraseContext';
@@ -8,6 +8,7 @@ import PassphraseModal from './PassphraseModal';
 import { useConfirmation } from '../hooks/useConfirmation';
 import { maskSensitiveData, decryptData } from '../utils/encryption';
 import platformAPI from '../utils/platformAPI';
+import FEATURES from '../config/features';
 
 const SettingsPanel: React.FC = () => {
   const { mode, setMode } = useTheme();
@@ -620,6 +621,56 @@ const SettingsPanel: React.FC = () => {
             </button>
           </div>
         </div>
+
+        {/* PWA Installation - Progressive Web App (Hidden by feature flag) */}
+        {FEATURES.PWA_INSTALLATION && (
+          <div className="mb-8">
+            <h3 className="text-md font-medium mb-4" style={{ color: 'var(--text-secondary)' }}>Progressive Web App</h3>
+            <p className="text-xs mb-4" style={{ color: 'var(--text-muted)' }}>
+              Install PingPong as a standalone app that works offline and across all browsers
+            </p>
+            <div className="p-4 rounded-lg" style={{ backgroundColor: 'var(--bg-tertiary)', borderColor: 'var(--border-color)', borderWidth: '1px' }}>
+              <div className="flex items-start gap-3 mb-4">
+                <Smartphone className="w-5 h-5 text-blue-500 flex-shrink-0 mt-0.5" />
+                <div className="flex-1">
+                  <h4 className="text-sm font-medium mb-2" style={{ color: 'var(--text-primary)' }}>
+                    Install as Standalone App
+                  </h4>
+                  <p className="text-xs mb-3" style={{ color: 'var(--text-muted)' }}>
+                    Get the same powerful features in a standalone app that:
+                  </p>
+                  <ul className="text-xs space-y-1 mb-3" style={{ color: 'var(--text-muted)' }}>
+                    <li>✅ Works offline after first visit</li>
+                    <li>✅ Opens in its own window (no browser UI)</li>
+                    <li>✅ Auto-updates when online</li>
+                    <li>✅ Works on Chrome, Edge, Firefox, and Safari</li>
+                  </ul>
+                </div>
+              </div>
+              <div className="flex gap-3">
+                <button
+                  onClick={async () => {
+                    // Reset the dismissed flag and reload
+                    await platformAPI.storage.set({ 'pwa-install-banner-dismissed': false });
+                    window.location.reload();
+                  }}
+                  className="flex items-center gap-2 btn-primary text-sm"
+                >
+                  <Smartphone className="w-4 h-4" />
+                  Show Install Banner
+                </button>
+                <button
+                  onClick={() => {
+                    platformAPI.tabs.create({ url: 'https://app.pingpong.codes' });
+                  }}
+                  className="flex items-center gap-2 btn-secondary text-sm"
+                >
+                  Open PWA
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Actions */}
         <div className="flex gap-3 pt-6 mt-8" style={{ borderTopColor: 'var(--border-color)', borderTopWidth: '1px' }}>
