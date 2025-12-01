@@ -5,6 +5,7 @@ import { useTheme } from '../contexts/ThemeContext';
 import { usePassphrase } from '../contexts/PassphraseContext';
 import ConfirmationPopup from './ConfirmationPopup';
 import PassphraseModal from './PassphraseModal';
+import PermissionsManager from './PermissionsManager';
 import { useConfirmation } from '../hooks/useConfirmation';
 import { maskSensitiveData, decryptData } from '../utils/encryption';
 import platformAPI from '../utils/platformAPI';
@@ -621,6 +622,17 @@ const SettingsPanel: React.FC = () => {
             </button>
           </div>
         </div>
+
+        {/* Permissions Management */}
+        {platformAPI.permissions && (
+          <div className="mb-8">
+            <h3 className="text-md font-medium mb-4" style={{ color: 'var(--text-secondary)' }}>Site Permissions</h3>
+            <p className="text-xs mb-4" style={{ color: 'var(--text-muted)' }}>
+              Manage which websites PingPong can access. Permissions are requested automatically when you make requests to new domains.
+            </p>
+            <PermissionsManager />
+          </div>
+        )}
 
         {/* PWA Installation - Progressive Web App (Hidden by feature flag) */}
         {FEATURES.PWA_INSTALLATION && (

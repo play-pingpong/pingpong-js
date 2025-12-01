@@ -29,6 +29,11 @@ export const parseCurl = (curlString: string): ParsedCurl => {
   // Replace line continuations (\) and handle multi-line properly
   curl = curl.replace(/\\\s*\n\s*/g, ' ');
   
+  // Remove shell escape characters (backslashes before special chars in URL)
+  // This handles cases like: filters=\[\{%22key%22:%22value%22\}\]
+  // We need to be careful to only remove escapes from URLs, not from quoted strings
+  curl = curl.replace(/\\([\[\]\{\}])/g, '$1');
+  
   // Extract method first (before URL)
   const methodMatch = curl.match(/(?:-X|--request)\s+([A-Z]+)/i);
   if (methodMatch) {
@@ -69,9 +74,15 @@ export const parseCurl = (curlString: string): ParsedCurl => {
       const pathUrl = urlObj.protocol + '//' + urlObj.host + urlObj.pathname;
       result.url = pathUrl;
       
-      // Extract query params
+      // Extract query params - decode URL-encoded values
       urlObj.searchParams.forEach((value, key) => {
-        result.params[key] = value;
+        // Decode URL-encoded values (e.g., %22 -> ", %5B -> [, %5D -> ])
+        try {
+          result.params[key] = decodeURIComponent(value);
+        } catch {
+          // If decoding fails, use original value
+          result.params[key] = value;
+        }
       });
     } catch (e) {
       // If URL parsing fails, try to use it as-is if it looks valid

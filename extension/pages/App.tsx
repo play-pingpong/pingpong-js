@@ -316,6 +316,30 @@ function AppContent() {
       
       // Resolve variables in URL
       const resolvedUrl = resolver.resolve(requestData.url);
+
+      // Check and request permissions if needed
+      if (platformAPI.permissions) {
+        try {
+          const urlObj = new URL(resolvedUrl);
+          const origin = `${urlObj.protocol}//${urlObj.host}/*`;
+          
+          const hasPermission = await platformAPI.permissions.contains({ origins: [origin] });
+          
+          if (!hasPermission) {
+            const granted = await platformAPI.permissions.request({ origins: [origin] });
+            
+            if (!granted) {
+              toast.error(`Permission denied for ${urlObj.host}. The request cannot be sent.`);
+              return;
+            }
+            
+            toast.success(`Permission granted for ${urlObj.host}`);
+          }
+        } catch (permError) {
+          console.error('Permission check/request error:', permError);
+          // Continue anyway - might work without explicit permission
+        }
+      }
       
       // Get request settings with fallback to defaults
       const timeout = requestData.requestSettings?.timeout ?? defaultTimeout;

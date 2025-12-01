@@ -126,6 +126,31 @@ export interface PlatformAPI {
      */
     onClicked(listener: () => void): () => void;
   };
+
+  /**
+   * Permissions API (optional - may not be available on all platforms)
+   */
+  permissions?: {
+    /**
+     * Check if extension has specific permissions
+     */
+    contains(permissions: { origins?: string[] }): Promise<boolean>;
+
+    /**
+     * Request new permissions from the user
+     */
+    request(permissions: { origins?: string[] }): Promise<boolean>;
+
+    /**
+     * Get all currently granted permissions
+     */
+    getAll(): Promise<{ origins?: string[] }>;
+
+    /**
+     * Remove specific permissions
+     */
+    remove(permissions: { origins?: string[] }): Promise<boolean>;
+  };
 }
 
 // ============================================================================
@@ -384,6 +409,57 @@ class ChromePlatformAdapter implements PlatformAPI {
       };
     }
   };
+
+  // Permissions implementation
+  permissions = {
+    contains: async (permissions: { origins?: string[] }): Promise<boolean> => {
+      if (typeof chrome === 'undefined' || !chrome.permissions) {
+        return false;
+      }
+      
+      return new Promise((resolve) => {
+        chrome.permissions.contains(permissions, (result) => {
+          resolve(result);
+        });
+      });
+    },
+
+    request: async (permissions: { origins?: string[] }): Promise<boolean> => {
+      if (typeof chrome === 'undefined' || !chrome.permissions) {
+        return false;
+      }
+      
+      return new Promise((resolve) => {
+        chrome.permissions.request(permissions, (granted) => {
+          resolve(granted);
+        });
+      });
+    },
+
+    getAll: async (): Promise<{ origins?: string[] }> => {
+      if (typeof chrome === 'undefined' || !chrome.permissions) {
+        return {};
+      }
+      
+      return new Promise((resolve) => {
+        chrome.permissions.getAll((permissions) => {
+          resolve(permissions);
+        });
+      });
+    },
+
+    remove: async (permissions: { origins?: string[] }): Promise<boolean> => {
+      if (typeof chrome === 'undefined' || !chrome.permissions) {
+        return false;
+      }
+      
+      return new Promise((resolve) => {
+        chrome.permissions.remove(permissions, (removed) => {
+          resolve(removed);
+        });
+      });
+    }
+  };
 }
 
 // ============================================================================
@@ -564,6 +640,41 @@ class FirefoxPlatformAdapter implements PlatformAPI {
       return () => {
         actionAPI.onClicked.removeListener(listener);
       };
+    }
+  };
+
+  // Permissions implementation
+  permissions = {
+    contains: async (permissions: { origins?: string[] }): Promise<boolean> => {
+      if (!this.browserAPI || !this.browserAPI.permissions) {
+        return false;
+      }
+      
+      return await this.browserAPI.permissions.contains(permissions);
+    },
+
+    request: async (permissions: { origins?: string[] }): Promise<boolean> => {
+      if (!this.browserAPI || !this.browserAPI.permissions) {
+        return false;
+      }
+      
+      return await this.browserAPI.permissions.request(permissions);
+    },
+
+    getAll: async (): Promise<{ origins?: string[] }> => {
+      if (!this.browserAPI || !this.browserAPI.permissions) {
+        return {};
+      }
+      
+      return await this.browserAPI.permissions.getAll();
+    },
+
+    remove: async (permissions: { origins?: string[] }): Promise<boolean> => {
+      if (!this.browserAPI || !this.browserAPI.permissions) {
+        return false;
+      }
+      
+      return await this.browserAPI.permissions.remove(permissions);
     }
   };
 }
