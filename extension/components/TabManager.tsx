@@ -1,6 +1,7 @@
 import React, { useState, forwardRef, useImperativeHandle, useRef, useEffect } from 'react';
-import { Plus, X, GripVertical } from 'lucide-react';
+import { Plus, X, GripVertical, Copy, Trash2, FileText } from 'lucide-react';
 import RequestPanel from './RequestPanel';
+import ContextMenu, { ContextMenuItem } from './ContextMenu';
 import ResponsePanel from './ResponsePanel';
 import { RequestData, ResponseData } from '../pages/App';
 import platformAPI from '../utils/platformAPI';
@@ -30,7 +31,7 @@ interface TabManagerProps {
 export interface TabManagerRef {
   updateTabResponseData: (tabId: string, responseData: ResponseData | null) => void;
   loadRequestIntoActiveTab: (request: RequestData) => void;
-  loadHistoryIntoActiveTab: (request: RequestData, response: ResponseData) => void;
+  loadHistoryIntoActiveTab: (request: RequestData, response: ResponseData | null) => void;
 }
 
 const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({ onSendRequest, defaultSettings }, ref) => {
@@ -142,6 +143,7 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({ onSendRequest, 
     }
   ]);
   const [activeTabId, setActiveTabId] = useState('1');
+  const [contextMenu, setContextMenu] = useState<{ x: number; y: number; tabId: string } | null>(null);
 
   const addNewTab = () => {
     const newTab: Tab = {
@@ -176,6 +178,69 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({ onSendRequest, 
     if (activeTabId === tabId) {
       setActiveTabId(newTabs[0].id);
     }
+  };
+
+  const duplicateTab = (tabId: string) => {
+    const tabToDuplicate = tabs.find(t => t.id === tabId);
+    if (!tabToDuplicate) return;
+
+    const newTab: Tab = {
+      ...tabToDuplicate,
+      id: Date.now().toString(),
+      name: `${tabToDuplicate.name} (Copy)`,
+    };
+    setTabs([...tabs, newTab]);
+    setActiveTabId(newTab.id);
+  };
+
+  const closeOtherTabs = (tabId: string) => {
+    const newTabs = tabs.filter(tab => tab.id === tabId);
+    setTabs(newTabs);
+    setActiveTabId(tabId);
+  };
+
+  const closeAllTabs = () => {
+    const newTab: Tab = {
+      id: Date.now().toString(),
+      name: 'New Request',
+      requestData: {
+        method: 'GET',
+        url: '',
+        headers: {},
+        params: {},
+        auth: { type: 'none' },
+        body: '',
+        requestSettings: { ...defaultSettings }
+      },
+      responseData: null,
+      isLoading: false,
+      enabledParams: {},
+      enabledHeaders: {},
+      enabledFormFields: {}
+    };
+    setTabs([newTab]);
+    setActiveTabId(newTab.id);
+  };
+
+  const copyAsCurl = (tabId: string) => {
+    const tab = tabs.find(t => t.id === tabId);
+    if (!tab) return;
+
+    const { method, url, headers, body } = tab.requestData;
+    let curl = `curl -X ${method} '${url}'`;
+    
+    Object.entries(headers).forEach(([key, value]) => {
+      curl += ` -H '${key}: ${value}'`;
+    });
+    
+    if (body && method !== 'GET' && method !== 'HEAD') {
+      curl += ` -d '${body.replace(/'/g, "'\\''")}' `;
+    }
+    
+    navigator.clipboard.writeText(curl);
+    import('react-hot-toast').then(({ default: toast }) => {
+      toast.success('Copied as cURL');
+    });
   };
 
   const updateTabRequestData = (tabId: string, requestData: RequestData) => {
@@ -262,13 +327,13 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({ onSendRequest, 
   };
 
   // Function to load both request and response from history into active tab
-  const loadHistoryIntoActiveTab = (request: RequestData, response: ResponseData) => {
+  const loadHistoryIntoActiveTab = (request: RequestData, response: ResponseData | null) => {
     if (!activeTab) return;
     
     // Load request data
     updateTabRequestData(activeTab.id, request);
     
-    // Load response data
+    // Load response data (can be null if no response available)
     updateTabResponseData(activeTab.id, response);
     
     // Auto-enable loaded params and headers
@@ -294,8 +359,8 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({ onSendRequest, 
 
   return (
     <div className="flex flex-col h-full">
-      {/* Tab Bar - Aligned with sidebar tabs */}
-      <div className="flex items-center px-3 py-2" style={{ backgroundColor: 'var(--bg-secondary)', borderBottomColor: 'var(--border-color)', borderBottomWidth: '1px', minHeight: '40px' }}>
+      {/* Tab Bar - Compact desktop-app style */}
+      <div className="flex items-center px-2 select-none" style={{ backgroundColor: 'var(--bg-secondary)', borderBottomColor: 'var(--border-color)', borderBottomWidth: '1px', height: '36px' }}>
         <div className="flex items-center overflow-x-auto scrollbar-thin">
           {tabs.map(tab => {
             const fullTitle = tab.requestData.url 
@@ -305,17 +370,26 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({ onSendRequest, 
             return (
               <div
                 key={tab.id}
-                className={`flex items-center gap-2 px-4 py-2 text-sm cursor-pointer transition-all group relative ${
+                className={`flex items-center gap-1.5 cursor-pointer group relative ${
                   activeTabId === tab.id 
                     ? 'bg-[var(--bg-primary)] text-[var(--text-primary)]' 
-                    : 'bg-[var(--bg-tertiary)] text-[var(--text-muted)] hover:bg-[var(--bg-primary)] hover:text-[var(--text-secondary)]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
                 }`}
                 style={{
-                  width: '150px',
-                  borderRadius: '8px',
-                  marginRight: '2px'
+                  width: '140px',
+                  height: '30px',
+                  padding: '0 10px',
+                  marginRight: '1px',
+                  borderTopLeftRadius: '4px',
+                  borderTopRightRadius: '4px',
+                  borderRight: activeTabId !== tab.id ? '1px solid var(--border-color)' : 'none',
+                  transition: 'all 0.06s linear'
                 }}
                 onClick={() => setActiveTabId(tab.id)}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  setContextMenu({ x: e.clientX, y: e.clientY, tabId: tab.id });
+                }}
                 title={fullTitle}
               >
                 <span className="flex-1 truncate text-xs font-medium">
@@ -327,10 +401,12 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({ onSendRequest, 
                       e.stopPropagation();
                       closeTab(tab.id);
                     }}
-                    className="opacity-0 group-hover:opacity-100 transition-all hover:bg-[var(--bg-tertiary)] rounded-full p-0.5"
-                    style={{ color: 'var(--text-tertiary)' }}
+                    className="opacity-0 group-hover:opacity-100 rounded p-0.5"
+                    style={{ color: 'var(--text-tertiary)', transition: 'all 0.06s linear' }}
+                    onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)'; }}
+                    onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; }}
                   >
-                    <X className="w-3.5 h-3.5" />
+                    <X className="w-3 h-3" />
                   </button>
                 )}
               </div>
@@ -338,18 +414,75 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({ onSendRequest, 
           })}
           <button
             onClick={addNewTab}
-            className="flex items-center justify-center transition-all hover:bg-[var(--bg-tertiary)] rounded-full ml-1"
+            className="flex items-center justify-center rounded ml-1"
             style={{ 
               color: 'var(--text-muted)',
-              width: '28px',
-              height: '28px'
+              width: '24px',
+              height: '24px',
+              transition: 'all 0.06s linear'
             }}
+            onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)'; e.currentTarget.style.color = 'var(--text-primary)'; }}
+            onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = 'var(--text-muted)'; }}
             title="New Tab"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
+
+      {/* Context Menu */}
+      {contextMenu && (() => {
+        const tab = tabs.find(t => t.id === contextMenu.tabId);
+        const menuItems: ContextMenuItem[] = [
+          {
+            id: 'duplicate',
+            label: 'Duplicate Tab',
+            icon: <Copy className="w-4 h-4" />,
+            action: () => duplicateTab(contextMenu.tabId)
+          },
+          {
+            id: 'copy-curl',
+            label: 'Copy as cURL',
+            icon: <FileText className="w-4 h-4" />,
+            action: () => copyAsCurl(contextMenu.tabId)
+          },
+          {
+            id: 'separator-1',
+            label: '',
+            separator: true,
+            action: () => {}
+          },
+          {
+            id: 'close',
+            label: 'Close Tab',
+            icon: <X className="w-4 h-4" />,
+            disabled: tabs.length === 1,
+            action: () => closeTab(contextMenu.tabId)
+          },
+          {
+            id: 'close-others',
+            label: 'Close Other Tabs',
+            disabled: tabs.length === 1,
+            action: () => closeOtherTabs(contextMenu.tabId)
+          },
+          {
+            id: 'close-all',
+            label: 'Close All Tabs',
+            icon: <Trash2 className="w-4 h-4" />,
+            danger: true,
+            action: () => closeAllTabs()
+          }
+        ];
+
+        return (
+          <ContextMenu
+            x={contextMenu.x}
+            y={contextMenu.y}
+            items={menuItems}
+            onClose={() => setContextMenu(null)}
+          />
+        );
+      })()}
 
       {/* Active Tab Content */}
       {activeTab && (
@@ -360,9 +493,9 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({ onSendRequest, 
             flexDirection: isLargeScreen ? 'row' : 'column'
           }}
         >
-          {/* Request Panel */}
+          {/* Request Panel - Main Builder (Depth 1) */}
           <div 
-            className="h-full overflow-hidden"
+            className="h-full overflow-hidden panel-depth-1"
             style={{
               width: isLargeScreen ? `${splitPercentage}%` : '100%',
               minWidth: isLargeScreen ? '300px' : 'auto',
@@ -383,38 +516,45 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({ onSendRequest, 
             />
           </div>
 
-          {/* Resizer */}
+          {/* VS Code-style Resizer */}
           {isLargeScreen && (
             <div
-              className="w-1 cursor-col-resize hover:w-1.5 transition-all group relative flex items-center justify-center"
+              className="cursor-col-resize group relative flex items-center justify-center select-none"
               style={{
-                backgroundColor: isResizing ? 'var(--primary-500)' : 'var(--border-color)',
-                minWidth: '4px'
+                width: '4px',
+                minWidth: '4px',
+                backgroundColor: 'transparent',
+                position: 'relative'
               }}
               onMouseDown={handleResizeStart}
               onTouchStart={handleResizeStart}
             >
+              {/* Inner highlight line */}
               <div
-                className="absolute inset-y-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                className="absolute inset-y-0 left-1/2 transform -translate-x-1/2"
                 style={{
-                  width: '20px',
-                  backgroundColor: isResizing ? 'var(--primary-500)' : 'transparent'
+                  width: '1px',
+                  backgroundColor: isResizing ? '#60a5fa' : 'var(--border-color)',
+                  transition: isResizing ? 'none' : 'all 0.15s ease-out',
+                  boxShadow: isResizing ? '0 0 4px rgba(96, 165, 250, 0.5)' : 'none'
                 }}
-              >
-                <GripVertical 
-                  className="w-4 h-4" 
-                  style={{ 
-                    color: isResizing ? 'var(--text-primary)' : 'var(--text-muted)',
-                    opacity: isResizing ? 1 : 0.5
-                  }} 
-                />
-              </div>
+              />
+              {/* Hover glow effect */}
+              <div
+                className="absolute inset-y-0 left-1/2 transform -translate-x-1/2 opacity-0 group-hover:opacity-100"
+                style={{
+                  width: '3px',
+                  backgroundColor: 'rgba(96, 165, 250, 0.2)',
+                  transition: 'opacity 0.15s ease-out',
+                  pointerEvents: 'none'
+                }}
+              />
             </div>
           )}
 
-          {/* Response Panel */}
+          {/* Response Panel - Inspector View (Depth 2) - Always show (handles empty state internally with tips) */}
           <div 
-            className="h-full overflow-hidden"
+            className="h-full overflow-hidden panel-depth-2"
             style={{
               width: isLargeScreen ? `${100 - splitPercentage}%` : '100%',
               minWidth: isLargeScreen ? '300px' : 'auto',

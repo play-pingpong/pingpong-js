@@ -60,6 +60,7 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
   const [runSettings, setRunSettings] = useState<{ stopOnError: boolean; delay: number } | null>(null);
   const isCancelledRef = useRef(false);
   const runningRequestRef = useRef<HTMLDivElement | null>(null);
+  const resultsContainerRef = useRef<HTMLDivElement | null>(null);
 
   // Auto-scroll to running request
   useEffect(() => {
@@ -190,6 +191,15 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
         status: 'completed',
       });
       setCurrentRunningRequestId(null);
+      
+      // Scroll to top to show summary
+      setTimeout(() => {
+        resultsContainerRef.current?.scrollTo({
+          top: 0,
+          behavior: 'smooth'
+        });
+      }, 100);
+      
       toast.success(
         `Collection run completed: ${runResult.passedRequests}/${runResult.totalRequests} passed`
       );
@@ -329,14 +339,16 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
       }
     };
 
-    const responseData = {
+    // Only create responseData if the request has been executed (status > 0)
+    // If status is 0, it means the request hasn't been executed yet (pending/cancelled)
+    const responseData = reqResult.status > 0 ? {
       status: reqResult.status,
       statusText: reqResult.statusText,
       headers: reqResult.headers,
       body: reqResult.body,
       size: reqResult.size,
       time: reqResult.time,
-    };
+    } : null;
 
     onLoadRequest(requestData, responseData);
   };
@@ -578,7 +590,7 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
       </div>
 
       {/* Results */}
-      <div className="flex-1 overflow-y-auto">
+      <div ref={resultsContainerRef} className="flex-1 overflow-y-auto scrollbar-thin">
         {!result && !isRunning && (
           <div className="p-6 text-center" style={{ color: 'var(--text-muted)' }}>
             <p className="text-sm">Click "Run" to execute the collection</p>

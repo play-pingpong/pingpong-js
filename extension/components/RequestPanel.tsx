@@ -1,11 +1,12 @@
 import React from 'react';
 import { RequestData } from '../pages/App';
 import { ChevronDown, ChevronRight, Plus, X, Key, Shield, Settings, FileText, Terminal, Download, CheckCircle } from 'lucide-react';
+import CustomSelect from './CustomSelect';
+import { useTheme } from '../contexts/ThemeContext';
 import CodeMirror from '@uiw/react-codemirror';
 import { json } from '@codemirror/lang-json';
 import { xml } from '@codemirror/lang-xml';
 import { oneDark } from '@codemirror/theme-one-dark';
-import { useTheme } from '../contexts/ThemeContext';
 import CurlImportModal from './CurlImportModal';
 import { ParsedCurl } from '../utils/curlParser';
 import { detectBodyType, detectRawFormat } from '../utils/bodyTypeDetector';
@@ -213,13 +214,14 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [requestData.url, isLoading, onSendRequest]);
 
-  // Get CodeMirror theme based on resolved theme
-  const getCodeMirrorTheme = () => {
-    if (resolvedTheme === 'light') {
-      // Use oneDark for dark (has better contrast), and no theme for light (uses editor default)
-      return undefined;
+  // Determine Monaco language based on content type
+  const getMonacoLanguage = (): 'json' | 'xml' | 'html' | 'plaintext' => {
+    switch (rawFormat) {
+      case 'json': return 'json';
+      case 'xml': return 'xml';
+      case 'html': return 'html';
+      default: return 'plaintext';
     }
-    return oneDark;
   };
 
   // Update Content-Type header based on body type
@@ -640,16 +642,12 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
         
         {/* Method and URL */}
         <div className="flex gap-3 mb-4">
-          <div className="custom-select w-32">
-            <select
-              value={requestData.method}
-              onChange={(e) => setRequestData({ ...requestData, method: e.target.value })}
-            >
-              {httpMethods.map(method => (
-                <option key={method} value={method}>{method}</option>
-              ))}
-            </select>
-          </div>
+          <CustomSelect
+            value={requestData.method}
+            onChange={(value) => setRequestData({ ...requestData, method: value })}
+            options={httpMethods.map(method => ({ value: method, label: method }))}
+            className="w-32"
+          />
           <input
             ref={urlInputRef}
             type="text"
@@ -866,16 +864,16 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
             <div className="space-y-4">
                   <div className="flex items-center gap-4">
                     <label style={{ fontSize: '0.875rem', fontWeight: '500', color: 'var(--text-primary)', minWidth: '60px' }}>Type</label>
-                    <div className="custom-select flex-1">
-                  <select
-                    value={requestData.auth.type}
-                    onChange={(e) => handleAuthChange({ type: e.target.value as 'none' | 'basic' | 'bearer' })}
-                  >
-                    <option value="none">No Auth</option>
-                    <option value="basic">Basic Auth</option>
-                    <option value="bearer">Bearer Token</option>
-                  </select>
-                      </div>
+                    <CustomSelect
+                      value={requestData.auth.type}
+                      onChange={(value) => handleAuthChange({ type: value as 'none' | 'basic' | 'bearer' })}
+                      options={[
+                        { value: 'none', label: 'No Auth' },
+                        { value: 'basic', label: 'Basic Auth' },
+                        { value: 'bearer', label: 'Bearer Token' }
+                      ]}
+                      className="flex-1"
+                    />
               </div>
 
               {requestData.auth.type === 'basic' && (
@@ -939,21 +937,21 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                     <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
                       User-Agent
                     </label>
-                    <div className="custom-select w-full">
-                      <select
-                        value={userAgent}
-                        onChange={(e) => setUserAgent(e.target.value)}
-                      >
-                        <option value="Mozilla/5.0 (PingPong API Client)">PingPong API Client</option>
-                        <option value="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36">Chrome (Windows)</option>
-                        <option value="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36">Chrome (macOS)</option>
-                        <option value="Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:121.0) Gecko/20100101 Firefox/121.0">Firefox (Windows)</option>
-                        <option value="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Safari/605.1.15">Safari (macOS)</option>
-                        <option value="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36">Chrome (Linux)</option>
-                        <option value="Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Mobile/15E148 Safari/604.1">Mobile Safari (iOS)</option>
-                        <option value="Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.43 Mobile Safari/537.36">Chrome Mobile (Android)</option>
-                      </select>
-                    </div>
+                    <CustomSelect
+                      value={userAgent}
+                      onChange={setUserAgent}
+                      options={[
+                        { value: 'Mozilla/5.0 (PingPong API Client)', label: 'PingPong API Client' },
+                        { value: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36', label: 'Chrome (Windows)' },
+                        { value: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36', label: 'Chrome (macOS)' },
+                        { value: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:121.0) Gecko/20100101 Firefox/121.0', label: 'Firefox (Windows)' },
+                        { value: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Safari/605.1.15', label: 'Safari (macOS)' },
+                        { value: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36', label: 'Chrome (Linux)' },
+                        { value: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Mobile/15E148 Safari/604.1', label: 'Mobile Safari (iOS)' },
+                        { value: 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.43 Mobile Safari/537.36', label: 'Chrome Mobile (Android)' }
+                      ]}
+                      className="w-full"
+                    />
                     <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
                       User-Agent string sent with the request
                     </p>
@@ -985,15 +983,15 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                     <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
                       HTTP Version
                     </label>
-                    <div className="custom-select w-48">
-                      <select
-                        value={httpVersion}
-                        onChange={(e) => setHttpVersion(e.target.value as '1.1' | '2')}
-                      >
-                        <option value="1.1">HTTP/1.1</option>
-                        <option value="2">HTTP/2</option>
-                      </select>
-                    </div>
+                    <CustomSelect
+                      value={httpVersion}
+                      onChange={(value) => setHttpVersion(value as '1.1' | '2')}
+                      options={[
+                        { value: '1.1', label: 'HTTP/1.1' },
+                        { value: '2', label: 'HTTP/2' }
+                      ]}
+                      className="w-48"
+                    />
                     <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
                       Protocol version to use for the request
                     </p>
@@ -1092,43 +1090,43 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                 )}
               </div>
               <div className="flex items-center gap-4">
-                <div className={`custom-select w-64 ${shouldDisableBody ? 'opacity-50 cursor-not-allowed' : ''}`}>
-                  <select
-                    value={bodyContentType}
-                    onChange={(e) => {
-                      const newType = e.target.value as typeof bodyContentType;
-                      setBodyContentType(newType);
-                      updateContentTypeHeader(newType, rawFormat);
-                    }}
-                    disabled={shouldDisableBody}
-                  >
-                    <option value="none">none</option>
-                    <option value="form-data">form-data</option>
-                    <option value="x-www-form-urlencoded">x-www-form-urlencoded</option>
-                    <option value="binary">binary</option>
-                    <option value="raw">raw</option>
-                  </select>
-                </div>
+                <CustomSelect
+                  value={bodyContentType}
+                  onChange={(value) => {
+                    const newType = value as typeof bodyContentType;
+                    setBodyContentType(newType);
+                    updateContentTypeHeader(newType, rawFormat);
+                  }}
+                  options={[
+                    { value: 'none', label: 'none' },
+                    { value: 'form-data', label: 'form-data' },
+                    { value: 'x-www-form-urlencoded', label: 'x-www-form-urlencoded' },
+                    { value: 'binary', label: 'binary' },
+                    { value: 'raw', label: 'raw' }
+                  ]}
+                  className="w-64"
+                  disabled={shouldDisableBody}
+                />
                 
                 {/* Raw Format Selector */}
                 {bodyContentType === 'raw' && (
                   <div className="flex items-center gap-2">
                     <span className="text-sm" style={{ color: 'var(--text-primary)' }}>|</span>
                     <label className="text-sm" style={{ color: 'var(--text-primary)' }}>Format:</label>
-                    <div className="custom-select w-32">
-                      <select
-                        value={rawFormat}
-                        onChange={(e) => {
-                          setRawFormat(e.target.value as typeof rawFormat);
-                          updateContentTypeHeader('raw', e.target.value as typeof rawFormat);
-                        }}
-                      >
-                        <option value="text">Text</option>
-                        <option value="json">JSON</option>
-                        <option value="xml">XML</option>
-                        <option value="html">HTML</option>
-                      </select>
-                    </div>
+                    <CustomSelect
+                      value={rawFormat}
+                      onChange={(value) => {
+                        setRawFormat(value as typeof rawFormat);
+                        updateContentTypeHeader('raw', value as typeof rawFormat);
+                      }}
+                      options={[
+                        { value: 'text', label: 'Text' },
+                        { value: 'json', label: 'JSON' },
+                        { value: 'xml', label: 'XML' },
+                        { value: 'html', label: 'HTML' }
+                      ]}
+                      className="w-32"
+                    />
                   </div>
                 )}
               </div>
@@ -1264,27 +1262,38 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
 
             {/* Raw Content with Format Selector */}
             {bodyContentType === 'raw' && (
-              <div className="flex-1 overflow-hidden w-full">
+              <div className="flex-1 overflow-hidden w-full" style={{ minHeight: '400px' }}>
                 <CodeMirror
-                value={requestData.body}
-                  onChange={(value) => setRequestData({ ...requestData, body: value || '' })}
-                  extensions={getBodyExtension()}
-                  theme={getCodeMirrorTheme()}
+                  value={requestData.body}
+                  height="500px"
+                  extensions={rawFormat === 'json' ? [json()] : rawFormat === 'xml' ? [xml()] : []}
+                  onChange={(value) => setRequestData({ ...requestData, body: value })}
+                  theme={resolvedTheme === 'dark' ? oneDark : 'light'}
                   basicSetup={{
                     lineNumbers: true,
-                    highlightActiveLine: true,
+                    highlightActiveLineGutter: true,
                     highlightSpecialChars: true,
                     foldGutter: true,
                     drawSelection: true,
                     dropCursor: true,
                     allowMultipleSelections: true,
                     indentOnInput: true,
+                    syntaxHighlighting: true,
+                    bracketMatching: true,
+                    closeBrackets: true,
+                    autocompletion: true,
+                    rectangularSelection: true,
+                    crosshairCursor: true,
+                    highlightActiveLine: true,
+                    highlightSelectionMatches: true,
+                    closeBracketsKeymap: true,
+                    searchKeymap: true,
+                    foldKeymap: true,
+                    completionKeymap: true,
+                    lintKeymap: true,
                   }}
-                  indentWithTab={true}
-                  height="500px"
-                  className="w-full"
-              />
-            </div>
+                />
+              </div>
             )}
 
             {/* None - Hide body */}

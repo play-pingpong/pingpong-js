@@ -358,7 +358,6 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
                     }}
                     onClick={() => {
                       onSelectRequest?.(request, viewingCollection);
-                      setViewingCollection(null);
                     }}
                   >
                     <div className="flex-1 min-w-0">

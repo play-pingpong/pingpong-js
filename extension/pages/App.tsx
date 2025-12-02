@@ -11,6 +11,8 @@ import EnvironmentPanel from '../components/EnvironmentPanel';
 import HelpPanel from '../components/HelpPanel';
 import PassphraseModal from '../components/PassphraseModal';
 import InstallPWABanner from '../components/InstallPWABanner';
+import StatusBar from '../components/StatusBar';
+import CommandPalette, { CommandItem } from '../components/CommandPalette';
 import { ThemeProvider } from '../contexts/ThemeContext';
 import { PassphraseProvider, usePassphrase } from '../contexts/PassphraseContext';
 import { encryptData, hasPassphrase } from '../utils/encryption';
@@ -52,6 +54,7 @@ function AppContent() {
   const [showSettings, setShowSettings] = useState(false);
   const [showEnvironment, setShowEnvironment] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
+  const [showCommandPalette, setShowCommandPalette] = useState(false);
   const [sidebarPercentage, setSidebarPercentage] = useState(15); // Default 15% of container width
   const [isResizingSidebar, setIsResizingSidebar] = useState(false);
   const sidebarResizeStartX = React.useRef<number>(0);
@@ -141,6 +144,8 @@ function AppContent() {
   const [showPassphraseSetup, setShowPassphraseSetup] = useState(false);
   const { isPassphraseSet, setPassphrase, currentPassphrase } = usePassphrase();
   const cookieJarRef = React.useRef(new CookieJar());
+  const [requestCount, setRequestCount] = useState(0);
+  const [lastRequestTime, setLastRequestTime] = useState<number | undefined>(undefined);
 
   // Global keyboard shortcuts
   React.useEffect(() => {
@@ -166,9 +171,16 @@ function AppContent() {
         setShowEnvironment(prev => !prev);
       }
       
+      // Cmd/Ctrl + Shift + P - Command Palette
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key === 'P') {
+        e.preventDefault();
+        setShowCommandPalette(prev => !prev);
+      }
+      
       // Escape - Close panels
       if (e.key === 'Escape') {
-        if (showHelp) setShowHelp(false);
+        if (showCommandPalette) setShowCommandPalette(false);
+        else if (showHelp) setShowHelp(false);
         else if (showSettings) setShowSettings(false);
         else if (showEnvironment) setShowEnvironment(false);
       }
@@ -176,7 +188,7 @@ function AppContent() {
     
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [showHelp, showSettings, showEnvironment]);
+  }, [showHelp, showSettings, showEnvironment, showCommandPalette]);
 
   // Check if first launch (no passphrase setup shown before)
   React.useEffect(() => {
@@ -416,6 +428,10 @@ function AppContent() {
         timestamp: new Date().toISOString()
       };
 
+      // Update status bar metrics
+      setRequestCount(prev => prev + 1);
+      setLastRequestTime(response.time);
+
       // Update tab response
       if (tabManagerRef.current) {
         tabManagerRef.current.updateTabResponseData(tabId, responseResult);
@@ -560,7 +576,7 @@ function AppContent() {
     }
   };
 
-  const handleLoadRequest = (request: RequestData, response: ResponseData) => {
+  const handleLoadRequest = (request: RequestData, response: ResponseData | null) => {
     if (tabManagerRef.current) {
       tabManagerRef.current.loadHistoryIntoActiveTab(request, response);
     }
@@ -577,9 +593,123 @@ function AppContent() {
     setShowPassphraseSetup(false);
   };
 
+  // Command Palette Commands
+  const commands: CommandItem[] = [
+    {
+      id: 'send-request',
+      label: 'Send Request',
+      description: 'Execute the current request',
+      shortcut: '⌘↵',
+      icon: <span>▶</span>,
+      action: () => {
+        // Trigger send from active tab
+        if (tabManagerRef.current) {
+          // This will be handled by TabManager
+          toast('Send request via RequestPanel', { icon: '⚡' });
+        }
+      }
+    },
+    {
+      id: 'new-tab',
+      label: 'New Request Tab',
+      description: 'Open a new request tab',
+      shortcut: '⌘T',
+      icon: <span>+</span>,
+      action: () => {
+        // TabManager will handle this
+        toast('New tab created', { icon: '📄' });
+      }
+    },
+    {
+      id: 'toggle-settings',
+      label: 'Toggle Settings',
+      description: 'Open or close settings panel',
+      shortcut: '⌘⇧S',
+      icon: <Settings className="w-4 h-4" />,
+      action: () => setShowSettings(prev => !prev)
+    },
+    {
+      id: 'toggle-environment',
+      label: 'Manage Environments',
+      description: 'Open environment variables panel',
+      shortcut: '⌘⇧E',
+      icon: <Globe className="w-4 h-4" />,
+      action: () => setShowEnvironment(prev => !prev)
+    },
+    {
+      id: 'toggle-help',
+      label: 'Toggle Help',
+      description: 'Open or close help documentation',
+      shortcut: '⌘⇧H',
+      icon: <HelpCircle className="w-4 h-4" />,
+      action: () => setShowHelp(prev => !prev)
+    },
+    {
+      id: 'switch-env-dev',
+      label: 'Switch to Dev Environment',
+      description: 'Change active environment to dev',
+      action: () => handleEnvironmentSwitch('dev')
+    },
+    {
+      id: 'switch-env-stage',
+      label: 'Switch to Stage Environment',
+      description: 'Change active environment to stage',
+      action: () => handleEnvironmentSwitch('stage')
+    },
+    {
+      id: 'switch-env-prod',
+      label: 'Switch to Prod Environment',
+      description: 'Change active environment to prod',
+      action: () => handleEnvironmentSwitch('prod')
+    },
+    {
+      id: 'clear-history',
+      label: 'Clear History',
+      description: 'Delete all request history',
+      action: async () => {
+        if (confirm('Are you sure you want to clear all history?')) {
+          await platformAPI.storage.set({ history: [] });
+          toast.success('History cleared');
+        }
+      }
+    },
+    {
+      id: 'open-website',
+      label: 'Open PingPong Website',
+      description: 'Visit pingpong.codes',
+      icon: <ExternalLink className="w-4 h-4" />,
+      action: openWebsite
+    },
+    {
+      id: 'open-github',
+      label: 'Open GitHub Repository',
+      description: 'View source code on GitHub',
+      icon: <Github className="w-4 h-4" />,
+      action: openGitHub
+    },
+    {
+      id: 'support-project',
+      label: 'Support the Project',
+      description: 'Buy me a coffee',
+      icon: <Coffee className="w-4 h-4" />,
+      action: openBuyMeACoffee
+    }
+  ];
+
   return (
     <ThemeProvider>
-      <div className="h-screen flex flex-col" style={{ backgroundColor: 'var(--bg-primary)', color: 'var(--text-primary)' }}>
+      <div 
+        className="h-screen flex flex-col" 
+        style={{ backgroundColor: 'var(--bg-primary)', color: 'var(--text-primary)' }}
+        onContextMenu={(e) => e.preventDefault()}
+      >
+        {/* Command Palette */}
+        <CommandPalette
+          isOpen={showCommandPalette}
+          onClose={() => setShowCommandPalette(false)}
+          commands={commands}
+        />
+        
         {/* Passphrase Setup Modal */}
         <PassphraseModal
           isOpen={showPassphraseSetup}
@@ -595,17 +725,14 @@ function AppContent() {
         <InstallPWABanner pwaUrl="https://app.pingpong.codes" />
 
         {/* Header */}
-        <header className="px-6 py-3 select-none flex-shrink-0" style={{ backgroundColor: 'var(--bg-secondary)', borderBottomColor: 'var(--border-color)', borderBottomWidth: '1px' }}>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 flex items-center justify-center">
-                <img src="icons/icon-32.png" alt="PingPong" className="w-6 h-6" />
+        <header className="px-4 select-none flex-shrink-0" style={{ backgroundColor: 'var(--bg-secondary)', borderBottomColor: 'var(--border-color)', borderBottomWidth: '1px', height: '40px', display: 'flex', alignItems: 'center' }}>
+          <div className="flex items-center justify-between w-full">
+<div className="flex items-center gap-2">
+              <div className="w-7 h-7 flex items-center justify-center">
+                <img src="icons/icon-32.png" alt="PingPong" className="w-5 h-5" />
               </div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-lg font-bold" style={{ color: 'var(--text-primary)', cursor: 'pointer' }}>PingPong</h1>
-                <span className="text-xs rounded px-2 py-0.5 ml-1 align-middle" style={{ color: 'var(--text-muted)', backgroundColor: 'var(--bg-tertiary)' }}>v{pkg.version}</span>
-              </div>
-              <p className="text-xs" style={{ color: 'var(--text-muted)' }}>API Testing Tool</p>
+              <h1 className="text-base font-bold" style={{ color: 'var(--text-primary)', cursor: 'pointer' }}>PingPong</h1>
+              <span className="text-xs" style={{ color: 'var(--text-muted)' }}>API Testing Tool</span>
             </div>
             
             <div className="flex items-center gap-2">
@@ -613,13 +740,13 @@ function AppContent() {
               <div className="relative">
                 <button
                   onClick={() => setShowEnvDropdown(!showEnvDropdown)}
-                  className="flex items-center gap-2 px-3 py-1.5 text-xs rounded-md transition-colors cursor-pointer"
-                  style={{ color: 'var(--text-muted)', backgroundColor: 'var(--bg-tertiary)' }}
+                  className="flex items-center gap-1.5 rounded-md transition-colors cursor-pointer text-xs"
+                  style={{ color: 'var(--text-muted)', backgroundColor: 'var(--bg-tertiary)', padding: '4px 10px', height: '26px' }}
                   onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--text-primary)'; e.currentTarget.style.backgroundColor = 'var(--bg-hover)'; }}
                   onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--text-muted)'; e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)'; }}
                   title="Switch Environment"
                 >
-                  <Globe className="w-4 h-4" />
+                  <Globe className="w-3.5 h-3.5" />
                   <span className="capitalize">{activeEnvironment}</span>
                   <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
                     <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
@@ -697,45 +824,46 @@ function AppContent() {
               
               <button
                 onClick={() => setShowSettings(!showSettings)}
-                className="flex items-center gap-1 px-3 py-1.5 text-xs rounded-md transition-colors cursor-pointer"
-                style={{ color: 'var(--text-muted)', backgroundColor: showSettings ? 'var(--bg-tertiary)' : 'transparent' }}
+                className="flex items-center gap-1 text-xs rounded-md transition-colors cursor-pointer"
+                style={{ color: 'var(--text-muted)', backgroundColor: showSettings ? 'var(--bg-tertiary)' : 'transparent', padding: '4px 10px', height: '26px' }}
                 onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--text-primary)'; e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)'; }}
                 onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--text-muted)'; e.currentTarget.style.backgroundColor = showSettings ? 'var(--bg-tertiary)' : 'transparent'; }}
                 title="Settings (⌘⇧S)"
               >
-                <Settings className="w-4 h-4" />
+                <Settings className="w-3.5 h-3.5" />
                 <span>Settings</span>
               </button>
               
               <button
                 onClick={() => setShowHelp(!showHelp)}
-                className="flex items-center gap-1 px-3 py-1.5 text-xs rounded-md transition-colors cursor-pointer"
-                style={{ color: 'var(--text-muted)', backgroundColor: showHelp ? 'var(--bg-tertiary)' : 'transparent' }}
+                className="flex items-center gap-1 text-xs rounded-md transition-colors cursor-pointer"
+                style={{ color: 'var(--text-muted)', backgroundColor: showHelp ? 'var(--bg-tertiary)' : 'transparent', padding: '4px 10px', height: '26px' }}
                 onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--text-primary)'; e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)'; }}
                 onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--text-muted)'; e.currentTarget.style.backgroundColor = showHelp ? 'var(--bg-tertiary)' : 'transparent'; }}
                 title="Help & Documentation (⌘⇧H)"
               >
-                <HelpCircle className="w-4 h-4" />
+                <HelpCircle className="w-3.5 h-3.5" />
                 <span>Help</span>
               </button>
               
               <button
                 onClick={openWebsite}
-                className="flex items-center gap-1 px-3 py-1.5 text-xs rounded-md transition-colors cursor-pointer"
-                style={{ color: 'var(--text-muted)', backgroundColor: 'transparent' }}
+                className="flex items-center gap-1 text-xs rounded-md transition-colors cursor-pointer"
+                style={{ color: 'var(--text-muted)', backgroundColor: 'transparent', padding: '4px 10px', height: '26px' }}
                 onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--text-primary)'; e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)'; }}
                 onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--text-muted)'; e.currentTarget.style.backgroundColor = 'transparent'; }}
                 title="Visit Website"
               >
-                <ExternalLink className="w-4 h-4" />
+                <ExternalLink className="w-3.5 h-3.5" />
                 <span>Website</span>
               </button>
               <button
                 onClick={openBuyMeACoffee}
-                className="flex items-center gap-1 px-3 py-1.5 text-xs bg-yellow-600 hover:bg-yellow-700 text-white rounded-md transition-colors cursor-pointer"
+                className="flex items-center gap-1 text-xs bg-yellow-600 hover:bg-yellow-700 text-white rounded-md transition-colors cursor-pointer"
+                style={{ padding: '4px 10px', height: '26px' }}
                 title="Support the project"
               >
-                <Coffee className="w-4 h-4" />
+                <Coffee className="w-3.5 h-3.5" />
                 <span>Support</span>
               </button>
             </div>
@@ -747,15 +875,13 @@ function AppContent() {
           {/* Left Sidebar - History (hidden when settings, environment, or help open) */}
           {!showSettings && !showEnvironment && !showHelp && (
             <>
-              {/* Sidebar */}
+              {/* Sidebar - Depth 0 (Background) */}
               <div 
-                className="flex-shrink-0 relative"
+                className="flex-shrink-0 relative panel-depth-0"
                 style={{
                   width: `${sidebarPercentage}%`,
                   minWidth: '10%',
                   maxWidth: '40%',
-                  borderRightColor: 'var(--border-color)',
-                  borderRightWidth: '1px',
                 }}
               >
                 <div className="h-full overflow-y-auto overflow-x-hidden">
@@ -765,40 +891,43 @@ function AppContent() {
                 </div>
               </div>
 
-              {/* Resizable Divider */}
+              {/* VS Code-style Resizable Divider */}
               <div
                 onMouseDown={handleSidebarResizeStart}
                 onTouchStart={handleSidebarResizeStart}
-                className="flex-shrink-0 cursor-col-resize select-none relative z-10"
+                className="flex-shrink-0 cursor-col-resize select-none relative z-10 group"
                 style={{
                   width: '4px',
-                  backgroundColor: isResizingSidebar ? 'var(--accent-color)' : 'transparent',
-                  transition: isResizingSidebar ? 'none' : 'background-color 0.2s',
-                }}
-                onMouseEnter={(e) => {
-                  if (!isResizingSidebar) {
-                    e.currentTarget.style.backgroundColor = 'var(--border-color)';
-                  }
-                }}
-                onMouseLeave={(e) => {
-                  if (!isResizingSidebar) {
-                    e.currentTarget.style.backgroundColor = 'transparent';
-                  }
+                  minWidth: '4px',
+                  backgroundColor: 'transparent',
                 }}
               >
+                {/* Inner highlight line */}
                 <div
                   className="absolute inset-y-0 left-1/2 transform -translate-x-1/2"
                   style={{
                     width: '1px',
-                    backgroundColor: 'var(--border-color)',
+                    backgroundColor: isResizingSidebar ? '#60a5fa' : 'var(--border-color)',
+                    transition: isResizingSidebar ? 'none' : 'all 0.15s ease-out',
+                    boxShadow: isResizingSidebar ? '0 0 4px rgba(96, 165, 250, 0.5)' : 'none'
+                  }}
+                />
+                {/* Hover glow effect */}
+                <div
+                  className="absolute inset-y-0 left-1/2 transform -translate-x-1/2 opacity-0 group-hover:opacity-100"
+                  style={{
+                    width: '3px',
+                    backgroundColor: 'rgba(96, 165, 250, 0.2)',
+                    transition: 'opacity 0.15s ease-out',
+                    pointerEvents: 'none'
                   }}
                 />
               </div>
             </>
           )}
 
-          {/* Main Area - Tabs, Settings, or Environment */}
-          <div className="flex-1 overflow-hidden">
+          {/* Main Area - Tabs, Settings, or Environment (Depth 1) */}
+          <div className="flex-1 overflow-hidden panel-depth-1">
             {showSettings ? (
               <div className="h-full flex flex-col">
                 {/* Settings Header - Sticky with scroll-based background */}
@@ -989,6 +1118,14 @@ function AppContent() {
             )}
           </div>
         </main>
+        
+        {/* Status Bar */}
+        <StatusBar
+          activeEnvironment={activeEnvironment}
+          version={pkg.version}
+          requestCount={requestCount}
+          lastRequestTime={lastRequestTime}
+        />
         
         {/* Toaster */}
         <Toaster

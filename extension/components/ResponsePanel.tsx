@@ -1,8 +1,13 @@
 import React from 'react';
 import { ResponseData } from '../pages/App';
-import { Copy, FileText, Filter, X } from 'lucide-react';
+import { Copy, FileText, Filter, X, RotateCcw } from 'lucide-react';
 import { JSONPath } from '@pingpong/core';
 import platformAPI from '../utils/platformAPI';
+import CodeMirror from '@uiw/react-codemirror';
+import { json } from '@codemirror/lang-json';
+import { oneDark } from '@codemirror/theme-one-dark';
+import { useTheme } from '../contexts/ThemeContext';
+import { generateTipSet, getCategoryIcon, getCategoryLabel, TipSet } from '../utils/tips';
 
 interface ResponsePanelProps {
   responseData: ResponseData | null;
@@ -16,6 +21,14 @@ const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading }
   const [jsonPathFilter, setJsonPathFilter] = React.useState('');
   const [jsonPathError, setJsonPathError] = React.useState('');
   const [showFilter, setShowFilter] = React.useState(false);
+  const { theme } = useTheme();
+
+  // Tips system state
+  const [tipSet, setTipSet] = React.useState<TipSet>(() => generateTipSet());
+  const [lastHeroId, setLastHeroId] = React.useState<string | undefined>(tipSet.hero.id);
+  const [isFading, setIsFading] = React.useState(false);
+  const userInteractingRef = React.useRef(false);
+  const autoRotateTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
 
   React.useEffect(() => {
     // Load headers view format from settings
@@ -84,6 +97,16 @@ const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading }
     navigator.clipboard.writeText(text);
   };
 
+  const isJsonResponse = (data: ResponseData): boolean => {
+    if (!data.body) return false;
+    try {
+      JSON.parse(data.body);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="h-full flex items-center justify-center transition-colors" style={{ backgroundColor: 'var(--bg-primary)' }}>
@@ -95,13 +118,175 @@ const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading }
     );
   }
 
+  // Auto-rotate tips every minute (only if panel is visible and user isn't interacting)
+  React.useEffect(() => {
+    if (!responseData && !isLoading) {
+      const rotateTips = () => {
+        if (!userInteractingRef.current) {
+          setIsFading(true);
+          setTimeout(() => {
+            const newTipSet = generateTipSet(lastHeroId);
+            setTipSet(newTipSet);
+            setLastHeroId(newTipSet.hero.id);
+            setIsFading(false);
+          }, 200); // Fade duration
+        }
+      };
+
+      // Rotate every minute (60 seconds)
+      const interval = 60000; // 60000ms = 60 seconds
+      autoRotateTimeoutRef.current = setTimeout(rotateTips, interval);
+
+      return () => {
+        if (autoRotateTimeoutRef.current) {
+          clearTimeout(autoRotateTimeoutRef.current);
+        }
+      };
+    } else {
+      // Clear timeout if response data appears or loading starts
+      if (autoRotateTimeoutRef.current) {
+        clearTimeout(autoRotateTimeoutRef.current);
+        autoRotateTimeoutRef.current = null;
+      }
+    }
+  }, [responseData, isLoading, lastHeroId]);
+
+  // Handle manual tip refresh
+  const handleRefreshTips = () => {
+    userInteractingRef.current = true;
+    setIsFading(true);
+    setTimeout(() => {
+      const newTipSet = generateTipSet(lastHeroId);
+      setTipSet(newTipSet);
+      setLastHeroId(newTipSet.hero.id);
+      setIsFading(false);
+      // Reset interaction flag after a short delay
+      setTimeout(() => {
+        userInteractingRef.current = false;
+      }, 1000);
+    }, 200);
+  };
+
   if (!responseData) {
     return (
-      <div className="h-full flex items-center justify-center transition-colors" style={{ backgroundColor: 'var(--bg-primary)' }}>
-        <div className="text-center">
-          <FileText className="w-16 h-16 mx-auto mb-4" style={{ color: 'var(--text-muted)' }} />
-          <p style={{ color: 'var(--text-tertiary)' }}>No response yet</p>
-          <p className="text-sm" style={{ color: 'var(--text-muted)' }}>Send a request to see the response</p>
+      <div className="h-full flex items-center justify-center transition-colors overflow-y-auto" style={{ backgroundColor: 'var(--bg-primary)' }}>
+        <div className="max-w-2xl w-full px-6 py-8">
+          {/* Fixed Heading */}
+          <div className="text-center mb-8">
+            <FileText className="w-16 h-16 mx-auto mb-4" style={{ color: 'var(--text-muted)' }} />
+            <p className="text-lg mb-2" style={{ color: 'var(--text-primary)' }}>No response yet</p>
+            <p className="text-sm" style={{ color: 'var(--text-muted)' }}>Send a request to see the response</p>
+          </div>
+
+          {/* Tips Section */}
+          <div 
+            className={`transition-opacity duration-200 ${isFading ? 'opacity-0' : 'opacity-100'}`}
+            onMouseEnter={() => { userInteractingRef.current = true; }}
+            onMouseLeave={() => { 
+              setTimeout(() => { userInteractingRef.current = false; }, 2000);
+            }}
+          >
+            {/* Hero Tip */}
+            <div 
+              className="mb-6 p-4 rounded-lg border"
+              style={{
+                backgroundColor: 'var(--bg-secondary)',
+                borderColor: 'var(--border-color)',
+                boxShadow: '0 1px 2px rgba(0, 0, 0, 0.12)',
+                cursor: 'default',
+                transition: 'all 0.2s ease',
+                transform: 'scale(1)',
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.transform = 'scale(1.01)';
+                e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.transform = 'scale(1)';
+                e.currentTarget.style.backgroundColor = 'var(--bg-secondary)';
+              }}
+            >
+              <div className="flex items-start gap-3">
+                <span className="text-xl flex-shrink-0 mt-0.5">{getCategoryIcon(tipSet.hero.category)}</span>
+                <div className="flex-1" style={{ paddingTop: '2px' }}>
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="text-xs font-semibold" style={{ color: 'var(--text-secondary)' }}>
+                      {getCategoryLabel(tipSet.hero.category)} tip
+                    </span>
+                  </div>
+                  <p className="text-sm leading-relaxed" style={{ color: 'var(--text-primary)' }}>
+                    {tipSet.hero.text}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Secondary Tips */}
+            {tipSet.secondary.length > 0 && (
+              <div className="mb-6">
+                <p className="text-xs font-medium mb-3" style={{ color: 'var(--text-muted)', opacity: 0.85 }}>
+                  More tips:
+                </p>
+                <div className="space-y-2">
+                  {tipSet.secondary.map((tip) => (
+                    <div
+                      key={tip.id}
+                      className="grid grid-cols-[auto_auto_1fr] items-start gap-2 text-xs"
+                      style={{ color: 'var(--text-secondary)' }}
+                    >
+                      <span className="flex-shrink-0 mt-0.5">{getCategoryIcon(tip.category)}</span>
+                      <span className="font-medium whitespace-nowrap" style={{ color: 'var(--text-muted)', minWidth: '70px' }}>
+                        {getCategoryLabel(tip.category)}:
+                      </span>
+                      <span className="flex-1">{tip.text}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Show New Tips Button */}
+            <div className="text-center">
+              <button
+                onClick={handleRefreshTips}
+                className="inline-flex items-center gap-1.5 text-xs transition-all duration-200"
+                style={{ 
+                  color: 'var(--text-muted)',
+                  opacity: 0.6,
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.opacity = '1';
+                  e.currentTarget.style.color = 'var(--text-primary)';
+                  e.currentTarget.style.transform = 'scale(1.05)';
+                  e.currentTarget.style.filter = 'drop-shadow(0 0 4px rgba(96, 165, 250, 0.3))';
+                  const icon = e.currentTarget.querySelector('svg');
+                  if (icon) {
+                    icon.style.transform = 'rotate(180deg)';
+                    icon.style.transition = 'transform 0.3s ease';
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.opacity = '0.6';
+                  e.currentTarget.style.color = 'var(--text-muted)';
+                  e.currentTarget.style.transform = 'scale(1)';
+                  e.currentTarget.style.filter = 'none';
+                  const icon = e.currentTarget.querySelector('svg');
+                  if (icon) {
+                    icon.style.transform = 'rotate(0deg)';
+                  }
+                }}
+              >
+                <RotateCcw 
+                  className="w-3 h-3" 
+                  style={{ 
+                    animation: 'pulse 10s infinite',
+                    transition: 'transform 0.3s ease'
+                  }} 
+                />
+                Show new tips
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     );
@@ -243,10 +428,38 @@ const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading }
               )}
             </div>
             
-            <div className="flex-1 p-4 overflow-auto scrollbar-thin" style={{ backgroundColor: 'var(--bg-primary)' }}>
-              <pre className="text-sm font-mono whitespace-pre-wrap" style={{ color: 'var(--text-secondary)' }}>
-                {formatBody(responseData.body) || <span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>No response body</span>}
-              </pre>
+            <div className="flex-1 overflow-hidden" style={{ backgroundColor: 'var(--bg-primary)' }}>
+              {responseData.body ? (
+                <CodeMirror
+                  value={formatBody(responseData.body)}
+                  height="100%"
+                  extensions={isJsonResponse(responseData) ? [json()] : []}
+                  theme={theme === 'dark' ? oneDark : 'light'}
+                  editable={false}
+                  basicSetup={{
+                    lineNumbers: true,
+                    highlightActiveLineGutter: false,
+                    highlightSpecialChars: true,
+                    foldGutter: true,
+                    drawSelection: false,
+                    dropCursor: false,
+                    allowMultipleSelections: false,
+                    indentOnInput: false,
+                    syntaxHighlighting: true,
+                    bracketMatching: true,
+                    closeBrackets: false,
+                    autocompletion: false,
+                    rectangularSelection: false,
+                    crosshairCursor: false,
+                    highlightActiveLine: false,
+                    highlightSelectionMatches: false,
+                  }}
+                />
+              ) : (
+                <div className="flex items-center justify-center h-full">
+                  <span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>No response body</span>
+                </div>
+              )}
             </div>
           </div>
         )}

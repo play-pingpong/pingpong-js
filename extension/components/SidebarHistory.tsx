@@ -1,6 +1,7 @@
 import React from 'react';
-import { Search, Trash2, Clock, Folder } from 'lucide-react';
+import { Search, Trash2, Clock, Folder, Copy, FileText, Download } from 'lucide-react';
 import { RequestData } from '../pages/App';
+import ContextMenu, { ContextMenuItem } from './ContextMenu';
 import { usePassphrase } from '../contexts/PassphraseContext';
 import { decryptData } from '../utils/encryption';
 import { SavedRequest, Collection } from '@pingpong/core';
@@ -37,6 +38,7 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({ onLoadRequest }) => {
   const [environments, setEnvironments] = React.useState<Array<{ name: string; variables: any[] }>>([]);
   const [activeEnvironment, setActiveEnvironment] = React.useState('default');
   const { currentPassphrase, isPassphraseSet } = usePassphrase();
+  const [contextMenu, setContextMenu] = React.useState<{ x: number; y: number; item: RequestHistory } | null>(null);
 
   React.useEffect(() => {
     loadHistory();
@@ -187,6 +189,45 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({ onLoadRequest }) => {
         next.add(key);
       }
       return next;
+    });
+  };
+
+  const copyAsCurl = (item: RequestHistory) => {
+    const { method, url, headers, body } = item.request;
+    let curl = `curl -X ${method} '${url}'`;
+    
+    Object.entries(headers).forEach(([key, value]) => {
+      curl += ` -H '${key}: ${value}'`;
+    });
+    
+    if (body && method !== 'GET' && method !== 'HEAD') {
+      curl += ` -d '${body.replace(/'/g, "'\\''")}' `;
+    }
+    
+    navigator.clipboard.writeText(curl);
+    import('react-hot-toast').then(({ default: toast }) => {
+      toast.success('Copied as cURL');
+    });
+  };
+
+  const copyUrl = (item: RequestHistory) => {
+    navigator.clipboard.writeText(item.request.url);
+    import('react-hot-toast').then(({ default: toast }) => {
+      toast.success('URL copied');
+    });
+  };
+
+  const exportAsJson = (item: RequestHistory) => {
+    const json = JSON.stringify({ request: item.request, response: item.response }, null, 2);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `request-${Date.now()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    import('react-hot-toast').then(({ default: toast }) => {
+      toast.success('Exported as JSON');
     });
   };
 
@@ -388,6 +429,11 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({ onLoadRequest }) => {
                         onLoadRequest(group.mostRecent.request, group.mostRecent.response);
                       }
                     }}
+                    onContextMenu={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setContextMenu({ x: e.clientX, y: e.clientY, item: group.mostRecent });
+                    }}
                   >
                     <div className="flex items-center justify-between mb-1">
                       <div className="flex items-center gap-2">
@@ -452,6 +498,11 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({ onLoadRequest }) => {
                             setSelectedId(item.id);
                             onLoadRequest(item.request, item.response);
                           }}
+                          onContextMenu={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            setContextMenu({ x: e.clientX, y: e.clientY, item });
+                          }}
                         >
                           <div className="flex items-center justify-between mb-1">
                             <div className="flex items-center gap-2">
@@ -489,6 +540,68 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({ onLoadRequest }) => {
       </div>
 
         </>
+      )}
+      
+      {/* Context Menu */}
+      {contextMenu && (
+        <ContextMenu
+          x={contextMenu.x}
+          y={contextMenu.y}
+          items={[
+            {
+              id: 'load',
+              label: 'Load in Current Tab',
+              icon: <FileText className="w-4 h-4" />,
+              action: () => {
+                onLoadRequest(contextMenu.item.request, contextMenu.item.response);
+              }
+            },
+            {
+              id: 'copy-url',
+              label: 'Copy URL',
+              icon: <Copy className="w-4 h-4" />,
+              action: () => copyUrl(contextMenu.item)
+            },
+            {
+              id: 'copy-curl',
+              label: 'Copy as cURL',
+              icon: <FileText className="w-4 h-4" />,
+              action: () => copyAsCurl(contextMenu.item)
+            },
+            {
+              id: 'export',
+              label: 'Export as JSON',
+              icon: <Download className="w-4 h-4" />,
+              action: () => exportAsJson(contextMenu.item)
+            },
+            {
+              id: 'separator-1',
+              label: '',
+              separator: true,
+              action: () => {}
+            },
+            {
+              id: 'delete',
+              label: 'Delete from History',
+              icon: <Trash2 className="w-4 h-4" />,
+              danger: true,
+              action: async () => {
+                try {
+                  const result = await platformAPI.storage.get('history');
+                  const history = result.history || [];
+                  const updatedHistory = history.filter((h: any) => h.id !== contextMenu.item.id);
+                  await platformAPI.storage.set({ history: updatedHistory });
+                  import('react-hot-toast').then(({ default: toast }) => {
+                    toast.success('Deleted from history');
+                  });
+                } catch (error) {
+                  console.error('Failed to delete item:', error);
+                }
+              }
+            }
+          ]}
+          onClose={() => setContextMenu(null)}
+        />
       )}
     </div>
   );

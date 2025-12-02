@@ -1,6 +1,7 @@
 import React from 'react';
 import { Settings, Trash2, Download, Upload, Save, RotateCcw, Info, Moon, Sun, Monitor, Shield, Key, Lock, Smartphone } from 'lucide-react';
 import toast from 'react-hot-toast';
+import CustomSelect from './CustomSelect';
 import { useTheme } from '../contexts/ThemeContext';
 import { usePassphrase } from '../contexts/PassphraseContext';
 import ConfirmationPopup from './ConfirmationPopup';
@@ -297,15 +298,15 @@ const SettingsPanel: React.FC = () => {
               <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
                 HTTP Version
               </label>
-              <div className="custom-select w-full">
-                <select
-                  value={defaultHttpVersion}
-                  onChange={(e) => setDefaultHttpVersion(e.target.value as '1.1' | '2')}
-                >
-                  <option value="1.1">HTTP/1.1</option>
-                  <option value="2">HTTP/2</option>
-                </select>
-              </div>
+              <CustomSelect
+                value={defaultHttpVersion}
+                onChange={(value) => setDefaultHttpVersion(value as '1.1' | '2')}
+                options={[
+                  { value: '1.1', label: 'HTTP/1.1' },
+                  { value: '2', label: 'HTTP/2' }
+                ]}
+                className="w-full"
+              />
               <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
                 Default HTTP protocol version for new requests
               </p>
@@ -315,18 +316,18 @@ const SettingsPanel: React.FC = () => {
               <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
                 User-Agent
               </label>
-              <div className="custom-select w-full">
-                <select
-                  value={defaultUserAgent}
-                  onChange={(e) => setDefaultUserAgent(e.target.value)}
-                >
-                  <option value="Mozilla/5.0 (PingPong API Client)">PingPong API Client</option>
-                  <option value="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36">Chrome (Windows)</option>
-                  <option value="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36">Chrome (macOS)</option>
-                  <option value="Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:121.0) Gecko/20100101 Firefox/121.0">Firefox (Windows)</option>
-                  <option value="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Safari/605.1.15">Safari (macOS)</option>
-                </select>
-              </div>
+              <CustomSelect
+                value={defaultUserAgent}
+                onChange={setDefaultUserAgent}
+                options={[
+                  { value: 'Mozilla/5.0 (PingPong API Client)', label: 'PingPong API Client' },
+                  { value: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36', label: 'Chrome (Windows)' },
+                  { value: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36', label: 'Chrome (macOS)' },
+                  { value: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:121.0) Gecko/20100101 Firefox/121.0', label: 'Firefox (Windows)' },
+                  { value: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Safari/605.1.15', label: 'Safari (macOS)' }
+                ]}
+                className="w-full"
+              />
               <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
                 Default User-Agent header for new requests
               </p>
@@ -410,20 +411,19 @@ const SettingsPanel: React.FC = () => {
               <label className="block text-sm font-medium mb-3" style={{ color: 'var(--text-secondary)' }}>
                 Theme
               </label>
-              <div className="custom-select w-full">
-                <select
-                  value={mode}
-                  onChange={(e) => {
-                    const newMode = e.target.value as 'light' | 'dark' | 'system';
-                    setMode(newMode);
-                  }}
-                  className="text-sm"
-                >
-                  <option value="dark">🌙 Dark</option>
-                  <option value="light">☀️ Light</option>
-                  <option value="system">🖥️ System</option>
-                </select>
-              </div>
+              <CustomSelect
+                value={mode}
+                onChange={(value) => {
+                  const newMode = value as 'light' | 'dark' | 'system';
+                  setMode(newMode);
+                }}
+                options={[
+                  { value: 'dark', label: '🌙 Dark' },
+                  { value: 'light', label: '☀️ Light' },
+                  { value: 'system', label: '🖥️ System' }
+                ]}
+                className="w-full"
+              />
               <p className="text-xs mt-2" style={{ color: 'var(--text-muted)' }}>
                 System will use your OS theme preference
               </p>
@@ -433,16 +433,15 @@ const SettingsPanel: React.FC = () => {
               <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
                 Headers View Format
               </label>
-              <div className="custom-select w-full">
-                <select
-                  value={headersViewFormat}
-                  onChange={(e) => setHeadersViewFormat(e.target.value as 'list' | 'table')}
-                  className="text-sm"
-                >
-                  <option value="list">📋 List View</option>
-                  <option value="table">📊 Table View</option>
-                </select>
-              </div>
+              <CustomSelect
+                value={headersViewFormat}
+                onChange={(value) => setHeadersViewFormat(value as 'list' | 'table')}
+                options={[
+                  { value: 'list', label: '📋 List View' },
+                  { value: 'table', label: '📊 Table View' }
+                ]}
+                className="w-full"
+              />
               <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
                 Choose how to display response headers
               </p>
