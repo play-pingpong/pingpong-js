@@ -506,23 +506,31 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({ onLoadRequest }) => {
                         >
                           <div className="flex items-center justify-between mb-1">
                             <div className="flex items-center gap-2">
+                              <span className={`text-xs font-medium ${getMethodColor(item.request.method)}`}>
+                                {item.request.method}
+                              </span>
                               <span className={`text-xs ${getStatusColor(item.response.status)}`}>
                                 {item.response.status}
                               </span>
-                              <span className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-                                {formatDate(item.timestamp)}
-                              </span>
+                            </div>
+                            <span className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
+                              {formatDate(item.timestamp)}
+                            </span>
+                          </div>
+                          <div className="text-xs truncate mb-1" style={{ color: 'var(--text-secondary)' }}>
+                            {item.request.url}
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                              {item.response.time}ms · {(item.response.size / 1024).toFixed(1)}KB
                             </div>
                             <button
                               onClick={(e) => deleteItem(item.id, e)}
-                              className="transition-colors hover:text-red-400 opacity-0 group-hover:opacity-100"
+                              className="transition-colors hover:text-red-400 opacity-0 group-hover:opacity-100 flex-shrink-0"
                               style={{ color: 'var(--text-tertiary)' }}
                             >
                               <Trash2 className="w-3 h-3" />
                             </button>
-                          </div>
-                          <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                            {item.response.time}ms · {(item.response.size / 1024).toFixed(1)}KB
                           </div>
                         </div>
                       ))}

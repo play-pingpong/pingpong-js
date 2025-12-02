@@ -21,11 +21,18 @@ const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading }
   const [jsonPathFilter, setJsonPathFilter] = React.useState('');
   const [jsonPathError, setJsonPathError] = React.useState('');
   const [showFilter, setShowFilter] = React.useState(false);
-  const { theme } = useTheme();
+  const { resolvedTheme } = useTheme();
 
-  // Tips system state
+  // Tips system state - must be declared before any early returns
   const [tipSet, setTipSet] = React.useState<TipSet>(() => generateTipSet());
-  const [lastHeroId, setLastHeroId] = React.useState<string | undefined>(tipSet.hero.id);
+  const [lastHeroId, setLastHeroId] = React.useState<string | undefined>(undefined);
+  
+  // Initialize lastHeroId after tipSet is set
+  React.useEffect(() => {
+    if (tipSet && !lastHeroId) {
+      setLastHeroId(tipSet.hero.id);
+    }
+  }, [tipSet, lastHeroId]);
   const [isFading, setIsFading] = React.useState(false);
   const userInteractingRef = React.useRef(false);
   const autoRotateTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
@@ -106,17 +113,6 @@ const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading }
       return false;
     }
   };
-
-  if (isLoading) {
-    return (
-      <div className="h-full flex items-center justify-center transition-colors" style={{ backgroundColor: 'var(--bg-primary)' }}>
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-500 mx-auto mb-4"></div>
-          <p style={{ color: 'var(--text-tertiary)' }}>Sending request...</p>
-        </div>
-      </div>
-    );
-  }
 
   // Auto-rotate tips every minute (only if panel is visible and user isn't interacting)
   React.useEffect(() => {
@@ -307,14 +303,14 @@ const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading }
         
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-4">
-            <span className={`text-xl font-bold ${getStatusColor(responseData.status)}`}>
-              {responseData.status}
+            <span className={`text-xl font-bold ${getStatusColor(responseData.status || 0)}`}>
+              {responseData.status ?? 0}
             </span>
-            <span style={{ color: 'var(--text-secondary)' }}>{responseData.statusText}</span>
+            <span style={{ color: 'var(--text-secondary)' }}>{responseData.statusText || 'Unknown'}</span>
           </div>
           <div className="flex items-center gap-4 text-sm" style={{ color: 'var(--text-tertiary)' }}>
-            <span>{responseData.time}ms</span>
-            <span>{formatSize(responseData.size)}</span>
+            <span>{responseData.time ?? 0}ms</span>
+            <span>{formatSize(responseData.size ?? 0)}</span>
           </div>
         </div>
 
@@ -334,7 +330,7 @@ const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading }
               activeTab === 'headers' ? 'tab-active' : 'tab-inactive'
             }`}
           >
-            Headers ({Object.keys(responseData.headers).length})
+            Headers ({responseData.headers ? Object.keys(responseData.headers).length : 0})
           </button>
         </div>
       </div>
@@ -384,7 +380,7 @@ const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading }
                   </button>
                 </div>
                 <button
-                  onClick={() => copyToClipboard(responseData.body)}
+                  onClick={() => copyToClipboard(responseData.body || '')}
                   className="flex items-center gap-2 text-xs transition-colors hover:opacity-80"
                   style={{ color: 'var(--text-tertiary)' }}
                 >
@@ -434,7 +430,7 @@ const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading }
                   value={formatBody(responseData.body)}
                   height="100%"
                   extensions={isJsonResponse(responseData) ? [json()] : []}
-                  theme={theme === 'dark' ? oneDark : 'light'}
+                  theme={resolvedTheme === 'dark' ? oneDark : 'light'}
                   editable={false}
                   basicSetup={{
                     lineNumbers: true,
@@ -493,9 +489,11 @@ const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading }
                 </div>
                 <button
                   onClick={() => copyToClipboard(
-                    Object.entries(responseData.headers)
-                      .map(([k, v]) => `${k}: ${v}`)
-                      .join('\n')
+                    responseData.headers 
+                      ? Object.entries(responseData.headers)
+                          .map(([k, v]) => `${k}: ${v}`)
+                          .join('\n')
+                      : ''
                   )}
                   className="flex items-center gap-2 text-xs transition-colors hover:opacity-80"
                   style={{ color: 'var(--text-tertiary)' }}
@@ -505,12 +503,12 @@ const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading }
                 </button>
               </div>
               
-              {Object.entries(responseData.headers).length === 0 ? (
+              {!responseData.headers || Object.entries(responseData.headers).length === 0 ? (
                 <p style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>No headers</p>
               ) : headersViewFormat === 'list' ? (
                 // List View
                 <div className="space-y-3">
-                  {Object.entries(responseData.headers).map(([key, value]) => (
+                  {(responseData.headers ? Object.entries(responseData.headers) : []).map(([key, value]) => (
                     <div key={key} className="pb-2" style={{ borderBottomColor: 'var(--border-color)', borderBottomWidth: '1px' }}>
                       <div className="text-sm font-medium text-primary-400">{key}</div>
                       <div className="text-sm break-all" style={{ color: 'var(--text-secondary)' }}>{value}</div>
@@ -528,8 +526,8 @@ const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading }
                       </tr>
                     </thead>
                     <tbody>
-                      {Object.entries(responseData.headers).map(([key, value], index) => (
-                        <tr key={key} style={{ borderBottomColor: 'var(--border-color)', borderBottomWidth: index < Object.entries(responseData.headers).length - 1 ? '1px' : '0px' }}>
+                      {(responseData.headers ? Object.entries(responseData.headers) : []).map(([key, value], index, arr) => (
+                        <tr key={key} style={{ borderBottomColor: 'var(--border-color)', borderBottomWidth: index < arr.length - 1 ? '1px' : '0px' }}>
                           <td className="px-3 py-2" style={{ color: 'text-primary-400' }}>
                             <span className="text-primary-400">{key}</span>
                           </td>
