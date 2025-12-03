@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   Copy, 
   Download, 
@@ -42,6 +42,27 @@ const UtilityToolbar: React.FC<UtilityToolbarProps> = ({
 }) => {
   const [hoveredButton, setHoveredButton] = useState<string | null>(null);
   const [showCodeExportModal, setShowCodeExportModal] = useState(false);
+  const toolbarRef = useRef<HTMLDivElement>(null);
+
+  // Clear tooltip when mouse moves outside toolbar area
+  useEffect(() => {
+    const handleMouseMove = (e: MouseEvent) => {
+      if (toolbarRef.current && hoveredButton) {
+        const rect = toolbarRef.current.getBoundingClientRect();
+        // If mouse is to the left of the toolbar (in response section), clear tooltip
+        if (e.clientX < rect.left) {
+          setHoveredButton(null);
+        }
+      }
+    };
+
+    if (hoveredButton) {
+      document.addEventListener('mousemove', handleMouseMove);
+      return () => {
+        document.removeEventListener('mousemove', handleMouseMove);
+      };
+    }
+  }, [hoveredButton]);
 
   const copyUrl = () => {
     if (!requestData?.url) {
@@ -187,20 +208,41 @@ const UtilityToolbar: React.FC<UtilityToolbarProps> = ({
       setHoveredButton(id);
     };
     
-    const handleMouseLeave = () => {
+    const handleMouseLeave = (e: React.MouseEvent) => {
+      // Clear hover when mouse leaves the button container
       setHoveredButton(null);
+    };
+    
+    const handleClick = (e: React.MouseEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!disabled && onClick) {
+        onClick();
+      }
     };
     
     return (
       <div 
         className="relative flex items-center justify-center" 
-        style={{ width: '48px' }}
+        style={{ width: '48px', zIndex: 1, position: 'relative' }}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
       >
         <button
-          onClick={onClick}
+          onMouseDown={(e) => {
+            // Trigger action on mousedown since onClick isn't firing reliably
+            if (!disabled && onClick) {
+              e.preventDefault();
+              e.stopPropagation();
+              onClick();
+            }
+          }}
+          onClick={(e) => {
+            // Also handle click as backup
+            handleClick(e);
+          }}
           disabled={disabled}
+          type="button"
           className="flex items-center justify-center transition-all duration-200"
           style={{
             height: '40px',
@@ -210,13 +252,22 @@ const UtilityToolbar: React.FC<UtilityToolbarProps> = ({
             opacity: disabled ? 0.4 : 1,
             cursor: disabled ? 'not-allowed' : 'pointer',
             borderRadius: '4px',
+            border: 'none',
+            padding: 0,
+            pointerEvents: disabled ? 'none' : 'auto',
+            zIndex: 100,
+            position: 'relative',
+            outline: 'none',
+            userSelect: 'none',
+            WebkitUserSelect: 'none',
           }}
         >
           <div style={{ 
             transform: isHovered && !disabled ? 'scale(1.05)' : 'scale(1)',
             transition: 'transform 0.15s ease',
             opacity: isHovered && !disabled ? 0.9 : 0.7,
-            filter: isHovered && !disabled ? 'drop-shadow(0 0 4px rgba(96, 165, 250, 0.4))' : 'none'
+            filter: isHovered && !disabled ? 'drop-shadow(0 0 4px rgba(96, 165, 250, 0.4))' : 'none',
+            pointerEvents: 'none',
           }}>
             {icon}
           </div>
@@ -225,7 +276,7 @@ const UtilityToolbar: React.FC<UtilityToolbarProps> = ({
         {/* Tooltip - appears on hover */}
         {isHovered && !disabled && (
           <div
-            className="absolute right-full mr-2 px-2 py-1 rounded text-xs whitespace-nowrap z-50"
+            className="absolute right-full mr-2 px-2 py-1 rounded text-xs whitespace-nowrap"
             style={{
               backgroundColor: 'var(--bg-tertiary)',
               color: 'var(--text-primary)',
@@ -234,6 +285,7 @@ const UtilityToolbar: React.FC<UtilityToolbarProps> = ({
               pointerEvents: 'none',
               top: '50%',
               transform: 'translateY(-50%)',
+              zIndex: 1000,
             }}
           >
             {tooltip}
@@ -243,8 +295,10 @@ const UtilityToolbar: React.FC<UtilityToolbarProps> = ({
     );
   };
 
+
   return (
     <div
+      ref={toolbarRef}
       className="flex flex-col items-center border-l flex-shrink-0"
       style={{
         width: '48px',
@@ -253,6 +307,8 @@ const UtilityToolbar: React.FC<UtilityToolbarProps> = ({
         borderLeftWidth: '1px',
         boxShadow: '-2px 0 8px rgba(0, 0, 0, 0.3)',
         height: '100%',
+        position: 'relative',
+        zIndex: 10,
       }}
       onMouseLeave={() => {
         // Clear all hover states when mouse leaves the entire toolbar

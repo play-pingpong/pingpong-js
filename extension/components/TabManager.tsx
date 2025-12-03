@@ -596,6 +596,7 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({ onSendRequest, 
             {/* Response Panel - Inspector View (Depth 2) - Always show (handles empty state internally with tips) */}
             <div 
               className="h-full overflow-hidden flex-1"
+              style={{ position: 'relative', zIndex: 1 }}
             >
               <ResponsePanel
                 responseData={activeTab.responseData}
@@ -604,17 +605,19 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({ onSendRequest, 
             </div>
 
             {/* Right Utility Toolbar - Fixed width, always visible */}
-            <UtilityToolbar
-              requestData={activeTab.requestData}
-              responseData={activeTab.responseData}
-              onOpenHelp={onOpenHelp}
-              onOpenSettings={onOpenSettings}
-              onOpenWebsite={onOpenWebsite}
-              onOpenSupport={onOpenSupport}
-              bodyContentType={activeTab.bodyState?.bodyContentType || 'none'}
-              formDataFields={activeTab.bodyState?.formDataFields || {}}
-              xwwwFormFields={activeTab.bodyState?.xwwwFormFields || {}}
-            />
+            <div style={{ position: 'relative', zIndex: 100, flexShrink: 0 }}>
+              <UtilityToolbar
+                requestData={activeTab.requestData}
+                responseData={activeTab.responseData}
+                onOpenHelp={onOpenHelp}
+                onOpenSettings={onOpenSettings}
+                onOpenWebsite={onOpenWebsite}
+                onOpenSupport={onOpenSupport}
+                bodyContentType={activeTab.bodyState?.bodyContentType || 'none'}
+                formDataFields={activeTab.bodyState?.formDataFields || {}}
+                xwwwFormFields={activeTab.bodyState?.xwwwFormFields || {}}
+              />
+            </div>
           </div>
         </div>
       )}
