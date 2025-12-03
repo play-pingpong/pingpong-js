@@ -6,6 +6,7 @@ import platformAPI from '../utils/platformAPI';
 import CodeMirror from '@uiw/react-codemirror';
 import { json } from '@codemirror/lang-json';
 import { oneDark } from '@codemirror/theme-one-dark';
+import { EditorView } from '@codemirror/view';
 import { useTheme } from '../contexts/ThemeContext';
 import { generateTipSet, getCategoryIcon, getCategoryLabel, TipSet } from '../utils/tips';
 
@@ -416,12 +417,16 @@ const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading }
               )}
             </div>
             
-            <div className="flex-1 overflow-hidden" style={{ backgroundColor: 'var(--bg-primary)' }}>
+            <div className="flex-1 overflow-auto" style={{ backgroundColor: 'var(--bg-primary)' }}>
               {responseData.body ? (
                 <CodeMirror
                   value={formatBody(responseData.body)}
                   height="100%"
-                  extensions={isJsonResponse(responseData) ? [json()] : []}
+                  extensions={[
+                    ...(isJsonResponse(responseData) ? [json()] : []),
+                    // Enable word wrap for raw format
+                    bodyFormat === 'raw' ? EditorView.lineWrapping : EditorView.editable.of(false)
+                  ]}
                   theme={resolvedTheme === 'dark' ? oneDark : 'light'}
                   editable={false}
                   basicSetup={{
