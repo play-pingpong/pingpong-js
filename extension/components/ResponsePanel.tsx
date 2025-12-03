@@ -1,6 +1,6 @@
 import React from 'react';
 import { ResponseData } from '../pages/App';
-import { Copy, FileText, Filter, X, RotateCcw } from 'lucide-react';
+import { FileText, Filter, X, RotateCcw } from 'lucide-react';
 import { JSONPath } from '@pingpong/core';
 import platformAPI from '../utils/platformAPI';
 import CodeMirror from '@uiw/react-codemirror';
@@ -379,14 +379,6 @@ const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading }
                     Filter
                   </button>
                 </div>
-                <button
-                  onClick={() => copyToClipboard(responseData.body || '')}
-                  className="flex items-center gap-2 text-xs transition-colors hover:opacity-80"
-                  style={{ color: 'var(--text-tertiary)' }}
-                >
-                  <Copy className="w-3 h-3" />
-                  Copy
-                </button>
               </div>
               
               {/* JSONPath Filter Input */}
@@ -487,20 +479,6 @@ const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading }
                     </button>
                   </div>
                 </div>
-                <button
-                  onClick={() => copyToClipboard(
-                    responseData.headers 
-                      ? Object.entries(responseData.headers)
-                          .map(([k, v]) => `${k}: ${v}`)
-                          .join('\n')
-                      : ''
-                  )}
-                  className="flex items-center gap-2 text-xs transition-colors hover:opacity-80"
-                  style={{ color: 'var(--text-tertiary)' }}
-                >
-                  <Copy className="w-3 h-3" />
-                  Copy All
-                </button>
               </div>
               
               {!responseData.headers || Object.entries(responseData.headers).length === 0 ? (

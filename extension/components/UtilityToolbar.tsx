@@ -1,16 +1,15 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { 
-  Copy, 
   Download, 
   HelpCircle, 
   FileText, 
   Maximize2,
-  Link as LinkIcon,
   Code,
   MessageSquare,
   Settings,
   Globe,
-  LifeBuoy
+  Coffee,
+  Copy
 } from 'lucide-react';
 import { RequestData, ResponseData } from '../pages/App';
 import platformAPI from '../utils/platformAPI';
@@ -64,33 +63,7 @@ const UtilityToolbar: React.FC<UtilityToolbarProps> = ({
     }
   }, [hoveredButton]);
 
-  const copyUrl = () => {
-    if (!requestData?.url) {
-      toast.error('No URL available');
-      return;
-    }
-    navigator.clipboard.writeText(requestData.url);
-    toast.success('URL copied');
-  };
 
-  const copyJson = () => {
-    if (!responseData?.body) {
-      toast.error('No response body available');
-      return;
-    }
-    
-    try {
-      // Try to parse and format JSON
-      const parsed = JSON.parse(responseData.body);
-      const formatted = JSON.stringify(parsed, null, 2);
-      navigator.clipboard.writeText(formatted);
-      toast.success('JSON copied');
-    } catch {
-      // If not JSON, just copy raw
-      navigator.clipboard.writeText(responseData.body);
-      toast.success('Response copied');
-    }
-  };
 
   const exportResponse = () => {
     if (!responseData) {
@@ -339,17 +312,27 @@ const UtilityToolbar: React.FC<UtilityToolbarProps> = ({
           disabled={!requestData}
         />
         <ToolbarButton
-          id="copy-url"
-          icon={<LinkIcon className="w-4 h-4" />}
-          tooltip="Copy URL"
-          onClick={copyUrl}
-          disabled={!requestData?.url}
-        />
-        <ToolbarButton
-          id="copy-json"
+          id="copy-response"
           icon={<Copy className="w-4 h-4" />}
-          tooltip="Copy JSON"
-          onClick={copyJson}
+          tooltip="Copy Response"
+          onClick={() => {
+            if (!responseData?.body) {
+              toast.error('No response body available');
+              return;
+            }
+            
+            try {
+              // Try to parse and format JSON
+              const parsed = JSON.parse(responseData.body);
+              const formatted = JSON.stringify(parsed, null, 2);
+              navigator.clipboard.writeText(formatted);
+              toast.success('JSON copied');
+            } catch {
+              // If not JSON, just copy raw
+              navigator.clipboard.writeText(responseData.body);
+              toast.success('Response copied');
+            }
+          }}
           disabled={!responseData?.body}
         />
         <ToolbarButton
@@ -426,7 +409,7 @@ const UtilityToolbar: React.FC<UtilityToolbarProps> = ({
         {/* Support */}
         <ToolbarButton
           id="support"
-          icon={<LifeBuoy className="w-[18px] h-[18px]" />}
+          icon={<Coffee className="w-[18px] h-[18px]" style={{ color: '#fbbf24' }} />}
           tooltip="Support"
           onClick={() => {
             if (onOpenSupport) {

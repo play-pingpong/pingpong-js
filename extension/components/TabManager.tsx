@@ -1,5 +1,5 @@
 import React, { useState, forwardRef, useImperativeHandle, useRef, useEffect } from 'react';
-import { Plus, X, GripVertical, Copy, Trash2, FileText } from 'lucide-react';
+import { Plus, X, GripVertical, Copy, Trash2, FileText, Pencil } from 'lucide-react';
 import RequestPanel from './RequestPanel';
 import ContextMenu, { ContextMenuItem } from './ContextMenu';
 import ResponsePanel from './ResponsePanel';
@@ -158,6 +158,17 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({ onSendRequest, 
   ]);
   const [activeTabId, setActiveTabId] = useState('1');
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; tabId: string } | null>(null);
+  const [renameTabId, setRenameTabId] = useState<string | null>(null);
+  const [renameValue, setRenameValue] = useState<string>('');
+  const renameInputRef = useRef<HTMLInputElement>(null);
+
+  // Focus input when rename modal opens
+  useEffect(() => {
+    if (renameTabId && renameInputRef.current) {
+      renameInputRef.current.focus();
+      renameInputRef.current.select();
+    }
+  }, [renameTabId]);
 
   const addNewTab = () => {
     const newTab: Tab = {
@@ -215,6 +226,31 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({ onSendRequest, 
     };
     setTabs([...tabs, newTab]);
     setActiveTabId(newTab.id);
+  };
+
+  const renameTab = (tabId: string) => {
+    const tab = tabs.find(t => t.id === tabId);
+    if (!tab) return;
+    setRenameTabId(tabId);
+    setRenameValue(tab.name);
+  };
+
+  const handleRenameSubmit = () => {
+    if (!renameTabId || !renameValue.trim()) {
+      setRenameTabId(null);
+      return;
+    }
+
+    setTabs(tabs.map(tab => 
+      tab.id === renameTabId ? { ...tab, name: renameValue.trim() } : tab
+    ));
+    setRenameTabId(null);
+    setRenameValue('');
+  };
+
+  const handleRenameCancel = () => {
+    setRenameTabId(null);
+    setRenameValue('');
   };
 
   const closeOtherTabs = (tabId: string) => {
@@ -464,6 +500,18 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({ onSendRequest, 
         const tab = tabs.find(t => t.id === contextMenu.tabId);
         const menuItems: ContextMenuItem[] = [
           {
+            id: 'rename',
+            label: 'Rename Tab',
+            icon: <Pencil className="w-4 h-4" />,
+            action: () => renameTab(contextMenu.tabId)
+          },
+          {
+            id: 'separator-rename',
+            label: '',
+            separator: true,
+            action: () => {}
+          },
+          {
             id: 'duplicate',
             label: 'Duplicate Tab',
             icon: <Copy className="w-4 h-4" />,
@@ -510,6 +558,105 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({ onSendRequest, 
             items={menuItems}
             onClose={() => setContextMenu(null)}
           />
+        );
+      })()}
+
+      {/* Rename Tab Modal */}
+      {renameTabId && (() => {
+        const tab = tabs.find(t => t.id === renameTabId);
+        if (!tab) return null;
+
+        return (
+          <>
+            <div 
+              className="fixed inset-0 z-40"
+              onClick={handleRenameCancel}
+              style={{ backgroundColor: 'rgba(0, 0, 0, 0.3)' }}
+            />
+            <div
+              className="fixed z-50 rounded-md shadow-2xl"
+              style={{
+                left: '50%',
+                top: '50%',
+                transform: 'translate(-50%, -50%)',
+                minWidth: '300px',
+                backgroundColor: 'var(--bg-secondary)',
+                border: '1px solid var(--border-color)',
+                boxShadow: '0 10px 40px rgba(0, 0, 0, 0.4)',
+                padding: '20px'
+              }}
+            >
+              <h3 className="text-lg font-semibold mb-4" style={{ color: 'var(--text-primary)' }}>
+                Rename Tab
+              </h3>
+              <input
+                ref={renameInputRef}
+                type="text"
+                value={renameValue}
+                onChange={(e) => setRenameValue(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleRenameSubmit();
+                  } else if (e.key === 'Escape') {
+                    e.preventDefault();
+                    handleRenameCancel();
+                  }
+                }}
+                className="w-full px-3 py-2 rounded text-sm"
+                style={{
+                  backgroundColor: 'var(--bg-primary)',
+                  color: 'var(--text-primary)',
+                  border: '1px solid var(--border-color)',
+                  outline: 'none'
+                }}
+                onFocus={(e) => e.target.select()}
+              />
+              <div className="flex justify-end gap-2 mt-4">
+                <button
+                  onClick={handleRenameCancel}
+                  className="px-4 py-2 rounded text-sm transition-colors"
+                  style={{
+                    backgroundColor: 'transparent',
+                    color: 'var(--text-secondary)',
+                    border: '1px solid var(--border-color)'
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.backgroundColor = 'transparent';
+                  }}
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleRenameSubmit}
+                  disabled={!renameValue.trim()}
+                  className="px-4 py-2 rounded text-sm transition-colors"
+                  style={{
+                    backgroundColor: renameValue.trim() ? '#60a5fa' : 'var(--bg-tertiary)',
+                    color: renameValue.trim() ? '#ffffff' : 'var(--text-muted)',
+                    border: 'none',
+                    cursor: renameValue.trim() ? 'pointer' : 'not-allowed',
+                    opacity: renameValue.trim() ? 1 : 0.5
+                  }}
+                  onMouseEnter={(e) => {
+                    if (renameValue.trim()) {
+                      e.currentTarget.style.backgroundColor = '#3b82f6';
+                    }
+                  }}
+                  onMouseLeave={(e) => {
+                    if (renameValue.trim()) {
+                      e.currentTarget.style.backgroundColor = '#60a5fa';
+                    }
+                  }}
+                >
+                  Rename
+                </button>
+              </div>
+            </div>
+          </>
         );
       })()}
 
