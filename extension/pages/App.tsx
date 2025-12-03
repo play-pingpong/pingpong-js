@@ -55,58 +55,58 @@ function AppContent() {
   const [showEnvironment, setShowEnvironment] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
   const [showCommandPalette, setShowCommandPalette] = useState(false);
-  const [sidebarPercentage, setSidebarPercentage] = useState(15); // Default 15% of container width
+  // Sidebar width in rem (default: 20rem = 320px)
+  const [sidebarWidth, setSidebarWidth] = useState(25); // Default 25rem
   const [isResizingSidebar, setIsResizingSidebar] = useState(false);
   const sidebarResizeStartX = React.useRef<number>(0);
-  const sidebarResizeStartPercentage = React.useRef<number>(0);
+  const sidebarResizeStartWidth = React.useRef<number>(0);
   const sidebarContainerRef = React.useRef<HTMLDivElement>(null);
 
-  // Load sidebar percentage from storage
+  // Load sidebar width from storage
   React.useEffect(() => {
-    const loadSidebarPercentage = async () => {
+    const loadSidebarWidth = async () => {
       try {
         const platformAPI = (await import('../utils/platformAPI')).default;
-        const result = await platformAPI.storage.get('sidebarPercentage');
-        if (result.sidebarPercentage !== undefined && result.sidebarPercentage >= 10 && result.sidebarPercentage <= 40) {
-          setSidebarPercentage(result.sidebarPercentage);
+        const result = await platformAPI.storage.get('sidebarWidth');
+        if (result.sidebarWidth !== undefined && result.sidebarWidth >= 12 && result.sidebarWidth <= 40) {
+          setSidebarWidth(result.sidebarWidth);
         }
       } catch (error) {
-        console.error('Failed to load sidebar percentage:', error);
+        console.error('Failed to load sidebar width:', error);
       }
     };
-    loadSidebarPercentage();
+    loadSidebarWidth();
   }, []);
 
-  // Save sidebar percentage to storage (debounced)
+  // Save sidebar width to storage (debounced)
   React.useEffect(() => {
     const timeoutId = setTimeout(async () => {
       try {
         const platformAPI = (await import('../utils/platformAPI')).default;
-        await platformAPI.storage.set({ sidebarPercentage });
+        await platformAPI.storage.set({ sidebarWidth });
       } catch (error) {
-        console.error('Failed to save sidebar percentage:', error);
+        console.error('Failed to save sidebar width:', error);
       }
     }, 500); // Debounce by 500ms
 
     return () => clearTimeout(timeoutId);
-  }, [sidebarPercentage]);
+  }, [sidebarWidth]);
 
   // Handle sidebar resize move
   const handleSidebarResizeMoveRef = React.useRef((e: MouseEvent | TouchEvent) => {
     if (!sidebarContainerRef.current) return;
     
     const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX;
-    const containerRect = sidebarContainerRef.current.getBoundingClientRect();
-    const containerWidth = containerRect.width;
     const deltaX = clientX - sidebarResizeStartX.current;
-    const deltaPercentage = (deltaX / containerWidth) * 100;
     
-    let newPercentage = sidebarResizeStartPercentage.current + deltaPercentage;
+    // Convert pixels to rem (assuming 16px = 1rem)
+    const deltaRem = deltaX / 16;
+    let newWidth = sidebarResizeStartWidth.current + deltaRem;
     
-    // Constrain between 10% and 40%
-    newPercentage = Math.max(10, Math.min(40, newPercentage));
+    // Constrain between 12rem (192px) and 40rem (640px)
+    newWidth = Math.max(12, Math.min(40, newWidth));
     
-    setSidebarPercentage(newPercentage);
+    setSidebarWidth(newWidth);
   });
 
   // Handle sidebar resize end
@@ -124,7 +124,7 @@ function AppContent() {
     setIsResizingSidebar(true);
     const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX;
     sidebarResizeStartX.current = clientX;
-    sidebarResizeStartPercentage.current = sidebarPercentage;
+    sidebarResizeStartWidth.current = sidebarWidth;
     
     document.addEventListener('mousemove', handleSidebarResizeMoveRef.current);
     document.addEventListener('mouseup', handleSidebarResizeEndRef.current);
@@ -133,7 +133,6 @@ function AppContent() {
   };
   const [activeEnvironment, setActiveEnvironment] = useState<string>('default');
   const [environments, setEnvironments] = useState<Array<{ name: string; variables: any[] }>>([]);
-  const [showEnvDropdown, setShowEnvDropdown] = useState(false);
   const [maxHistoryItems, setMaxHistoryItems] = useState(100);
   const [autoSaveHistory, setAutoSaveHistory] = useState(true);
   const [defaultTimeout, setDefaultTimeout] = useState(30000);
@@ -165,8 +164,8 @@ function AppContent() {
         setShowSettings(prev => !prev);
       }
       
-      // Cmd/Ctrl + Shift + E - Toggle Environment
-      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key === 'E') {
+      // Cmd/Ctrl + E - Toggle Environment (changed from Shift+E)
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key === 'e') {
         e.preventDefault();
         setShowEnvironment(prev => !prev);
       }
@@ -724,169 +723,27 @@ function AppContent() {
         {/* PWA Installation Banner (only shows in extension mode) */}
         <InstallPWABanner pwaUrl="https://app.pingpong.codes" />
 
-        {/* Header */}
-        <header className="px-4 select-none flex-shrink-0" style={{ backgroundColor: 'var(--bg-secondary)', borderBottomColor: 'var(--border-color)', borderBottomWidth: '1px', height: '40px', display: 'flex', alignItems: 'center' }}>
-          <div className="flex items-center justify-between w-full">
-<div className="flex items-center gap-2">
-              <div className="w-7 h-7 flex items-center justify-center">
-                <img src="icons/icon-32.png" alt="PingPong" className="w-5 h-5" />
-              </div>
-              <h1 className="text-base font-bold" style={{ color: 'var(--text-primary)', cursor: 'pointer' }}>PingPong</h1>
-              <span className="text-xs" style={{ color: 'var(--text-muted)' }}>API Testing Tool</span>
-            </div>
-            
-            <div className="flex items-center gap-2">
-              {/* Environment Dropdown */}
-              <div className="relative">
-                <button
-                  onClick={() => setShowEnvDropdown(!showEnvDropdown)}
-                  className="flex items-center gap-1.5 rounded-md transition-colors cursor-pointer text-xs"
-                  style={{ color: 'var(--text-muted)', backgroundColor: 'var(--bg-tertiary)', padding: '4px 10px', height: '26px' }}
-                  onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--text-primary)'; e.currentTarget.style.backgroundColor = 'var(--bg-hover)'; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--text-muted)'; e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)'; }}
-                  title="Switch Environment"
-                >
-                  <Globe className="w-3.5 h-3.5" />
-                  <span className="capitalize">{activeEnvironment}</span>
-                  <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
-                  </svg>
-                </button>
-                
-                {/* Dropdown Menu */}
-                {showEnvDropdown && (
-                  <>
-                    <div 
-                      className="fixed inset-0 z-40"
-                      onClick={() => setShowEnvDropdown(false)}
-                    />
-                    <div 
-                      className="absolute right-0 mt-1 w-40 rounded-md shadow-lg z-50"
-                      style={{ 
-                        backgroundColor: 'var(--bg-secondary)',
-                        border: '1px solid var(--border-color)'
-                      }}
-                    >
-                      <div className="py-1">
-                        {environments.map((env) => (
-                          <button
-                            key={env.name}
-                            onClick={() => handleEnvironmentSwitch(env.name)}
-                            className="w-full text-left px-4 py-2 text-xs transition-colors flex items-center justify-between"
-                            style={{ 
-                              color: env.name === activeEnvironment ? 'var(--text-primary)' : 'var(--text-secondary)',
-                              backgroundColor: env.name === activeEnvironment ? 'var(--bg-tertiary)' : 'transparent'
-                            }}
-                            onMouseEnter={(e) => {
-                              if (env.name !== activeEnvironment) {
-                                e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
-                                e.currentTarget.style.color = 'var(--text-primary)';
-                              }
-                            }}
-                            onMouseLeave={(e) => {
-                              if (env.name !== activeEnvironment) {
-                                e.currentTarget.style.backgroundColor = 'transparent';
-                                e.currentTarget.style.color = 'var(--text-secondary)';
-                              }
-                            }}
-                          >
-                            <span className="capitalize">{env.name}</span>
-                            {env.name === activeEnvironment && (
-                              <span className="text-primary-500">✓</span>
-                            )}
-                          </button>
-                        ))}
-                        <div className="border-t" style={{ borderColor: 'var(--border-color)' }} />
-                        <button
-                          onClick={() => {
-                            setShowEnvDropdown(false);
-                            setShowEnvironment(true);
-                          }}
-                          className="w-full text-left px-4 py-2 text-xs transition-colors flex items-center gap-1"
-                          style={{ color: 'var(--text-secondary)' }}
-                          onMouseEnter={(e) => {
-                            e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
-                            e.currentTarget.style.color = '#60a5fa';
-                          }}
-                          onMouseLeave={(e) => {
-                            e.currentTarget.style.backgroundColor = 'transparent';
-                            e.currentTarget.style.color = 'var(--text-secondary)';
-                          }}
-                        >
-                          <span>Manage Environments</span>
-                          <span>→</span>
-                        </button>
-                      </div>
-                    </div>
-                  </>
-                )}
-              </div>
-              
-              <button
-                onClick={() => setShowSettings(!showSettings)}
-                className="flex items-center gap-1 text-xs rounded-md transition-colors cursor-pointer"
-                style={{ color: 'var(--text-muted)', backgroundColor: showSettings ? 'var(--bg-tertiary)' : 'transparent', padding: '4px 10px', height: '26px' }}
-                onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--text-primary)'; e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)'; }}
-                onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--text-muted)'; e.currentTarget.style.backgroundColor = showSettings ? 'var(--bg-tertiary)' : 'transparent'; }}
-                title="Settings (⌘⇧S)"
-              >
-                <Settings className="w-3.5 h-3.5" />
-                <span>Settings</span>
-              </button>
-              
-              <button
-                onClick={() => setShowHelp(!showHelp)}
-                className="flex items-center gap-1 text-xs rounded-md transition-colors cursor-pointer"
-                style={{ color: 'var(--text-muted)', backgroundColor: showHelp ? 'var(--bg-tertiary)' : 'transparent', padding: '4px 10px', height: '26px' }}
-                onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--text-primary)'; e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)'; }}
-                onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--text-muted)'; e.currentTarget.style.backgroundColor = showHelp ? 'var(--bg-tertiary)' : 'transparent'; }}
-                title="Help & Documentation (⌘⇧H)"
-              >
-                <HelpCircle className="w-3.5 h-3.5" />
-                <span>Help</span>
-              </button>
-              
-              <button
-                onClick={openWebsite}
-                className="flex items-center gap-1 text-xs rounded-md transition-colors cursor-pointer"
-                style={{ color: 'var(--text-muted)', backgroundColor: 'transparent', padding: '4px 10px', height: '26px' }}
-                onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--text-primary)'; e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)'; }}
-                onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--text-muted)'; e.currentTarget.style.backgroundColor = 'transparent'; }}
-                title="Visit Website"
-              >
-                <ExternalLink className="w-3.5 h-3.5" />
-                <span>Website</span>
-              </button>
-              <button
-                onClick={openBuyMeACoffee}
-                className="flex items-center gap-1 text-xs bg-yellow-600 hover:bg-yellow-700 text-white rounded-md transition-colors cursor-pointer"
-                style={{ padding: '4px 10px', height: '26px' }}
-                title="Support the project"
-              >
-                <Coffee className="w-3.5 h-3.5" />
-                <span>Support</span>
-              </button>
-            </div>
-          </div>
-        </header>
-
         {/* Main Content - Sidebar + Tabs Layout */}
         <main className="flex-1 flex overflow-hidden relative" ref={sidebarContainerRef}>
           {/* Left Sidebar - History (hidden when settings, environment, or help open) */}
           {!showSettings && !showEnvironment && !showHelp && (
             <>
-              {/* Sidebar - Depth 0 (Background) */}
+              {/* Sidebar - Depth 0 (Background) - Resizable */}
               <div 
                 className="flex-shrink-0 relative panel-depth-0"
                 style={{
-                  width: `${sidebarPercentage}%`,
-                  minWidth: '10%',
-                  maxWidth: '40%',
+                  width: `${sidebarWidth}rem`,
+                  minWidth: '12rem',
+                  maxWidth: '40rem',
                 }}
               >
                 <div className="h-full overflow-y-auto overflow-x-hidden">
                   <SidebarHistory
                     onLoadRequest={handleLoadRequest}
+                    activeEnvironment={activeEnvironment}
+                    environments={environments}
+                    onEnvironmentSwitch={handleEnvironmentSwitch}
+                    onOpenEnvironmentManager={() => setShowEnvironment(true)}
                   />
                 </div>
               </div>
@@ -1114,6 +971,10 @@ function AppContent() {
                   timeout: defaultTimeout,
                   autoSaveHistory: autoSaveHistory
                 }}
+                onOpenHelp={() => setShowHelp(true)}
+                onOpenSettings={() => setShowSettings(true)}
+                onOpenWebsite={openWebsite}
+                onOpenSupport={openBuyMeACoffee}
               />
             )}
           </div>
@@ -1121,7 +982,6 @@ function AppContent() {
         
         {/* Status Bar */}
         <StatusBar
-          activeEnvironment={activeEnvironment}
           version={pkg.version}
           requestCount={requestCount}
           lastRequestTime={lastRequestTime}

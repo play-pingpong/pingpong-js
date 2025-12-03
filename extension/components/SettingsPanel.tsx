@@ -699,20 +699,6 @@ const SettingsPanel: React.FC = () => {
             <RotateCcw className="w-4 h-4" />
             Reset to Defaults
           </button>
-          <button
-            onClick={async () => {
-              const all = await platformAPI.storage.get(null);
-              console.log('=== ALL STORAGE DATA ===');
-              console.log('Full storage:', JSON.stringify(all, null, 2));
-              console.log('appSettings:', all.appSettings);
-              console.log('themeMode:', all.themeMode);
-              console.log('history items:', all.history?.length || 0);
-            }}
-            className="flex items-center gap-2 btn-secondary"
-          >
-            <Info className="w-4 h-4" />
-            Debug Storage
-          </button>
         </div>
 
         {/* About */}

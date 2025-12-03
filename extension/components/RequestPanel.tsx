@@ -1,6 +1,6 @@
 import React from 'react';
 import { RequestData } from '../pages/App';
-import { ChevronDown, ChevronRight, Plus, X, Key, Shield, Settings, FileText, Terminal, Download, CheckCircle } from 'lucide-react';
+import { ChevronDown, ChevronRight, Plus, X, Key, Shield, Settings, FileText, Terminal, Download, CheckCircle, Hash, Columns } from 'lucide-react';
 import CustomSelect from './CustomSelect';
 import { useTheme } from '../contexts/ThemeContext';
 import CodeMirror from '@uiw/react-codemirror';
@@ -636,7 +636,17 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
   }, [shouldDisableBody]);
 
   return (
-    <div className="h-full flex flex-col transition-colors" style={{ backgroundColor: 'var(--bg-primary)', borderRightColor: 'var(--border-color)', borderRightWidth: '1px' }}>
+    <div 
+      className="h-full flex flex-col transition-colors" 
+      style={{ 
+        backgroundColor: 'var(--bg-primary)', 
+        borderRightColor: 'var(--border-color)', 
+        borderRightWidth: '1px',
+        borderTopColor: 'var(--border-color)',
+        borderTopWidth: '2px',
+        boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.05)'
+      }}
+    >
       <div className="px-6 pt-6" style={{ borderBottomColor: 'var(--border-color)', borderBottomWidth: '1px' }}>
         {/* <h2 className="text-lg font-semibold mb-4">Request</h2> */}
         
@@ -742,6 +752,7 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
               >
                 <div className="flex items-center gap-2">
                   <ChevronDown className={`w-4 h-4 transition-transform ${expandedSections.params ? 'rotate-0' : '-rotate-90'}`} style={{ color: 'var(--text-muted)' }} />
+                  <Hash className="w-4 h-4" style={{ color: 'var(--text-muted)' }} />
                   <span style={{ color: 'var(--text-primary)', fontSize: '0.875rem', fontWeight: '500' }}>
                     Parameters
                     {Object.keys(requestData.params).length > 0 && (
@@ -792,6 +803,7 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
               >
                 <div className="flex items-center gap-2">
                   <ChevronDown className={`w-4 h-4 transition-transform ${expandedSections.headers ? 'rotate-0' : '-rotate-90'}`} style={{ color: 'var(--text-muted)' }} />
+                  <Columns className="w-4 h-4" style={{ color: 'var(--text-muted)' }} />
                   <span style={{ color: 'var(--text-primary)', fontSize: '0.875rem', fontWeight: '500' }}>
                     Headers
                     {Object.keys(requestData.headers).length > 0 && (
@@ -852,6 +864,7 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
               >
                 <div className="flex items-center gap-2">
                   <ChevronDown className={`w-4 h-4 transition-transform ${expandedSections.auth ? 'rotate-0' : '-rotate-90'}`} style={{ color: 'var(--text-muted)' }} />
+                  <Key className="w-4 h-4" style={{ color: 'var(--text-muted)' }} />
                   <span style={{ color: 'var(--text-primary)', fontSize: '0.875rem', fontWeight: '500' }}>
                     Authorization
                     {requestData.auth.type !== 'none' && (

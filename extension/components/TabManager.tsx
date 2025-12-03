@@ -3,6 +3,7 @@ import { Plus, X, GripVertical, Copy, Trash2, FileText } from 'lucide-react';
 import RequestPanel from './RequestPanel';
 import ContextMenu, { ContextMenuItem } from './ContextMenu';
 import ResponsePanel from './ResponsePanel';
+import UtilityToolbar from './UtilityToolbar';
 import { RequestData, ResponseData } from '../pages/App';
 import platformAPI from '../utils/platformAPI';
 
@@ -26,6 +27,10 @@ interface TabManagerProps {
     timeout: number;
     autoSaveHistory: boolean;
   };
+  onOpenHelp?: () => void;
+  onOpenSettings?: () => void;
+  onOpenWebsite?: () => void;
+  onOpenSupport?: () => void;
 }
 
 export interface TabManagerRef {
@@ -34,41 +39,41 @@ export interface TabManagerRef {
   loadHistoryIntoActiveTab: (request: RequestData, response: ResponseData | null) => void;
 }
 
-const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({ onSendRequest, defaultSettings }, ref) => {
-  // State for resizable split (default to 40% if not loaded from storage)
-  const [splitPercentage, setSplitPercentage] = useState<number>(40);
+const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({ onSendRequest, defaultSettings, onOpenHelp, onOpenSettings, onOpenWebsite, onOpenSupport }, ref) => {
+  // Request panel width in rem (default: 40rem = 640px)
+  const [requestPanelWidth, setRequestPanelWidth] = useState<number>(40); // Default 40rem
   const [isResizing, setIsResizing] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const resizeStartX = useRef<number>(0);
-  const resizeStartPercentage = useRef<number>(0);
+  const resizeStartWidth = useRef<number>(0);
 
-  // Load saved split percentage from storage
+  // Load saved request panel width from storage
   useEffect(() => {
-    const loadSavedSplit = async () => {
+    const loadSavedWidth = async () => {
       try {
-        const result = await platformAPI.storage.get('panelSplitPercentage');
-        if (result.panelSplitPercentage !== undefined) {
-          setSplitPercentage(result.panelSplitPercentage);
+        const result = await platformAPI.storage.get('requestPanelWidth');
+        if (result.requestPanelWidth !== undefined && result.requestPanelWidth >= 20 && result.requestPanelWidth <= 80) {
+          setRequestPanelWidth(result.requestPanelWidth);
         }
       } catch (error) {
-        console.error('Failed to load panel split:', error);
+        console.error('Failed to load request panel width:', error);
       }
     };
-    loadSavedSplit();
+    loadSavedWidth();
   }, []);
 
-  // Save split percentage to storage (debounced)
+  // Save request panel width to storage (debounced)
   useEffect(() => {
     const timeoutId = setTimeout(async () => {
       try {
-        await platformAPI.storage.set({ panelSplitPercentage: splitPercentage });
+        await platformAPI.storage.set({ requestPanelWidth });
       } catch (error) {
-        console.error('Failed to save panel split:', error);
+        console.error('Failed to save request panel width:', error);
       }
     }, 500); // Debounce by 500ms
 
     return () => clearTimeout(timeoutId);
-  }, [splitPercentage]);
+  }, [requestPanelWidth]);
 
   // Handle responsive layout
   const [isLargeScreen, setIsLargeScreen] = useState(window.innerWidth >= 1024);
@@ -86,17 +91,16 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({ onSendRequest, 
     if (!containerRef.current) return;
     
     const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX;
-    const containerRect = containerRef.current.getBoundingClientRect();
-    const containerWidth = containerRect.width;
     const deltaX = clientX - resizeStartX.current;
-    const deltaPercentage = (deltaX / containerWidth) * 100;
     
-    let newPercentage = resizeStartPercentage.current + deltaPercentage;
+    // Convert pixels to rem (assuming 16px = 1rem)
+    const deltaRem = deltaX / 16;
+    let newWidth = resizeStartWidth.current + deltaRem;
     
-    // Constrain between 20% and 80%
-    newPercentage = Math.max(20, Math.min(80, newPercentage));
+    // Constrain between 20rem (320px) and 80rem (1280px)
+    newWidth = Math.max(20, Math.min(80, newWidth));
     
-    setSplitPercentage(newPercentage);
+    setRequestPanelWidth(newWidth);
   });
 
   // Handle resize end (using ref to avoid stale closures)
@@ -114,7 +118,7 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({ onSendRequest, 
     setIsResizing(true);
     const clientX = 'touches' in e ? e.touches[0].clientX : e.clientX;
     resizeStartX.current = clientX;
-    resizeStartPercentage.current = splitPercentage;
+    resizeStartWidth.current = requestPanelWidth;
     
     document.addEventListener('mousemove', handleResizeMoveRef.current);
     document.addEventListener('mouseup', handleResizeEndRef.current);
@@ -493,13 +497,13 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({ onSendRequest, 
             flexDirection: isLargeScreen ? 'row' : 'column'
           }}
         >
-          {/* Request Panel - Main Builder (Depth 1) */}
+          {/* Request Panel - Main Builder (Depth 1) - Resizable */}
           <div 
-            className="h-full overflow-hidden panel-depth-1"
+            className="h-full overflow-hidden panel-depth-1 flex-shrink-0"
             style={{
-              width: isLargeScreen ? `${splitPercentage}%` : '100%',
-              minWidth: isLargeScreen ? '300px' : 'auto',
-              maxWidth: isLargeScreen ? '80%' : '100%'
+              width: isLargeScreen ? `${requestPanelWidth}rem` : '100%',
+              minWidth: isLargeScreen ? '20rem' : 'auto',
+              maxWidth: isLargeScreen ? '80rem' : '100%',
             }}
           >
             <RequestPanel
@@ -552,18 +556,31 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({ onSendRequest, 
             </div>
           )}
 
-          {/* Response Panel - Inspector View (Depth 2) - Always show (handles empty state internally with tips) */}
+          {/* Response Panel Container with Utility Toolbar - Flex to fill remaining space */}
           <div 
-            className="h-full overflow-hidden panel-depth-2"
+            className="h-full flex overflow-hidden panel-depth-2 flex-1"
             style={{
-              width: isLargeScreen ? `${100 - splitPercentage}%` : '100%',
               minWidth: isLargeScreen ? '300px' : 'auto',
-              flex: 1
             }}
           >
-            <ResponsePanel
+            {/* Response Panel - Inspector View (Depth 2) - Always show (handles empty state internally with tips) */}
+            <div 
+              className="h-full overflow-hidden flex-1"
+            >
+              <ResponsePanel
+                responseData={activeTab.responseData}
+                isLoading={activeTab.isLoading}
+              />
+            </div>
+
+            {/* Right Utility Toolbar - Fixed width, always visible */}
+            <UtilityToolbar
+              requestData={activeTab.requestData}
               responseData={activeTab.responseData}
-              isLoading={activeTab.isLoading}
+              onOpenHelp={onOpenHelp}
+              onOpenSettings={onOpenSettings}
+              onOpenWebsite={onOpenWebsite}
+              onOpenSupport={onOpenSupport}
             />
           </div>
         </div>
