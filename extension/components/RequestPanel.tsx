@@ -1,6 +1,6 @@
 import React from 'react';
 import { RequestData } from '../pages/App';
-import { ChevronDown, ChevronRight, Plus, X, Key, Shield, Settings, FileText, Terminal, Download, CheckCircle, Hash, Columns } from 'lucide-react';
+import { ChevronDown, ChevronRight, Plus, X, Key, Shield, Settings, FileText, Download, CheckCircle, Hash, Columns } from 'lucide-react';
 import CustomSelect from './CustomSelect';
 import { useTheme } from '../contexts/ThemeContext';
 import CodeMirror from '@uiw/react-codemirror';
@@ -25,9 +25,14 @@ interface RequestPanelProps {
   setEnabledHeaders: (data: Record<string, boolean>) => void;
   enabledFormFields: Record<string, boolean>;
   setEnabledFormFields: (data: Record<string, boolean>) => void;
+  onBodyStateChange?: (state: {
+    bodyContentType: 'none' | 'form-data' | 'x-www-form-urlencoded' | 'raw' | 'binary';
+    formDataFields: Record<string, string>;
+    xwwwFormFields: Record<string, string>;
+  }) => void;
 }
 
-type RequestTab = 'request' | 'body' | 'curl';
+type RequestTab = 'request' | 'body';
 
 // Reusable KeyValueInput component
 interface KeyValueInputProps {
@@ -130,7 +135,8 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
   enabledHeaders,
   setEnabledHeaders,
   enabledFormFields,
-  setEnabledFormFields
+  setEnabledFormFields,
+  onBodyStateChange
 }) => {
   const { resolvedTheme } = useTheme();
   const [activeTab, setActiveTab] = React.useState<RequestTab>('request');
@@ -144,6 +150,17 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
   const [rawFormat, setRawFormat] = React.useState<'text' | 'json' | 'xml' | 'html'>('json');
   const [formDataFields, setFormDataFields] = React.useState<Record<string, string>>({});
   const [xwwwFormFields, setXwwwFormFields] = React.useState<Record<string, string>>({});
+
+  // Notify parent of body state changes
+  React.useEffect(() => {
+    if (onBodyStateChange) {
+      onBodyStateChange({
+        bodyContentType,
+        formDataFields,
+        xwwwFormFields
+      });
+    }
+  }, [bodyContentType, formDataFields, xwwwFormFields, onBodyStateChange]);
   const [newFormKey, setNewFormKey] = React.useState('');
   const [newFormValue, setNewFormValue] = React.useState('');
   // Store body state when switching to GET/HEAD
@@ -532,67 +549,6 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
     });
   };
 
-  // Generate curl command
-  const generateCurlCommand = () => {
-    const { method, url, headers, body, auth } = requestData;
-    
-    let curlCommand = `curl -X ${method}`;
-    
-    // Add URL (with params already included from our URL sync)
-    if (url) {
-      curlCommand += ` "${url}"`;
-    }
-    
-    // Add headers
-    Object.entries(headers).forEach(([key, value]) => {
-      curlCommand += ` \\\n  -H "${key}: ${value}"`;
-    });
-    
-    // Add authentication
-    if (auth.type === 'basic' && auth.username && auth.password) {
-      curlCommand += ` \\\n  -u "${auth.username}:${auth.password}"`;
-    } else if (auth.type === 'bearer' && auth.token) {
-      curlCommand += ` \\\n  -H "Authorization: Bearer ${auth.token}"`;
-    }
-    
-    // Add body based on content type
-    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
-      if (bodyContentType === 'none' || !body) {
-        // No body
-      } else if (bodyContentType === 'raw') {
-      curlCommand += ` \\\n  -d '${body}'`;
-      const hasContentType = Object.keys(headers).some(key => 
-        key.toLowerCase() === 'content-type'
-      );
-      if (!hasContentType) {
-        curlCommand += ` \\\n  -H "Content-Type: application/json"`;
-        }
-      } else if (bodyContentType === 'form-data') {
-        // form-data uses -F flag
-        Object.entries(formDataFields).forEach(([key, value]) => {
-          if (value) {
-            curlCommand += ` \\\n  -F "${key}=${value}"`;
-          }
-        });
-      } else if (bodyContentType === 'x-www-form-urlencoded') {
-        // x-www-form-urlencoded uses -d with URL-encoded format
-        const params = Object.entries(xwwwFormFields)
-          .filter(([_, v]) => v)
-          .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
-          .join('&');
-        if (params) {
-          curlCommand += ` \\\n  -d '${params}'`;
-          curlCommand += ` \\\n  -H "Content-Type: application/x-www-form-urlencoded"`;
-        }
-      } else if (bodyContentType === 'binary') {
-        // Binary uses --data-binary
-        curlCommand += ` \\\n  --data-binary '@filename'`;
-      }
-    }
-    
-    return curlCommand;
-  };
-
   // GET and HEAD methods should not have body
   const methodsWithoutBody = ['GET', 'HEAD'];
   const shouldDisableBody = methodsWithoutBody.includes(requestData.method);
@@ -601,8 +557,6 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
     { id: 'request' as RequestTab, label: 'Request', icon: Settings, count: 0 },
     { id: 'body' as RequestTab, label: 'Body', icon: FileText, count: requestData.body.trim() ? 1 : 0 }
   ];
-
-  const curlTab = { id: 'curl' as RequestTab, label: 'cURL', icon: Terminal, count: 0 };
 
   // Save and restore body state when switching between methods
   React.useEffect(() => {
@@ -715,26 +669,6 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                 </button>
               );
             })}
-          </div>
-          <div className="flex">
-            <button
-              key={curlTab.id}
-              onClick={() => setActiveTab(curlTab.id)}
-              className={`flex items-center gap-2 px-4 py-2 text-sm font-medium transition-colors border-b-2 ${
-                activeTab === curlTab.id 
-                  ? 'text-primary-400 border-primary-400' 
-                  : 'border-transparent'
-              }`}
-              style={activeTab !== curlTab.id ? { color: 'var(--text-tertiary)' } : undefined}
-            >
-              <Terminal className="w-4 h-4" />
-              {curlTab.label}
-              {curlTab.count > 0 && (
-                <span className="text-xs px-2 py-0.5 rounded-full text-white" style={{ backgroundColor: 'var(--bg-tertiary)' }}>
-                  {curlTab.count}
-                </span>
-              )}
-            </button>
           </div>
         </div>
       </div>
@@ -1319,28 +1253,6 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
         )}
 
 
-        {activeTab === 'curl' && (
-          <div className="px-6 pt-6">
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                  Generated cURL command
-                </div>
-                <button
-                  onClick={() => navigator.clipboard.writeText(generateCurlCommand())}
-                  className="text-xs text-primary-400 hover:text-primary-300 font-medium"
-                >
-                  Copy to clipboard
-                </button>
-              </div>
-              <div className="rounded-md p-4 max-h-80 overflow-auto scrollbar-thin" style={{ backgroundColor: 'var(--bg-secondary)', borderColor: 'var(--border-color)', borderWidth: '1px' }}>
-                <pre className="text-green-400 font-mono text-sm whitespace-pre-wrap break-all">
-                  {generateCurlCommand()}
-                </pre>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
       
       {/* Curl Import Modal */}

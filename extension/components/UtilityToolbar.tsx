@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { 
   Copy, 
   Download, 
@@ -15,6 +15,7 @@ import {
 import { RequestData, ResponseData } from '../pages/App';
 import platformAPI from '../utils/platformAPI';
 import toast from 'react-hot-toast';
+import CodeExportModal from './CodeExportModal';
 
 interface UtilityToolbarProps {
   requestData: RequestData | null;
@@ -23,6 +24,9 @@ interface UtilityToolbarProps {
   onOpenSettings?: () => void;
   onOpenWebsite?: () => void;
   onOpenSupport?: () => void;
+  bodyContentType?: 'none' | 'form-data' | 'x-www-form-urlencoded' | 'raw' | 'binary';
+  formDataFields?: Record<string, string>;
+  xwwwFormFields?: Record<string, string>;
 }
 
 const UtilityToolbar: React.FC<UtilityToolbarProps> = ({ 
@@ -31,30 +35,15 @@ const UtilityToolbar: React.FC<UtilityToolbarProps> = ({
   onOpenHelp,
   onOpenSettings,
   onOpenWebsite,
-  onOpenSupport
+  onOpenSupport,
+  bodyContentType = 'none',
+  formDataFields = {},
+  xwwwFormFields = {}
 }) => {
   const [hoveredButton, setHoveredButton] = useState<string | null>(null);
-
-  const copyAsCurl = () => {
-    if (!requestData) {
-      toast.error('No request data available');
-      return;
-    }
-
-    const { method, url, headers, body } = requestData;
-    let curl = `curl -X ${method} '${url}'`;
-    
-    Object.entries(headers).forEach(([key, value]) => {
-      curl += ` -H '${key}: ${value}'`;
-    });
-    
-    if (body && method !== 'GET' && method !== 'HEAD') {
-      curl += ` -d '${body.replace(/'/g, "'\\''")}' `;
-    }
-    
-    navigator.clipboard.writeText(curl);
-    toast.success('Copied as cURL');
-  };
+  const [showCodeExportModal, setShowCodeExportModal] = useState(false);
+  const [showTooltip, setShowTooltip] = useState<string | null>(null);
+  const tooltipTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const copyUrl = () => {
     if (!requestData?.url) {
@@ -195,24 +184,44 @@ const UtilityToolbar: React.FC<UtilityToolbarProps> = ({
     id: string;
   }> = ({ icon, tooltip, onClick, disabled = false, id }) => {
     const isHovered = hoveredButton === id;
+    const shouldShowTooltip = showTooltip === id && !disabled;
+    
+    const handleMouseEnter = () => {
+      setHoveredButton(id);
+      // Show tooltip after 300ms delay
+      if (tooltipTimeoutRef.current) {
+        clearTimeout(tooltipTimeoutRef.current);
+      }
+      tooltipTimeoutRef.current = setTimeout(() => {
+        setShowTooltip(id);
+      }, 300);
+    };
+    
+    const handleMouseLeave = () => {
+      setHoveredButton(null);
+      // Hide tooltip immediately
+      if (tooltipTimeoutRef.current) {
+        clearTimeout(tooltipTimeoutRef.current);
+      }
+      setShowTooltip(null);
+    };
     
     return (
-      <div className="relative" style={{ width: '56px' }}>
+      <div className="relative flex items-center justify-center" style={{ width: '48px' }}>
         <button
           onClick={onClick}
           disabled={disabled}
-          onMouseEnter={() => setHoveredButton(id)}
-          onMouseLeave={() => setHoveredButton(null)}
-          className="w-full flex items-center justify-center transition-all duration-200"
+          onMouseEnter={handleMouseEnter}
+          onMouseLeave={handleMouseLeave}
+          className="flex items-center justify-center transition-all duration-200"
           style={{
             height: '40px',
-            width: '56px',
+            width: '40px',
             color: disabled ? 'var(--text-muted)' : 'var(--text-secondary)',
             backgroundColor: isHovered && !disabled ? 'var(--bg-hover)' : 'transparent',
             opacity: disabled ? 0.4 : 1,
             cursor: disabled ? 'not-allowed' : 'pointer',
             borderRadius: '4px',
-            margin: '2px 4px',
           }}
         >
           <div style={{ 
@@ -225,10 +234,10 @@ const UtilityToolbar: React.FC<UtilityToolbarProps> = ({
           </div>
         </button>
         
-        {/* Tooltip - appears on the left */}
-        {isHovered && !disabled && (
+        {/* Tooltip - appears on the left with delay */}
+        {shouldShowTooltip && (
           <div
-            className="absolute right-full mr-2 px-2 py-1 rounded text-xs whitespace-nowrap z-50"
+            className="absolute right-full mr-2 px-2 py-1 rounded text-xs whitespace-nowrap z-50 transition-opacity duration-150"
             style={{
               backgroundColor: 'var(--bg-tertiary)',
               color: 'var(--text-primary)',
@@ -237,6 +246,7 @@ const UtilityToolbar: React.FC<UtilityToolbarProps> = ({
               pointerEvents: 'none',
               top: '50%',
               transform: 'translateY(-50%)',
+              opacity: 1,
             }}
           >
             {tooltip}
@@ -250,7 +260,7 @@ const UtilityToolbar: React.FC<UtilityToolbarProps> = ({
     <div
       className="flex flex-col items-center border-l flex-shrink-0"
       style={{
-        width: '56px',
+        width: '48px',
         backgroundColor: '#0E1117',
         borderLeftColor: 'var(--border-color)',
         borderLeftWidth: '1px',
@@ -271,8 +281,14 @@ const UtilityToolbar: React.FC<UtilityToolbarProps> = ({
         <ToolbarButton
           id="copy-curl"
           icon={<Code className="w-4 h-4" />}
-          tooltip="Copy as cURL"
-          onClick={copyAsCurl}
+          tooltip="Export Code"
+          onClick={() => {
+            if (!requestData) {
+              toast.error('No request data available');
+              return;
+            }
+            setShowCodeExportModal(true);
+          }}
           disabled={!requestData}
         />
         <ToolbarButton
@@ -374,6 +390,16 @@ const UtilityToolbar: React.FC<UtilityToolbarProps> = ({
           }}
         />
       </div>
+
+      {/* Code Export Modal */}
+      <CodeExportModal
+        isOpen={showCodeExportModal}
+        onClose={() => setShowCodeExportModal(false)}
+        requestData={requestData}
+        bodyContentType={bodyContentType}
+        formDataFields={formDataFields}
+        xwwwFormFields={xwwwFormFields}
+      />
     </div>
   );
 };

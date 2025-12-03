@@ -16,6 +16,11 @@ interface Tab {
   enabledParams: Record<string, boolean>;
   enabledHeaders: Record<string, boolean>;
   enabledFormFields: Record<string, boolean>;
+  bodyState?: {
+    bodyContentType: 'none' | 'form-data' | 'x-www-form-urlencoded' | 'raw' | 'binary';
+    formDataFields: Record<string, string>;
+    xwwwFormFields: Record<string, string>;
+  };
 }
 
 interface TabManagerProps {
@@ -143,7 +148,12 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({ onSendRequest, 
       isLoading: false,
       enabledParams: {},
       enabledHeaders: {},
-      enabledFormFields: {}
+      enabledFormFields: {},
+      bodyState: {
+        bodyContentType: 'none',
+        formDataFields: {},
+        xwwwFormFields: {}
+      }
     }
   ]);
   const [activeTabId, setActiveTabId] = useState('1');
@@ -166,7 +176,12 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({ onSendRequest, 
       isLoading: false,
       enabledParams: {},
       enabledHeaders: {},
-      enabledFormFields: {}
+      enabledFormFields: {},
+      bodyState: {
+        bodyContentType: 'none',
+        formDataFields: {},
+        xwwwFormFields: {}
+      }
     };
     setTabs([...tabs, newTab]);
     setActiveTabId(newTab.id);
@@ -192,6 +207,11 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({ onSendRequest, 
       ...tabToDuplicate,
       id: Date.now().toString(),
       name: `${tabToDuplicate.name} (Copy)`,
+      bodyState: tabToDuplicate.bodyState || {
+        bodyContentType: 'none',
+        formDataFields: {},
+        xwwwFormFields: {}
+      }
     };
     setTabs([...tabs, newTab]);
     setActiveTabId(newTab.id);
@@ -220,7 +240,12 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({ onSendRequest, 
       isLoading: false,
       enabledParams: {},
       enabledHeaders: {},
-      enabledFormFields: {}
+      enabledFormFields: {},
+      bodyState: {
+        bodyContentType: 'none',
+        formDataFields: {},
+        xwwwFormFields: {}
+      }
     };
     setTabs([newTab]);
     setActiveTabId(newTab.id);
@@ -517,6 +542,11 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({ onSendRequest, 
               setEnabledHeaders={(data) => updateEnabledHeaders(activeTab.id, data)}
               enabledFormFields={activeTab.enabledFormFields}
               setEnabledFormFields={(data) => updateEnabledFormFields(activeTab.id, data)}
+              onBodyStateChange={(bodyState) => {
+                setTabs(prevTabs => prevTabs.map(tab => 
+                  tab.id === activeTab.id ? { ...tab, bodyState } : tab
+                ));
+              }}
             />
           </div>
 
@@ -581,6 +611,9 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({ onSendRequest, 
               onOpenSettings={onOpenSettings}
               onOpenWebsite={onOpenWebsite}
               onOpenSupport={onOpenSupport}
+              bodyContentType={activeTab.bodyState?.bodyContentType || 'none'}
+              formDataFields={activeTab.bodyState?.formDataFields || {}}
+              xwwwFormFields={activeTab.bodyState?.xwwwFormFields || {}}
             />
           </div>
         </div>
