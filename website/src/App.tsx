@@ -1,6 +1,7 @@
 import { Routes, Route } from 'react-router-dom'
 import Header from './components/Header'
 import Footer from './components/Footer'
+import ScrollToTop from './components/ScrollToTop'
 
 // Pages
 import Home from './pages/page-simple'
@@ -42,6 +43,7 @@ import BlogFetchUniversal from './pages/blog/fetch/universal-applications/page'
 function App() {
   return (
     <div className="min-h-screen dark">
+      <ScrollToTop />
       <Header />
       <main className="min-h-screen">
         <Routes>

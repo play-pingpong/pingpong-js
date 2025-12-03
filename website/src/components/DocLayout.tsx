@@ -1,6 +1,7 @@
 
 import React, { useState, useEffect, useRef } from 'react'
 import { Menu, X } from 'lucide-react'
+import { useLocation } from 'react-router-dom'
 
 interface NavItem {
   id: string
@@ -32,6 +33,12 @@ export default function DocLayout({
   const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set())
   const containerRef = useRef<HTMLDivElement>(null)
   const footerRef = useRef<HTMLDivElement>(null)
+  const location = useLocation()
+
+  // Close mobile menu when route changes
+  useEffect(() => {
+    setMobileNavOpen(false)
+  }, [location.pathname])
 
   useEffect(() => {
     const sections = navItems.flatMap(item => 

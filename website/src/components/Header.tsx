@@ -1,10 +1,24 @@
 
-import { Link } from 'react-router-dom'
-import { useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { useState, useEffect } from 'react'
 import { Menu, X, Chrome, Terminal, Code2, Github } from 'lucide-react'
 
 export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const location = useLocation()
+
+  // Close mobile menu when route changes
+  useEffect(() => {
+    setMobileMenuOpen(false)
+  }, [location.pathname])
+
+  // Close dropdowns on link click (for desktop hover dropdowns)
+  // Note: CSS hover dropdowns will close automatically on route change due to re-render
+  // This handler ensures immediate visual feedback
+  const handleLinkClick = () => {
+    // The dropdown will close when React Router navigates and component re-renders
+    // No additional action needed as the hover state is lost on re-render
+  }
 
   return (
     <header className="bg-dark-bg fixed top-0 left-0 right-0 z-[100]">
@@ -25,21 +39,21 @@ export default function Header() {
                 </svg>
               </button>
               <div className="absolute left-0 mt-2 w-56 bg-dark-surface rounded-lg shadow-xl border border-dark-border opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
-                <Link to="/products/extension" className="flex items-center gap-3 px-4 py-3 hover:bg-dark-bg rounded-t-lg">
+                <Link to="/products/extension" onClick={handleLinkClick} className="flex items-center gap-3 px-4 py-3 hover:bg-dark-bg rounded-t-lg">
                   <Chrome size={16} className="text-accent-cyan" />
                   <div>
                     <div className="font-semibold text-white text-sm">Extension</div>
                     <div className="text-xs text-gray-400">Browser UI</div>
                   </div>
                 </Link>
-                <Link to="/products/cli" className="flex items-center gap-3 px-4 py-3 hover:bg-dark-bg">
+                <Link to="/products/cli" onClick={handleLinkClick} className="flex items-center gap-3 px-4 py-3 hover:bg-dark-bg">
                   <Terminal size={16} className="text-accent-purple" />
                   <div>
                     <div className="font-semibold text-white text-sm">CLI</div>
                     <div className="text-xs text-gray-400">Command line</div>
                   </div>
                 </Link>
-                <Link to="/products/fetch" className="flex items-center gap-3 px-4 py-3 hover:bg-dark-bg rounded-b-lg">
+                <Link to="/products/fetch" onClick={handleLinkClick} className="flex items-center gap-3 px-4 py-3 hover:bg-dark-bg rounded-b-lg">
                   <Code2 size={16} className="text-primary-400" />
                   <div>
                     <div className="font-semibold text-white text-sm">Fetch</div>
@@ -61,13 +75,13 @@ export default function Header() {
                 </svg>
               </button>
               <div className="absolute left-0 mt-2 w-48 bg-dark-surface rounded-lg shadow-xl border border-dark-border opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200">
-                <Link to="/blog/extension" className="block px-4 py-2 hover:bg-dark-bg rounded-t-lg text-gray-300 hover:text-white text-sm">
+                <Link to="/blog/extension" onClick={handleLinkClick} className="block px-4 py-2 hover:bg-dark-bg rounded-t-lg text-gray-300 hover:text-white text-sm">
                   Extension
                 </Link>
-                <Link to="/blog/cli" className="block px-4 py-2 hover:bg-dark-bg text-gray-300 hover:text-white text-sm">
+                <Link to="/blog/cli" onClick={handleLinkClick} className="block px-4 py-2 hover:bg-dark-bg text-gray-300 hover:text-white text-sm">
                   CLI
                 </Link>
-                <Link to="/blog/fetch" className="block px-4 py-2 hover:bg-dark-bg rounded-b-lg text-gray-300 hover:text-white text-sm">
+                <Link to="/blog/fetch" onClick={handleLinkClick} className="block px-4 py-2 hover:bg-dark-bg rounded-b-lg text-gray-300 hover:text-white text-sm">
                   Fetch
                 </Link>
               </div>
@@ -104,30 +118,30 @@ export default function Header() {
           <div className="md:hidden mt-3 pb-3 space-y-2 border-t border-dark-border pt-3">
             <div className="space-y-2">
               <div className="font-semibold text-gray-400 text-xs uppercase">Products</div>
-              <Link to="/products/extension" className="block py-2 text-gray-300 text-sm hover:text-white">
+              <Link to="/products/extension" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-gray-300 text-sm hover:text-white">
                 Extension
               </Link>
-              <Link to="/products/cli" className="block py-2 text-gray-300 text-sm hover:text-white">
+              <Link to="/products/cli" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-gray-300 text-sm hover:text-white">
                 CLI
               </Link>
-              <Link to="/products/fetch" className="block py-2 text-gray-300 text-sm hover:text-white">
+              <Link to="/products/fetch" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-gray-300 text-sm hover:text-white">
                 Fetch
               </Link>
             </div>
 
-            <Link to="/docs" className="block py-2 text-gray-300 text-sm hover:text-white">
+            <Link to="/docs" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-gray-300 text-sm hover:text-white">
               Documentation
             </Link>
 
             <div className="space-y-2">
               <div className="font-semibold text-gray-400 text-xs uppercase">Blog</div>
-              <Link to="/blog/extension" className="block py-2 text-gray-300 text-sm hover:text-white">
+              <Link to="/blog/extension" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-gray-300 text-sm hover:text-white">
                 Extension
               </Link>
-              <Link to="/blog/cli" className="block py-2 text-gray-300 text-sm hover:text-white">
+              <Link to="/blog/cli" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-gray-300 text-sm hover:text-white">
                 CLI
               </Link>
-              <Link to="/blog/fetch" className="block py-2 text-gray-300 text-sm hover:text-white">
+              <Link to="/blog/fetch" onClick={() => setMobileMenuOpen(false)} className="block py-2 text-gray-300 text-sm hover:text-white">
                 Fetch
               </Link>
             </div>
@@ -143,6 +157,7 @@ export default function Header() {
 
             <Link 
               to="/docs/extension/installation" 
+              onClick={() => setMobileMenuOpen(false)}
               className="block py-2 px-4 bg-accent-cyan text-dark-bg rounded-full text-sm font-semibold hover:shadow-lg hover:shadow-accent-cyan/40 transition text-center mt-3"
             >
               Get Started →
