@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState } from 'react';
 import { 
   Copy, 
   Download, 
@@ -42,8 +42,6 @@ const UtilityToolbar: React.FC<UtilityToolbarProps> = ({
 }) => {
   const [hoveredButton, setHoveredButton] = useState<string | null>(null);
   const [showCodeExportModal, setShowCodeExportModal] = useState(false);
-  const [showTooltip, setShowTooltip] = useState<string | null>(null);
-  const tooltipTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const copyUrl = () => {
     if (!requestData?.url) {
@@ -184,35 +182,25 @@ const UtilityToolbar: React.FC<UtilityToolbarProps> = ({
     id: string;
   }> = ({ icon, tooltip, onClick, disabled = false, id }) => {
     const isHovered = hoveredButton === id;
-    const shouldShowTooltip = showTooltip === id && !disabled;
     
     const handleMouseEnter = () => {
       setHoveredButton(id);
-      // Show tooltip after 300ms delay
-      if (tooltipTimeoutRef.current) {
-        clearTimeout(tooltipTimeoutRef.current);
-      }
-      tooltipTimeoutRef.current = setTimeout(() => {
-        setShowTooltip(id);
-      }, 300);
     };
     
     const handleMouseLeave = () => {
       setHoveredButton(null);
-      // Hide tooltip immediately
-      if (tooltipTimeoutRef.current) {
-        clearTimeout(tooltipTimeoutRef.current);
-      }
-      setShowTooltip(null);
     };
     
     return (
-      <div className="relative flex items-center justify-center" style={{ width: '48px' }}>
+      <div 
+        className="relative flex items-center justify-center" 
+        style={{ width: '48px' }}
+        onMouseEnter={handleMouseEnter}
+        onMouseLeave={handleMouseLeave}
+      >
         <button
           onClick={onClick}
           disabled={disabled}
-          onMouseEnter={handleMouseEnter}
-          onMouseLeave={handleMouseLeave}
           className="flex items-center justify-center transition-all duration-200"
           style={{
             height: '40px',
@@ -234,10 +222,10 @@ const UtilityToolbar: React.FC<UtilityToolbarProps> = ({
           </div>
         </button>
         
-        {/* Tooltip - appears on the left with delay */}
-        {shouldShowTooltip && (
+        {/* Tooltip - appears on hover */}
+        {isHovered && !disabled && (
           <div
-            className="absolute right-full mr-2 px-2 py-1 rounded text-xs whitespace-nowrap z-50 transition-opacity duration-150"
+            className="absolute right-full mr-2 px-2 py-1 rounded text-xs whitespace-nowrap z-50"
             style={{
               backgroundColor: 'var(--bg-tertiary)',
               color: 'var(--text-primary)',
@@ -246,7 +234,6 @@ const UtilityToolbar: React.FC<UtilityToolbarProps> = ({
               pointerEvents: 'none',
               top: '50%',
               transform: 'translateY(-50%)',
-              opacity: 1,
             }}
           >
             {tooltip}
@@ -266,6 +253,10 @@ const UtilityToolbar: React.FC<UtilityToolbarProps> = ({
         borderLeftWidth: '1px',
         boxShadow: '-2px 0 8px rgba(0, 0, 0, 0.3)',
         height: '100%',
+      }}
+      onMouseLeave={() => {
+        // Clear all hover states when mouse leaves the entire toolbar
+        setHoveredButton(null);
       }}
     >
       {/* Top Section - Response Actions */}

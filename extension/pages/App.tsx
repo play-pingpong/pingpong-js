@@ -289,7 +289,6 @@ function AppContent() {
 
   const handleEnvironmentSwitch = async (envName: string) => {
     setActiveEnvironment(envName);
-    setShowEnvDropdown(false);
     try {
       await platformAPI.storage.set({ activeEnvironment: envName });
     } catch (error) {
