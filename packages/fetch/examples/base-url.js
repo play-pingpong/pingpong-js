@@ -31,7 +31,7 @@ async function main() {
 
   // Absolute URL overrides baseURL
   console.log('\n📝 GET to absolute URL (overrides baseURL)...');
-  response = await client.get('https://api.github.com/users/octocat');
+  response = await client.get('https://api.mockly.codes/users');
   console.log(`Status: ${response.status}`);
 
   // All convenience methods work with relative URLs

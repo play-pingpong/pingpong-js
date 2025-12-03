@@ -135,7 +135,7 @@ export default function CLIDocs() {
             <h3 className="text-xl font-semibold text-white mb-3">Using npx (No Installation)</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
-                <code>{`npx @pingpong/cli send GET https://api.github.com/users/octocat`}</code>
+                <code>{`npx @pingpong/cli send GET https://api.mockly.codes/users`}</code>
               </pre>
             </div>
             <p className="text-gray-300 text-sm">
@@ -172,7 +172,7 @@ pp --version`}</code>
                 <code>{`pingpong send <METHOD> <URL> [options]
 
 Examples:
-  pingpong send GET https://api.github.com/users/octocat
+  pingpong send GET https://api.mockly.codes/users
   pingpong send POST https://api.mockly.codes/users -d '{"name":"John"}'
   pingpong send DELETE https://api.mockly.codes/users/123`}</code>
               </pre>
@@ -246,7 +246,7 @@ Examples:
                 <p className="text-gray-300 mb-2">Simple GET request:</p>
                 <div className="bg-gray-900 border border-gray-800 rounded-lg p-4">
                   <pre className="text-sm text-gray-300">
-                    <code>{`pingpong send GET https://api.github.com/users/octocat`}</code>
+                    <code>{`pingpong send GET https://api.mockly.codes/users`}</code>
                   </pre>
                 </div>
               </div>

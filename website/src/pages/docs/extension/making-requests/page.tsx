@@ -46,7 +46,7 @@ export default function MakingRequests() {
                     <strong className="text-white">Step 1:</strong> Select <code className="bg-gray-900/50 px-3 py-1.5 rounded-lg text-accent-cyan font-mono text-sm">GET</code> from the method dropdown
                   </li>
                   <li>
-                    <strong className="text-white">Step 2:</strong> Enter URL: <code className="bg-gray-900/50 px-3 py-1.5 rounded-lg text-accent-cyan font-mono text-sm">https://api.github.com/users/octocat</code>
+                    <strong className="text-white">Step 2:</strong> Enter URL: <code className="bg-gray-900/50 px-3 py-1.5 rounded-lg text-accent-cyan font-mono text-sm">https://api.mockly.codes/users</code>
                   </li>
                   <li>
                     <strong className="text-white">Step 3:</strong> Click <strong className="text-white">Send</strong> button

@@ -26,7 +26,7 @@ Fast, beautiful, and powerful command-line API testing tool.
 npm install -g @pingpong/cli
 
 # Or use with npx (no install needed)
-npx @pingpong/cli send GET https://api.github.com/users/octocat
+npx @pingpong/cli send GET https://api.mockly.codes/users
 ```
 
 ## ⚡ Performance
@@ -40,7 +40,7 @@ npx @pingpong/cli send GET https://api.github.com/users/octocat
 
 ```bash
 # Simple GET request
-pingpong send GET https://api.github.com/users/octocat
+pingpong send GET https://api.mockly.codes/users
 
 # POST with JSON
 pingpong send POST https://api.mockly.codes/users \

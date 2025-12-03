@@ -122,7 +122,7 @@ See [PWA_FROM_EXTENSION.md](../PWA_FROM_EXTENSION.md) and [PWA_DEPLOYMENT.md](..
 ### Simple GET Request
 
 1. Open the extension
-2. Enter URL: `https://api.github.com/users/octocat`
+2. Enter URL: `https://api.mockly.codes/users`
 3. Click **Send**
 4. View formatted response
 

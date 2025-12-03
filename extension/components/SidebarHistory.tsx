@@ -47,7 +47,6 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
   const [runningCollection, setRunningCollection] = React.useState<Collection | null>(null);
   const [environments, setEnvironments] = React.useState<Array<{ name: string; variables: any[] }>>([]);
   const [activeEnvironment, setActiveEnvironment] = React.useState('default');
-  const [showEnvDropdown, setShowEnvDropdown] = React.useState(false);
   const { currentPassphrase, isPassphraseSet } = usePassphrase();
   const [contextMenu, setContextMenu] = React.useState<{ x: number; y: number; item: RequestHistory } | null>(null);
 
@@ -418,7 +417,7 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
                   </p>
                   <div className="text-xs p-3 rounded" style={{ backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-muted)' }}>
                     <p className="mb-1">💡 <strong>Quick Start:</strong></p>
-                    <p>Try: https://api.github.com/users/octocat</p>
+                    <p>Try: https://api.mockly.codes/users</p>
                   </div>
                 </>
               ) : (
@@ -639,127 +638,6 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
         />
       )}
 
-      {/* Environment Selector - Bottom of Sidebar */}
-      <div 
-        className="border-t flex-shrink-0"
-        style={{ 
-          borderTopColor: 'var(--border-color)',
-          borderTopWidth: '1px',
-          padding: '8px',
-          backgroundColor: 'var(--bg-secondary)'
-        }}
-      >
-        <div className="relative">
-          <button
-            onClick={() => setShowEnvDropdown(!showEnvDropdown)}
-            className="w-full flex items-center gap-2 px-3 py-2 rounded transition-colors"
-            style={{
-              backgroundColor: 'var(--bg-tertiary)',
-              color: 'var(--text-primary)',
-              fontSize: '12px',
-              border: '1px solid transparent'
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
-              e.currentTarget.style.borderColor = 'var(--border-color)';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
-              e.currentTarget.style.borderColor = 'transparent';
-            }}
-            title="Switch Environment (⌘E)"
-          >
-            <Globe className="w-4 h-4" style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
-            <span className="text-xs" style={{ color: 'var(--text-secondary)' }}>Environment:</span>
-            <span className="flex-1 text-left capitalize font-medium" style={{ color: 'var(--text-primary)' }}>
-              {(propActiveEnvironment || activeEnvironment).charAt(0).toUpperCase() + (propActiveEnvironment || activeEnvironment).slice(1)}
-            </span>
-            <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20" style={{ color: 'var(--text-muted)' }}>
-              <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
-            </svg>
-          </button>
-          
-          {/* Dropdown Menu */}
-          {showEnvDropdown && (
-            <>
-              <div 
-                className="fixed inset-0 z-40"
-                onClick={() => setShowEnvDropdown(false)}
-              />
-              <div 
-                className="absolute bottom-full left-0 mb-1 w-full rounded-md shadow-lg z-50"
-                style={{ 
-                  backgroundColor: 'var(--bg-secondary)',
-                  border: '1px solid var(--border-color)',
-                  maxHeight: '200px',
-                  overflowY: 'auto'
-                }}
-              >
-                <div className="py-1">
-                  {(propEnvironments || environments).map((env) => (
-                    <button
-                      key={env.name}
-                      onClick={() => {
-                        const envName = env.name;
-                        if (onEnvironmentSwitch) {
-                          onEnvironmentSwitch(envName);
-                        } else {
-                          handleEnvironmentSwitch(envName);
-                        }
-                        setShowEnvDropdown(false);
-                      }}
-                      className="w-full text-left px-3 py-2 text-xs transition-colors flex items-center justify-between"
-                      style={{ 
-                        color: env.name === (propActiveEnvironment || activeEnvironment) ? 'var(--text-primary)' : 'var(--text-secondary)',
-                        backgroundColor: env.name === (propActiveEnvironment || activeEnvironment) ? 'var(--bg-tertiary)' : 'transparent'
-                      }}
-                      onMouseEnter={(e) => {
-                        if (env.name !== (propActiveEnvironment || activeEnvironment)) {
-                          e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
-                          e.currentTarget.style.color = 'var(--text-primary)';
-                        }
-                      }}
-                      onMouseLeave={(e) => {
-                        if (env.name !== (propActiveEnvironment || activeEnvironment)) {
-                          e.currentTarget.style.backgroundColor = 'transparent';
-                          e.currentTarget.style.color = 'var(--text-secondary)';
-                        }
-                      }}
-                    >
-                      <span className="capitalize">{env.name}</span>
-                      {env.name === (propActiveEnvironment || activeEnvironment) && (
-                        <span style={{ color: '#60a5fa' }}>✓</span>
-                      )}
-                    </button>
-                  ))}
-                  <div className="border-t" style={{ borderColor: 'var(--border-color)' }} />
-                  <button
-                    onClick={() => {
-                      setShowEnvDropdown(false);
-                      if (onOpenEnvironmentManager) {
-                        onOpenEnvironmentManager();
-                      }
-                    }}
-                    className="w-full text-left px-3 py-2 text-xs transition-colors flex items-center gap-1"
-                    style={{ color: 'var(--text-secondary)' }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
-                      e.currentTarget.style.color = '#60a5fa';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.backgroundColor = 'transparent';
-                      e.currentTarget.style.color = 'var(--text-secondary)';
-                    }}
-                  >
-                    <span>Manage Variables</span>
-                    <span>→</span>
-                  </button>
-                </div>
-              </div>
-            </>
-          )}
-        </div>
-      </div>
     </div>
   );
 };

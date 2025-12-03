@@ -74,7 +74,7 @@ const HelpPanel: React.FC = () => {
               <section className="p-4 rounded-lg" style={{ backgroundColor: 'var(--bg-secondary)' }}>
                 <h4 className="font-semibold mb-2 text-primary-500">1. Make Your First Request</h4>
                 <ul className="space-y-2 text-sm" style={{ color: 'var(--text-secondary)' }}>
-                  <li>• Enter a URL (e.g., https://api.github.com/users/octocat)</li>
+                  <li>• Enter a URL (e.g., https://api.mockly.codes/users)</li>
                   <li>• Select HTTP method (GET, POST, PUT, etc.)</li>
                   <li>• Click "Send" or press {modKey}+Enter</li>
                   <li>• View the response in the right panel</li>

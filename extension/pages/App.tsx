@@ -985,6 +985,10 @@ function AppContent() {
           version={pkg.version}
           requestCount={requestCount}
           lastRequestTime={lastRequestTime}
+          activeEnvironment={activeEnvironment}
+          environments={environments}
+          onEnvironmentSwitch={handleEnvironmentSwitch}
+          onOpenEnvironmentManager={() => setShowEnvironment(true)}
         />
         
         {/* Toaster */}

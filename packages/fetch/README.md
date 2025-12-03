@@ -40,7 +40,7 @@ import { HttpClient } from '@pingpong/fetch';
 const client = new HttpClient({ timeout: 5000 });
 
 // Simple GET request
-const response = await client.get('https://api.github.com/users/octocat');
+const response = await client.get('https://api.mockly.codes/users');
 console.log(response.status);
 console.log(response.text());  // Get body as text
 

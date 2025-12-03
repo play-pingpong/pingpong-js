@@ -1171,7 +1171,7 @@ program
 program.on('--help', () => {
   console.log('');
   console.log('Examples:');
-  console.log('  $ pingpong send GET https://api.github.com/users/octocat');
+  console.log('  $ pingpong send GET https://api.mockly.codes/users');
   console.log('  $ pingpong send POST https://api.mockly.codes/users -H "Content-Type: application/json" -d \'{"name":"John"}\'');
   console.log('  $ pingpong request  # Interactive mode');
   console.log('  $ pingpong history');

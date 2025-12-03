@@ -92,7 +92,7 @@ Then visit http://localhost:3000 and install the PWA by clicking the install ico
 npm install -g @pingpong/cli
 
 # Simple GET request
-pingpong send GET https://api.github.com/users/octocat
+pingpong send GET https://api.mockly.codes/users
 
 # POST with JSON
 pingpong send POST https://api.mockly.codes/users \
@@ -117,7 +117,7 @@ import { HttpClient } from '@pingpong/fetch';
 
 // Works in both Node.js and browser!
 const client = new HttpClient({ timeout: 5000 });
-const response = await client.get('https://api.github.com/users/octocat');
+const response = await client.get('https://api.mockly.codes/users');
 console.log(response.status, response.body);
 ```
 
@@ -299,7 +299,7 @@ npm run type-check
 npm install -g @pingpong/cli
 
 # Or use with npx (no install needed)
-npx @pingpong/cli send GET https://api.github.com/users/octocat
+npx @pingpong/cli send GET https://api.mockly.codes/users
 ```
 
 ### Core Commands
