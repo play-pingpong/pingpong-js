@@ -442,7 +442,7 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
                 <div key={group.key}>
                   {/* Group Header */}
                   <div
-                    className={`group px-4 py-3 transition-colors cursor-pointer ${
+                    className={`group px-4 py-3 transition-colors cursor-pointer relative ${
                       selectedId === group.mostRecent.id && !isExpanded
                         ? 'bg-[var(--bg-tertiary)]' 
                         : 'hover:bg-[var(--bg-tertiary)]'
@@ -481,10 +481,21 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
                           </span>
                         )}
                       </div>
-                      <div className="flex items-center gap-1">
-                        <span className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
-                          {formatDate(group.mostRecent.timestamp)}
-                        </span>
+                      <span className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
+                        {formatDate(group.mostRecent.timestamp)}
+                      </span>
+                    </div>
+                    
+                    <div className="text-xs truncate mb-1 pr-6" style={{ color: 'var(--text-secondary)' }}>
+                      {group.mostRecent.request.url}
+                    </div>
+                    
+                    {/* Show time and size for single requests */}
+                    {!showCount && (
+                      <div className="flex items-center justify-between">
+                        <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                          {group.mostRecent.response.time}ms · {(group.mostRecent.response.size / 1024).toFixed(1)}KB
+                        </div>
                         <button
                           onClick={(e) => deleteGroup(group.items, e)}
                           className="transition-colors hover:text-red-400 opacity-0 group-hover:opacity-100"
@@ -494,17 +505,16 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
                           <Trash2 className="w-3 h-3" />
                         </button>
                       </div>
-                    </div>
-                    
-                    <div className="text-xs truncate mb-1" style={{ color: 'var(--text-secondary)' }}>
-                      {group.mostRecent.request.url}
-                    </div>
-                    
-                    {/* Show time and size for single requests */}
-                    {!showCount && (
-                      <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                        {group.mostRecent.response.time}ms · {(group.mostRecent.response.size / 1024).toFixed(1)}KB
-                      </div>
+                    )}
+                    {showCount && (
+                      <button
+                        onClick={(e) => deleteGroup(group.items, e)}
+                        className="absolute bottom-2 right-3 transition-colors hover:text-red-400 opacity-0 group-hover:opacity-100"
+                        style={{ color: 'var(--text-tertiary)' }}
+                        title={`Delete all ${group.items.length} requests`}
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
                     )}
                   </div>
 
