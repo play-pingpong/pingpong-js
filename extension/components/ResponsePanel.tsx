@@ -13,10 +13,12 @@ import { generateTipSet, getCategoryIcon, getCategoryLabel, TipSet } from '../ut
 interface ResponsePanelProps {
   responseData: ResponseData | null;
   isLoading: boolean;
+  showCollectionTab?: boolean;
+  onSwitchToCollection?: () => void;
 }
 
-const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading }) => {
-  const [activeTab, setActiveTab] = React.useState<'body' | 'headers'>('body');
+const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading, showCollectionTab, onSwitchToCollection }) => {
+  const [activeTab, setActiveTab] = React.useState<'body' | 'headers' | 'collection'>('body');
   const [bodyFormat, setBodyFormat] = React.useState<'formatted' | 'raw'>('formatted');
   const [headersViewFormat, setHeadersViewFormat] = React.useState<'list' | 'table'>('list');
   const [jsonPathFilter, setJsonPathFilter] = React.useState('');
@@ -333,6 +335,19 @@ const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading }
           >
             Headers ({responseData.headers ? Object.keys(responseData.headers).length : 0})
           </button>
+          {showCollectionTab && (
+            <button
+              onClick={() => {
+                setActiveTab('collection');
+                onSwitchToCollection?.();
+              }}
+              className={`px-4 py-2 text-sm font-medium transition-colors ${
+                activeTab === 'collection' ? 'tab-active' : 'tab-inactive'
+              }`}
+            >
+              Collection
+            </button>
+          )}
         </div>
       </div>
 

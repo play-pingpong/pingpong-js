@@ -3,8 +3,12 @@ import { Plus, X, GripVertical, Copy, Trash2, FileText, Pencil } from 'lucide-re
 import RequestPanel from './RequestPanel';
 import ContextMenu, { ContextMenuItem } from './ContextMenu';
 import ResponsePanel from './ResponsePanel';
+import CollectionPropertiesPanel from './CollectionPropertiesPanel';
+import CollectionRunnerPanel from './CollectionRunnerPanel';
+import CollectionBrowseMode from './CollectionBrowseMode';
 import UtilityToolbar from './UtilityToolbar';
 import { RequestData, ResponseData } from '../pages/App';
+import { Collection } from '@pingpong/core';
 import platformAPI from '../utils/platformAPI';
 
 interface Tab {
@@ -21,6 +25,9 @@ interface Tab {
     formDataFields: Record<string, string>;
     xwwwFormFields: Record<string, string>;
   };
+  collectionId?: string | null;
+  requestId?: string | null;
+  originalRequestData?: RequestData; // For tracking unsaved changes
 }
 
 interface TabManagerProps {
@@ -36,6 +43,12 @@ interface TabManagerProps {
   onOpenSettings?: () => void;
   onOpenWebsite?: () => void;
   onOpenSupport?: () => void;
+  activeCollectionId?: string | null;
+  contextPanelMode?: 'response' | 'collection';
+  onContextPanelModeChange?: (mode: 'response' | 'collection') => void;
+  isCollectionBrowseMode?: boolean;
+  browsingCollection?: any;
+  onCloseCollectionBrowse?: () => void;
 }
 
 export interface TabManagerRef {
@@ -44,7 +57,20 @@ export interface TabManagerRef {
   loadHistoryIntoActiveTab: (request: RequestData, response: ResponseData | null) => void;
 }
 
-const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({ onSendRequest, defaultSettings, onOpenHelp, onOpenSettings, onOpenWebsite, onOpenSupport }, ref) => {
+const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({ 
+  onSendRequest, 
+  defaultSettings, 
+  onOpenHelp, 
+  onOpenSettings, 
+  onOpenWebsite, 
+  onOpenSupport,
+  activeCollectionId,
+  contextPanelMode = 'response',
+  onContextPanelModeChange,
+  isCollectionBrowseMode = false,
+  browsingCollection,
+  onCloseCollectionBrowse
+}, ref) => {
   // Request panel width in rem (default: 40rem = 640px)
   const [requestPanelWidth, setRequestPanelWidth] = useState<number>(40); // Default 40rem
   const [isResizing, setIsResizing] = useState(false);
@@ -161,6 +187,8 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({ onSendRequest, 
   const [renameTabId, setRenameTabId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState<string>('');
   const renameInputRef = useRef<HTMLInputElement>(null);
+  const [activeCollection, setActiveCollection] = useState<Collection | null>(null);
+  const [runningCollection, setRunningCollection] = useState<Collection | null>(null);
 
   // Focus input when rename modal opens
   useEffect(() => {
@@ -169,6 +197,30 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({ onSendRequest, 
       renameInputRef.current.select();
     }
   }, [renameTabId]);
+
+  // Load active collection when activeCollectionId changes
+  useEffect(() => {
+    const loadCollection = async () => {
+      if (activeCollectionId) {
+        try {
+          const result = await platformAPI.storage.get('collections');
+          const collections = result.collections || [];
+          const collection = collections.find((c: Collection) => c.id === activeCollectionId);
+          setActiveCollection(collection || null);
+        } catch (error) {
+          console.error('Failed to load collection:', error);
+          setActiveCollection(null);
+        }
+      } else {
+        setActiveCollection(null);
+      }
+    };
+    loadCollection();
+  }, [activeCollectionId]);
+
+  const handleRunCollection = (collection: Collection) => {
+    setRunningCollection(collection);
+  };
 
   const addNewTab = () => {
     const newTab: Tab = {
@@ -366,6 +418,68 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({ onSendRequest, 
       await onSendRequest(tabId, tab.requestData);
     } finally {
       setTabLoading(tabId, false);
+    }
+  };
+
+  // Check if tab has unsaved changes compared to original
+  const hasUnsavedChanges = (tab: Tab): boolean => {
+    if (!tab.collectionId || !tab.requestId || !tab.originalRequestData) {
+      return false;
+    }
+    return JSON.stringify(tab.requestData) !== JSON.stringify(tab.originalRequestData);
+  };
+
+  // Save collection request changes
+  const handleSaveToCollection = async (tabId: string) => {
+    const tab = tabs.find(t => t.id === tabId);
+    if (!tab || !tab.collectionId || !tab.requestId) return;
+
+    try {
+      const result = await platformAPI.storage.get('collections');
+      const collections = result.collections || [];
+      
+      // Find and update the request in the collection
+      const updateRequest = (items: any[]): boolean => {
+        for (let i = 0; i < items.length; i++) {
+          if (items[i].type === 'request' && items[i].id === tab.requestId) {
+            items[i] = {
+              ...items[i],
+              method: tab.requestData.method,
+              url: tab.requestData.url,
+              headers: tab.requestData.headers,
+              auth: tab.requestData.auth,
+              body: tab.requestData.body,
+              requestSettings: tab.requestData.requestSettings
+            };
+            return true;
+          }
+          if (items[i].type === 'folder' && items[i].requests) {
+            if (updateRequest(items[i].requests)) return true;
+          }
+        }
+        return false;
+      };
+
+      const collectionIndex = collections.findIndex((c: any) => c.id === tab.collectionId);
+      if (collectionIndex !== -1) {
+        updateRequest(collections[collectionIndex].requests || []);
+        await platformAPI.storage.set({ collections });
+        
+        // Update originalRequestData to reflect saved state
+        setTabs(prevTabs => prevTabs.map(t => 
+          t.id === tabId ? { ...t, originalRequestData: { ...tab.requestData } } : t
+        ));
+        
+        // Show success toast
+        import('react-hot-toast').then(({ default: toast }) => {
+          toast.success('Request saved to collection');
+        });
+      }
+    } catch (error) {
+      console.error('Failed to save request to collection:', error);
+      import('react-hot-toast').then(({ default: toast }) => {
+        toast.error('Failed to save request');
+      });
     }
   };
 
@@ -694,6 +808,10 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({ onSendRequest, 
                   tab.id === activeTab.id ? { ...tab, bodyState } : tab
                 ));
               }}
+              collectionId={activeTab.collectionId}
+              requestId={activeTab.requestId}
+              onSaveToCollection={() => handleSaveToCollection(activeTab.id)}
+              hasUnsavedChanges={hasUnsavedChanges(activeTab)}
             />
           </div>
 
@@ -733,38 +851,56 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({ onSendRequest, 
             </div>
           )}
 
-          {/* Response Panel Container with Utility Toolbar - Flex to fill remaining space */}
+          {/* Context-Aware Right Panel Container with Utility Toolbar - Flex to fill remaining space */}
           <div 
             className="h-full flex overflow-hidden panel-depth-2 flex-1"
             style={{
               minWidth: isLargeScreen ? '300px' : 'auto',
             }}
           >
-            {/* Response Panel - Inspector View (Depth 2) - Always show (handles empty state internally with tips) */}
+            {/* Context-Aware Panel - Shows Runner, Collection Properties, or Response based on state */}
             <div 
               className="h-full overflow-hidden flex-1"
               style={{ position: 'relative', zIndex: 1 }}
             >
-              <ResponsePanel
-                responseData={activeTab.responseData}
-                isLoading={activeTab.isLoading}
-              />
+              {runningCollection ? (
+                <CollectionRunnerPanel
+                  collection={runningCollection}
+                  environment={{}}
+                  onClose={() => setRunningCollection(null)}
+                  onLoadRequest={loadHistoryIntoActiveTab}
+                />
+              ) : contextPanelMode === 'collection' && activeCollection ? (
+                <CollectionPropertiesPanel
+                  collection={activeCollection}
+                  onRunCollection={handleRunCollection}
+                />
+              ) : (
+                <ResponsePanel
+                  responseData={activeTab.responseData}
+                  isLoading={activeTab.isLoading}
+                  showCollectionTab={!!activeCollection}
+                  onSwitchToCollection={() => onContextPanelModeChange?.('collection')}
+                />
+              )}
             </div>
 
             {/* Right Utility Toolbar - Fixed width, always visible */}
-            <div style={{ position: 'relative', zIndex: 100, flexShrink: 0 }}>
-              <UtilityToolbar
-                requestData={activeTab.requestData}
-                responseData={activeTab.responseData}
-                onOpenHelp={onOpenHelp}
-                onOpenSettings={onOpenSettings}
-                onOpenWebsite={onOpenWebsite}
-                onOpenSupport={onOpenSupport}
-                bodyContentType={activeTab.bodyState?.bodyContentType || 'none'}
-                formDataFields={activeTab.bodyState?.formDataFields || {}}
-                xwwwFormFields={activeTab.bodyState?.xwwwFormFields || {}}
-              />
-            </div>
+            {!isCollectionBrowseMode && (
+              <div style={{ position: 'relative', zIndex: 100, flexShrink: 0 }}>
+                <UtilityToolbar
+                  requestData={activeTab.requestData}
+                  responseData={activeTab.responseData}
+                  onOpenHelp={onOpenHelp}
+                  onOpenSettings={onOpenSettings}
+                  onOpenWebsite={onOpenWebsite}
+                  onOpenSupport={onOpenSupport}
+                  bodyContentType={activeTab.bodyState?.bodyContentType || 'none'}
+                  formDataFields={activeTab.bodyState?.formDataFields || {}}
+                  xwwwFormFields={activeTab.bodyState?.xwwwFormFields || {}}
+                />
+              </div>
+            )}
           </div>
         </div>
       )}

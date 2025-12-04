@@ -11,12 +11,12 @@ import platformAPI from '../utils/platformAPI';
 
 interface CollectionsPanelProps {
   onSelectRequest?: (request: SavedRequest, collection: Collection) => void;
-  onRunCollection?: (collection: Collection) => void;
+  onOpenCollection?: (collection: Collection) => void;
 }
 
 export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
   onSelectRequest,
-  onRunCollection,
+  onOpenCollection,
 }) => {
   const [collections, setCollections] = useState<Collection[]>([]);
   const [expandedCollections, setExpandedCollections] = useState<Set<string>>(new Set());
@@ -25,6 +25,9 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
   const [newCollectionName, setNewCollectionName] = useState('');
   const [showNewCollection, setShowNewCollection] = useState(false);
   const [viewingCollection, setViewingCollection] = useState<Collection | null>(null);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [showRequestList, setShowRequestList] = useState(false);
+  const [activeCollection, setActiveCollection] = useState<Collection | null>(null);
   const { isOpen, options, showConfirmation, hideConfirmation, handleConfirm } = useConfirmation();
 
   // Load collections from storage
@@ -221,6 +224,176 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
     await saveCollections(updated);
     toast.success('Collection restored');
   };
+
+  const getMethodColor = (method: string) => {
+    switch (method) {
+      case 'GET': return '#10b981';
+      case 'POST': return '#3b82f6';
+      case 'PUT': return '#f59e0b';
+      case 'PATCH': return '#f97316';
+      case 'DELETE': return '#ef4444';
+      default: return '#6b7280';
+    }
+  };
+
+  // If showing request list, render that instead
+  if (showRequestList && activeCollection) {
+    const requests = flattenRequests(activeCollection);
+    
+    return (
+      <div className="h-full flex flex-col" style={{ backgroundColor: 'var(--bg-primary)', color: 'var(--text-primary)' }}>
+        {/* Header with Back Button */}
+        <div
+          className="flex-shrink-0 border-b"
+          style={{ 
+            borderColor: 'var(--border-color)',
+            padding: '8px 12px',
+            minHeight: '40px'
+          }}
+        >
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => {
+                setShowRequestList(false);
+                setActiveCollection(null);
+              }}
+              className="p-1 rounded-md transition-colors flex-shrink-0"
+              style={{ color: 'var(--text-muted)' }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.color = 'var(--text-primary)';
+                e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.color = 'var(--text-muted)';
+                e.currentTarget.style.backgroundColor = 'transparent';
+              }}
+              title="Back to Collections"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </button>
+            <div>
+              <h2 className="text-base font-semibold">{activeCollection.name}</h2>
+              <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                {requests.length} request{requests.length !== 1 ? 's' : ''}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Add New Request Button */}
+        <div className="p-3">
+          <button
+            onClick={async () => {
+              const newRequestId = Date.now().toString();
+              const newRequest = {
+                id: newRequestId,
+                type: 'request',
+                name: 'New Request',
+                method: 'GET',
+                url: '',
+                headers: {},
+                auth: { type: 'none' },
+                body: '',
+                assertions: []
+              };
+              
+              try {
+                const result = await platformAPI.storage.get('collections');
+                const collections = result.collections || [];
+                const collectionIndex = collections.findIndex((c: any) => c.id === activeCollection.id);
+                
+                if (collectionIndex !== -1) {
+                  if (!collections[collectionIndex].requests) {
+                    collections[collectionIndex].requests = [];
+                  }
+                  collections[collectionIndex].requests.push(newRequest);
+                  await platformAPI.storage.set({ collections });
+                  await loadCollections();
+                  toast.success('New request added');
+                  
+                  // Trigger request selection
+                  if (onSelectRequest) {
+                    onSelectRequest(newRequest as any, activeCollection);
+                  }
+                }
+              } catch (error) {
+                console.error('Failed to add request:', error);
+                toast.error('Failed to add request');
+              }
+            }}
+            className="w-full px-4 py-3 rounded-md border-2 border-dashed transition-all flex items-center justify-center gap-2"
+            style={{ 
+              borderColor: 'var(--border-color)',
+              backgroundColor: 'transparent',
+              color: 'var(--text-muted)'
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.borderColor = '#60a5fa';
+              e.currentTarget.style.backgroundColor = 'rgba(96, 165, 250, 0.05)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.borderColor = 'var(--border-color)';
+              e.currentTarget.style.backgroundColor = 'transparent';
+            }}
+          >
+            <Plus className="w-4 h-4" />
+            <span className="text-sm font-medium">Add Request</span>
+          </button>
+        </div>
+
+        {/* Request List */}
+        <div className="flex-1 overflow-y-auto px-3 pb-3">
+          {requests.length === 0 ? (
+            <div className="text-center py-8" style={{ color: 'var(--text-muted)' }}>
+              <p className="text-sm">This collection has no requests yet</p>
+              <p className="text-xs mt-1">→ Add your first request above</p>
+            </div>
+          ) : (
+            <div className="space-y-1">
+              {requests.map((request: any) => (
+                <div
+                  key={request.id}
+                  className="px-3 py-2 rounded-md cursor-pointer transition-colors"
+                  style={{ backgroundColor: 'var(--bg-primary)' }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.backgroundColor = 'var(--bg-primary)';
+                  }}
+                  onClick={() => {
+                    if (onSelectRequest) {
+                      onSelectRequest(request, activeCollection);
+                    }
+                  }}
+                >
+                  <div className="flex items-center gap-2">
+                    <span
+                      className="px-2 py-0.5 rounded text-xs font-medium flex-shrink-0"
+                      style={{
+                        backgroundColor: `${getMethodColor(request.method)}20`,
+                        color: getMethodColor(request.method)
+                      }}
+                    >
+                      {request.method}
+                    </span>
+                    <span className="text-sm flex-1 truncate" style={{ color: 'var(--text-primary)' }}>
+                      {request.name || 'Unnamed Request'}
+                    </span>
+                  </div>
+                  {request.url && (
+                    <p className="text-xs mt-1 truncate" style={{ color: 'var(--text-muted)', paddingLeft: '46px' }}>
+                      {request.url}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="h-full flex flex-col" style={{ backgroundColor: 'var(--bg-primary)', color: 'var(--text-primary)' }}>
@@ -464,22 +637,6 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
 
                   <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
                     <button
-                      onClick={() => onRunCollection?.(collection)}
-                      className="p-1 rounded transition-colors"
-                      style={{ color: 'var(--text-muted)' }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.color = '#10b981';
-                        e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.color = 'var(--text-muted)';
-                        e.currentTarget.style.backgroundColor = 'transparent';
-                      }}
-                      title="Run Collection"
-                    >
-                      <Play className="w-4 h-4" />
-                    </button>
-                    <button
                       onClick={() => exportCollection(collection)}
                       className="p-1 rounded transition-colors"
                       style={{ color: 'var(--text-muted)' }}
@@ -494,25 +651,6 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
                       title="Export"
                     >
                       <Download className="w-4 h-4" />
-                    </button>
-                    <button
-                      onClick={() => {
-                        setEditingCollection(collection.id);
-                        setEditingName(collection.name);
-                      }}
-                      className="p-1 rounded transition-colors"
-                      style={{ color: 'var(--text-muted)' }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.color = '#fbbf24';
-                        e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.color = 'var(--text-muted)';
-                        e.currentTarget.style.backgroundColor = 'transparent';
-                      }}
-                      title="Rename"
-                    >
-                      <Edit className="w-4 h-4" />
                     </button>
                     <button
                       onClick={() => deleteCollection(collection.id)}
@@ -533,7 +671,7 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
                   </div>
                 </div>
 
-                {/* Requests List */}
+                {/* View Requests Link */}
                 {expandedCollections.has(collection.id) && (
                   <div
                     className="bg-opacity-50"
@@ -548,10 +686,14 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
                       onMouseLeave={(e) => {
                         e.currentTarget.style.backgroundColor = 'var(--bg-primary)';
                       }}
-                      onClick={() => setViewingCollection(collection)}
+                      onClick={() => {
+                        setShowRequestList(true);
+                        setActiveCollection(collection);
+                        onOpenCollection?.(collection);
+                      }}
                     >
                       <p className="text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
-                        View all {flattenRequests(collection).length} requests →
+                        View {flattenRequests(collection).length} requests →
                       </p>
                     </div>
                   </div>

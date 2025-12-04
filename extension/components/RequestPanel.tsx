@@ -30,6 +30,10 @@ interface RequestPanelProps {
     formDataFields: Record<string, string>;
     xwwwFormFields: Record<string, string>;
   }) => void;
+  collectionId?: string | null;
+  requestId?: string | null;
+  onSaveToCollection?: () => Promise<void>;
+  hasUnsavedChanges?: boolean;
 }
 
 type RequestTab = 'request' | 'body';
@@ -136,7 +140,11 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
   setEnabledHeaders,
   enabledFormFields,
   setEnabledFormFields,
-  onBodyStateChange
+  onBodyStateChange,
+  collectionId,
+  requestId,
+  onSaveToCollection,
+  hasUnsavedChanges = false
 }) => {
   const { resolvedTheme } = useTheme();
   const [activeTab, setActiveTab] = React.useState<RequestTab>('request');
@@ -602,7 +610,26 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
       }}
     >
       <div className="px-6 pt-6" style={{ borderBottomColor: 'var(--border-color)', borderBottomWidth: '1px' }}>
-        {/* <h2 className="text-lg font-semibold mb-4">Request</h2> */}
+        {/* Collection Context Breadcrumb */}
+        {collectionId && requestId && (
+          <div 
+            className="mb-3 px-3 py-2 rounded flex items-center gap-2 text-xs"
+            style={{ 
+              backgroundColor: 'var(--bg-tertiary)',
+              border: '1px solid var(--border-color)'
+            }}
+          >
+            <span style={{ color: 'var(--text-muted)' }}>Collection Mode</span>
+            <span style={{ color: 'var(--text-muted)' }}>•</span>
+            <span style={{ color: 'var(--text-secondary)' }}>Editing collection request</span>
+            {hasUnsavedChanges && (
+              <>
+                <span style={{ color: 'var(--text-muted)' }}>•</span>
+                <span className="font-medium" style={{ color: '#f59e0b' }}>Unsaved changes</span>
+              </>
+            )}
+          </div>
+        )}
         
         {/* Method and URL */}
         <div className="flex gap-3 mb-4">
@@ -633,6 +660,17 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
         >
           {isLoading ? 'Sending...' : 'Send Request'}
         </button>
+          {collectionId && requestId && onSaveToCollection && (
+            <button
+              onClick={onSaveToCollection}
+              disabled={!hasUnsavedChanges}
+              className="btn-secondary px-4 py-2 flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              title={hasUnsavedChanges ? 'Save changes to collection' : 'No unsaved changes'}
+            >
+              <CheckCircle className="w-4 h-4" />
+              <span className="hidden sm:inline">Save{hasUnsavedChanges ? '*' : ''}</span>
+            </button>
+          )}
           <button
             onClick={() => setShowCurlImport(true)}
             title="Import curl command"

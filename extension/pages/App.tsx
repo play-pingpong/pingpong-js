@@ -145,6 +145,14 @@ function AppContent() {
   const cookieJarRef = React.useRef(new CookieJar());
   const [requestCount, setRequestCount] = useState(0);
   const [lastRequestTime, setLastRequestTime] = useState<number | undefined>(undefined);
+  
+  // Collection context state
+  const [activeCollectionId, setActiveCollectionId] = useState<string | null>(null);
+  const [activeRequestId, setActiveRequestId] = useState<string | null>(null);
+  const [sidebarMode, setSidebarMode] = useState<'history' | 'collections'>('history');
+  const [contextPanelMode, setContextPanelMode] = useState<'response' | 'collection'>('response');
+  const [isCollectionBrowseMode, setIsCollectionBrowseMode] = useState(false);
+  const [browsingCollection, setBrowsingCollection] = useState<any>(null);
 
   // Global keyboard shortcuts
   React.useEffect(() => {
@@ -305,6 +313,9 @@ function AppContent() {
   };
 
   const handleSendRequest = async (tabId: string, requestData: RequestData) => {
+    // Switch to response mode when sending a request
+    setContextPanelMode('response');
+    
     try {
       // Load environment variables from active environment
       const result = await platformAPI.storage.get(['environments', 'activeEnvironment']);
@@ -574,10 +585,51 @@ function AppContent() {
     }
   };
 
-  const handleLoadRequest = (request: RequestData, response: ResponseData | null) => {
+  const handleLoadRequest = (request: RequestData, response: ResponseData | null, collectionId?: string, requestId?: string) => {
     if (tabManagerRef.current) {
       tabManagerRef.current.loadHistoryIntoActiveTab(request, response);
     }
+    
+    // If loading from a collection, update collection context
+    if (collectionId && requestId) {
+      setActiveCollectionId(collectionId);
+      setActiveRequestId(requestId);
+      setSidebarMode('collections');
+      setContextPanelMode('collection'); // Show collection properties until Send is pressed
+    } else {
+      // Loading from history - clear collection context
+      setActiveCollectionId(null);
+      setActiveRequestId(null);
+      setSidebarMode('history');
+      setContextPanelMode('response');
+    }
+  };
+
+  const handleOpenCollection = (collection: any) => {
+    setActiveCollectionId(collection.id);
+    setSidebarMode('collections');
+    setContextPanelMode('collection');
+    
+    // Auto-load first request if available
+    if (collection.requests && collection.requests.length > 0) {
+      const firstRequest = collection.requests[0];
+      const requestData: RequestData = {
+        method: firstRequest.method || 'GET',
+        url: firstRequest.url || '',
+        headers: firstRequest.headers || {},
+        params: {},
+        auth: firstRequest.auth || { type: 'none' },
+        body: firstRequest.body || '',
+        requestSettings: firstRequest.requestSettings
+      };
+      handleLoadRequest(requestData, null, collection.id, firstRequest.id);
+    }
+  };
+
+  const handleCloseCollectionBrowse = () => {
+    setActiveCollectionId(null);
+    setActiveRequestId(null);
+    setContextPanelMode('response');
   };
 
   const handlePassphraseSetup = async (passphrase: string) => {
@@ -743,6 +795,9 @@ function AppContent() {
                     environments={environments}
                     onEnvironmentSwitch={handleEnvironmentSwitch}
                     onOpenEnvironmentManager={() => setShowEnvironment(true)}
+                    sidebarMode={sidebarMode}
+                    onSidebarModeChange={setSidebarMode}
+                    onOpenCollection={handleOpenCollection}
                   />
                 </div>
               </div>
@@ -974,6 +1029,12 @@ function AppContent() {
                 onOpenSettings={() => setShowSettings(true)}
                 onOpenWebsite={openWebsite}
                 onOpenSupport={openBuyMeACoffee}
+                activeCollectionId={activeCollectionId}
+                contextPanelMode={contextPanelMode}
+                onContextPanelModeChange={setContextPanelMode}
+                isCollectionBrowseMode={isCollectionBrowseMode}
+                browsingCollection={browsingCollection}
+                onCloseCollectionBrowse={handleCloseCollectionBrowse}
               />
             )}
           </div>

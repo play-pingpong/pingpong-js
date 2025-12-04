@@ -25,11 +25,14 @@ interface RequestHistory {
 }
 
 interface SidebarHistoryProps {
-  onLoadRequest: (request: RequestData, response: RequestHistory['response']) => void;
+  onLoadRequest: (request: RequestData, response: RequestHistory['response'], collectionId?: string, requestId?: string) => void;
   activeEnvironment?: string;
   environments?: Array<{ name: string; variables: any[] }>;
   onEnvironmentSwitch?: (envName: string) => void;
   onOpenEnvironmentManager?: () => void;
+  sidebarMode?: 'history' | 'collections';
+  onSidebarModeChange?: (mode: 'history' | 'collections') => void;
+  onOpenCollection?: (collection: any) => void;
 }
 
 const SidebarHistory: React.FC<SidebarHistoryProps> = ({ 
@@ -37,18 +40,29 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
   activeEnvironment: propActiveEnvironment,
   environments: propEnvironments,
   onEnvironmentSwitch,
-  onOpenEnvironmentManager
+  onOpenEnvironmentManager,
+  sidebarMode: propSidebarMode,
+  onSidebarModeChange,
+  onOpenCollection
 }) => {
   const [history, setHistory] = React.useState<RequestHistory[]>([]);
   const [searchTerm, setSearchTerm] = React.useState('');
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
   const [expandedGroups, setExpandedGroups] = React.useState<Set<string>>(new Set());
-  const [activeTab, setActiveTab] = React.useState<'history' | 'collections'>('history');
+  const [sidebarMode, setSidebarMode] = React.useState<'history' | 'collections'>(propSidebarMode || 'history');
+  const [viewingCollection, setViewingCollection] = React.useState<Collection | null>(null);
   const [runningCollection, setRunningCollection] = React.useState<Collection | null>(null);
   const [environments, setEnvironments] = React.useState<Array<{ name: string; variables: any[] }>>([]);
   const [activeEnvironment, setActiveEnvironment] = React.useState('default');
   const { currentPassphrase, isPassphraseSet } = usePassphrase();
   const [contextMenu, setContextMenu] = React.useState<{ x: number; y: number; item: RequestHistory } | null>(null);
+
+  // Sync with prop changes
+  React.useEffect(() => {
+    if (propSidebarMode !== undefined) {
+      setSidebarMode(propSidebarMode);
+    }
+  }, [propSidebarMode]);
 
   React.useEffect(() => {
     loadHistory();
@@ -321,28 +335,36 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
 
   return (
     <div className="h-full flex flex-col" style={{ backgroundColor: 'var(--bg-secondary)', borderRightColor: 'var(--border-color)', borderRightWidth: '1px' }}>
-      {/* Tabs */}
+      {/* Mode Toggle */}
       <div 
         className="flex items-center gap-0 px-3 py-2 border-b"
         style={{ borderColor: 'var(--border-color)' }}
       >
         <button
-          onClick={() => setActiveTab('history')}
+          onClick={() => {
+            setSidebarMode('history');
+            setViewingCollection(null);
+            onSidebarModeChange?.('history');
+          }}
           className="flex items-center gap-2 px-3 py-2 text-xs rounded-t transition-colors"
           style={{
-            backgroundColor: activeTab === 'history' ? 'var(--bg-tertiary)' : 'transparent',
-            color: activeTab === 'history' ? 'var(--text-primary)' : 'var(--text-muted)'
+            backgroundColor: sidebarMode === 'history' ? 'var(--bg-tertiary)' : 'transparent',
+            color: sidebarMode === 'history' ? 'var(--text-primary)' : 'var(--text-muted)'
           }}
         >
           <Clock className="w-3 h-3" />
           History
         </button>
         <button
-          onClick={() => setActiveTab('collections')}
+          onClick={() => {
+            setSidebarMode('collections');
+            setViewingCollection(null);
+            onSidebarModeChange?.('collections');
+          }}
           className="flex items-center gap-2 px-3 py-2 text-xs rounded-t transition-colors"
           style={{
-            backgroundColor: activeTab === 'collections' ? 'var(--bg-tertiary)' : 'transparent',
-            color: activeTab === 'collections' ? 'var(--text-primary)' : 'var(--text-muted)'
+            backgroundColor: sidebarMode === 'collections' ? 'var(--bg-tertiary)' : 'transparent',
+            color: sidebarMode === 'collections' ? 'var(--text-primary)' : 'var(--text-muted)'
           }}
         >
           <Folder className="w-3 h-3" />
@@ -351,8 +373,9 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
       </div>
 
       {/* Content Area */}
-      {activeTab === 'collections' && (
+      {sidebarMode === 'collections' && (
         <CollectionsPanel
+          onOpenCollection={onOpenCollection}
           onSelectRequest={(request, collection) => {
             // Load request into the main tab
             const headersObj: Record<string, string> = {};
@@ -376,13 +399,14 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
                 autoSaveHistory: true
               }
             };
-            onLoadRequest(requestData, { status: 0, statusText: '', headers: {}, body: '', size: 0, time: 0 });
+            // Pass collection context to indicate this is from a collection
+            onLoadRequest(requestData, { status: 0, statusText: '', headers: {}, body: '', size: 0, time: 0 }, collection.id, request.id);
           }}
           onRunCollection={setRunningCollection}
         />
       )}
 
-      {activeTab === 'history' && (
+      {sidebarMode === 'history' && (
         <>
           {/* Header */}
           <div className="px-3 py-3" style={{ borderBottomColor: 'var(--border-color)', borderBottomWidth: '1px' }}>
