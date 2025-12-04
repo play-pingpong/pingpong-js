@@ -33,6 +33,7 @@ interface SidebarHistoryProps {
   sidebarMode?: 'history' | 'collections';
   onSidebarModeChange?: (mode: 'history' | 'collections') => void;
   onOpenCollection?: (collection: any) => void;
+  hasUnsavedChanges?: boolean;
 }
 
 const SidebarHistory: React.FC<SidebarHistoryProps> = ({ 
@@ -43,7 +44,8 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
   onOpenEnvironmentManager,
   sidebarMode: propSidebarMode,
   onSidebarModeChange,
-  onOpenCollection
+  onOpenCollection,
+  hasUnsavedChanges = false
 }) => {
   const [history, setHistory] = React.useState<RequestHistory[]>([]);
   const [searchTerm, setSearchTerm] = React.useState('');
@@ -376,6 +378,7 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
       {sidebarMode === 'collections' && (
         <CollectionsPanel
           onOpenCollection={onOpenCollection}
+          hasUnsavedChanges={hasUnsavedChanges}
           onSelectRequest={(request, collection) => {
             // Load request into the main tab
             const headersObj: Record<string, string> = {};

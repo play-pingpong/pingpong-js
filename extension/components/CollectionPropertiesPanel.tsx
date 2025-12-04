@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Play, Settings, Globe, CheckCircle, FileText, Save } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Play, Settings, Globe, CheckCircle, FileText, Save, X, Plus as PlusIcon } from 'lucide-react';
 import { Collection } from '@pingpong/core';
 import platformAPI from '../utils/platformAPI';
 import toast from 'react-hot-toast';
@@ -302,72 +302,65 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
               </button>
             </div>
           </div>
-          {variables.length === 0 ? (
-            <p className="text-xs text-center py-4" style={{ color: 'var(--text-muted)' }}>
-              No collection variables defined
-            </p>
-          ) : (
-            <div className="space-y-2">
-              {variables.map((variable, index) => (
-                <div key={index} className="flex gap-2 items-center">
-                  <input
-                    type="checkbox"
-                    checked={variable.enabled}
-                    onChange={(e) => {
-                      const updated = [...variables];
-                      updated[index].enabled = e.target.checked;
-                      setVariables(updated);
-                      setVariablesChanged(true);
-                    }}
-                  />
-                  <input
-                    type="text"
-                    value={variable.key}
-                    onChange={(e) => {
-                      const updated = [...variables];
-                      updated[index].key = e.target.value;
-                      setVariables(updated);
-                      setVariablesChanged(true);
-                    }}
-                    placeholder="Key"
-                    className="flex-1 px-2 py-1 text-xs rounded border"
-                    style={{
-                      backgroundColor: 'var(--bg-secondary)',
-                      borderColor: 'var(--border-color)',
-                      color: 'var(--text-primary)'
-                    }}
-                  />
-                  <input
-                    type="text"
-                    value={variable.value}
-                    onChange={(e) => {
-                      const updated = [...variables];
-                      updated[index].value = e.target.value;
-                      setVariables(updated);
-                      setVariablesChanged(true);
-                    }}
-                    placeholder="Value"
-                    className="flex-1 px-2 py-1 text-xs rounded border"
-                    style={{
-                      backgroundColor: 'var(--bg-secondary)',
-                      borderColor: 'var(--border-color)',
-                      color: 'var(--text-primary)'
-                    }}
-                  />
-                  <button
-                    onClick={() => {
-                      setVariables(variables.filter((_, i) => i !== index));
-                      setVariablesChanged(true);
-                    }}
-                    className="text-xs px-2 py-1"
-                    style={{ color: 'var(--text-muted)' }}
-                  >
-                    ×
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
+          <div className="space-y-2">
+            {variables.map((variable, index) => (
+              <div key={index} className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={variable.enabled}
+                  onChange={(e) => {
+                    const updated = [...variables];
+                    updated[index].enabled = e.target.checked;
+                    setVariables(updated);
+                    setVariablesChanged(true);
+                  }}
+                  className="w-4 h-4 cursor-pointer"
+                  title={variable.enabled ? 'Enabled - available in collection requests' : 'Disabled - not available'}
+                />
+                <input
+                  type="text"
+                  placeholder="Variable name"
+                  value={variable.key}
+                  onChange={(e) => {
+                    const updated = [...variables];
+                    updated[index].key = e.target.value;
+                    setVariables(updated);
+                    setVariablesChanged(true);
+                  }}
+                  className="input-field flex-1 text-sm"
+                />
+                <input
+                  type="text"
+                  placeholder="Value"
+                  value={variable.value}
+                  onChange={(e) => {
+                    const updated = [...variables];
+                    updated[index].value = e.target.value;
+                    setVariables(updated);
+                    setVariablesChanged(true);
+                  }}
+                  className="input-field flex-1 text-sm"
+                />
+                <button
+                  onClick={() => {
+                    setVariables(variables.filter((_, i) => i !== index));
+                    setVariablesChanged(true);
+                  }}
+                  className="flex items-center justify-center px-3 py-2 text-red-400 hover:text-red-300 hover:bg-red-400/10 rounded-md transition-colors"
+                  style={{ borderColor: 'var(--border-color)', borderWidth: '1px' }}
+                  title="Delete"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            ))}
+            
+            {variables.length === 0 && (
+              <p className="text-xs text-center py-4" style={{ color: 'var(--text-muted)' }}>
+                No collection variables defined
+              </p>
+            )}
+          </div>
         </div>
 
         {/* Assertions (Placeholder for future) */}

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Trash2, Edit, Download, Upload, Play, Copy, Folder, FolderOpen, Check, EyeOff, RotateCcw, ArrowLeft, ChevronRight } from 'lucide-react';
+import { Plus, Trash2, Edit, Edit2, Download, Upload, Play, Copy, Folder, FolderOpen, Check, EyeOff, RotateCcw, ArrowLeft, ChevronRight } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Collection, SavedRequest } from '@pingpong/core';
 import { v4 as uuidv4 } from 'uuid';
@@ -12,11 +12,13 @@ import platformAPI from '../utils/platformAPI';
 interface CollectionsPanelProps {
   onSelectRequest?: (request: SavedRequest, collection: Collection) => void;
   onOpenCollection?: (collection: Collection) => void;
+  hasUnsavedChanges?: boolean;
 }
 
 export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
   onSelectRequest,
   onOpenCollection,
+  hasUnsavedChanges = false
 }) => {
   const [collections, setCollections] = useState<Collection[]>([]);
   const [expandedCollections, setExpandedCollections] = useState<Set<string>>(new Set());
@@ -28,6 +30,7 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
   const [searchTerm, setSearchTerm] = useState('');
   const [showRequestList, setShowRequestList] = useState(false);
   const [activeCollection, setActiveCollection] = useState<Collection | null>(null);
+  const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set());
   const { isOpen, options, showConfirmation, hideConfirmation, handleConfirm } = useConfirmation();
 
   // Load collections from storage
@@ -236,6 +239,278 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
     }
   };
 
+  // Track hover state for request items
+  const [hoveredRequestId, setHoveredRequestId] = useState<string | null>(null);
+
+  // Recursive function to render requests and folders
+  const renderRequestsAndFolders = (items: any[], depth: number = 0): JSX.Element[] => {
+    if (!items || items.length === 0) return [];
+
+    return items.map((item: any) => {
+      if (item.type === 'folder') {
+        const isExpanded = expandedFolders.has(item.id);
+        return (
+          <div key={item.id}>
+            <div
+              className="px-3 py-2 rounded-md cursor-pointer transition-colors flex items-center gap-2"
+              style={{ 
+                backgroundColor: 'var(--bg-primary)',
+                paddingLeft: `${12 + depth * 16}px`
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = 'var(--bg-primary)';
+              }}
+              onClick={() => {
+                const newExpanded = new Set(expandedFolders);
+                if (isExpanded) {
+                  newExpanded.delete(item.id);
+                } else {
+                  newExpanded.add(item.id);
+                }
+                setExpandedFolders(newExpanded);
+              }}
+            >
+              {isExpanded ? (
+                <ChevronRight className="w-3 h-3 transform rotate-90 transition-transform" style={{ color: 'var(--text-muted)' }} />
+              ) : (
+                <ChevronRight className="w-3 h-3 transition-transform" style={{ color: 'var(--text-muted)' }} />
+              )}
+              <Folder className="w-3.5 h-3.5" style={{ color: '#f59e0b' }} />
+              <span className="text-sm" style={{ color: 'var(--text-primary)' }}>
+                {item.name}
+              </span>
+              <span className="text-xs ml-auto" style={{ color: 'var(--text-tertiary)' }}>
+                {item.requests?.length || 0}
+              </span>
+            </div>
+            {isExpanded && item.requests && (
+              <div>
+                {renderRequestsAndFolders(item.requests, depth + 1)}
+              </div>
+            )}
+          </div>
+        );
+      }
+
+      // Render request
+      return (
+        <div
+          key={item.id}
+          className="group px-3 py-2 rounded-md transition-colors relative"
+          style={{ 
+            backgroundColor: 'var(--bg-primary)',
+            paddingLeft: `${12 + depth * 16}px`
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
+            setHoveredRequestId(item.id);
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.backgroundColor = 'var(--bg-primary)';
+            setHoveredRequestId(null);
+          }}
+        >
+          <div 
+            className="cursor-pointer"
+            onClick={() => {
+              if (onSelectRequest) {
+                onSelectRequest(item, activeCollection);
+              }
+            }}
+          >
+            <div className="flex items-center gap-2">
+              <span
+                className="px-2 py-0.5 rounded text-xs font-medium flex-shrink-0"
+                style={{
+                  backgroundColor: `${getMethodColor(item.method)}20`,
+                  color: getMethodColor(item.method)
+                }}
+              >
+                {item.method}
+              </span>
+              <span className="text-sm flex-1 truncate" style={{ color: 'var(--text-primary)' }}>
+                {item.name || 'Unnamed Request'}
+              </span>
+            </div>
+            {item.url && (
+              <p className="text-xs mt-1 truncate" style={{ color: 'var(--text-muted)', paddingLeft: '46px' }}>
+                {item.url}
+              </p>
+            )}
+          </div>
+
+          {/* Action buttons on hover */}
+          {hoveredRequestId === item.id && (
+            <div 
+              className="absolute right-2 top-1/2 transform -translate-y-1/2 flex gap-1 px-2 py-1 rounded-md"
+              style={{ 
+                backgroundColor: 'var(--bg-secondary)',
+                boxShadow: '0 1px 3px rgba(0,0,0,0.1)'
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                onClick={async () => {
+                  const newName = prompt('Enter new name:', item.name);
+                  if (!newName || newName === item.name) return;
+                  
+                  try {
+                    const result = await platformAPI.storage.get('collections');
+                    const collections = result.collections || [];
+                    const collectionIndex = collections.findIndex((c: any) => c.id === activeCollection.id);
+                    
+                    if (collectionIndex !== -1) {
+                      const updateRequestName = (items: any[]): boolean => {
+                        for (let i = 0; i < items.length; i++) {
+                          if (items[i].id === item.id) {
+                            items[i].name = newName;
+                            return true;
+                          }
+                          if (items[i].type === 'folder' && items[i].requests) {
+                            if (updateRequestName(items[i].requests)) return true;
+                          }
+                        }
+                        return false;
+                      };
+                      
+                      updateRequestName(collections[collectionIndex].requests || []);
+                      await platformAPI.storage.set({ collections });
+                      await loadCollections();
+                      setActiveCollection(collections[collectionIndex]);
+                      toast.success('Request renamed');
+                    }
+                  } catch (error) {
+                    console.error('Failed to rename request:', error);
+                    toast.error('Failed to rename request');
+                  }
+                }}
+                className="p-1.5 rounded transition-all"
+                style={{ 
+                  backgroundColor: 'transparent',
+                  color: 'var(--text-muted)'
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.backgroundColor = 'rgba(59, 130, 246, 0.1)';
+                  e.currentTarget.style.color = '#3b82f6';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.backgroundColor = 'transparent';
+                  e.currentTarget.style.color = 'var(--text-muted)';
+                }}
+                title="Rename"
+              >
+                <Edit2 className="w-3.5 h-3.5" />
+              </button>
+              <button
+                onClick={async () => {
+                  try {
+                    const result = await platformAPI.storage.get('collections');
+                    const collections = result.collections || [];
+                    const collectionIndex = collections.findIndex((c: any) => c.id === activeCollection.id);
+                    
+                    if (collectionIndex !== -1) {
+                      const duplicateRequest = {
+                        ...item,
+                        id: Date.now().toString(),
+                        name: `${item.name} (Copy)`
+                      };
+                      
+                      collections[collectionIndex].requests.push(duplicateRequest);
+                      await platformAPI.storage.set({ collections });
+                      await loadCollections();
+                      setActiveCollection(collections[collectionIndex]);
+                      toast.success('Request duplicated');
+                    }
+                  } catch (error) {
+                    console.error('Failed to duplicate request:', error);
+                    toast.error('Failed to duplicate request');
+                  }
+                }}
+                className="p-1.5 rounded transition-all"
+                style={{ 
+                  backgroundColor: 'transparent',
+                  color: 'var(--text-muted)'
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.backgroundColor = 'rgba(34, 197, 94, 0.1)';
+                  e.currentTarget.style.color = '#22c55e';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.backgroundColor = 'transparent';
+                  e.currentTarget.style.color = 'var(--text-muted)';
+                }}
+                title="Duplicate"
+              >
+                <Copy className="w-3.5 h-3.5" />
+              </button>
+              <button
+                onClick={async () => {
+                  showConfirmation({
+                    title: 'Delete Request',
+                    message: `Are you sure you want to delete "${item.name}"?`,
+                    confirmText: 'Delete',
+                    cancelText: 'Cancel',
+                    onConfirm: async () => {
+
+                      try {
+                        const result = await platformAPI.storage.get('collections');
+                        const collections = result.collections || [];
+                        const collectionIndex = collections.findIndex((c: any) => c.id === activeCollection.id);
+                        
+                        if (collectionIndex !== -1) {
+                          const deleteRequest = (items: any[]): boolean => {
+                            for (let i = 0; i < items.length; i++) {
+                              if (items[i].id === item.id) {
+                                items.splice(i, 1);
+                                return true;
+                              }
+                              if (items[i].type === 'folder' && items[i].requests) {
+                                if (deleteRequest(items[i].requests)) return true;
+                              }
+                            }
+                            return false;
+                          };
+                          
+                          deleteRequest(collections[collectionIndex].requests || []);
+                          await platformAPI.storage.set({ collections });
+                          await loadCollections();
+                          setActiveCollection(collections[collectionIndex]);
+                          toast.success('Request deleted');
+                        }
+                      } catch (error) {
+                        console.error('Failed to delete request:', error);
+                        toast.error('Failed to delete request');
+                      }
+                    }
+                  });
+                }}
+                className="p-1.5 rounded transition-all"
+                style={{ 
+                  backgroundColor: 'transparent',
+                  color: 'var(--text-muted)'
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.1)';
+                  e.currentTarget.style.color = '#ef4444';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.backgroundColor = 'transparent';
+                  e.currentTarget.style.color = 'var(--text-muted)';
+                }}
+                title="Delete"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+        </div>
+      );
+    });
+  };
+
   // If showing request list, render that instead
   if (showRequestList && activeCollection) {
     const requests = flattenRequests(activeCollection);
@@ -254,6 +529,11 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
           <div className="flex items-center gap-3">
             <button
               onClick={() => {
+                if (hasUnsavedChanges) {
+                  if (!confirm('You have unsaved changes. Are you sure you want to go back?')) {
+                    return;
+                  }
+                }
                 setShowRequestList(false);
                 setActiveCollection(null);
               }}
@@ -283,8 +563,9 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
         {/* Add New Request Button */}
         <div className="p-3">
           <button
-            onClick={async () => {
-              const newRequestId = Date.now().toString();
+            onClick={() => {
+              // Create a temporary new request that's not saved yet
+              const newRequestId = `temp_${Date.now()}`;
               const newRequest = {
                 id: newRequestId,
                 type: 'request',
@@ -297,28 +578,9 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
                 assertions: []
               };
               
-              try {
-                const result = await platformAPI.storage.get('collections');
-                const collections = result.collections || [];
-                const collectionIndex = collections.findIndex((c: any) => c.id === activeCollection.id);
-                
-                if (collectionIndex !== -1) {
-                  if (!collections[collectionIndex].requests) {
-                    collections[collectionIndex].requests = [];
-                  }
-                  collections[collectionIndex].requests.push(newRequest);
-                  await platformAPI.storage.set({ collections });
-                  await loadCollections();
-                  toast.success('New request added');
-                  
-                  // Trigger request selection
-                  if (onSelectRequest) {
-                    onSelectRequest(newRequest as any, activeCollection);
-                  }
-                }
-              } catch (error) {
-                console.error('Failed to add request:', error);
-                toast.error('Failed to add request');
+              // Open it in the editor immediately - it will be saved when user clicks "Save"
+              if (onSelectRequest) {
+                onSelectRequest(newRequest as any, activeCollection);
               }
             }}
             className="w-full px-4 py-3 rounded-md border-2 border-dashed transition-all flex items-center justify-center gap-2"
@@ -341,59 +603,28 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
           </button>
         </div>
 
-        {/* Request List */}
+        {/* Request List - Hierarchical with folders */}
         <div className="flex-1 overflow-y-auto px-3 pb-3">
-          {requests.length === 0 ? (
+          {(!activeCollection.requests || activeCollection.requests.length === 0) && 
+           (!activeCollection.folders || activeCollection.folders.length === 0) ? (
             <div className="text-center py-8" style={{ color: 'var(--text-muted)' }}>
               <p className="text-sm">This collection has no requests yet</p>
               <p className="text-xs mt-1">→ Add your first request above</p>
             </div>
           ) : (
             <div className="space-y-1">
-              {requests.map((request: any) => (
-                <div
-                  key={request.id}
-                  className="px-3 py-2 rounded-md cursor-pointer transition-colors"
-                  style={{ backgroundColor: 'var(--bg-primary)' }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.backgroundColor = 'var(--bg-primary)';
-                  }}
-                  onClick={() => {
-                    if (onSelectRequest) {
-                      onSelectRequest(request, activeCollection);
-                    }
-                  }}
-                >
-                  <div className="flex items-center gap-2">
-                    <span
-                      className="px-2 py-0.5 rounded text-xs font-medium flex-shrink-0"
-                      style={{
-                        backgroundColor: `${getMethodColor(request.method)}20`,
-                        color: getMethodColor(request.method)
-                      }}
-                    >
-                      {request.method}
-                    </span>
-                    <span className="text-sm flex-1 truncate" style={{ color: 'var(--text-primary)' }}>
-                      {request.name || 'Unnamed Request'}
-                    </span>
-                  </div>
-                  {request.url && (
-                    <p className="text-xs mt-1 truncate" style={{ color: 'var(--text-muted)', paddingLeft: '46px' }}>
-                      {request.url}
-                    </p>
-                  )}
-                </div>
-              ))}
+              {/* Render folders first */}
+              {activeCollection.folders && renderRequestsAndFolders(activeCollection.folders, 0)}
+              {/* Then render root-level requests */}
+              {activeCollection.requests && renderRequestsAndFolders(activeCollection.requests.filter((item: any) => item.type !== 'folder'), 0)}
             </div>
           )}
         </div>
       </div>
     );
   }
+
+
 
   return (
     <div className="h-full flex flex-col" style={{ backgroundColor: 'var(--bg-primary)', color: 'var(--text-primary)' }}>

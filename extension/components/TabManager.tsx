@@ -55,6 +55,7 @@ export interface TabManagerRef {
   updateTabResponseData: (tabId: string, responseData: ResponseData | null) => void;
   loadRequestIntoActiveTab: (request: RequestData) => void;
   loadHistoryIntoActiveTab: (request: RequestData, response: ResponseData | null) => void;
+  hasUnsavedChanges: () => boolean;
 }
 
 const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({ 
@@ -432,49 +433,83 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
   // Save collection request changes
   const handleSaveToCollection = async (tabId: string) => {
     const tab = tabs.find(t => t.id === tabId);
-    if (!tab || !tab.collectionId || !tab.requestId) return;
+    if (!tab || !tab.collectionId) return;
 
     try {
       const result = await platformAPI.storage.get('collections');
       const collections = result.collections || [];
       
-      // Find and update the request in the collection
-      const updateRequest = (items: any[]): boolean => {
-        for (let i = 0; i < items.length; i++) {
-          if (items[i].type === 'request' && items[i].id === tab.requestId) {
-            items[i] = {
-              ...items[i],
-              method: tab.requestData.method,
-              url: tab.requestData.url,
-              headers: tab.requestData.headers,
-              auth: tab.requestData.auth,
-              body: tab.requestData.body,
-              requestSettings: tab.requestData.requestSettings
-            };
-            return true;
-          }
-          if (items[i].type === 'folder' && items[i].requests) {
-            if (updateRequest(items[i].requests)) return true;
-          }
-        }
-        return false;
-      };
-
       const collectionIndex = collections.findIndex((c: any) => c.id === tab.collectionId);
-      if (collectionIndex !== -1) {
+      if (collectionIndex === -1) return;
+
+      const isNewRequest = tab.requestId?.startsWith('temp_');
+      
+      if (isNewRequest) {
+        // Create new request with permanent ID
+        const newRequestId = Date.now().toString();
+        const newRequest = {
+          id: newRequestId,
+          type: 'request',
+          name: tab.requestData.url ? `${tab.requestData.method} ${tab.requestData.url}` : 'New Request',
+          method: tab.requestData.method,
+          url: tab.requestData.url,
+          headers: tab.requestData.headers,
+          auth: tab.requestData.auth,
+          body: tab.requestData.body,
+          assertions: [],
+          requestSettings: tab.requestData.requestSettings
+        };
+        
+        if (!collections[collectionIndex].requests) {
+          collections[collectionIndex].requests = [];
+        }
+        collections[collectionIndex].requests.push(newRequest);
+        
+        // Update tab with permanent ID
+        setTabs(prevTabs => prevTabs.map(t => 
+          t.id === tabId ? { 
+            ...t, 
+            requestId: newRequestId,
+            originalRequestData: { ...tab.requestData }
+          } : t
+        ));
+      } else {
+        // Update existing request
+        const updateRequest = (items: any[]): boolean => {
+          for (let i = 0; i < items.length; i++) {
+            if (items[i].type === 'request' && items[i].id === tab.requestId) {
+              items[i] = {
+                ...items[i],
+                method: tab.requestData.method,
+                url: tab.requestData.url,
+                headers: tab.requestData.headers,
+                auth: tab.requestData.auth,
+                body: tab.requestData.body,
+                requestSettings: tab.requestData.requestSettings
+              };
+              return true;
+            }
+            if (items[i].type === 'folder' && items[i].requests) {
+              if (updateRequest(items[i].requests)) return true;
+            }
+          }
+          return false;
+        };
+
         updateRequest(collections[collectionIndex].requests || []);
-        await platformAPI.storage.set({ collections });
         
         // Update originalRequestData to reflect saved state
         setTabs(prevTabs => prevTabs.map(t => 
           t.id === tabId ? { ...t, originalRequestData: { ...tab.requestData } } : t
         ));
-        
-        // Show success toast
-        import('react-hot-toast').then(({ default: toast }) => {
-          toast.success('Request saved to collection');
-        });
       }
+      
+      await platformAPI.storage.set({ collections });
+      
+      // Show success toast
+      import('react-hot-toast').then(({ default: toast }) => {
+        toast.success(isNewRequest ? 'Request created in collection' : 'Request saved to collection');
+      });
     } catch (error) {
       console.error('Failed to save request to collection:', error);
       import('react-hot-toast').then(({ default: toast }) => {
@@ -533,7 +568,11 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
   useImperativeHandle(ref, () => ({
     updateTabResponseData,
     loadRequestIntoActiveTab,
-    loadHistoryIntoActiveTab
+    loadHistoryIntoActiveTab,
+    hasUnsavedChanges: () => {
+      const activeTab = tabs.find(t => t.id === activeTabId);
+      return activeTab ? hasUnsavedChanges(activeTab) : false;
+    }
   }));
 
   return (

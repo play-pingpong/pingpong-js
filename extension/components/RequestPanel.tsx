@@ -668,7 +668,7 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
               title={hasUnsavedChanges ? 'Save changes to collection' : 'No unsaved changes'}
             >
               <CheckCircle className="w-4 h-4" />
-              <span className="hidden sm:inline">Save{hasUnsavedChanges ? '*' : ''}</span>
+              <span>Save{hasUnsavedChanges ? '*' : ''}</span>
             </button>
           )}
           <button

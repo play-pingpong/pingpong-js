@@ -798,6 +798,7 @@ function AppContent() {
                     sidebarMode={sidebarMode}
                     onSidebarModeChange={setSidebarMode}
                     onOpenCollection={handleOpenCollection}
+                    hasUnsavedChanges={tabManagerRef.current?.hasUnsavedChanges() || false}
                   />
                 </div>
               </div>
