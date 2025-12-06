@@ -29,7 +29,7 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
   const [searchTerm, setSearchTerm] = useState('');
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set());
   const [methodFilter, setMethodFilter] = useState<string>('all');
-  const [viewDensity, setViewDensity] = useState<'comfortable' | 'compact'>('comfortable');
+  const [viewDensity, setViewDensity] = useState<'comfortable' | 'compact'>('compact');
   const [showFilters, setShowFilters] = useState(false);
   const { isOpen, options, showConfirmation, hideConfirmation, handleConfirm } = useConfirmation();
   const [draggedItem, setDraggedItem] = useState<{ id: string; type: 'collection' | 'request' | 'folder'; collectionId?: string } | null>(null);
@@ -660,11 +660,11 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
               }
             }}
           >
-            <span className="text-sm font-medium flex-shrink-0" style={{ color: getMethodColor(item.method).replace('text-', '') === 'green-400' ? '#10b981' : getMethodColor(item.method).replace('text-', '') === 'blue-400' ? '#3b82f6' : getMethodColor(item.method).replace('text-', '') === 'yellow-400' ? '#eab308' : getMethodColor(item.method).replace('text-', '') === 'orange-400' ? '#f97316' : getMethodColor(item.method).replace('text-', '') === 'red-400' ? '#ef4444' : '#9ca3af' }}>
+            <span className="text-xs font-medium flex-shrink-0" style={{ color: getMethodColor(item.method).replace('text-', '') === 'green-400' ? '#10b981' : getMethodColor(item.method).replace('text-', '') === 'blue-400' ? '#3b82f6' : getMethodColor(item.method).replace('text-', '') === 'yellow-400' ? '#eab308' : getMethodColor(item.method).replace('text-', '') === 'orange-400' ? '#f97316' : getMethodColor(item.method).replace('text-', '') === 'red-400' ? '#ef4444' : '#9ca3af' }}>
               {item.method}
             </span>
             <div className="flex-1 min-w-0">
-              <span className="text-sm truncate block" style={{ color: 'var(--text-primary)' }} title={item.name}>
+              <span className="text-xs truncate block" style={{ color: 'var(--text-primary)' }} title={item.name}>
                 {item.name || 'Unnamed Request'}
               </span>
               {item.url && (
@@ -783,24 +783,8 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
         }}
       >
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold">Collections</h2>
+          <h2 className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>Collections</h2>
           <div className="flex gap-2 flex-shrink-0">
-            <button
-              onClick={() => setViewDensity(prev => prev === 'comfortable' ? 'compact' : 'comfortable')}
-              className="p-2 rounded-md transition-colors"
-              style={{ color: 'var(--text-muted)', backgroundColor: 'var(--bg-tertiary)' }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.color = 'var(--text-primary)';
-                e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.color = 'var(--text-muted)';
-                e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
-              }}
-              title={viewDensity === 'comfortable' ? 'Compact View' : 'Comfortable View'}
-            >
-              {viewDensity === 'comfortable' ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-            </button>
             <button
               onClick={() => setShowFilters(!showFilters)}
               className="p-2 rounded-md transition-colors"
@@ -1056,7 +1040,6 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
                         </div>
                       ) : (
                         <>
-                          <Folder className="w-4 h-4 flex-shrink-0" style={{ color: '#f59e0b' }} />
                           <div className="flex-1 min-w-0">
                             <p className={`${viewDensity === 'compact' ? 'text-sm' : 'text-sm'} font-medium truncate`} title={collection.name}>
                               {collection.name}
@@ -1080,11 +1063,9 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
                         style={{ color: 'var(--text-muted)' }}
                         onMouseEnter={(e) => {
                           e.currentTarget.style.color = '#10b981';
-                          e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
                         }}
                         onMouseLeave={(e) => {
                           e.currentTarget.style.color = 'var(--text-muted)';
-                          e.currentTarget.style.backgroundColor = 'transparent';
                         }}
                         title="Run Collection"
                       >
@@ -1096,11 +1077,9 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
                         style={{ color: 'var(--text-muted)' }}
                         onMouseEnter={(e) => {
                           e.currentTarget.style.color = '#60a5fa';
-                          e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
                         }}
                         onMouseLeave={(e) => {
                           e.currentTarget.style.color = 'var(--text-muted)';
-                          e.currentTarget.style.backgroundColor = 'transparent';
                         }}
                         title="Duplicate"
                       >
@@ -1112,11 +1091,9 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
                         style={{ color: 'var(--text-muted)' }}
                         onMouseEnter={(e) => {
                           e.currentTarget.style.color = '#ef4444';
-                          e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
                         }}
                         onMouseLeave={(e) => {
                           e.currentTarget.style.color = 'var(--text-muted)';
-                          e.currentTarget.style.backgroundColor = 'transparent';
                         }}
                         title="Delete"
                       >
