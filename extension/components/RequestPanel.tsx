@@ -116,11 +116,11 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
   
   // Collapse states for request tab sections
   const [expandedSections, setExpandedSections] = useState({
-    params: true,
-    headers: true,
-    auth: false, // Collapsed by default
-    settings: false, // Collapsed by default
-    assertions: false, // Collapsed by default
+    params: false,
+    headers: false,
+    auth: false,
+    settings: false,
+    assertions: false,
   });
   const updatingUrl = React.useRef(false);
   const newParamKeyRef = React.useRef<HTMLInputElement>(null);
@@ -981,7 +981,7 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                 </div>
               </div>
               {expandedSections.assertions && (
-                <div className="pl-6">
+                <div className="">
                   <AssertionsPanel 
                     assertions={assertions}
                     onChange={setAssertions}
