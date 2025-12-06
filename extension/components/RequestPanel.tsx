@@ -39,7 +39,7 @@ interface RequestPanelProps {
   onRequestNameChange?: (name: string) => void;
 }
 
-type RequestTab = 'request' | 'body';
+type RequestTab = 'request' | 'body' | 'assertions';
 
 const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
   requestData,
@@ -134,7 +134,6 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
     headers: false,
     auth: false,
     settings: false,
-    assertions: false,
   });
   const updatingUrl = React.useRef(false);
   const newParamKeyRef = React.useRef<HTMLInputElement>(null);
@@ -491,7 +490,8 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
   
   const mainTabs = [
     { id: 'request' as RequestTab, label: 'Request', icon: Settings, count: 0 },
-    { id: 'body' as RequestTab, label: 'Body', icon: FileText, count: requestData.body.trim() ? 1 : 0 }
+    { id: 'body' as RequestTab, label: 'Body', icon: FileText, count: requestData.body.trim() ? 1 : 0 },
+    { id: 'assertions' as RequestTab, label: 'Assertions', icon: CheckCircle, count: assertions.length }
   ];
 
   // Save and restore body state when switching between methods
@@ -974,35 +974,6 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
                   </div>
                 </div>
               )}
-
-              {/* Assertions Section */}
-              <div 
-                onClick={() => setExpandedSections(prev => ({ ...prev, assertions: !prev.assertions }))}
-                className="flex items-center justify-between cursor-pointer p-2 rounded transition-colors"
-                style={{ backgroundColor: 'var(--bg-secondary)' }}
-              >
-                <div className="flex items-center gap-2">
-                  <ChevronDown className={`w-4 h-4 transition-transform ${expandedSections.assertions ? 'rotate-0' : '-rotate-90'}`} style={{ color: 'var(--text-muted)' }} />
-                  <CheckCircle className="w-4 h-4" style={{ color: 'var(--text-muted)' }} />
-                  <span style={{ color: 'var(--text-primary)', fontSize: '0.875rem', fontWeight: '500' }}>
-                    Assertions
-                    {assertions.length > 0 && (
-                      <span className="ml-2 text-xs px-2 py-0.5 rounded-full text-white" style={{ backgroundColor: 'var(--bg-tertiary)' }}>
-                        {assertions.length}
-                      </span>
-                    )}
-                  </span>
-                </div>
-              </div>
-              {expandedSections.assertions && (
-                <div className="">
-                  <AssertionsPanel 
-                    assertions={assertions}
-                    onChange={setAssertions}
-                    isCompact={false}
-                  />
-                </div>
-              )}
             </div>
           </div>
         )}
@@ -1239,6 +1210,15 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
           </div>
         )}
 
+        {activeTab === 'assertions' && (
+          <div className="flex-1 flex flex-col overflow-hidden px-6 pt-6 pb-6">
+            <AssertionsPanel 
+              assertions={assertions}
+              onChange={setAssertions}
+              isCompact={false}
+            />
+          </div>
+        )}
 
       </div>
       

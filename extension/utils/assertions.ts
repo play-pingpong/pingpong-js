@@ -40,27 +40,47 @@ export class AssertionValidator {
             break;
 
           case 'header':
-            actual = this.getHeader(response.headers, assertion.expected?.headerName);
-            passed = this.validateCondition(
-              actual,
-              assertion.condition,
-              assertion.expected?.value
-            );
-            message = passed
-              ? `Header ${assertion.expected?.headerName} ${assertion.condition} ${assertion.expected?.value} ✓`
-              : `Header ${assertion.expected?.headerName} does not ${assertion.condition} ${assertion.expected?.value}`;
+            const headerName = assertion.field || assertion.expected?.headerName;
+            actual = this.getHeader(response.headers, headerName);
+            
+            // For exists/notExists, just check if header exists
+            if (assertion.condition === 'exists' || assertion.condition === 'notExists') {
+              passed = this.validateCondition(actual, assertion.condition, null);
+              message = passed
+                ? `Header "${headerName}" ${assertion.condition} ✓`
+                : `Header "${headerName}" assertion failed`;
+            } else {
+              // For other conditions, check header value
+              const expectedValue = assertion.expected || assertion.expected?.value;
+              passed = this.validateCondition(actual, assertion.condition, expectedValue);
+              message = passed
+                ? `Header "${headerName}" ${assertion.condition} "${expectedValue}" ✓`
+                : `Header "${headerName}" does not ${assertion.condition} "${expectedValue}" (actual: ${actual})`;
+            }
             break;
 
           case 'body':
-            actual = response.body;
-            passed = this.validateBody(
-              response.body,
-              assertion.condition,
-              assertion.expected
-            );
-            message = passed
-              ? `Body ${assertion.condition} "${assertion.expected}" ✓`
-              : `Body does not ${assertion.condition} "${assertion.expected}"`;
+            // If jsonPath is provided, extract value from JSON body
+            if (assertion.jsonPath) {
+              try {
+                const bodyObj = JSON.parse(response.body);
+                actual = this.getNestedValue(bodyObj, assertion.jsonPath);
+                passed = this.validateCondition(actual, assertion.condition, assertion.expected);
+                message = passed
+                  ? `JSONPath "${assertion.jsonPath}" ${assertion.condition} "${assertion.expected}" ✓`
+                  : `JSONPath "${assertion.jsonPath}" value "${actual}" does not ${assertion.condition} "${assertion.expected}"`;
+              } catch (error) {
+                passed = false;
+                message = `Failed to parse JSON body or evaluate JSONPath: ${error instanceof Error ? error.message : String(error)}`;
+              }
+            } else {
+              // Check entire body
+              actual = response.body;
+              passed = this.validateBody(response.body, assertion.condition, assertion.expected);
+              message = passed
+                ? `Body ${assertion.condition} "${assertion.expected}" ✓`
+                : `Body does not ${assertion.condition} "${assertion.expected}"`;
+            }
             break;
 
           case 'time':

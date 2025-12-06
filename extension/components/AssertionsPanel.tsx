@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { Plus, Trash2, ChevronDown } from 'lucide-react';
+import { Plus, Trash2, ChevronDown, Info } from 'lucide-react';
 import { Assertion } from '@pingpong/core';
 import { v4 as uuidv4 } from 'uuid';
+import CustomSelect from './CustomSelect';
 
 interface AssertionsPanelProps {
   assertions: Assertion[];
@@ -18,13 +19,40 @@ const ASSERTION_TYPES = [
   { value: 'custom', label: 'Custom' },
 ];
 
-const CONDITIONS: Record<string, string[]> = {
-  status: ['equals', 'greaterThan', 'lessThan', 'greaterThanOrEqual', 'lessThanOrEqual'],
-  header: ['equals', 'contains', 'exists', 'notExists'],
-  body: ['contains', 'notContains', 'equals', 'matches', 'jsonPath'],
-  time: ['lessThan', 'greaterThan', 'equals'],
-  size: ['lessThan', 'greaterThan', 'equals'],
-  custom: ['evaluate'],
+const CONDITIONS: Record<string, { value: string; label: string }[]> = {
+  status: [
+    { value: 'equals', label: 'equals' },
+    { value: 'greaterThan', label: 'greater than' },
+    { value: 'lessThan', label: 'less than' },
+    { value: 'greaterThanOrEqual', label: 'greater than or equal' },
+    { value: 'lessThanOrEqual', label: 'less than or equal' },
+  ],
+  header: [
+    { value: 'exists', label: 'exists' },
+    { value: 'notExists', label: 'does not exist' },
+    { value: 'equals', label: 'equals' },
+    { value: 'contains', label: 'contains' },
+    { value: 'notContains', label: 'does not contain' },
+  ],
+  body: [
+    { value: 'contains', label: 'contains' },
+    { value: 'notContains', label: 'does not contain' },
+    { value: 'equals', label: 'equals' },
+    { value: 'notEquals', label: 'does not equal' },
+    { value: 'matches', label: 'matches regex' },
+    { value: 'jsonPath', label: 'JSONPath exists' },
+  ],
+  time: [
+    { value: 'lessThan', label: 'less than' },
+    { value: 'greaterThan', label: 'greater than' },
+    { value: 'equals', label: 'equals' },
+  ],
+  size: [
+    { value: 'lessThan', label: 'less than' },
+    { value: 'greaterThan', label: 'greater than' },
+    { value: 'equals', label: 'equals' },
+  ],
+  custom: [{ value: 'evaluate', label: 'evaluate expression' }],
 };
 
 export const AssertionsPanel: React.FC<AssertionsPanelProps> = ({
@@ -147,27 +175,16 @@ export const AssertionsPanel: React.FC<AssertionsPanelProps> = ({
                   <label className="text-xs font-medium block mb-1" style={{ color: 'var(--text-primary)' }}>
                     Type
                   </label>
-                  <select
+                  <CustomSelect
                     value={assertion.type}
-                    onChange={(e) =>
+                    onChange={(value) =>
                       updateAssertion(assertion.id, {
-                        type: e.target.value as any,
-                        condition: CONDITIONS[e.target.value]?.[0] || 'equals',
+                        type: value as any,
+                        condition: CONDITIONS[value]?.[0]?.value || 'equals',
                       })
                     }
-                    className="w-full px-2 py-1 text-xs rounded border"
-                    style={{
-                      backgroundColor: 'var(--bg-primary)',
-                      borderColor: 'var(--border-color)',
-                      color: 'var(--text-primary)',
-                    }}
-                  >
-                    {ASSERTION_TYPES.map((type) => (
-                      <option key={type.value} value={type.value}>
-                        {type.label}
-                      </option>
-                    ))}
-                  </select>
+                    options={ASSERTION_TYPES}
+                  />
                 </div>
 
                 {/* Condition */}
@@ -175,28 +192,114 @@ export const AssertionsPanel: React.FC<AssertionsPanelProps> = ({
                   <label className="text-xs font-medium block mb-1" style={{ color: 'var(--text-primary)' }}>
                     Condition
                   </label>
-                  <select
+                  <CustomSelect
                     value={assertion.condition}
-                    onChange={(e) =>
-                      updateAssertion(assertion.id, { condition: e.target.value })
+                    onChange={(value) =>
+                      updateAssertion(assertion.id, { condition: value })
                     }
-                    className="w-full px-2 py-1 text-xs rounded border"
-                    style={{
-                      backgroundColor: 'var(--bg-primary)',
-                      borderColor: 'var(--border-color)',
-                      color: 'var(--text-primary)',
-                    }}
-                  >
-                    {CONDITIONS[assertion.type]?.map((cond) => (
-                      <option key={cond} value={cond}>
-                        {cond}
-                      </option>
-                    ))}
-                  </select>
+                    options={CONDITIONS[assertion.type] || []}
+                  />
                 </div>
 
-                {/* Expected Value */}
-                {!['custom', 'notExists', 'exists'].includes(assertion.condition) && (
+                {/* Header Field Name */}
+                {assertion.type === 'header' && (
+                  <div>
+                    <label className="text-xs font-medium block mb-1" style={{ color: 'var(--text-primary)' }}>
+                      Header Name
+                    </label>
+                    <input
+                      type="text"
+                      value={assertion.field || ''}
+                      onChange={(e) =>
+                        updateAssertion(assertion.id, { field: e.target.value })
+                      }
+                      placeholder="e.g., Content-Type"
+                      className="w-full text-sm rounded-md border transition-colors"
+                      style={{
+                        backgroundColor: 'var(--bg-secondary)',
+                        borderColor: 'var(--border-color)',
+                        color: 'var(--text-primary)',
+                        height: '40px',
+                        padding: '10px 16px',
+                      }}
+                    />
+                  </div>
+                )}
+
+                {/* JSONPath for Body assertions */}
+                {assertion.type === 'body' && ['jsonPath', 'equals', 'contains', 'notContains'].includes(assertion.condition) && (
+                  <div>
+                    <label className="text-xs font-medium block mb-1" style={{ color: 'var(--text-primary)' }}>
+                      JSONPath Expression
+                    </label>
+                    <input
+                      type="text"
+                      value={assertion.jsonPath || ''}
+                      onChange={(e) =>
+                        updateAssertion(assertion.id, { jsonPath: e.target.value })
+                      }
+                      placeholder="e.g., $.data.id or $.users[0].name"
+                      className="w-full text-sm rounded-md border font-mono transition-colors"
+                      style={{
+                        backgroundColor: 'var(--bg-secondary)',
+                        borderColor: 'var(--border-color)',
+                        color: 'var(--text-primary)',
+                        height: '40px',
+                        padding: '10px 16px',
+                      }}
+                    />
+                    <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+                      Leave empty to check entire response body
+                    </p>
+                  </div>
+                )}
+
+                {/* Expected Value or Expression */}
+                {assertion.condition === 'evaluate' ? (
+                  <div>
+                    <label className="text-xs font-medium mb-1 flex items-center gap-1" style={{ color: 'var(--text-primary)' }}>
+                      Expression
+                      <div className="group relative" title="Click for help">
+                        <Info className="w-3 h-3 cursor-help" style={{ color: 'var(--text-muted)' }} />
+                        <div 
+                          className="hidden group-hover:block fixed z-[9999] w-64 p-3 text-xs rounded border"
+                          style={{
+                            backgroundColor: 'var(--bg-primary)',
+                            borderColor: 'var(--border-color)',
+                            boxShadow: '0 4px 6px rgba(0,0,0,0.3)',
+                            transform: 'translateY(8px)'
+                          }}
+                        >
+                          <p className="font-semibold mb-2" style={{ color: 'var(--text-primary)' }}>Available variables:</p>
+                          <ul className="space-y-1 font-mono text-xs" style={{ color: 'var(--text-secondary)' }}>
+                            <li>• response.status</li>
+                            <li>• response.headers</li>
+                            <li>• response.body</li>
+                            <li>• response.time</li>
+                            <li>• response.size</li>
+                          </ul>
+                          <p className="mt-2 text-xs pt-2 border-t" style={{ color: 'var(--text-muted)', borderColor: 'var(--border-color)' }}>Example: response.status === 200 && response.time &lt; 500</p>
+                        </div>
+                      </div>
+                    </label>
+                    <input
+                      type="text"
+                      value={assertion.expected || ''}
+                      onChange={(e) =>
+                        updateAssertion(assertion.id, { expected: e.target.value })
+                      }
+                      placeholder="e.g., response.status === 200 && response.time < 500"
+                      className="w-full text-sm rounded-md border font-mono transition-colors"
+                      style={{
+                        backgroundColor: 'var(--bg-secondary)',
+                        borderColor: 'var(--border-color)',
+                        color: 'var(--text-primary)',
+                        height: '40px',
+                        padding: '10px 16px',
+                      }}
+                    />
+                  </div>
+                ) : !['notExists', 'exists'].includes(assertion.condition) && (
                   <div>
                     <label className="text-xs font-medium block mb-1" style={{ color: 'var(--text-primary)' }}>
                       Expected Value
@@ -208,11 +311,13 @@ export const AssertionsPanel: React.FC<AssertionsPanelProps> = ({
                         updateAssertion(assertion.id, { expected: e.target.value })
                       }
                       placeholder="Enter expected value"
-                      className="w-full px-2 py-1 text-xs rounded border"
+                      className="w-full text-sm rounded-md border transition-colors"
                       style={{
-                        backgroundColor: 'var(--bg-primary)',
+                        backgroundColor: 'var(--bg-secondary)',
                         borderColor: 'var(--border-color)',
                         color: 'var(--text-primary)',
+                        height: '40px',
+                        padding: '10px 16px',
                       }}
                     />
                   </div>
@@ -230,11 +335,13 @@ export const AssertionsPanel: React.FC<AssertionsPanelProps> = ({
                       updateAssertion(assertion.id, { message: e.target.value })
                     }
                     placeholder="Custom failure message"
-                    className="w-full px-2 py-1 text-xs rounded border"
+                    className="w-full text-sm rounded-md border transition-colors"
                     style={{
-                      backgroundColor: 'var(--bg-primary)',
+                      backgroundColor: 'var(--bg-secondary)',
                       borderColor: 'var(--border-color)',
                       color: 'var(--text-primary)',
+                      height: '40px',
+                      padding: '10px 16px',
                     }}
                   />
                 </div>

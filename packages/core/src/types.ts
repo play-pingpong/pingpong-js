@@ -132,7 +132,9 @@ export interface OAuthToken {
 export interface Assertion {
   id?: string;
   type: 'status' | 'header' | 'body' | 'time' | 'size' | 'custom';
-  condition: string; // e.g., "equals", "contains", "matches", "greaterThan", "lessThan"
+  condition: string; // e.g., "equals", "contains", "matches", "greaterThan", "lessThan", "exists", "notExists"
+  field?: string; // For header assertions: header name to check
+  jsonPath?: string; // For body assertions: JSONPath expression
   expected?: any;
   actual?: any;
   passed?: boolean;
