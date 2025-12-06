@@ -846,7 +846,7 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
             placeholder="Search collections and requests..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-10 pr-8 py-2 text-sm rounded-md border"
+            className="input-field w-full pl-11 pr-9"
             style={{
               backgroundColor: 'var(--bg-secondary)',
               borderColor: 'var(--border-color)',

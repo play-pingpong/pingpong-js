@@ -280,13 +280,13 @@ const EnvironmentPanel: React.FC = () => {
                   onChange={(e) => setNewEnvName(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && addEnvironment()}
                   placeholder="Environment name"
-                  className="input text-sm px-3 py-2"
+                  className="input-field"
                   autoFocus
                 />
-                <button onClick={addEnvironment} className="btn-primary px-3 py-2 text-sm">
+                <button onClick={addEnvironment} className="btn-primary">
                   Add
                 </button>
-                <button onClick={() => { setShowNewEnvInput(false); setNewEnvName(''); }} className="btn-secondary px-3 py-2 text-sm">
+                <button onClick={() => { setShowNewEnvInput(false); setNewEnvName(''); }} className="btn-secondary">
                   Cancel
                 </button>
               </div>
@@ -384,15 +384,16 @@ const EnvironmentPanel: React.FC = () => {
                     opacity: variable.enabled ? 1 : 0.6
                   }}
                 >
-                  <div className="flex items-center gap-4">
-                    <label className="switch">
-                      <input
-                        type="checkbox"
-                        checked={variable.enabled}
-                        onChange={(e) => updateVariable(index, { enabled: e.target.checked })}
-                      />
-                      <span className="slider"></span>
-                    </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={variable.enabled}
+                      onChange={(e) => updateVariable(index, { enabled: e.target.checked })}
+                      className="w-4 h-4 cursor-pointer"
+                      style={{
+                        accentColor: 'var(--color-primary)'
+                      }}
+                    />
                     
                     <div className="flex-1">
                       <KeyValueInput

@@ -470,7 +470,7 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
             placeholder="Search..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="input-field pl-7 text-xs w-full"
+            className="input-field w-full pl-9"
           />
         </div>
       </div>

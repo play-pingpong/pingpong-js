@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { X, Play, CheckCircle, XCircle, Clock, AlertCircle } from 'lucide-react';
 import { Collection } from '@pingpong/core';
+import CustomSelect from './CustomSelect';
+
 
 interface CollectionRunnerModalProps {
   isOpen: boolean;
@@ -134,21 +136,16 @@ const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                 <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-primary)' }}>
                   Environment
                 </label>
-                <select
+                <CustomSelect
                   value={environment}
-                  onChange={(e) => setEnvironment(e.target.value)}
-                  className="w-full px-3 py-2 rounded text-sm"
-                  style={{
-                    backgroundColor: 'var(--bg-primary)',
-                    color: 'var(--text-primary)',
-                    border: '1px solid var(--border-color)'
-                  }}
-                >
-                  <option value="default">Default</option>
-                  <option value="dev">Development</option>
-                  <option value="stage">Staging</option>
-                  <option value="prod">Production</option>
-                </select>
+                  onChange={(value) => setEnvironment(value)}
+                  options={[
+                    { value: 'default', label: 'Default' },
+                    { value: 'dev', label: 'Development' },
+                    { value: 'stage', label: 'Staging' },
+                    { value: 'prod', label: 'Production' }
+                  ]}
+                />
               </div>
 
               <div>
@@ -161,7 +158,7 @@ const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                   step="100"
                   value={delay}
                   onChange={(e) => setDelay(parseInt(e.target.value) || 0)}
-                  className="w-full px-3 py-2 rounded text-sm"
+                  className="input-field w-full"
                   style={{
                     backgroundColor: 'var(--bg-primary)',
                     color: 'var(--text-primary)',

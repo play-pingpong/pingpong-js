@@ -291,7 +291,7 @@ const SettingsPanel: React.FC = () => {
                 min="1000"
                 max="300000"
                 step="1000"
-                className="input w-full"
+                className="input-field w-full"
               />
               <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
                 Default timeout for HTTP requests (1-300 seconds)
@@ -395,7 +395,7 @@ const SettingsPanel: React.FC = () => {
                 min="10"
                 max="1000"
                 step="10"
-                className="input w-full"
+                className="input-field w-full"
               />
               <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
                 Older requests will be automatically removed
