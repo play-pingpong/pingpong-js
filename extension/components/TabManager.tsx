@@ -59,6 +59,7 @@ export interface TabManagerRef {
   loadRequestIntoActiveTab: (request: RequestData) => void;
   loadHistoryIntoActiveTab: (request: RequestData, response: ResponseData | null, collectionId?: string, requestId?: string, requestName?: string) => void;
   hasUnsavedChanges: () => boolean;
+  getActiveTab: () => Tab | undefined;
 }
 
 const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({ 
@@ -780,6 +781,9 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
     hasUnsavedChanges: () => {
       const activeTab = tabs.find(t => t.id === activeTabId);
       return activeTab ? hasUnsavedChanges(activeTab) : false;
+    },
+    getActiveTab: () => {
+      return tabs.find(t => t.id === activeTabId);
     }
   }));
 

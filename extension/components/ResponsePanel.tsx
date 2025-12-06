@@ -1,6 +1,6 @@
 import React from 'react';
 import { ResponseData } from '../pages/App';
-import { FileText, Filter, X, RotateCcw } from 'lucide-react';
+import { FileText, Filter, X, RotateCcw, CheckCircle, AlertCircle } from 'lucide-react';
 import { JSONPath } from '@pingpong/core';
 import platformAPI from '../utils/platformAPI';
 import CodeMirror from '@uiw/react-codemirror';
@@ -18,7 +18,7 @@ interface ResponsePanelProps {
 }
 
 const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading, showCollectionTab, onSwitchToCollection }) => {
-  const [activeTab, setActiveTab] = React.useState<'body' | 'headers' | 'collection'>('body');
+  const [activeTab, setActiveTab] = React.useState<'body' | 'headers' | 'assertions' | 'collection'>('body');
   const [bodyFormat, setBodyFormat] = React.useState<'formatted' | 'raw'>('formatted');
   const [headersViewFormat, setHeadersViewFormat] = React.useState<'list' | 'table'>('list');
   const [jsonPathFilter, setJsonPathFilter] = React.useState('');
@@ -294,7 +294,7 @@ const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading, 
   return (
     <div className="h-full flex flex-col transition-colors" style={{ backgroundColor: 'var(--bg-primary)' }}>
       {/* Response Status */}
-      <div className="p-6" style={{ borderBottomColor: 'var(--border-color)', borderBottomWidth: '1px' }}>
+      <div className="px-6 pt-6">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>Response</h2>
           {responseData.timestamp && (
@@ -335,6 +335,16 @@ const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading, 
           >
             Headers ({responseData.headers ? Object.keys(responseData.headers).length : 0})
           </button>
+          {responseData.assertions && responseData.assertions.length > 0 && (
+            <button
+              onClick={() => setActiveTab('assertions')}
+              className={`px-4 py-2 text-sm font-medium transition-colors ${
+                activeTab === 'assertions' ? 'tab-active' : 'tab-inactive'
+              }`}
+            >
+              Assertions ({responseData.assertions.length})
+            </button>
+          )}
           {showCollectionTab && (
             <button
               onClick={() => {
@@ -534,6 +544,99 @@ const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading, 
                       ))}
                     </tbody>
                   </table>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'assertions' && (
+          <div className="h-full overflow-auto scrollbar-thin">
+            <div className="p-4">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>Assertion Results</h3>
+                {responseData.assertions && (
+                  <div className="flex items-center gap-2 text-xs">
+                    <span style={{ color: '#10b981' }}>
+                      {responseData.assertions.filter(a => a.passed).length} passed
+                    </span>
+                    <span style={{ color: 'var(--text-muted)' }}>•</span>
+                    <span style={{ color: '#ef4444' }}>
+                      {responseData.assertions.filter(a => !a.passed).length} failed
+                    </span>
+                  </div>
+                )}
+              </div>
+              
+              {!responseData.assertions || responseData.assertions.length === 0 ? (
+                <p style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>No assertions configured</p>
+              ) : (
+                <div className="space-y-3">
+                  {responseData.assertions.map((assertion, index) => (
+                    <div
+                      key={index}
+                      className="p-3 rounded-lg border"
+                      style={{
+                        backgroundColor: assertion.passed
+                          ? 'rgba(16, 185, 129, 0.1)'
+                          : 'rgba(239, 68, 68, 0.1)',
+                        borderColor: assertion.passed
+                          ? 'rgba(16, 185, 129, 0.3)'
+                          : 'rgba(239, 68, 68, 0.3)',
+                      }}
+                    >
+                      <div className="flex items-start gap-3">
+                        {assertion.passed ? (
+                          <CheckCircle className="w-5 h-5 mt-0.5 flex-shrink-0" style={{ color: '#10b981' }} />
+                        ) : (
+                          <AlertCircle className="w-5 h-5 mt-0.5 flex-shrink-0" style={{ color: '#ef4444' }} />
+                        )}
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2 mb-1">
+                            <span
+                              className="text-xs font-semibold px-2 py-0.5 rounded"
+                              style={{
+                                backgroundColor: assertion.passed ? '#10b981' : '#ef4444',
+                                color: 'white',
+                              }}
+                            >
+                              {assertion.type}
+                            </span>
+                            <span className="text-xs font-mono" style={{ color: 'var(--text-muted)' }}>
+                              {assertion.condition}
+                            </span>
+                          </div>
+                          <p className="text-sm mb-2" style={{ color: 'var(--text-primary)' }}>
+                            {assertion.message}
+                          </p>
+                          {(assertion.actual !== undefined || assertion.expected !== undefined) && (
+                            <div className="grid grid-cols-2 gap-2 text-xs font-mono">
+                              {assertion.expected !== undefined && (
+                                <div>
+                                  <span style={{ color: 'var(--text-muted)' }}>Expected: </span>
+                                  <span style={{ color: '#60a5fa' }}>
+                                    {typeof assertion.expected === 'object'
+                                      ? JSON.stringify(assertion.expected)
+                                      : String(assertion.expected)}
+                                  </span>
+                                </div>
+                              )}
+                              {assertion.actual !== undefined && (
+                                <div>
+                                  <span style={{ color: 'var(--text-muted)' }}>Actual: </span>
+                                  <span style={{ color: assertion.passed ? '#10b981' : '#ef4444' }}>
+                                    {typeof assertion.actual === 'object'
+                                      ? JSON.stringify(assertion.actual)
+                                      : String(assertion.actual)}
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>

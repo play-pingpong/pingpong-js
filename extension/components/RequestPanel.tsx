@@ -62,12 +62,19 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
 }) => {
   const { resolvedTheme } = useTheme();
   const [activeTab, setActiveTab] = React.useState<RequestTab>('request');
-  const [assertions, setAssertions] = React.useState<Assertion[]>([]);
+  const [assertions, setAssertions] = React.useState<Assertion[]>(requestData.assertions || []);
   const [newParamKey, setNewParamKey] = React.useState('');
   const [newParamValue, setNewParamValue] = React.useState('');
   const [newHeaderKey, setNewHeaderKey] = React.useState('');
   const [newHeaderValue, setNewHeaderValue] = React.useState('');
   const [showCurlImport, setShowCurlImport] = React.useState(false);
+
+  // Initialize assertions from requestData when it changes (e.g., loading from collection)
+  React.useEffect(() => {
+    if (requestData.assertions) {
+      setAssertions(requestData.assertions);
+    }
+  }, [requestData.assertions]);
   const [bodyContentType, setBodyContentType] = React.useState<'none' | 'form-data' | 'x-www-form-urlencoded' | 'raw' | 'binary'>('none');
   const [rawFormat, setRawFormat] = React.useState<'text' | 'json' | 'xml' | 'html'>('json');
   const [formDataFields, setFormDataFields] = React.useState<Record<string, string>>({});
@@ -113,6 +120,14 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
       }
     });
   }, [userAgent, followRedirects, httpVersion, requestTimeout, autoSaveHistory]);
+
+  // Update requestData when assertions change
+  React.useEffect(() => {
+    setRequestData({
+      ...requestData,
+      assertions: assertions.length > 0 ? assertions : undefined
+    });
+  }, [assertions]);
   
   // Collapse states for request tab sections
   const [expandedSections, setExpandedSections] = useState({
@@ -609,7 +624,7 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
         </div>
 
         {/* Tabs */}
-        <div className="flex justify-between items-center mb-4">
+        <div className="flex justify-between items-center">
           <div className="flex">
             {mainTabs.map((tab) => {
               const IconComponent = tab.icon;

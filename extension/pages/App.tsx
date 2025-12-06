@@ -3,7 +3,8 @@ import { ExternalLink, Github, Coffee, Settings, Globe, HelpCircle } from 'lucid
 import { Toaster } from 'react-hot-toast';
 import toast from 'react-hot-toast';
 import { HttpClient } from '@pingpong/fetch';
-import { VariableResolver, CookieJar } from '@pingpong/core';
+import { VariableResolver, CookieJar, AssertionResult, Assertion } from '@pingpong/core';
+import { AssertionValidator } from '../utils/assertions';
 import TabManager, { TabManagerRef } from '../components/TabManager';
 import SidebarHistory from '../components/SidebarHistory';
 import SettingsPanel from '../components/SettingsPanel';
@@ -41,6 +42,7 @@ export interface RequestData {
     timeout: number;
     autoSaveHistory: boolean;
   };
+  assertions?: Assertion[];
 }
 
 export interface ResponseData {
@@ -51,6 +53,7 @@ export interface ResponseData {
   size: number;
   time: number;
   timestamp?: string;
+  assertions?: AssertionResult[];
 }
 
 function AppContent() {
@@ -433,6 +436,25 @@ function AppContent() {
         }
       }
 
+      // Validate assertions if any exist in the current tab
+      let assertionResults: AssertionResult[] = [];
+      if (tabManagerRef.current) {
+        const currentTab = tabManagerRef.current.getActiveTab();
+        if (currentTab?.requestData?.assertions && currentTab.requestData.assertions.length > 0) {
+          assertionResults = AssertionValidator.validate(
+            {
+              status: response.status,
+              statusText: response.statusText,
+              headers: response.headers as any,
+              body: response.body,
+              time: response.time,
+              size: response.size,
+            },
+            currentTab.requestData.assertions
+          );
+        }
+      }
+
       const responseResult: ResponseData = {
         status: response.status,
         statusText: response.statusText,
@@ -440,7 +462,8 @@ function AppContent() {
         body: response.body,
         size: response.size,
         time: response.time,
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
+        assertions: assertionResults.length > 0 ? assertionResults : undefined
       };
 
       // Update status bar metrics
