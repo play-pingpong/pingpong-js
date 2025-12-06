@@ -41,7 +41,7 @@ interface RequestPanelProps {
 
 type RequestTab = 'request' | 'body';
 
-const RequestPanel: React.FC<RequestPanelProps> = ({
+const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
   requestData,
   setRequestData,
   onSendRequest,
@@ -107,8 +107,9 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
   const [requestTimeout, setRequestTimeout] = React.useState(requestData.requestSettings?.timeout || 30000);
   const [autoSaveHistory, setAutoSaveHistory] = React.useState(requestData.requestSettings?.autoSaveHistory ?? true);
   
-  // Update requestData when settings change
-  React.useEffect(() => {
+  // Handler to update requestData with local settings and assertions before sending
+  const handleSendRequest = () => {
+    // Update parent requestData with current settings and assertions
     setRequestData({
       ...requestData,
       requestSettings: {
@@ -117,17 +118,15 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
         httpVersion,
         timeout: requestTimeout,
         autoSaveHistory
-      }
-    });
-  }, [userAgent, followRedirects, httpVersion, requestTimeout, autoSaveHistory]);
-
-  // Update requestData when assertions change
-  React.useEffect(() => {
-    setRequestData({
-      ...requestData,
+      },
       assertions: assertions.length > 0 ? assertions : undefined
     });
-  }, [assertions]);
+    
+    // Small delay to ensure state is updated before sending
+    setTimeout(() => {
+      onSendRequest();
+    }, 0);
+  };
   
   // Collapse states for request tab sections
   const [expandedSections, setExpandedSections] = useState({
@@ -152,7 +151,7 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
       if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
         e.preventDefault();
         if (requestData.url && !isLoading) {
-          onSendRequest();
+          handleSendRequest();
         }
       }
       
@@ -596,7 +595,7 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
         {/* Send Button */}
         <div className="flex gap-2 mb-4">
         <button
-          onClick={onSendRequest}
+          onClick={handleSendRequest}
           disabled={!requestData.url || isLoading}
             className="btn-primary flex-1 disabled:opacity-50 disabled:cursor-not-allowed"
           title={isLoading ? '' : 'Send Request (⌘/Ctrl+Enter)'}
@@ -1251,6 +1250,8 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
       />
     </div>
   );
-};
+});
+
+RequestPanel.displayName = 'RequestPanel';
 
 export default RequestPanel;

@@ -17,7 +17,7 @@ interface ResponsePanelProps {
   onSwitchToCollection?: () => void;
 }
 
-const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading, showCollectionTab, onSwitchToCollection }) => {
+const ResponsePanel: React.FC<ResponsePanelProps> = React.memo(({ responseData, isLoading, showCollectionTab, onSwitchToCollection }) => {
   const [activeTab, setActiveTab] = React.useState<'body' | 'headers' | 'assertions' | 'collection'>('body');
   const [bodyFormat, setBodyFormat] = React.useState<'formatted' | 'raw'>('formatted');
   const [headersViewFormat, setHeadersViewFormat] = React.useState<'list' | 'table'>('list');
@@ -116,6 +116,56 @@ const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading, 
       return false;
     }
   };
+
+  // Memoize CodeMirror extensions to prevent recreation on every render
+  const editorExtensions = React.useMemo(() => {
+    const exts = [
+      EditorView.theme({
+        '&': {
+          fontFamily: '"JetBrains Mono", "Fira Code", "SF Mono", Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
+          fontSize: '13px'
+        }
+      })
+    ];
+    
+    if (responseData && isJsonResponse(responseData)) {
+      exts.push(json());
+    }
+    
+    if (bodyFormat === 'raw') {
+      exts.push(EditorView.lineWrapping);
+    } else {
+      exts.push(EditorView.editable.of(false));
+    }
+    
+    return exts;
+  }, [responseData, bodyFormat]);
+
+  // Memoize formatted body to prevent recalculation
+  const formattedBody = React.useMemo(() => {
+    if (!responseData?.body) return '';
+    return formatBody(responseData.body);
+  }, [responseData?.body, bodyFormat, jsonPathFilter]);
+
+  // Memoize CodeMirror basicSetup configuration to prevent re-renders
+  const basicSetupConfig = React.useMemo(() => ({
+    lineNumbers: true,
+    highlightActiveLineGutter: false,
+    highlightSpecialChars: true,
+    foldGutter: true,
+    drawSelection: false,
+    dropCursor: false,
+    allowMultipleSelections: false,
+    indentOnInput: false,
+    syntaxHighlighting: true,
+    bracketMatching: true,
+    closeBrackets: false,
+    autocompletion: false,
+    rectangularSelection: false,
+    crosshairCursor: false,
+    highlightActiveLine: false,
+    highlightSelectionMatches: false,
+  }), []);
 
   // Auto-rotate tips every minute (only if panel is visible and user isn't interacting)
   React.useEffect(() => {
@@ -445,33 +495,12 @@ const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading, 
             <div className="flex-1 overflow-auto" style={{ backgroundColor: 'var(--bg-primary)' }}>
               {responseData.body ? (
                 <CodeMirror
-                  value={formatBody(responseData.body)}
+                  value={formattedBody}
                   height="100%"
-                  extensions={[
-                    ...(isJsonResponse(responseData) ? [json()] : []),
-                    // Enable word wrap for raw format
-                    bodyFormat === 'raw' ? EditorView.lineWrapping : EditorView.editable.of(false)
-                  ]}
+                  extensions={editorExtensions}
                   theme={resolvedTheme === 'dark' ? oneDark : 'light'}
                   editable={false}
-                  basicSetup={{
-                    lineNumbers: true,
-                    highlightActiveLineGutter: false,
-                    highlightSpecialChars: true,
-                    foldGutter: true,
-                    drawSelection: false,
-                    dropCursor: false,
-                    allowMultipleSelections: false,
-                    indentOnInput: false,
-                    syntaxHighlighting: true,
-                    bracketMatching: true,
-                    closeBrackets: false,
-                    autocompletion: false,
-                    rectangularSelection: false,
-                    crosshairCursor: false,
-                    highlightActiveLine: false,
-                    highlightSelectionMatches: false,
-                  }}
+                  basicSetup={basicSetupConfig}
                 />
               ) : (
                 <div className="flex items-center justify-center h-full">
@@ -645,6 +674,8 @@ const ResponsePanel: React.FC<ResponsePanelProps> = ({ responseData, isLoading, 
       </div>
     </div>
   );
-};
+});
+
+ResponsePanel.displayName = 'ResponsePanel';
 
 export default ResponsePanel;

@@ -367,7 +367,7 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
     });
   };
 
-  const updateTabRequestData = (tabId: string, requestData: RequestData) => {
+  const updateTabRequestData = React.useCallback((tabId: string, requestData: RequestData) => {
     setTabs(prevTabs => prevTabs.map(tab => {
       if (tab.id === tabId) {
         let tabName = 'New Request';
@@ -384,39 +384,39 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
       }
       return tab;
     }));
-  };
+  }, []);
 
-  const updateTabResponseData = (tabId: string, responseData: ResponseData | null) => {
+  const updateTabResponseData = React.useCallback((tabId: string, responseData: ResponseData | null) => {
     setTabs(prevTabs => prevTabs.map(tab => 
       tab.id === tabId ? { ...tab, responseData } : tab
     ));
-  };
+  }, []);
 
-  const setTabLoading = (tabId: string, isLoading: boolean) => {
+  const setTabLoading = React.useCallback((tabId: string, isLoading: boolean) => {
     setTabs(prevTabs => prevTabs.map(tab => 
       tab.id === tabId ? { ...tab, isLoading } : tab
     ));
-  };
+  }, []);
 
-  const updateEnabledParams = (tabId: string, enabledParams: Record<string, boolean>) => {
+  const updateEnabledParams = React.useCallback((tabId: string, enabledParams: Record<string, boolean>) => {
     setTabs(prevTabs => prevTabs.map(tab => 
       tab.id === tabId ? { ...tab, enabledParams } : tab
     ));
-  };
+  }, []);
 
-  const updateEnabledHeaders = (tabId: string, enabledHeaders: Record<string, boolean>) => {
+  const updateEnabledHeaders = React.useCallback((tabId: string, enabledHeaders: Record<string, boolean>) => {
     setTabs(prevTabs => prevTabs.map(tab => 
       tab.id === tabId ? { ...tab, enabledHeaders } : tab
     ));
-  };
+  }, []);
 
-  const updateEnabledFormFields = (tabId: string, enabledFormFields: Record<string, boolean>) => {
+  const updateEnabledFormFields = React.useCallback((tabId: string, enabledFormFields: Record<string, boolean>) => {
     setTabs(prevTabs => prevTabs.map(tab => 
       tab.id === tabId ? { ...tab, enabledFormFields } : tab
     ));
-  };
+  }, []);
 
-  const handleSendRequest = async (tabId: string) => {
+  const handleSendRequest = React.useCallback(async (tabId: string) => {
     const tab = tabs.find(t => t.id === tabId);
     if (!tab) return;
 
@@ -426,7 +426,7 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
     } finally {
       setTabLoading(tabId, false);
     }
-  };
+  }, [tabs, onSendRequest, setTabLoading]);
 
   // Check if tab has unsaved changes compared to original
   const hasUnsavedChanges = (tab: Tab): boolean => {
@@ -773,6 +773,31 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
     updateEnabledHeaders(activeTab.id, newEnabledHeaders);
   };
 
+  // Memoize callbacks for active tab to prevent re-renders
+  const activeTabCallbacks = React.useMemo(() => {
+    if (!activeTab) return null;
+    
+    return {
+      setRequestData: (data: RequestData) => updateTabRequestData(activeTab.id, data),
+      onSendRequest: () => handleSendRequest(activeTab.id),
+      setEnabledParams: (data: Record<string, boolean>) => updateEnabledParams(activeTab.id, data),
+      setEnabledHeaders: (data: Record<string, boolean>) => updateEnabledHeaders(activeTab.id, data),
+      setEnabledFormFields: (data: Record<string, boolean>) => updateEnabledFormFields(activeTab.id, data),
+      onBodyStateChange: (bodyState: any) => {
+        setTabs(prevTabs => prevTabs.map(tab => 
+          tab.id === activeTab.id ? { ...tab, bodyState } : tab
+        ));
+      },
+      onRequestNameChange: (name: string) => {
+        setTabs(prevTabs => prevTabs.map(tab => 
+          tab.id === activeTab.id ? { ...tab, requestName: name } : tab
+        ));
+      },
+      onSaveToCollection: () => handleSaveToCollection(activeTab.id),
+      onSwitchToCollection: () => onContextPanelModeChange?.('collection')
+    };
+  }, [activeTab?.id, updateTabRequestData, handleSendRequest, updateEnabledParams, updateEnabledHeaders, updateEnabledFormFields, handleSaveToCollection, onContextPanelModeChange]);
+
   // Expose methods via ref
   useImperativeHandle(ref, () => ({
     updateTabResponseData,
@@ -1108,33 +1133,27 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
               maxWidth: isLargeScreen ? '80rem' : '100%',
             }}
           >
-            <RequestPanel
-              requestData={activeTab.requestData}
-              setRequestData={(data) => updateTabRequestData(activeTab.id, data)}
-              onSendRequest={() => handleSendRequest(activeTab.id)}
-              isLoading={activeTab.isLoading}
-              enabledParams={activeTab.enabledParams}
-              setEnabledParams={(data) => updateEnabledParams(activeTab.id, data)}
-              enabledHeaders={activeTab.enabledHeaders}
-              setEnabledHeaders={(data) => updateEnabledHeaders(activeTab.id, data)}
-              enabledFormFields={activeTab.enabledFormFields}
-              setEnabledFormFields={(data) => updateEnabledFormFields(activeTab.id, data)}
-              onBodyStateChange={(bodyState) => {
-                setTabs(prevTabs => prevTabs.map(tab => 
-                  tab.id === activeTab.id ? { ...tab, bodyState } : tab
-                ));
-              }}
-              collectionId={activeTab.collectionId}
-              requestId={activeTab.requestId}
-              requestName={activeTab.requestName}
-              onRequestNameChange={(name) => {
-                setTabs(prevTabs => prevTabs.map(tab => 
-                  tab.id === activeTab.id ? { ...tab, requestName: name } : tab
-                ));
-              }}
-              onSaveToCollection={() => handleSaveToCollection(activeTab.id)}
-              hasUnsavedChanges={hasUnsavedChanges(activeTab)}
-            />
+            {activeTabCallbacks && (
+              <RequestPanel
+                requestData={activeTab.requestData}
+                setRequestData={activeTabCallbacks.setRequestData}
+                onSendRequest={activeTabCallbacks.onSendRequest}
+                isLoading={activeTab.isLoading}
+                enabledParams={activeTab.enabledParams}
+                setEnabledParams={activeTabCallbacks.setEnabledParams}
+                enabledHeaders={activeTab.enabledHeaders}
+                setEnabledHeaders={activeTabCallbacks.setEnabledHeaders}
+                enabledFormFields={activeTab.enabledFormFields}
+                setEnabledFormFields={activeTabCallbacks.setEnabledFormFields}
+                onBodyStateChange={activeTabCallbacks.onBodyStateChange}
+                collectionId={activeTab.collectionId}
+                requestId={activeTab.requestId}
+                requestName={activeTab.requestName}
+                onRequestNameChange={activeTabCallbacks.onRequestNameChange}
+                onSaveToCollection={activeTabCallbacks.onSaveToCollection}
+                hasUnsavedChanges={hasUnsavedChanges(activeTab)}
+              />
+            )}
           </div>
 
           {/* VS Code-style Resizer */}
@@ -1197,14 +1216,14 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
                   collection={activeCollection}
                   onRunCollection={handleRunCollection}
                 />
-              ) : (
+              ) : activeTabCallbacks ? (
                 <ResponsePanel
                   responseData={activeTab.responseData}
                   isLoading={activeTab.isLoading}
                   showCollectionTab={!!activeCollection}
-                  onSwitchToCollection={() => onContextPanelModeChange?.('collection')}
+                  onSwitchToCollection={activeTabCallbacks.onSwitchToCollection}
                 />
-              )}
+              ) : null}
             </div>
 
             {/* Right Utility Toolbar - Fixed width, always visible */}
