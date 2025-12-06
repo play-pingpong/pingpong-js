@@ -193,6 +193,8 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
   const renameInputRef = useRef<HTMLInputElement>(null);
   const [activeCollection, setActiveCollection] = useState<Collection | null>(null);
   const [runningCollection, setRunningCollection] = useState<Collection | null>(null);
+  const [draggedTabId, setDraggedTabId] = useState<string | null>(null);
+  const [dragOverTabId, setDragOverTabId] = useState<string | null>(null);
 
   // Focus input when rename modal opens
   useEffect(() => {
@@ -653,6 +655,52 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
 
   const activeTab = tabs.find(tab => tab.id === activeTabId);
 
+  // Handle tab drag and drop
+  const handleTabDragStart = (e: React.DragEvent, tabId: string) => {
+    setDraggedTabId(tabId);
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/html', tabId);
+  };
+
+  const handleTabDragOver = (e: React.DragEvent, tabId: string) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    if (draggedTabId !== tabId) {
+      setDragOverTabId(tabId);
+    }
+  };
+
+  const handleTabDragLeave = () => {
+    setDragOverTabId(null);
+  };
+
+  const handleTabDrop = (e: React.DragEvent, targetTabId: string) => {
+    e.preventDefault();
+    if (!draggedTabId || draggedTabId === targetTabId) {
+      setDraggedTabId(null);
+      setDragOverTabId(null);
+      return;
+    }
+
+    const draggedIndex = tabs.findIndex(t => t.id === draggedTabId);
+    const targetIndex = tabs.findIndex(t => t.id === targetTabId);
+
+    if (draggedIndex === -1 || targetIndex === -1) return;
+
+    const newTabs = [...tabs];
+    const [draggedTab] = newTabs.splice(draggedIndex, 1);
+    newTabs.splice(targetIndex, 0, draggedTab);
+
+    setTabs(newTabs);
+    setDraggedTabId(null);
+    setDragOverTabId(null);
+  };
+
+  const handleTabDragEnd = () => {
+    setDraggedTabId(null);
+    setDragOverTabId(null);
+  };
+
   // Function to load request from history into active tab
   const loadRequestIntoActiveTab = (request: RequestData) => {
     if (!activeTab) return;
@@ -737,82 +785,138 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
 
   return (
     <div className="flex flex-col h-full">
-      {/* Tab Bar - Compact desktop-app style */}
-      <div className="flex items-center px-2 select-none" style={{ backgroundColor: 'var(--bg-secondary)', borderBottomColor: 'var(--border-color)', borderBottomWidth: '1px', height: '36px' }}>
-        <div className="flex items-center overflow-x-auto scrollbar-thin">
+      {/* Tab Bar - Enhanced VS Code style */}
+      <div 
+        className="flex items-center px-2 select-none" 
+        style={{ 
+          backgroundColor: 'var(--bg-secondary)', 
+          borderBottomColor: 'var(--border-color)', 
+          borderBottomWidth: '1px', 
+          height: '40px',
+          boxShadow: '0 1px 0 rgba(0, 0, 0, 0.05)'
+        }}
+      >
+        <div className="flex items-center gap-0.5 overflow-x-auto scrollbar-thin">
           {tabs.map(tab => {
             const fullTitle = tab.requestData.url 
               ? `${tab.requestData.method} ${tab.requestData.url}`
               : `${tab.requestData.method} - New Request`;
             const tabHasUnsavedChanges = hasUnsavedChanges(tab);
+            const isActive = activeTabId === tab.id;
+            
+            const isDragging = draggedTabId === tab.id;
+            const isDragOver = dragOverTabId === tab.id;
             
             return (
               <div
                 key={tab.id}
-                className={`flex items-center gap-1.5 cursor-pointer group relative ${
-                  activeTabId === tab.id 
-                    ? 'bg-[var(--bg-primary)] text-[var(--text-primary)]' 
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
-                }`}
+                draggable={true}
+                onDragStart={(e) => handleTabDragStart(e, tab.id)}
+                onDragOver={(e) => handleTabDragOver(e, tab.id)}
+                onDragLeave={handleTabDragLeave}
+                onDrop={(e) => handleTabDrop(e, tab.id)}
+                onDragEnd={handleTabDragEnd}
+                className="flex items-center gap-2 cursor-pointer group relative transition-all duration-150"
                 style={{
-                  width: '140px',
-                  height: '30px',
-                  padding: '0 10px',
-                  marginRight: '1px',
-                  borderTopLeftRadius: '4px',
-                  borderTopRightRadius: '4px',
-                  borderRight: activeTabId !== tab.id ? '1px solid var(--border-color)' : 'none',
-                  transition: 'all 0.06s linear'
+                  width: '180px',
+                  height: '32px',
+                  padding: '0 12px',
+                  borderRadius: '6px 6px 0 0',
+                  backgroundColor: isActive ? 'var(--bg-primary)' : 'transparent',
+                  color: isActive ? 'var(--text-primary)' : 'var(--text-muted)',
+                  border: isActive ? '1px solid var(--border-color)' : '1px solid transparent',
+                  borderBottom: isActive ? '1px solid var(--bg-primary)' : '1px solid transparent',
+                  marginBottom: '-1px',
+                  boxShadow: isActive ? '0 -2px 4px rgba(0, 0, 0, 0.05)' : 'none',
+                  opacity: isDragging ? 0.5 : 1,
+                  borderLeft: isDragOver ? '2px solid #60a5fa' : undefined,
+                  transform: isDragging ? 'scale(0.95)' : 'scale(1)',
                 }}
                 onClick={() => setActiveTabId(tab.id)}
                 onContextMenu={(e) => {
                   e.preventDefault();
                   setContextMenu({ x: e.clientX, y: e.clientY, tabId: tab.id });
                 }}
+                onMouseEnter={(e) => {
+                  if (!isActive) {
+                    e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
+                    e.currentTarget.style.color = 'var(--text-secondary)';
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  if (!isActive) {
+                    e.currentTarget.style.backgroundColor = 'transparent';
+                    e.currentTarget.style.color = 'var(--text-muted)';
+                  }
+                }}
                 title={fullTitle}
               >
-                {/* Unsaved changes indicator */}
+                {/* Unsaved changes indicator - positioned better */}
                 {tabHasUnsavedChanges && (
                   <div 
-                    className="w-1.5 h-1.5 rounded-full flex-shrink-0" 
-                    style={{ backgroundColor: '#f59e0b' }}
+                    className="w-2 h-2 rounded-full flex-shrink-0" 
+                    style={{ 
+                      backgroundColor: '#f59e0b',
+                      boxShadow: '0 0 4px rgba(245, 158, 11, 0.4)'
+                    }}
                     title="Unsaved changes"
                   />
                 )}
+                
                 <span className="flex-1 truncate text-xs font-medium">
                   {tab.name}
                 </span>
+                
+                {/* Close button - always visible on active tab, hover on others */}
                 {tabs.length > 1 && (
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
                       closeTab(tab.id);
                     }}
-                    className="opacity-0 group-hover:opacity-100 rounded p-0.5"
-                    style={{ color: 'var(--text-tertiary)', transition: 'all 0.06s linear' }}
-                    onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)'; }}
-                    onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; }}
+                    className={`rounded p-1 transition-all duration-150 ${
+                      isActive ? 'opacity-60 hover:opacity-100' : 'opacity-0 group-hover:opacity-60 group-hover:hover:opacity-100'
+                    }`}
+                    style={{ 
+                      color: 'var(--text-tertiary)',
+                    }}
+                    onMouseEnter={(e) => { 
+                      e.currentTarget.style.backgroundColor = 'var(--bg-hover)'; 
+                      e.currentTarget.style.color = 'var(--text-primary)';
+                    }}
+                    onMouseLeave={(e) => { 
+                      e.currentTarget.style.backgroundColor = 'transparent'; 
+                      e.currentTarget.style.color = 'var(--text-tertiary)';
+                    }}
                   >
-                    <X className="w-3 h-3" />
+                    <X className="w-3.5 h-3.5" />
                   </button>
                 )}
               </div>
             );
           })}
+          
+          {/* New tab button */}
           <button
             onClick={addNewTab}
-            className="flex items-center justify-center rounded ml-1"
+            className="flex items-center justify-center rounded transition-all duration-150"
             style={{ 
               color: 'var(--text-muted)',
-              width: '24px',
-              height: '24px',
-              transition: 'all 0.06s linear'
+              width: '28px',
+              height: '28px',
+              marginLeft: '4px'
             }}
-            onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)'; e.currentTarget.style.color = 'var(--text-primary)'; }}
-            onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = 'var(--text-muted)'; }}
-            title="New Tab"
+            onMouseEnter={(e) => { 
+              e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)'; 
+              e.currentTarget.style.color = 'var(--text-primary)'; 
+            }}
+            onMouseLeave={(e) => { 
+              e.currentTarget.style.backgroundColor = 'transparent'; 
+              e.currentTarget.style.color = 'var(--text-muted)'; 
+            }}
+            title="New Tab (⌘T)"
           >
-            <Plus className="w-3.5 h-3.5" />
+            <Plus className="w-4 h-4" />
           </button>
         </div>
       </div>

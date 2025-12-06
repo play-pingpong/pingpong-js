@@ -32,6 +32,8 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
   const [viewDensity, setViewDensity] = useState<'comfortable' | 'compact'>('comfortable');
   const [showFilters, setShowFilters] = useState(false);
   const { isOpen, options, showConfirmation, hideConfirmation, handleConfirm } = useConfirmation();
+  const [draggedItem, setDraggedItem] = useState<{ id: string; type: 'collection' | 'request' | 'folder'; collectionId?: string } | null>(null);
+  const [dragOverItem, setDragOverItem] = useState<{ id: string; position: 'before' | 'after' | 'inside' } | null>(null);
 
   const loadCollections = useCallback(async () => {
     try {
@@ -80,6 +82,139 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
       console.error('Failed to save collections:', error);
       toast.error('Failed to save collections');
     }
+  };
+
+  // Drag and drop handlers for collections
+  const handleCollectionDragStart = (e: React.DragEvent, collectionId: string) => {
+    setDraggedItem({ id: collectionId, type: 'collection' });
+    e.dataTransfer.effectAllowed = 'move';
+  };
+
+  const handleCollectionDragOver = (e: React.DragEvent, collectionId: string, position: 'before' | 'after') => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (draggedItem?.type === 'collection' && draggedItem.id !== collectionId) {
+      setDragOverItem({ id: collectionId, position });
+    }
+  };
+
+  const handleCollectionDrop = (e: React.DragEvent, targetCollectionId: string, position: 'before' | 'after') => {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    if (!draggedItem || draggedItem.type !== 'collection') return;
+    
+    const draggedIndex = collections.findIndex(c => c.id === draggedItem.id);
+    const targetIndex = collections.findIndex(c => c.id === targetCollectionId);
+    
+    if (draggedIndex === -1 || targetIndex === -1) return;
+    
+    const newCollections = [...collections];
+    const [draggedCollection] = newCollections.splice(draggedIndex, 1);
+    
+    let insertIndex = targetIndex;
+    if (position === 'after') {
+      insertIndex = targetIndex + (draggedIndex < targetIndex ? 0 : 1);
+    } else {
+      insertIndex = targetIndex + (draggedIndex < targetIndex ? 1 : 0);
+    }
+    
+    newCollections.splice(insertIndex, 0, draggedCollection);
+    saveCollections(newCollections);
+    setDraggedItem(null);
+    setDragOverItem(null);
+  };
+
+  const handleDragEnd = () => {
+    setDraggedItem(null);
+    setDragOverItem(null);
+  };
+
+  // Drag and drop handlers for requests/folders within collections
+  const handleRequestDragStart = (e: React.DragEvent, itemId: string, itemType: 'request' | 'folder', collectionId: string) => {
+    e.stopPropagation();
+    setDraggedItem({ id: itemId, type: itemType, collectionId });
+    e.dataTransfer.effectAllowed = 'move';
+  };
+
+  const handleRequestDragOver = (e: React.DragEvent, itemId: string, position: 'before' | 'after' | 'inside') => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (draggedItem && draggedItem.id !== itemId) {
+      setDragOverItem({ id: itemId, position });
+    }
+  };
+
+  const moveItemInCollection = (collectionId: string, draggedId: string, targetId: string, position: 'before' | 'after' | 'inside') => {
+    const collection = collections.find(c => c.id === collectionId);
+    if (!collection) return;
+
+    // Helper to find and remove item from nested structure
+    const findAndRemoveItem = (items: any[]): any | null => {
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].id === draggedId) {
+          return items.splice(i, 1)[0];
+        }
+        if (items[i].type === 'folder' && items[i].requests) {
+          const found = findAndRemoveItem(items[i].requests);
+          if (found) return found;
+        }
+      }
+      return null;
+    };
+
+    // Helper to insert item at target position
+    const insertItem = (items: any[], item: any): boolean => {
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].id === targetId) {
+          if (position === 'inside' && items[i].type === 'folder') {
+            if (!items[i].requests) items[i].requests = [];
+            items[i].requests.unshift(item);
+          } else if (position === 'before') {
+            items.splice(i, 0, item);
+          } else {
+            items.splice(i + 1, 0, item);
+          }
+          return true;
+        }
+        if (items[i].type === 'folder' && items[i].requests) {
+          if (insertItem(items[i].requests, item)) return true;
+        }
+      }
+      return false;
+    };
+
+    // Clone collection data
+    const newCollection = JSON.parse(JSON.stringify(collection));
+    const allItems = [...(newCollection.requests || []), ...(newCollection.folders || [])];
+    
+    // Find and remove the dragged item
+    const draggedItemData = findAndRemoveItem(allItems);
+    if (!draggedItemData) return;
+
+    // Insert at new position
+    insertItem(allItems, draggedItemData);
+
+    // Update collection
+    newCollection.requests = allItems.filter((item: any) => item.type !== 'folder');
+    newCollection.folders = allItems.filter((item: any) => item.type === 'folder');
+
+    // Save
+    const updatedCollections = collections.map(c => 
+      c.id === collectionId ? newCollection : c
+    );
+    saveCollections(updatedCollections);
+  };
+
+  const handleRequestDrop = (e: React.DragEvent, targetId: string, position: 'before' | 'after' | 'inside') => {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    if (!draggedItem || !draggedItem.collectionId) return;
+    
+    moveItemInCollection(draggedItem.collectionId, draggedItem.id, targetId, position);
+    setDraggedItem(null);
+    setDragOverItem(null);
   };
 
   const createCollection = async () => {
@@ -349,19 +484,58 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
       
       if (item.type === 'folder') {
         const isExpanded = expandedFolders.has(item.id);
+        const isDragging = draggedItem?.id === item.id;
+        const isDropBefore = dragOverItem?.id === item.id && dragOverItem.position === 'before';
+        const isDropAfter = dragOverItem?.id === item.id && dragOverItem.position === 'after';
+        const isDropInside = dragOverItem?.id === item.id && dragOverItem.position === 'inside';
+        
         return (
-          <div key={item.id}>
+          <div key={item.id} className="relative">
+            {/* Drop indicator - before */}
+            {isDropBefore && (
+              <div className="absolute -top-0.5 left-0 right-0 h-0.5 bg-blue-500 z-10 rounded-full" />
+            )}
+            
             <div
-              className={`${paddingClass} rounded-md cursor-pointer transition-colors flex items-center gap-2`}
+              draggable={true}
+              onDragStart={(e) => handleRequestDragStart(e, item.id, 'folder', collectionId!)}
+              onDragOver={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                const relativeY = e.clientY - rect.top;
+                const height = rect.height;
+                let position: 'before' | 'after' | 'inside';
+                if (relativeY < height * 0.25) position = 'before';
+                else if (relativeY > height * 0.75) position = 'after';
+                else position = 'inside';
+                handleRequestDragOver(e, item.id, position);
+              }}
+              onDrop={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                const relativeY = e.clientY - rect.top;
+                const height = rect.height;
+                let position: 'before' | 'after' | 'inside';
+                if (relativeY < height * 0.25) position = 'before';
+                else if (relativeY > height * 0.75) position = 'after';
+                else position = 'inside';
+                handleRequestDrop(e, item.id, position);
+              }}
+              onDragEnd={handleDragEnd}
+              className={`${paddingClass} rounded-md cursor-pointer transition-all flex items-center gap-2`}
               style={{ 
-                backgroundColor: 'var(--bg-primary)',
-                paddingLeft: `${12 + depth * 16}px`
+                backgroundColor: isDropInside ? 'rgba(96, 165, 250, 0.15)' : 'var(--bg-primary)',
+                paddingLeft: `${12 + depth * 16}px`,
+                opacity: isDragging ? 0.5 : 1,
+                border: isDropInside ? '1px dashed #60a5fa' : '1px solid transparent'
               }}
               onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
+                if (!isDropInside) {
+                  e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
+                }
               }}
               onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = 'var(--bg-primary)';
+                if (!isDropInside) {
+                  e.currentTarget.style.backgroundColor = 'var(--bg-primary)';
+                }
               }}
               onClick={() => {
                 const newExpanded = new Set(expandedFolders);
@@ -391,37 +565,83 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
                 {renderRequestsAndFolders(item.requests, depth + 1, collectionId)}
               </div>
             )}
+            
+            {/* Drop indicator - after */}
+            {isDropAfter && (
+              <div className="absolute -bottom-0.5 left-0 right-0 h-0.5 bg-blue-500 z-10 rounded-full" />
+            )}
           </div>
         );
       }
 
       // Render request
+      const isDragging = draggedItem?.id === item.id;
+      const isDropBefore = dragOverItem?.id === item.id && dragOverItem.position === 'before';
+      const isDropAfter = dragOverItem?.id === item.id && dragOverItem.position === 'after';
+      
       return (
-        <div
-          key={item.id}
-          className={`group ${paddingClass} rounded-md transition-colors relative`}
-          style={{ 
-            backgroundColor: 'var(--bg-primary)',
-            paddingLeft: `${12 + depth * 16}px`
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
-            setHoveredRequestId(item.id);
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.backgroundColor = 'var(--bg-primary)';
-            setHoveredRequestId(null);
-          }}
-        >
+        <div key={item.id} className="relative">
+          {/* Drop indicator - before */}
+          {isDropBefore && (
+            <div className="absolute -top-0.5 left-0 right-0 h-0.5 bg-blue-500 z-10 rounded-full" />
+          )}
+          
+          <div
+            draggable={true}
+            onDragStart={(e) => handleRequestDragStart(e, item.id, 'request', collectionId!)}
+            onDragOver={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              const midpoint = rect.top + rect.height / 2;
+              const position = e.clientY < midpoint ? 'before' : 'after';
+              handleRequestDragOver(e, item.id, position);
+            }}
+            onDrop={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              const midpoint = rect.top + rect.height / 2;
+              const position = e.clientY < midpoint ? 'before' : 'after';
+              handleRequestDrop(e, item.id, position);
+            }}
+            onDragEnd={handleDragEnd}
+            className={`group ${paddingClass} rounded-md transition-all relative`}
+            style={{ 
+              backgroundColor: 'var(--bg-primary)',
+              paddingLeft: `${12 + depth * 16}px`,
+              opacity: isDragging ? 0.5 : 1,
+              cursor: 'move'
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
+              setHoveredRequestId(item.id);
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.backgroundColor = 'var(--bg-primary)';
+              setHoveredRequestId(null);
+            }}
+          >
           <div 
-            className="cursor-pointer"
-            onClick={() => {
+            className="cursor-pointer flex items-start gap-1"
+            onClick={(e) => {
+              // Don't trigger if clicking on drag handle
+              if ((e.target as HTMLElement).closest('.drag-handle')) return;
               if (onSelectRequest) {
                 const collection = collections.find(c => c.id === collectionId);
                 onSelectRequest(item, collection);
               }
             }}
           >
+            {/* Drag handle */}
+            <div className="drag-handle opacity-0 group-hover:opacity-100 transition-opacity cursor-move pt-1" style={{ color: 'var(--text-muted)' }}>
+              <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="9" cy="5" r="1" />
+                <circle cx="9" cy="12" r="1" />
+                <circle cx="9" cy="19" r="1" />
+                <circle cx="15" cy="5" r="1" />
+                <circle cx="15" cy="12" r="1" />
+                <circle cx="15" cy="19" r="1" />
+              </svg>
+            </div>
+            
+            <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2">
               <span
                 className={`${viewDensity === 'compact' ? 'px-1.5 py-0.5 text-xs' : 'px-2 py-0.5 text-xs'} rounded font-medium flex-shrink-0`}
@@ -437,7 +657,7 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
               </span>
             </div>
             {item.url && (
-              <p className={`text-xs ${viewDensity === 'compact' ? 'mt-0.5' : 'mt-1'} truncate`} style={{ color: 'var(--text-muted)', paddingLeft: viewDensity === 'compact' ? '36px' : '46px' }} title={item.url}>
+              <p className={`text-xs ${viewDensity === 'compact' ? 'mt-0.5' : 'mt-1'} truncate`} style={{ color: 'var(--text-muted)' }} title={item.url}>
                 {item.url}
               </p>
             )}
@@ -531,6 +751,13 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
             </div>
+          )}
+          </div>
+          </div>
+          
+          {/* Drop indicator - after */}
+          {isDropAfter && (
+            <div className="absolute -bottom-0.5 left-0 right-0 h-0.5 bg-blue-500 z-10 rounded-full" />
           )}
         </div>
       );
@@ -725,9 +952,39 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
             {visibleCollections.map((collection) => {
               const isExpanded = expandedCollections.has(collection.id);
               const requestCount = flattenRequests(collection).length;
+              const isDragging = draggedItem?.type === 'collection' && draggedItem.id === collection.id;
+              const isDropBefore = dragOverItem?.id === collection.id && dragOverItem.position === 'before';
+              const isDropAfter = dragOverItem?.id === collection.id && dragOverItem.position === 'after';
               
               return (
-                <div key={collection.id} className="rounded-md overflow-hidden" style={{ border: '1px solid var(--border-color)' }}>
+                <div key={collection.id} className="relative">
+                  {/* Drop indicator - before */}
+                  {isDropBefore && (
+                    <div className="absolute -top-1 left-0 right-0 h-0.5 bg-blue-500 z-10 rounded-full" />
+                  )}
+                  
+                  <div 
+                    draggable={true}
+                    onDragStart={(e) => handleCollectionDragStart(e, collection.id)}
+                    onDragOver={(e) => {
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      const midpoint = rect.top + rect.height / 2;
+                      const position = e.clientY < midpoint ? 'before' : 'after';
+                      handleCollectionDragOver(e, collection.id, position);
+                    }}
+                    onDrop={(e) => {
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      const midpoint = rect.top + rect.height / 2;
+                      const position = e.clientY < midpoint ? 'before' : 'after';
+                      handleCollectionDrop(e, collection.id, position);
+                    }}
+                    onDragEnd={handleDragEnd}
+                    className="rounded-md overflow-hidden transition-opacity" 
+                    style={{ 
+                      border: '1px solid var(--border-color)',
+                      opacity: isDragging ? 0.5 : 1,
+                      marginBottom: '8px'
+                    }}>
                   {/* Collection Header */}
                   <div
                     className={`${viewDensity === 'compact' ? 'px-3 py-2' : 'px-4 py-3'} flex items-center justify-between cursor-pointer transition-colors`}
@@ -902,6 +1159,12 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
                         )}
                       </div>
                     </div>
+                  )}
+                  </div>
+                  
+                  {/* Drop indicator - after */}
+                  {isDropAfter && (
+                    <div className="absolute -bottom-1 left-0 right-0 h-0.5 bg-blue-500 z-10 rounded-full" />
                   )}
                 </div>
               );
