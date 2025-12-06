@@ -344,6 +344,8 @@ const EnvironmentPanel: React.FC = () => {
               }}
               keyInputRef={newVariableKeyRef}
               isNew={true}
+              isEnabled={false}
+              onEnabledChange={() => {}}
             />
           </div>
 

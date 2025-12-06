@@ -20,6 +20,7 @@ export interface CollectionRunnerOptions {
   delay?: number;
   onProgress?: (result: RequestRunResult, index: number, total: number) => void;
   onCancel?: () => boolean;
+  onPause?: () => boolean;
 }
 
 export class CollectionRunner {
@@ -54,6 +55,20 @@ export class CollectionRunner {
 
     for (let i = 0; i < allRequests.length; i++) {
       // Check if cancelled before each request
+      if (options.onCancel && options.onCancel()) {
+        break;
+      }
+
+      // Wait while paused
+      while (options.onPause && options.onPause()) {
+        await this.delay(100); // Check every 100ms
+        // Check if cancelled while paused
+        if (options.onCancel && options.onCancel()) {
+          break;
+        }
+      }
+
+      // Check if cancelled after pause
       if (options.onCancel && options.onCancel()) {
         break;
       }

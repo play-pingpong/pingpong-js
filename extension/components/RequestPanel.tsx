@@ -689,6 +689,8 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                 onValueChange={setNewParamValue}
                 onAdd={handleAddParam}
                 isNew={true}
+                isEnabled={false}
+                onEnabledChange={() => {}}
                 keyInputRef={newParamKeyRef}
               />
             </div>
@@ -750,6 +752,8 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                 onValueChange={setNewHeaderValue}
                 onAdd={handleAddHeader}
                 isNew={true}
+                isEnabled={false}
+                onEnabledChange={() => {}}
                 keyInputRef={newHeaderKeyRef}
               />
           </div>
@@ -1046,7 +1050,7 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
 
             {/* Form-Data Fields */}
             {bodyContentType === 'form-data' && (
-              <div className="flex-1 overflow-auto px-6">
+              <div className="flex-1 overflow-auto">
                 <div className="space-y-2 py-4">
                   {Object.entries(formDataFields).map(([key, value]) => (
                     <KeyValueInput
@@ -1090,6 +1094,8 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                       }
                     }}
                     isNew={true}
+                    isEnabled={false}
+                    onEnabledChange={() => {}}
                     keyInputRef={newFormKeyRef}
                   />
                 </div>
@@ -1098,7 +1104,7 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
 
             {/* x-www-form-urlencoded Fields */}
             {bodyContentType === 'x-www-form-urlencoded' && (
-              <div className="flex-1 overflow-auto px-6">
+              <div className="flex-1 overflow-auto">
                 <div className="space-y-2 py-4">
                   {Object.entries(xwwwFormFields).map(([key, value]) => (
                     <KeyValueInput
@@ -1142,6 +1148,8 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
                       }
                     }}
                     isNew={true}
+                    isEnabled={false}
+                    onEnabledChange={() => {}}
                     keyInputRef={newFormKeyRef}
                   />
                 </div>

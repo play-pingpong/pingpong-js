@@ -40,14 +40,17 @@ const KeyValueInput: React.FC<KeyValueInputProps> = ({
   valueType = 'text',
   extraCheckbox,
 }) => {
+  // Show checkbox if onEnabledChange is provided, or if it's needed for alignment in a list
+  const showCheckbox = onEnabledChange || (isNew && showDeleteButton);
+  
   return (
     <div className="flex items-center gap-2">
-      {onEnabledChange && (
+      {showCheckbox && (
         <input
           type="checkbox"
           checked={isEnabled}
           disabled={isNew}
-          onChange={(e) => onEnabledChange(e.target.checked)}
+          onChange={(e) => onEnabledChange?.(e.target.checked)}
           className={`w-4 h-4 ${isNew ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}
           title={isNew ? 'Enable after adding' : (isEnabled ? 'Enabled - included in request' : 'Disabled - not included in request')}
         />

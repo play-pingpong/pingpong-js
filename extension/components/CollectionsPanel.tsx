@@ -34,6 +34,8 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
   const { isOpen, options, showConfirmation, hideConfirmation, handleConfirm } = useConfirmation();
   const [draggedItem, setDraggedItem] = useState<{ id: string; type: 'collection' | 'request' | 'folder'; collectionId?: string } | null>(null);
   const [dragOverItem, setDragOverItem] = useState<{ id: string; position: 'before' | 'after' | 'inside' } | null>(null);
+  const scrollContainerRef = React.useRef<HTMLDivElement>(null);
+  const autoScrollIntervalRef = React.useRef<number | null>(null);
 
   const loadCollections = useCallback(async () => {
     try {
@@ -128,6 +130,10 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
   const handleDragEnd = () => {
     setDraggedItem(null);
     setDragOverItem(null);
+    if (autoScrollIntervalRef.current) {
+      clearInterval(autoScrollIntervalRef.current);
+      autoScrollIntervalRef.current = null;
+    }
   };
 
   // Drag and drop handlers for requests/folders within collections
@@ -142,6 +148,33 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
     e.stopPropagation();
     if (draggedItem && draggedItem.id !== itemId) {
       setDragOverItem({ id: itemId, position });
+    }
+    
+    // Auto-scroll when dragging near edges
+    if (scrollContainerRef.current) {
+      const container = scrollContainerRef.current;
+      const rect = container.getBoundingClientRect();
+      const scrollThreshold = 50;
+      const scrollSpeed = 10;
+      
+      const mouseY = e.clientY - rect.top;
+      
+      if (autoScrollIntervalRef.current) {
+        clearInterval(autoScrollIntervalRef.current);
+        autoScrollIntervalRef.current = null;
+      }
+      
+      if (mouseY < scrollThreshold) {
+        // Scroll up
+        autoScrollIntervalRef.current = window.setInterval(() => {
+          container.scrollTop = Math.max(0, container.scrollTop - scrollSpeed);
+        }, 16);
+      } else if (mouseY > rect.height - scrollThreshold) {
+        // Scroll down
+        autoScrollIntervalRef.current = window.setInterval(() => {
+          container.scrollTop = Math.min(container.scrollHeight, container.scrollTop + scrollSpeed);
+        }, 16);
+      }
     }
   };
 
@@ -417,12 +450,12 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
 
   const getMethodColor = (method: string) => {
     switch (method) {
-      case 'GET': return '#10b981';
-      case 'POST': return '#3b82f6';
-      case 'PUT': return '#f59e0b';
-      case 'PATCH': return '#f97316';
-      case 'DELETE': return '#ef4444';
-      default: return '#6b7280';
+      case 'GET': return 'text-green-400';
+      case 'POST': return 'text-blue-400';
+      case 'PUT': return 'text-yellow-400';
+      case 'PATCH': return 'text-orange-400';
+      case 'DELETE': return 'text-red-400';
+      default: return 'text-gray-400';
     }
   };
 
@@ -465,6 +498,12 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
         await platformAPI.storage.set({ collections });
         await loadCollections();
         toast.success('Request duplicated');
+        
+        // Open the duplicated request in the request panel
+        if (onSelectRequest) {
+          const collection = collections[collectionIndex];
+          onSelectRequest(duplicated, collection);
+        }
       }
     } catch (error) {
       console.error('Failed to duplicate request:', error);
@@ -607,60 +646,33 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
               backgroundColor: 'var(--bg-primary)',
               paddingLeft: `${12 + depth * 16}px`,
               opacity: isDragging ? 0.5 : 1,
-              cursor: 'move'
+              cursor: 'pointer'
             }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
-              setHoveredRequestId(item.id);
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = 'var(--bg-primary)';
-              setHoveredRequestId(null);
-            }}
+            onMouseEnter={() => setHoveredRequestId(item.id)}
+            onMouseLeave={() => setHoveredRequestId(null)}
           >
           <div 
-            className="cursor-pointer flex items-start gap-1"
+            className="cursor-pointer flex items-start gap-2"
             onClick={(e) => {
-              // Don't trigger if clicking on drag handle
-              if ((e.target as HTMLElement).closest('.drag-handle')) return;
               if (onSelectRequest) {
                 const collection = collections.find(c => c.id === collectionId);
                 onSelectRequest(item, collection);
               }
             }}
           >
-            {/* Drag handle */}
-            <div className="drag-handle opacity-0 group-hover:opacity-100 transition-opacity cursor-move pt-1" style={{ color: 'var(--text-muted)' }}>
-              <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <circle cx="9" cy="5" r="1" />
-                <circle cx="9" cy="12" r="1" />
-                <circle cx="9" cy="19" r="1" />
-                <circle cx="15" cy="5" r="1" />
-                <circle cx="15" cy="12" r="1" />
-                <circle cx="15" cy="19" r="1" />
-              </svg>
-            </div>
-            
+            <span className="text-sm font-medium flex-shrink-0" style={{ color: getMethodColor(item.method).replace('text-', '') === 'green-400' ? '#10b981' : getMethodColor(item.method).replace('text-', '') === 'blue-400' ? '#3b82f6' : getMethodColor(item.method).replace('text-', '') === 'yellow-400' ? '#eab308' : getMethodColor(item.method).replace('text-', '') === 'orange-400' ? '#f97316' : getMethodColor(item.method).replace('text-', '') === 'red-400' ? '#ef4444' : '#9ca3af' }}>
+              {item.method}
+            </span>
             <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2">
-              <span
-                className={`${viewDensity === 'compact' ? 'px-1.5 py-0.5 text-xs' : 'px-2 py-0.5 text-xs'} rounded font-medium flex-shrink-0`}
-                style={{
-                  backgroundColor: `${getMethodColor(item.method)}20`,
-                  color: getMethodColor(item.method)
-                }}
-              >
-                {item.method}
-              </span>
-              <span className={`${viewDensity === 'compact' ? 'text-xs' : 'text-sm'} flex-1 truncate`} style={{ color: 'var(--text-primary)' }} title={item.name}>
+              <span className="text-sm truncate block" style={{ color: 'var(--text-primary)' }} title={item.name}>
                 {item.name || 'Unnamed Request'}
               </span>
+              {item.url && (
+                <p className="text-xs mt-1 truncate" style={{ color: 'var(--text-muted)' }} title={item.url}>
+                  {item.url}
+                </p>
+              )}
             </div>
-            {item.url && (
-              <p className={`text-xs ${viewDensity === 'compact' ? 'mt-0.5' : 'mt-1'} truncate`} style={{ color: 'var(--text-muted)' }} title={item.url}>
-                {item.url}
-              </p>
-            )}
           </div>
 
           {/* Action buttons on hover */}
@@ -673,17 +685,14 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
                     duplicateRequest(item, collectionId);
                   }
                 }}
-                className="p-1.5 rounded transition-all"
+                className="transition-colors"
                 style={{ 
-                  backgroundColor: 'transparent',
                   color: 'var(--text-muted)'
                 }}
                 onMouseEnter={(e) => {
-                  e.currentTarget.style.backgroundColor = 'rgba(96, 165, 250, 0.1)';
                   e.currentTarget.style.color = '#60a5fa';
                 }}
                 onMouseLeave={(e) => {
-                  e.currentTarget.style.backgroundColor = 'transparent';
                   e.currentTarget.style.color = 'var(--text-muted)';
                 }}
                 title="Duplicate Request"
@@ -733,17 +742,14 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
                     }
                   );
                 }}
-                className="p-1.5 rounded transition-all"
+                className="transition-colors"
                 style={{ 
-                  backgroundColor: 'transparent',
                   color: 'var(--text-muted)'
                 }}
                 onMouseEnter={(e) => {
-                  e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.1)';
                   e.currentTarget.style.color = '#ef4444';
                 }}
                 onMouseLeave={(e) => {
-                  e.currentTarget.style.backgroundColor = 'transparent';
                   e.currentTarget.style.color = 'var(--text-muted)';
                 }}
                 title="Delete"
@@ -752,7 +758,6 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
               </button>
             </div>
           )}
-          </div>
           </div>
           
           {/* Drop indicator - after */}
@@ -941,7 +946,7 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
       </div>
 
       {/* Collections List */}
-      <div className="flex-1 overflow-y-auto">
+      <div ref={scrollContainerRef} className="flex-1 overflow-y-auto">
         {visibleCollections.length === 0 ? (
           <div className="p-6 text-center" style={{ color: 'var(--text-muted)' }}>
             <p className="text-sm">{searchTerm || methodFilter !== 'all' ? 'No collections match your search' : 'No collections yet'}</p>
@@ -1065,6 +1070,26 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
                     </div>
 
                     <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                      <button
+                        onClick={() => {
+                          if (onOpenCollection) {
+                            onOpenCollection(collection);
+                          }
+                        }}
+                        className="p-1.5 rounded transition-colors"
+                        style={{ color: 'var(--text-muted)' }}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.color = '#10b981';
+                          e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.color = 'var(--text-muted)';
+                          e.currentTarget.style.backgroundColor = 'transparent';
+                        }}
+                        title="Run Collection"
+                      >
+                        <Play className="w-3.5 h-3.5" />
+                      </button>
                       <button
                         onClick={() => duplicateCollection(collection)}
                         className="p-1.5 rounded transition-colors"

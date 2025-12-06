@@ -179,93 +179,22 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
     <div className="h-full flex flex-col overflow-hidden" style={{ backgroundColor: 'var(--bg-primary)' }}>
       {/* Header */}
       <div 
-        className="flex-shrink-0 px-4 py-3 border-b flex items-center justify-between"
+        className="flex-shrink-0 px-6 py-4 border-b flex items-center gap-3"
         style={{ borderColor: 'var(--border-color)' }}
       >
-        <div className="flex items-center gap-2">
-          <Settings className="w-5 h-5" style={{ color: 'var(--text-primary)' }} />
-          <h2 className="text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>
-            Collection Properties
-          </h2>
-          {hasUnsavedChanges && (
-            <span className="px-2 py-0.5 text-xs rounded" style={{ backgroundColor: '#f59e0b', color: 'white' }}>
-              Unsaved
-            </span>
-          )}
-        </div>
-        <div className="flex gap-2">
-          {hasUnsavedChanges && (
-            <>
-              <button
-                onClick={discardChanges}
-                disabled={isSaving}
-                className="flex items-center gap-2 px-3 py-2 rounded-md transition-colors"
-                style={{ 
-                  backgroundColor: 'var(--bg-tertiary)', 
-                  color: 'var(--text-muted)',
-                  opacity: isSaving ? 0.5 : 1,
-                  cursor: isSaving ? 'not-allowed' : 'pointer'
-                }}
-                onMouseEnter={(e) => {
-                  if (!isSaving) {
-                    e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
-                    e.currentTarget.style.color = 'var(--text-primary)';
-                  }
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
-                  e.currentTarget.style.color = 'var(--text-muted)';
-                }}
-                title="Discard changes"
-              >
-                <X className="w-4 h-4" />
-                Discard
-              </button>
-              <button
-                onClick={saveAll}
-                disabled={isSaving}
-                className="flex items-center gap-2 px-4 py-2 rounded-md transition-colors"
-                style={{ 
-                  backgroundColor: '#60a5fa', 
-                  color: 'white',
-                  opacity: isSaving ? 0.7 : 1,
-                  cursor: isSaving ? 'wait' : 'pointer'
-                }}
-                onMouseEnter={(e) => {
-                  if (!isSaving) {
-                    e.currentTarget.style.backgroundColor = '#3b82f6';
-                  }
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.backgroundColor = '#60a5fa';
-                }}
-                title="Save changes (Cmd+S)"
-              >
-                <Save className="w-4 h-4" />
-                {isSaving ? 'Saving...' : 'Save'}
-              </button>
-            </>
-          )}
-          <button
-            onClick={() => onRunCollection?.(collection)}
-            className="flex items-center gap-2 px-4 py-2 rounded-md transition-colors"
-            style={{ backgroundColor: '#10b981', color: 'white' }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = '#059669';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = '#10b981';
-            }}
-            title="Run collection"
-          >
-            <Play className="w-4 h-4" />
-            Run
-          </button>
-        </div>
+        <Settings className="w-5 h-5" style={{ color: 'var(--text-primary)' }} />
+        <h2 className="text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>
+          Collection Properties
+        </h2>
+        {hasUnsavedChanges && (
+          <span className="px-2 py-0.5 text-xs rounded" style={{ backgroundColor: '#f59e0b', color: 'white' }}>
+            Unsaved
+          </span>
+        )}
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-6">
+      <div className="flex-1 overflow-y-auto px-6 py-4 space-y-6 pb-24">
         {/* Collection Name */}
         <div>
           <label className="text-sm font-medium mb-2 block" style={{ color: 'var(--text-primary)' }}>
@@ -341,13 +270,6 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
             <label className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
               Collection Variables
             </label>
-            <button
-              onClick={() => setVariables([...variables, { key: '', value: '', enabled: true }])}
-              className="text-xs px-2 py-1 rounded"
-              style={{ backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-primary)' }}
-            >
-              + Add Variable
-            </button>
           </div>
           <div className="space-y-2">
             {variables.map((variable, index) => (
@@ -394,6 +316,8 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
                 }
               }}
               isNew={true}
+              isEnabled={false}
+              onEnabledChange={() => {}}
               keyInputRef={newVariableKeyRef}
             />
             
@@ -423,12 +347,91 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
           </div>
         </div>
 
-        {/* Collection Actions */}
-        <div className="pt-4 border-t" style={{ borderColor: 'var(--border-color)' }}>
-          <label className="text-sm font-medium mb-3 block" style={{ color: 'var(--text-primary)' }}>
-            Collection Actions
-          </label>
-          <div className="space-y-2">
+      </div>
+      
+      {/* Sticky Footer with Actions */}
+      <div 
+        className="flex-shrink-0 px-6 py-3 border-t"
+        style={{ 
+          borderColor: 'var(--border-color)',
+          backgroundColor: 'var(--bg-primary)',
+          boxShadow: '0 -2px 8px rgba(0, 0, 0, 0.1)'
+        }}
+      >
+        <div className="flex items-center gap-3">
+          {/* Primary Actions */}
+          <div className="flex-1 flex gap-2">
+            {hasUnsavedChanges && (
+              <>
+                <button
+                  onClick={discardChanges}
+                  disabled={isSaving}
+                  className="flex items-center gap-2 px-4 py-2 rounded-md transition-colors text-sm font-medium"
+                  style={{ 
+                    backgroundColor: 'var(--bg-tertiary)', 
+                    color: 'var(--text-muted)',
+                    opacity: isSaving ? 0.5 : 1,
+                    cursor: isSaving ? 'not-allowed' : 'pointer'
+                  }}
+                  onMouseEnter={(e) => {
+                    if (!isSaving) {
+                      e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
+                      e.currentTarget.style.color = 'var(--text-primary)';
+                    }
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
+                    e.currentTarget.style.color = 'var(--text-muted)';
+                  }}
+                  title="Discard changes"
+                >
+                  <X className="w-4 h-4" />
+                  Discard
+                </button>
+                <button
+                  onClick={saveAll}
+                  disabled={isSaving}
+                  className="flex items-center gap-2 px-5 py-2 rounded-md transition-colors text-sm font-medium"
+                  style={{ 
+                    backgroundColor: '#60a5fa', 
+                    color: 'white',
+                    opacity: isSaving ? 0.7 : 1,
+                    cursor: isSaving ? 'wait' : 'pointer'
+                  }}
+                  onMouseEnter={(e) => {
+                    if (!isSaving) {
+                      e.currentTarget.style.backgroundColor = '#3b82f6';
+                    }
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.backgroundColor = '#60a5fa';
+                  }}
+                  title="Save changes (Cmd+S)"
+                >
+                  <Save className="w-4 h-4" />
+                  {isSaving ? 'Saving...' : 'Save'}
+                </button>
+              </>
+            )}
+            <button
+              onClick={() => onRunCollection?.(collection)}
+              className="flex items-center gap-2 px-5 py-2 rounded-md transition-colors text-sm font-medium"
+              style={{ backgroundColor: '#10b981', color: 'white' }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = '#059669';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = '#10b981';
+              }}
+              title="Run collection"
+            >
+              <Play className="w-4 h-4" />
+              Run
+            </button>
+          </div>
+          
+          {/* Secondary Actions */}
+          <div className="flex gap-2 border-l pl-3" style={{ borderColor: 'var(--border-color)' }}>
             <button
               onClick={async () => {
                 try {
@@ -440,21 +443,24 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
                   toast.error('Failed to export collection');
                 }
               }}
-              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-md transition-colors text-sm font-medium"
+              className="flex items-center gap-2 px-4 py-2 rounded-md transition-colors text-sm font-medium"
               style={{ 
-                backgroundColor: 'var(--bg-tertiary)',
-                color: 'var(--text-primary)',
+                backgroundColor: 'transparent',
+                color: 'var(--text-secondary)',
                 border: '1px solid var(--border-color)'
               }}
               onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
+                e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
+                e.currentTarget.style.color = 'var(--text-primary)';
               }}
               onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
+                e.currentTarget.style.backgroundColor = 'transparent';
+                e.currentTarget.style.color = 'var(--text-secondary)';
               }}
+              title="Export collection as JSON"
             >
               <FileText className="w-4 h-4" />
-              Export Collection
+              Export
             </button>
             
             <button
@@ -482,21 +488,24 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
                   }
                 );
               }}
-              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-md transition-colors text-sm font-medium"
+              className="flex items-center gap-2 px-4 py-2 rounded-md transition-colors text-sm font-medium"
               style={{ 
-                backgroundColor: 'var(--bg-tertiary)',
+                backgroundColor: 'transparent',
                 color: '#ef4444',
                 border: '1px solid var(--border-color)'
               }}
               onMouseEnter={(e) => {
                 e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.1)';
+                e.currentTarget.style.borderColor = '#ef4444';
               }}
               onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
+                e.currentTarget.style.backgroundColor = 'transparent';
+                e.currentTarget.style.borderColor = 'var(--border-color)';
               }}
+              title="Delete this collection"
             >
               <X className="w-4 h-4" />
-              Delete Collection
+              Delete
             </button>
           </div>
         </div>

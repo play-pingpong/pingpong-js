@@ -155,6 +155,7 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
           });
         },
         onCancel: () => isCancelledRef.current,
+        onPause: () => isPausedRef.current,
       };
 
       const runResult = await runner.runCollection(collection, options);
@@ -281,15 +282,35 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
   const retryFailed = async () => {
     if (!result) return;
     
-    const failedRequests = result.results.filter(r => !r.passed && r.status !== 0);
-    if (failedRequests.length === 0) {
+    // Find failed requests (not passed, and not still pending or cancelled)
+    const failedRequestResults = result.results.filter(r => 
+      !r.passed && r.statusText !== 'Pending' && r.statusText !== 'Cancelled'
+    );
+    
+    if (failedRequestResults.length === 0) {
       toast('No failed requests to retry');
       return;
     }
     
-    // Reset only failed requests to pending
+    setIsRunning(true);
+    isCancelledRef.current = false;
+    setIsPaused(false);
+    isPausedRef.current = false;
+    
+    // Get the actual failed request objects from collection
+    const allRequests = flattenRequests(collection);
+    const failedRequestIds = new Set(failedRequestResults.map(r => r.requestId));
+    const requestsToRetry = allRequests.filter(req => failedRequestIds.has(req.id));
+    
+    if (requestsToRetry.length === 0) {
+      toast.error('Failed requests not found in collection');
+      setIsRunning(false);
+      return;
+    }
+    
+    // Reset only failed requests to pending, keep passed ones
     const updatedResults = result.results.map((reqResult) => {
-      if (!reqResult.passed && reqResult.status !== 0) {
+      if (!reqResult.passed && reqResult.statusText !== 'Pending' && reqResult.statusText !== 'Cancelled') {
         return {
           ...reqResult,
           status: 0,
@@ -306,8 +327,95 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
       status: 'running',
     });
     
-    // Re-run the collection (it will skip already passed requests)
-    runCollection();
+    setCurrentRunningRequestId(requestsToRetry.length > 0 ? requestsToRetry[0].id : null);
+    
+    try {
+      const runner = new CollectionRunner();
+      const options: CollectionRunnerOptions = {
+        stopOnError,
+        environment,
+        timeout: 30000,
+        delay,
+        onProgress: (progressResult: any, index: number, total: number) => {
+          if (isCancelledRef.current) {
+            return;
+          }
+          
+          const nextRequestIndex = index < total ? index : null;
+          const nextRequestId = nextRequestIndex !== null && requestsToRetry[nextRequestIndex] 
+            ? requestsToRetry[nextRequestIndex].id 
+            : null;
+          setCurrentRunningRequestId(nextRequestId);
+          
+          setResult((prev: any) => {
+            if (!prev) return null;
+            const updatedResultsList = prev.results.map((r: any) =>
+              r.requestId === progressResult.requestId ? progressResult : r
+            );
+            const passedCount = updatedResultsList.filter((r: any) => r.passed && r.status !== 0).length;
+            const failedCount = updatedResultsList.filter((r: any) => !r.passed && r.status !== 0).length;
+            return {
+              ...prev,
+              results: updatedResultsList,
+              passedRequests: passedCount,
+              failedRequests: failedCount,
+            };
+          });
+        },
+        onCancel: () => isCancelledRef.current,
+        onPause: () => isPausedRef.current,
+      };
+      
+      // Create a temporary collection with only failed requests
+      const retryCollection = {
+        ...collection,
+        requests: requestsToRetry,
+        folders: [], // Clear folders for simplicity
+      };
+      
+      await runner.runCollection(retryCollection, options);
+      
+      if (isCancelledRef.current) {
+        setResult((prev: any) => {
+          if (!prev) return null;
+          return {
+            ...prev,
+            status: 'cancelled',
+            endTime: Date.now(),
+          };
+        });
+        setCurrentRunningRequestId(null);
+        return;
+      }
+      
+      setResult((prev: any) => {
+        if (!prev) return null;
+        return {
+          ...prev,
+          status: 'completed',
+          endTime: Date.now(),
+        };
+      });
+      setCurrentRunningRequestId(null);
+      
+      const finalResult = result as any;
+      const finalPassedCount = finalResult.results.filter((r: any) => r.passed && r.status !== 0).length;
+      const finalFailedCount = finalResult.results.filter((r: any) => !r.passed && r.status !== 0).length;
+      
+      toast.success(
+        `Retry completed: ${finalPassedCount}/${finalResult.totalRequests} passed`
+      );
+    } catch (error) {
+      console.error('Retry failed:', error);
+      setCurrentRunningRequestId(null);
+      if (!isCancelledRef.current) {
+        toast.error(
+          `Retry failed: ${error instanceof Error ? error.message : String(error)}`
+        );
+      }
+    } finally {
+      setIsRunning(false);
+    }
   };
 
   const resetResults = () => {
@@ -435,18 +543,11 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
 
   return (
     <div className="h-full flex flex-col" style={{ backgroundColor: 'var(--bg-primary)', color: 'var(--text-primary)' }}>
-      {/* Header - Aligned with sidebar tabs */}
+      {/* Header */}
       <div
-        className="flex-shrink-0 border-b"
-        style={{ 
-          borderColor: 'var(--border-color)',
-          padding: '8px 12px',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '8px'
-        }}
+        className="px-6 py-4 border-b flex-shrink-0"
+        style={{ borderColor: 'var(--border-color)' }}
       >
-        {/* Collection Name */}
         <div className="flex items-center gap-3">
           {onClose && (
             <button
@@ -466,263 +567,74 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
               <ArrowLeft className="w-4 h-4" />
             </button>
           )}
-          <h2 className="text-lg font-semibold">{collection.name}</h2>
-        </div>
-
-        {/* Options */}
-        {(!result || isRunning) && (
-          <>
-            <div>
-              <span className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>Options</span>
-            </div>
-            <div className="flex items-center gap-3">
-              {/* Delay Input */}
-              <div className="flex items-center gap-1">
-                <label className="text-xs" style={{ color: 'var(--text-muted)' }}>Delay (ms):</label>
-                <div className="flex items-center border rounded-md" style={{ borderColor: 'var(--border-color)', backgroundColor: 'var(--bg-secondary)' }}>
-                  <input
-                    type="number"
-                    min="0"
-                    max="5000"
-                    step="50"
-                    value={delay}
-                    onChange={(e) => {
-                      const val = Math.max(0, Math.min(5000, Number(e.target.value) || 0));
-                      setDelay(val);
-                    }}
-                    disabled={isRunning}
-                    className="px-2 py-1 text-xs w-20 text-right border-0 outline-none"
-                    style={{ 
-                      backgroundColor: 'transparent', 
-                      color: isRunning ? 'var(--text-muted)' : 'var(--text-primary)',
-                      opacity: isRunning ? 0.5 : 1,
-                      cursor: isRunning ? 'not-allowed' : 'text'
-                    }}
-                  />
-                  <div className="flex flex-col border-l" style={{ borderColor: 'var(--border-color)' }}>
-                    <button
-                      type="button"
-                      onClick={() => setDelay(Math.min(5000, delay + 50))}
-                      disabled={isRunning}
-                      className="p-0.5 hover:bg-opacity-50 transition-colors"
-                      style={{ 
-                        color: isRunning ? 'var(--text-muted)' : 'var(--text-muted)',
-                        opacity: isRunning ? 0.5 : 1,
-                        cursor: isRunning ? 'not-allowed' : 'pointer'
-                      }}
-                      onMouseEnter={(e) => {
-                        if (!isRunning) {
-                          e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
-                          e.currentTarget.style.color = 'var(--text-primary)';
-                        }
-                      }}
-                      onMouseLeave={(e) => {
-                        if (!isRunning) {
-                          e.currentTarget.style.backgroundColor = 'transparent';
-                          e.currentTarget.style.color = 'var(--text-muted)';
-                        }
-                      }}
-                    >
-                      <ChevronUp className="w-3 h-3" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setDelay(Math.max(0, delay - 50))}
-                      disabled={isRunning}
-                      className="p-0.5 hover:bg-opacity-50 transition-colors"
-                      style={{ 
-                        color: isRunning ? 'var(--text-muted)' : 'var(--text-muted)',
-                        opacity: isRunning ? 0.5 : 1,
-                        cursor: isRunning ? 'not-allowed' : 'pointer'
-                      }}
-                      onMouseEnter={(e) => {
-                        if (!isRunning) {
-                          e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
-                          e.currentTarget.style.color = 'var(--text-primary)';
-                        }
-                      }}
-                      onMouseLeave={(e) => {
-                        if (!isRunning) {
-                          e.currentTarget.style.backgroundColor = 'transparent';
-                          e.currentTarget.style.color = 'var(--text-muted)';
-                        }
-                      }}
-                    >
-                      <ChevronDown className="w-3 h-3" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Stop on Error Checkbox */}
-              <label className="flex items-center gap-2 text-sm cursor-pointer" style={{ opacity: isRunning ? 0.5 : 1, cursor: isRunning ? 'not-allowed' : 'pointer' }}>
-                <input
-                  type="checkbox"
-                  checked={stopOnError}
-                  onChange={(e) => setStopOnError(e.target.checked)}
-                  disabled={isRunning}
-                  className="w-4 h-4 rounded"
-                />
-                <span>Stop on error</span>
-              </label>
-            </div>
-
-            {/* Run/Pause/Resume/Cancel Buttons - Full Width */}
-            <div className="w-full flex gap-2">
-              {!isRunning && (
-                <button
-                  onClick={runCollection}
-                  className="flex-1 px-3 py-1.5 text-xs rounded-md transition-colors flex items-center justify-center gap-1"
-                  style={{ backgroundColor: '#10b981', color: 'white' }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.backgroundColor = '#059669';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.backgroundColor = '#10b981';
-                  }}
-                >
-                  <Play className="w-3 h-3" />
-                  Run
-                </button>
-              )}
-
-              {isRunning && !isPaused && (
-                <>
-                  <button
-                    onClick={handlePause}
-                    className="flex-1 px-3 py-1.5 text-xs rounded-md transition-colors flex items-center justify-center gap-1"
-                    style={{ backgroundColor: '#f59e0b', color: 'white' }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.backgroundColor = '#d97706';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.backgroundColor = '#f59e0b';
-                    }}
-                  >
-                    <Pause className="w-3 h-3" />
-                    Pause
-                  </button>
-                  <button
-                    onClick={handleCancel}
-                    className="flex-1 px-3 py-1.5 text-xs rounded-md transition-colors flex items-center justify-center gap-1"
-                    style={{ backgroundColor: '#ef4444', color: 'white' }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.backgroundColor = '#dc2626';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.backgroundColor = '#ef4444';
-                    }}
-                  >
-                    <StopCircle className="w-3 h-3" />
-                    Cancel
-                  </button>
-                </>
-              )}
-
-              {isRunning && isPaused && (
-                <>
-                  <button
-                    onClick={handleResume}
-                    className="flex-1 px-3 py-1.5 text-xs rounded-md transition-colors flex items-center justify-center gap-1"
-                    style={{ backgroundColor: '#10b981', color: 'white' }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.backgroundColor = '#059669';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.backgroundColor = '#10b981';
-                    }}
-                  >
-                    <Play className="w-3 h-3" />
-                    Resume
-                  </button>
-                  <button
-                    onClick={handleCancel}
-                    className="flex-1 px-3 py-1.5 text-xs rounded-md transition-colors flex items-center justify-center gap-1"
-                    style={{ backgroundColor: '#ef4444', color: 'white' }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.backgroundColor = '#dc2626';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.backgroundColor = '#ef4444';
-                    }}
-                  >
-                    <StopCircle className="w-3 h-3" />
-                    Cancel
-                  </button>
-                </>
-              )}
-            </div>
-          </>
-        )}
-
-        {/* Results Actions */}
-        {result && !isRunning && (
-          <div className="space-y-2 w-full">
-            <div className="flex items-center gap-2">
-              <button
-                onClick={exportResults}
-                className="flex-1 px-3 py-1.5 text-xs rounded-md transition-colors flex items-center justify-center gap-1"
-                style={{ backgroundColor: '#60a5fa', color: 'white' }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.backgroundColor = '#3b82f6';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.backgroundColor = '#60a5fa';
-                }}
-              >
-                <Download className="w-3 h-3" />
-                Export
-              </button>
-              <button
-                onClick={resetResults}
-                className="flex-1 px-3 py-1.5 text-xs rounded-md transition-colors flex items-center justify-center gap-1"
-                style={{ backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-muted)' }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
-                  e.currentTarget.style.color = 'var(--text-primary)';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
-                  e.currentTarget.style.color = 'var(--text-muted)';
-                }}
-              >
-                <RotateCcw className="w-3 h-3" />
-                Reset
-              </button>
-            </div>
-            {result.failedRequests > 0 && (
-              <button
-                onClick={retryFailed}
-                className="w-full px-3 py-1.5 text-xs rounded-md transition-colors flex items-center justify-center gap-1"
-                style={{ backgroundColor: '#f59e0b', color: 'white' }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.backgroundColor = '#d97706';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.backgroundColor = '#f59e0b';
-                }}
-              >
-                <RefreshCw className="w-3 h-3" />
-                Retry {result.failedRequests} Failed Request{result.failedRequests !== 1 ? 's' : ''}
-              </button>
-            )}
+          <h2 className="text-base font-semibold truncate flex-1">{collection.name}</h2>
+          <div 
+            className="text-xs px-2 py-1 rounded flex-shrink-0" 
+            style={{ backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-muted)' }}
+          >
+            {collection.requests.length} {collection.requests.length !== 1 ? 'Requests' : 'Request'}
           </div>
-        )}
+        </div>
       </div>
 
-      {/* Results */}
-      <div ref={resultsContainerRef} className="flex-1 overflow-y-auto scrollbar-thin">
-        {!result && !isRunning && (
-          <div className="p-6 text-center" style={{ color: 'var(--text-muted)' }}>
-            <p className="text-sm">Click "Run" to execute the collection</p>
-            <p className="text-xs mt-2">All requests will be executed in order</p>
+      {/* Summary Section - Sticky at top when results exist */}
+      {result && (
+        <div 
+          className="sticky top-0 z-10 px-6 pt-4 pb-3 border-b"
+          style={{
+            backgroundColor: 'var(--bg-primary)',
+            borderColor: 'var(--border-color)',
+          }}
+        >
+          <div
+            className="p-4 rounded-md border"
+            style={{
+              backgroundColor: 'var(--bg-secondary)',
+              borderColor: 'var(--border-color)',
+            }}
+          >
+            <h3 className="text-sm font-semibold mb-3">Summary</h3>
+            <div className="grid grid-cols-4 gap-4">
+              <div className="flex flex-col">
+                <p className="text-xs mb-1" style={{ color: 'var(--text-muted)' }}>
+                  Total
+                </p>
+                <p className="text-2xl font-bold">{result.totalRequests}</p>
+              </div>
+              <div className="flex flex-col">
+                <p className="text-xs mb-1" style={{ color: 'var(--text-muted)' }}>
+                  Passed
+                </p>
+                <p className="text-2xl font-bold" style={{ color: '#10b981' }}>
+                  {result.passedRequests}
+                </p>
+              </div>
+              <div className="flex flex-col">
+                <p className="text-xs mb-1" style={{ color: 'var(--text-muted)' }}>
+                  Failed
+                </p>
+                <p className="text-2xl font-bold" style={{ color: '#ef4444' }}>
+                  {result.failedRequests}
+                </p>
+              </div>
+              <div className="flex flex-col">
+                <p className="text-xs mb-1" style={{ color: 'var(--text-muted)' }}>
+                  Duration
+                </p>
+                <p className="text-2xl font-bold">
+                  {result.duration ? `${(result.duration / 1000).toFixed(2)}s` : '-'}
+                </p>
+              </div>
+            </div>
           </div>
-        )}
+        </div>
+      )}
 
-
-        {result && (
-          <div className="p-6 space-y-4">
-            {/* Summary */}
+      {/* Content */}
+      <div className="flex-1 overflow-y-auto scrollbar-thin" style={{ paddingBottom: '80px' }}>
+        {!result && !isRunning && (
+          <div className="px-6 py-4">
+            {/* Options Section */}
             <div
               className="p-4 rounded-md border"
               style={{
@@ -730,41 +642,97 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
                 borderColor: 'var(--border-color)',
               }}
             >
-              <div className="grid grid-cols-4 gap-4">
-                <div className="flex flex-col">
-                  <p className="text-xs mb-1" style={{ color: 'var(--text-muted)' }}>
-                    Total
-                  </p>
-                  <p className="text-lg font-bold">{result.totalRequests}</p>
+              <h3 className="text-sm font-semibold mb-3">Options</h3>
+              <div className="space-y-3">
+                {/* Delay Input */}
+                <div className="flex items-center gap-3">
+                  <label className="text-xs flex-shrink-0" style={{ color: 'var(--text-muted)', width: '100px' }}>
+                    Delay (ms):
+                  </label>
+                  <div className="flex items-center border rounded-md flex-1 max-w-xs" style={{ borderColor: 'var(--border-color)', backgroundColor: 'var(--bg-primary)' }}>
+                    <input
+                      type="number"
+                      min="0"
+                      max="5000"
+                      step="50"
+                      value={delay}
+                      onChange={(e) => {
+                        const val = Math.max(0, Math.min(5000, Number(e.target.value) || 0));
+                        setDelay(val);
+                      }}
+                      className="px-3 py-1.5 text-xs flex-1 border-0 outline-none"
+                      style={{ 
+                        backgroundColor: 'transparent', 
+                        color: 'var(--text-primary)',
+                      }}
+                    />
+                    <div className="flex flex-col border-l" style={{ borderColor: 'var(--border-color)' }}>
+                      <button
+                        type="button"
+                        onClick={() => setDelay(Math.min(5000, delay + 50))}
+                        className="p-1 hover:bg-opacity-50 transition-colors"
+                        style={{ color: 'var(--text-muted)' }}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
+                          e.currentTarget.style.color = 'var(--text-primary)';
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.backgroundColor = 'transparent';
+                          e.currentTarget.style.color = 'var(--text-muted)';
+                        }}
+                      >
+                        <ChevronUp className="w-3 h-3" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDelay(Math.max(0, delay - 50))}
+                        className="p-1 hover:bg-opacity-50 transition-colors border-t"
+                        style={{ 
+                          color: 'var(--text-muted)',
+                          borderColor: 'var(--border-color)',
+                        }}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
+                          e.currentTarget.style.color = 'var(--text-primary)';
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.backgroundColor = 'transparent';
+                          e.currentTarget.style.color = 'var(--text-muted)';
+                        }}
+                      >
+                        <ChevronDown className="w-3 h-3" />
+                      </button>
+                    </div>
+                  </div>
                 </div>
-                <div className="flex flex-col">
-                  <p className="text-xs mb-1" style={{ color: 'var(--text-muted)' }}>
-                    Passed
-                  </p>
-                  <p className="text-lg font-bold" style={{ color: '#10b981' }}>
-                    {result.passedRequests}
-                  </p>
-                </div>
-                <div className="flex flex-col">
-                  <p className="text-xs mb-1" style={{ color: 'var(--text-muted)' }}>
-                    Failed
-                  </p>
-                  <p className="text-lg font-bold" style={{ color: '#ef4444' }}>
-                    {result.failedRequests}
-                  </p>
-                </div>
-                <div className="flex flex-col">
-                  <p className="text-xs mb-1" style={{ color: 'var(--text-muted)' }}>
-                    Duration
-                  </p>
-                  <p className="text-lg font-bold">
-                    {result.duration ? `${(result.duration / 1000).toFixed(2)}s` : '-'}
-                  </p>
+
+                {/* Stop on Error */}
+                <div className="flex items-center gap-3">
+                  <label className="text-xs flex-shrink-0" style={{ color: 'var(--text-muted)', width: '100px' }}>
+                    Stop on error:
+                  </label>
+                  <input
+                    type="checkbox"
+                    id="stop-on-error"
+                    checked={stopOnError}
+                    onChange={(e) => setStopOnError(e.target.checked)}
+                    className="rounded cursor-pointer"
+                  />
                 </div>
               </div>
             </div>
 
+            {/* Empty State Message */}
+            <div className="text-center py-8" style={{ color: 'var(--text-muted)' }}>
+              <p className="text-sm">Click "Run" to execute all requests in this collection</p>
+              <p className="text-xs mt-2">Results will be displayed here</p>
+            </div>
+          </div>
+        )}
 
+        {/* Results */}
+        {result && (
+          <div className="px-6 py-4">
             {/* Requests Results */}
             <div className="space-y-2">
               <h3 className="text-sm font-semibold">Request Results</h3>
@@ -867,91 +835,253 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
                       )}
                     </div>
 
-                  {/* Request Details */}
-                  {expandedRequests.has(reqResult.requestId) && (
-                    <div
-                      className="px-4 py-3 space-y-3 border-t"
-                      style={{ borderColor: 'var(--border-color)' }}
-                    >
-                      {/* Status */}
-                      <div>
-                        <p className="text-xs font-semibold mb-1">Status</p>
-                        <p className="text-xs font-mono">{reqResult.status} {reqResult.statusText}</p>
-                      </div>
-
-                      {/* Response Time */}
-                      <div>
-                        <p className="text-xs font-semibold mb-1 flex items-center gap-1">
-                          <Clock className="w-3 h-3" />
-                          Response Time
-                        </p>
-                        <p className="text-xs font-mono">{reqResult.time}ms</p>
-                      </div>
-
-                      {/* Size */}
-                      <div>
-                        <p className="text-xs font-semibold mb-1">Size</p>
-                        <p className="text-xs font-mono">{(reqResult.size / 1024).toFixed(2)} KB</p>
-                      </div>
-
-                      {/* Assertions */}
-                      {reqResult.assertions && reqResult.assertions.length > 0 && (
+                    {/* Request Details */}
+                    {expandedRequests.has(reqResult.requestId) && (
+                      <div
+                        className="px-4 py-3 space-y-3 border-t"
+                        style={{ borderColor: 'var(--border-color)' }}
+                      >
+                        {/* Status */}
                         <div>
-                          <p className="text-xs font-semibold mb-1">Assertions</p>
-                          <div className="space-y-1">
-                            {reqResult.assertions.map((assertion: any, idx: number) => (
-                              <div
-                                key={idx}
-                                className="text-xs flex items-start gap-2 p-2 rounded"
-                                style={{
-                                  backgroundColor: assertion.passed
-                                    ? 'rgba(16, 185, 129, 0.1)'
-                                    : 'rgba(239, 68, 68, 0.1)',
-                                }}
-                              >
-                                {assertion.passed ? (
-                                  <CheckCircle className="w-3 h-3 mt-0.5" style={{ color: '#10b981' }} />
-                                ) : (
-                                  <AlertCircle className="w-3 h-3 mt-0.5" style={{ color: '#ef4444' }} />
-                                )}
-                                <span>{assertion.message}</span>
-                              </div>
-                            ))}
-                          </div>
+                          <p className="text-xs font-semibold mb-1">Status</p>
+                          <p className="text-xs font-mono">{reqResult.status} {reqResult.statusText}</p>
                         </div>
-                      )}
 
-                      {/* Extracted Variables */}
-                      {reqResult.extractedVariables && Object.keys(reqResult.extractedVariables).length > 0 && (
+                        {/* Response Time */}
                         <div>
-                          <p className="text-xs font-semibold mb-1">Extracted Variables</p>
-                          <div className="space-y-1">
-                            {Object.entries(reqResult.extractedVariables).map(([key, value]) => (
-                              <div key={key} className="text-xs font-mono" style={{ color: '#60a5fa' }}>
-                                ${key} = {String(value)}
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Error */}
-                      {reqResult.error && (
-                        <div>
-                          <p className="text-xs font-semibold mb-1" style={{ color: '#ef4444' }}>
-                            Error
+                          <p className="text-xs font-semibold mb-1 flex items-center gap-1">
+                            <Clock className="w-3 h-3" />
+                            Response Time
                           </p>
-                          <p className="text-xs" style={{ color: '#fca5a5' }}>
-                            {reqResult.error}
-                          </p>
+                          <p className="text-xs font-mono">{reqResult.time}ms</p>
                         </div>
-                      )}
-                    </div>
-                  )}
-                </div>
+
+                        {/* Size */}
+                        <div>
+                          <p className="text-xs font-semibold mb-1">Size</p>
+                          <p className="text-xs font-mono">{(reqResult.size / 1024).toFixed(2)} KB</p>
+                        </div>
+
+                        {/* Assertions */}
+                        {reqResult.assertions && reqResult.assertions.length > 0 && (
+                          <div>
+                            <p className="text-xs font-semibold mb-1">Assertions</p>
+                            <div className="space-y-1">
+                              {reqResult.assertions.map((assertion: any, idx: number) => (
+                                <div
+                                  key={idx}
+                                  className="text-xs flex items-start gap-2 p-2 rounded"
+                                  style={{
+                                    backgroundColor: assertion.passed
+                                      ? 'rgba(16, 185, 129, 0.1)'
+                                      : 'rgba(239, 68, 68, 0.1)',
+                                  }}
+                                >
+                                  {assertion.passed ? (
+                                    <CheckCircle className="w-3 h-3 mt-0.5" style={{ color: '#10b981' }} />
+                                  ) : (
+                                    <AlertCircle className="w-3 h-3 mt-0.5" style={{ color: '#ef4444' }} />
+                                  )}
+                                  <span>{assertion.message}</span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Extracted Variables */}
+                        {reqResult.extractedVariables && Object.keys(reqResult.extractedVariables).length > 0 && (
+                          <div>
+                            <p className="text-xs font-semibold mb-1">Extracted Variables</p>
+                            <div className="space-y-1">
+                              {Object.entries(reqResult.extractedVariables).map(([key, value]) => (
+                                <div key={key} className="text-xs font-mono" style={{ color: '#60a5fa' }}>
+                                  ${key} = {String(value)}
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Error */}
+                        {reqResult.error && (
+                          <div>
+                            <p className="text-xs font-semibold mb-1" style={{ color: '#ef4444' }}>
+                              Error
+                            </p>
+                            <p className="text-xs" style={{ color: '#fca5a5' }}>
+                              {reqResult.error}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 );
               })}
             </div>
+          </div>
+        )}
+      </div>
+
+      {/* Sticky Action Footer */}
+      <div 
+        className="flex-shrink-0 border-t px-6 py-3" 
+        style={{ 
+          borderColor: 'var(--border-color)',
+          backgroundColor: 'var(--bg-primary)',
+          boxShadow: '0 -2px 8px rgba(0, 0, 0, 0.1)'
+        }}
+      >
+        {/* Run Button (Initial State) */}
+        {!isRunning && !result && (
+          <button
+            onClick={runCollection}
+            className="w-full px-4 py-2 text-sm font-medium rounded-md transition-colors flex items-center justify-center gap-2"
+            style={{ backgroundColor: '#10b981', color: 'white' }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.backgroundColor = '#059669';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.backgroundColor = '#10b981';
+            }}
+          >
+            <Play className="w-4 h-4" />
+            Run Collection
+          </button>
+        )}
+
+        {/* Pause/Cancel Buttons (Running State) */}
+        {isRunning && !isPaused && (
+          <div className="flex gap-3">
+            <button
+              onClick={handlePause}
+              className="flex-1 px-4 py-2 text-sm font-medium rounded-md transition-colors flex items-center justify-center gap-2"
+              style={{ backgroundColor: '#f59e0b', color: 'white' }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = '#d97706';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = '#f59e0b';
+              }}
+            >
+              <Pause className="w-4 h-4" />
+              Pause
+            </button>
+            <button
+              onClick={handleCancel}
+              className="flex-1 px-4 py-2 text-sm font-medium rounded-md transition-colors flex items-center justify-center gap-2 border"
+              style={{ 
+                backgroundColor: 'transparent', 
+                color: 'var(--text-primary)',
+                borderColor: 'var(--border-color)'
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = 'transparent';
+              }}
+            >
+              <StopCircle className="w-4 h-4" />
+              Cancel
+            </button>
+          </div>
+        )}
+
+        {/* Resume/Cancel Buttons (Paused State) */}
+        {isRunning && isPaused && (
+          <div className="flex gap-3">
+            <button
+              onClick={handleResume}
+              className="flex-1 px-4 py-2 text-sm font-medium rounded-md transition-colors flex items-center justify-center gap-2"
+              style={{ backgroundColor: '#10b981', color: 'white' }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = '#059669';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = '#10b981';
+              }}
+            >
+              <Play className="w-4 h-4" />
+              Resume
+            </button>
+            <button
+              onClick={handleCancel}
+              className="flex-1 px-4 py-2 text-sm font-medium rounded-md transition-colors flex items-center justify-center gap-2 border"
+              style={{ 
+                backgroundColor: 'transparent', 
+                color: 'var(--text-primary)',
+                borderColor: 'var(--border-color)'
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = 'transparent';
+              }}
+            >
+              <StopCircle className="w-4 h-4" />
+              Cancel
+            </button>
+          </div>
+        )}
+
+        {/* Export/Reset Buttons (Completed State) */}
+        {result && !isRunning && (
+          <div className="flex gap-3">
+            <button
+              onClick={exportResults}
+              className="flex-1 px-4 py-2 text-sm font-medium rounded-md transition-colors flex items-center justify-center gap-2"
+              style={{ backgroundColor: '#60a5fa', color: 'white' }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = '#3b82f6';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = '#60a5fa';
+              }}
+            >
+              <Download className="w-4 h-4" />
+              Export Results
+            </button>
+            <button
+              onClick={resetResults}
+              className="flex-1 px-4 py-2 text-sm font-medium rounded-md transition-colors flex items-center justify-center gap-2 border"
+              style={{ 
+                backgroundColor: 'transparent', 
+                color: 'var(--text-primary)',
+                borderColor: 'var(--border-color)'
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = 'transparent';
+              }}
+            >
+              <RotateCcw className="w-4 h-4" />
+              Reset
+            </button>
+            {result.failedRequests > 0 && (
+              <button
+                onClick={retryFailed}
+                className="px-4 py-2 text-sm font-medium rounded-md transition-colors flex items-center justify-center gap-2 border flex-shrink-0"
+                style={{ 
+                  backgroundColor: 'transparent', 
+                  color: '#f59e0b',
+                  borderColor: '#f59e0b'
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.backgroundColor = 'rgba(245, 158, 11, 0.1)';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.backgroundColor = 'transparent';
+                }}
+              >
+                <RefreshCw className="w-4 h-4" />
+                Retry ({result.failedRequests})
+              </button>
+            )}
           </div>
         )}
       </div>
