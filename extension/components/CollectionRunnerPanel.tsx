@@ -58,13 +58,20 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
   const [stopOnError, setStopOnError] = useState(false);
   const [delay, setDelay] = useState(0);
   const [currentRunningRequestId, setCurrentRunningRequestId] = useState<string | null>(null);
-  const [runSettings, setRunSettings] = useState<{ stopOnError: boolean; delay: number } | null>(null);
+  const [runSettings, setRunSettings] = useState<{ stopOnError: boolean; delay: number; parallel: boolean; maxConcurrent: number } | null>(null);
   const [selectedRequests, setSelectedRequests] = useState<Set<string>>(new Set());
-  const [showRequestSelection, setShowRequestSelection] = useState(false);
+  const [isParallel, setIsParallel] = useState(false);
+  const [maxConcurrent, setMaxConcurrent] = useState(5);
   const isCancelledRef = useRef(false);
   const isPausedRef = useRef(false);
   const runningRequestRef = useRef<HTMLDivElement | null>(null);
   const resultsContainerRef = useRef<HTMLDivElement | null>(null);
+
+  // Initialize selected requests with all requests
+  useEffect(() => {
+    const allRequests = flattenRequests(collection);
+    setSelectedRequests(new Set(allRequests.map(r => r.id)));
+  }, [collection]);
 
   // Auto-scroll to running request
   useEffect(() => {
@@ -82,11 +89,18 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
   const runCollection = async () => {
     setIsRunning(true);
     isCancelledRef.current = false;
-    setRunSettings({ stopOnError, delay });
+    setRunSettings({ stopOnError, delay, parallel: isParallel, maxConcurrent });
     
-    // Initialize all requests in pending state
+    // Get selected requests only
     const allRequests = flattenRequests(collection);
-    const initialResults: RequestRunResult[] = allRequests.map((req) => ({
+    const requestsToRun = allRequests.filter(req => selectedRequests.has(req.id));
+    
+    if (requestsToRun.length === 0) {
+      toast.error('No requests selected');
+      setIsRunning(false);
+      return;
+    }
+    const initialResults: RequestRunResult[] = requestsToRun.map((req) => ({
       requestId: req.id,
       requestName: req.name,
       method: req.method,
@@ -106,7 +120,7 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
       collectionId: collection.id,
       collectionName: collection.name,
       startTime: Date.now(),
-      totalRequests: allRequests.length,
+      totalRequests: requestsToRun.length,
       passedRequests: 0,
       failedRequests: 0,
       results: initialResults,
@@ -115,8 +129,34 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
     };
 
     setResult(initialResult);
-    setCurrentRunningRequestId(allRequests.length > 0 ? allRequests[0].id : null);
+    setCurrentRunningRequestId(requestsToRun.length > 0 ? requestsToRun[0].id : null);
 
+    try {
+      if (isParallel) {
+        await runParallel(requestsToRun, initialResult);
+      } else {
+        await runSequential(requestsToRun, initialResult);
+      }
+    } catch (error) {
+      console.error('Collection run failed:', error);
+      setCurrentRunningRequestId(null);
+      if (result && !isCancelledRef.current) {
+        setResult({
+          ...result,
+          status: 'failed',
+          endTime: Date.now(),
+          duration: Date.now() - result.startTime,
+        });
+        toast.error(
+          `Collection run failed: ${error instanceof Error ? error.message : String(error)}`
+        );
+      }
+    } finally {
+      setIsRunning(false);
+    }
+  };
+
+  const runSequential = async (requestsToRun: any[], initialResult: CollectionRunnerResult) => {
     try {
       const runner = new CollectionRunner();
       const options: CollectionRunnerOptions = {
@@ -133,8 +173,8 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
           // index is 1-based (number of completed requests)
           // The next request to run is at index (0-based)
           const nextRequestIndex = index < total ? index : null;
-          const nextRequestId = nextRequestIndex !== null && allRequests[nextRequestIndex] 
-            ? allRequests[nextRequestIndex].id 
+          const nextRequestId = nextRequestIndex !== null && requestsToRun[nextRequestIndex] 
+            ? requestsToRun[nextRequestIndex].id 
             : null;
           setCurrentRunningRequestId(nextRequestId);
           
@@ -158,7 +198,14 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
         onPause: () => isPausedRef.current,
       };
 
-      const runResult = await runner.runCollection(collection, options);
+      // Create a temporary collection with only selected requests
+      const tempCollection = {
+        ...collection,
+        requests: requestsToRun.filter((r: any) => !r.type || r.type !== 'folder'),
+        folders: []
+      };
+      
+      const runResult = await runner.runCollection(tempCollection, options);
       
       // Check if cancelled before updating result
       if (isCancelledRef.current) {
@@ -185,7 +232,6 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
           };
         });
         setCurrentRunningRequestId(null);
-        // Don't show toast here - handleCancel already shows it
         return;
       }
       
@@ -209,21 +255,135 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
         `Collection run completed: ${runResult.passedRequests}/${runResult.totalRequests} passed`
       );
     } catch (error) {
-      console.error('Collection run failed:', error);
-      setCurrentRunningRequestId(null);
-      if (result && !isCancelledRef.current) {
-        setResult({
-          ...result,
-          status: 'failed',
-          endTime: Date.now(),
-          duration: Date.now() - result.startTime,
-        });
-        toast.error(
-          `Collection run failed: ${error instanceof Error ? error.message : String(error)}`
-        );
+      throw error;
+    }
+  };
+
+  const runParallel = async (requestsToRun: any[], initialResult: CollectionRunnerResult) => {
+    try {
+      const runner = new CollectionRunner();
+      const completedCount = { value: 0 };
+      const runningRequests = new Set<string>();
+      
+      const executeRequest = async (request: any, index: number) => {
+        if (isCancelledRef.current) return;
+        
+        // Wait while paused
+        while (isPausedRef.current && !isCancelledRef.current) {
+          await new Promise(resolve => setTimeout(resolve, 100));
+        }
+        
+        if (isCancelledRef.current) return;
+        
+        runningRequests.add(request.id);
+        setCurrentRunningRequestId(request.id);
+        
+        try {
+          const tempCollection = {
+            ...collection,
+            requests: [request],
+            folders: []
+          };
+          
+          const options: CollectionRunnerOptions = {
+            stopOnError: false, // Don't stop on error in parallel mode
+            environment,
+            timeout: 30000,
+            delay: 0, // No delay in parallel
+            onProgress: (result: any) => {
+              if (isCancelledRef.current) return;
+              
+              setResult((prev: any) => {
+                if (!prev) return null;
+                const updatedResults = prev.results.map((r: any) =>
+                  r.requestId === result.requestId ? result : r
+                );
+                const passedCount = updatedResults.filter((r: any) => r.passed && r.status !== 0).length;
+                const failedCount = updatedResults.filter((r: any) => !r.passed && r.status !== 0).length;
+                return {
+                  ...prev,
+                  results: updatedResults,
+                  passedRequests: passedCount,
+                  failedRequests: failedCount,
+                };
+              });
+            },
+            onCancel: () => isCancelledRef.current,
+            onPause: () => isPausedRef.current,
+          };
+          
+          await runner.runCollection(tempCollection, options);
+          completedCount.value++;
+          
+        } catch (error) {
+          console.error(`Request ${request.name} failed:`, error);
+        } finally {
+          runningRequests.delete(request.id);
+          if (runningRequests.size === 0) {
+            setCurrentRunningRequestId(null);
+          }
+        }
+      };
+      
+      // Run requests in batches
+      for (let i = 0; i < requestsToRun.length; i += maxConcurrent) {
+        if (isCancelledRef.current) break;
+        
+        const batch = requestsToRun.slice(i, i + maxConcurrent);
+        await Promise.all(batch.map((req, idx) => executeRequest(req, i + idx)));
+        
+        // Apply delay between batches if set
+        if (delay > 0 && i + maxConcurrent < requestsToRun.length && !isCancelledRef.current) {
+          await new Promise(resolve => setTimeout(resolve, delay));
+        }
       }
-    } finally {
-      setIsRunning(false);
+      
+      if (isCancelledRef.current) {
+        setResult((prev: any) => {
+          if (!prev) return null;
+          const updatedResults = prev.results.map((reqResult: any) => {
+            if (reqResult.status === 0 && reqResult.statusText === 'Pending') {
+              return { ...reqResult, status: 0, statusText: 'Cancelled' };
+            }
+            return reqResult;
+          });
+          
+          return {
+            ...prev,
+            status: 'cancelled',
+            endTime: Date.now(),
+            duration: Date.now() - prev.startTime,
+            results: updatedResults,
+          };
+        });
+        setCurrentRunningRequestId(null);
+        return;
+      }
+      
+      setResult((prev: any) => {
+        if (!prev) return null;
+        return {
+          ...prev,
+          status: 'completed',
+          endTime: Date.now(),
+          duration: Date.now() - initialResult.startTime,
+        };
+      });
+      setCurrentRunningRequestId(null);
+      
+      setTimeout(() => {
+        resultsContainerRef.current?.scrollTo({
+          top: 0,
+          behavior: 'smooth'
+        });
+      }, 100);
+      
+      const finalResult = result as any;
+      toast.success(
+        `Collection run completed: ${finalResult?.passedRequests || 0}/${requestsToRun.length} passed`
+      );
+    } catch (error) {
+      throw error;
     }
   };
 
@@ -572,7 +732,7 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
             className="text-xs px-2 py-1 rounded flex-shrink-0" 
             style={{ backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-muted)' }}
           >
-            {collection.requests.length} {collection.requests.length !== 1 ? 'Requests' : 'Request'}
+            {!result && !isRunning ? `${selectedRequests.size}/${flattenRequests(collection).length} Selected` : `${flattenRequests(collection).length} ${flattenRequests(collection).length !== 1 ? 'Requests' : 'Request'}`}
           </div>
         </div>
       </div>
@@ -706,7 +866,84 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
                   </div>
                 </div>
 
-                {/* Stop on Error */}
+                {/* Run in Parallel */}
+                <div className="flex items-center gap-3">
+                  <label className="text-xs flex-shrink-0" style={{ color: 'var(--text-muted)', width: '100px' }}>
+                    Run in parallel:
+                  </label>
+                  <input
+                    type="checkbox"
+                    id="run-parallel"
+                    checked={isParallel}
+                    onChange={(e) => setIsParallel(e.target.checked)}
+                    className="rounded cursor-pointer"
+                  />
+                </div>
+
+                {/* Max Concurrent Requests - Only show when parallel is enabled */}
+                {isParallel && (
+                  <div className="flex items-center gap-3">
+                    <label className="text-xs flex-shrink-0" style={{ color: 'var(--text-muted)', width: '100px' }}>
+                      Max concurrent:
+                    </label>
+                    <div className="flex items-center border rounded-md flex-1 max-w-xs" style={{ borderColor: 'var(--border-color)', backgroundColor: 'var(--bg-primary)' }}>
+                      <input
+                        type="number"
+                        min="1"
+                        max="20"
+                        value={maxConcurrent}
+                        onChange={(e) => {
+                          const val = Math.max(1, Math.min(20, Number(e.target.value) || 1));
+                          setMaxConcurrent(val);
+                        }}
+                        className="px-3 py-1.5 text-xs flex-1 border-0 outline-none"
+                        style={{ 
+                          backgroundColor: 'transparent', 
+                          color: 'var(--text-primary)',
+                        }}
+                      />
+                      <div className="flex flex-col border-l" style={{ borderColor: 'var(--border-color)' }}>
+                        <button
+                          type="button"
+                          onClick={() => setMaxConcurrent(Math.min(20, maxConcurrent + 1))}
+                          className="p-1 hover:bg-opacity-50 transition-colors"
+                          style={{ color: 'var(--text-muted)' }}
+                          onMouseEnter={(e) => {
+                            e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
+                            e.currentTarget.style.color = 'var(--text-primary)';
+                          }}
+                          onMouseLeave={(e) => {
+                            e.currentTarget.style.backgroundColor = 'transparent';
+                            e.currentTarget.style.color = 'var(--text-muted)';
+                          }}
+                        >
+                          <ChevronUp className="w-3 h-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setMaxConcurrent(Math.max(1, maxConcurrent - 1))}
+                          className="p-1 hover:bg-opacity-50 transition-colors border-t"
+                          style={{ 
+                            color: 'var(--text-muted)',
+                            borderColor: 'var(--border-color)',
+                          }}
+                          onMouseEnter={(e) => {
+                            e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
+                            e.currentTarget.style.color = 'var(--text-primary)';
+                          }}
+                          onMouseLeave={(e) => {
+                            e.currentTarget.style.backgroundColor = 'transparent';
+                            e.currentTarget.style.color = 'var(--text-muted)';
+                          }}
+                        >
+                          <ChevronDown className="w-3 h-3" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Stop on Error - Disable in parallel mode */}
                 <div className="flex items-center gap-3">
                   <label className="text-xs flex-shrink-0" style={{ color: 'var(--text-muted)', width: '100px' }}>
                     Stop on error:
@@ -716,9 +953,111 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
                     id="stop-on-error"
                     checked={stopOnError}
                     onChange={(e) => setStopOnError(e.target.checked)}
-                    className="rounded cursor-pointer"
+                    disabled={isParallel}
+                    className="rounded cursor-pointer disabled:opacity-50"
                   />
+                  {isParallel && (
+                    <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                      (disabled in parallel mode)
+                    </span>
+                  )}
                 </div>
+              </div>
+            </div>
+
+            {/* Request Selection */}
+            <div
+              className="p-4 rounded-md border mt-4"
+              style={{
+                backgroundColor: 'var(--bg-secondary)',
+                borderColor: 'var(--border-color)',
+              }}
+            >
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-sm font-semibold">
+                  Requests ({selectedRequests.size}/{flattenRequests(collection).length})
+                </h3>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => {
+                      const allRequests = flattenRequests(collection);
+                      setSelectedRequests(new Set(allRequests.map(r => r.id)));
+                    }}
+                    className="text-xs px-2 py-1 rounded transition-colors"
+                    style={{ 
+                      color: 'var(--text-muted)',
+                      backgroundColor: 'var(--bg-tertiary)',
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.color = 'var(--text-primary)';
+                      e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.color = 'var(--text-muted)';
+                      e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
+                    }}
+                  >
+                    Select All
+                  </button>
+                  <button
+                    onClick={() => setSelectedRequests(new Set())}
+                    className="text-xs px-2 py-1 rounded transition-colors"
+                    style={{ 
+                      color: 'var(--text-muted)',
+                      backgroundColor: 'var(--bg-tertiary)',
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.color = 'var(--text-primary)';
+                      e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.color = 'var(--text-muted)';
+                      e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
+                    }}
+                  >
+                    Deselect All
+                  </button>
+                </div>
+              </div>
+              <div className="space-y-1 max-h-64 overflow-y-auto scrollbar-thin">
+                {flattenRequests(collection).map((req) => (
+                  <label
+                    key={req.id}
+                    className="flex items-center gap-2 px-2 py-1.5 rounded cursor-pointer transition-colors"
+                    style={{ backgroundColor: selectedRequests.has(req.id) ? 'var(--bg-tertiary)' : 'transparent' }}
+                    onMouseEnter={(e) => {
+                      if (!selectedRequests.has(req.id)) {
+                        e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
+                      }
+                    }}
+                    onMouseLeave={(e) => {
+                      if (!selectedRequests.has(req.id)) {
+                        e.currentTarget.style.backgroundColor = 'transparent';
+                      }
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={selectedRequests.has(req.id)}
+                      onChange={(e) => {
+                        const newSelected = new Set(selectedRequests);
+                        if (e.target.checked) {
+                          newSelected.add(req.id);
+                        } else {
+                          newSelected.delete(req.id);
+                        }
+                        setSelectedRequests(newSelected);
+                      }}
+                      className="rounded cursor-pointer flex-shrink-0"
+                    />
+                    <span className="text-xs font-medium" style={{ color: req.method === 'GET' ? '#10b981' : req.method === 'POST' ? '#3b82f6' : req.method === 'PUT' ? '#eab308' : req.method === 'PATCH' ? '#f97316' : req.method === 'DELETE' ? '#ef4444' : '#9ca3af' }}>
+                      {req.method}
+                    </span>
+                    <span className="text-xs truncate flex-1" style={{ color: 'var(--text-primary)' }}>
+                      {req.name}
+                    </span>
+                  </label>
+                ))}
               </div>
             </div>
 
