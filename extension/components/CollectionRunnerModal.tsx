@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
-import { X, Play, CheckCircle, XCircle, Clock, AlertCircle } from 'lucide-react';
-import { Collection } from '@pingpong/core';
+import React, { useState, useEffect } from 'react';
+import { X, Play, CheckCircle, XCircle, Clock, AlertCircle, ChevronRight, ChevronDown, Folder, FolderOpen } from 'lucide-react';
+import { Collection, SavedRequest } from '@pingpong/core';
 import CustomSelect from './CustomSelect';
 
 
@@ -45,8 +45,219 @@ const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
   const [results, setResults] = useState<RunResult[]>([]);
   const [isRunning, setIsRunning] = useState(false);
   const [progress, setProgress] = useState(0);
+  const [selectedRequests, setSelectedRequests] = useState<Set<string>>(new Set());
+  const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set());
+
+  // Initialize all requests as selected when modal opens
+  useEffect(() => {
+    if (isOpen && collection) {
+      const allRequestIds = new Set<string>();
+      
+      // Add requests from root level
+      collection.requests?.forEach(req => {
+        if ((req as any).type !== 'folder') {
+          allRequestIds.add(req.id);
+        }
+      });
+      
+      // Add requests from folders recursively
+      const addFolderRequests = (folders: any[]) => {
+        folders?.forEach(folder => {
+          folder.requests?.forEach((req: any) => {
+            if (req.type !== 'folder') {
+              allRequestIds.add(req.id);
+            }
+          });
+          if (folder.folders) {
+            addFolderRequests(folder.folders);
+          }
+        });
+      };
+      
+      if (collection.folders) {
+        addFolderRequests(collection.folders);
+      }
+      
+      setSelectedRequests(allRequestIds);
+    }
+  }, [isOpen, collection]);
 
   if (!isOpen) return null;
+
+  // Helper to get all request IDs from a folder (recursively)
+  const getFolderRequestIds = (folder: any): string[] => {
+    const ids: string[] = [];
+    folder.requests?.forEach((req: any) => {
+      if (req.type !== 'folder') {
+        ids.push(req.id);
+      }
+    });
+    folder.folders?.forEach((subFolder: any) => {
+      ids.push(...getFolderRequestIds(subFolder));
+    });
+    return ids;
+  };
+
+  // Check if all requests in a folder are selected
+  const isFolderFullySelected = (folder: any): boolean => {
+    const folderRequestIds = getFolderRequestIds(folder);
+    return folderRequestIds.length > 0 && folderRequestIds.every(id => selectedRequests.has(id));
+  };
+
+  // Check if some (but not all) requests in a folder are selected
+  const isFolderPartiallySelected = (folder: any): boolean => {
+    const folderRequestIds = getFolderRequestIds(folder);
+    const selectedCount = folderRequestIds.filter(id => selectedRequests.has(id)).length;
+    return selectedCount > 0 && selectedCount < folderRequestIds.length;
+  };
+
+  // Toggle folder selection
+  const toggleFolderSelection = (folder: any) => {
+    const folderRequestIds = getFolderRequestIds(folder);
+    const isFullySelected = isFolderFullySelected(folder);
+    
+    const newSelected = new Set(selectedRequests);
+    if (isFullySelected) {
+      // Deselect all requests in folder
+      folderRequestIds.forEach(id => newSelected.delete(id));
+    } else {
+      // Select all requests in folder
+      folderRequestIds.forEach(id => newSelected.add(id));
+    }
+    setSelectedRequests(newSelected);
+  };
+
+  // Toggle individual request selection
+  const toggleRequestSelection = (requestId: string) => {
+    const newSelected = new Set(selectedRequests);
+    if (newSelected.has(requestId)) {
+      newSelected.delete(requestId);
+    } else {
+      newSelected.add(requestId);
+    }
+    setSelectedRequests(newSelected);
+  };
+
+  // Toggle folder expand/collapse
+  const toggleFolderExpand = (folderId: string) => {
+    const newExpanded = new Set(expandedFolders);
+    if (newExpanded.has(folderId)) {
+      newExpanded.delete(folderId);
+    } else {
+      newExpanded.add(folderId);
+    }
+    setExpandedFolders(newExpanded);
+  };
+
+  // Render folder tree with checkboxes
+  const renderFolderTree = (folders: any[], depth: number = 0): JSX.Element[] => {
+    if (!folders || folders.length === 0) return [];
+
+    return folders.map((folder: any) => {
+      const isExpanded = expandedFolders.has(folder.id);
+      const isFullySelected = isFolderFullySelected(folder);
+      const isPartiallySelected = isFolderPartiallySelected(folder);
+      const paddingLeft = depth * 20 + 12;
+
+      return (
+        <div key={folder.id}>
+          {/* Folder Header */}
+          <div
+            className="flex items-center gap-2 py-2 px-3 rounded hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
+            style={{ paddingLeft: `${paddingLeft}px` }}
+          >
+            <input
+              type="checkbox"
+              checked={isFullySelected}
+              ref={(el) => {
+                if (el) el.indeterminate = isPartiallySelected && !isFullySelected;
+              }}
+              onChange={(e) => {
+                e.stopPropagation();
+                toggleFolderSelection(folder);
+              }}
+              className="w-4 h-4 cursor-pointer"
+            />
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                toggleFolderExpand(folder.id);
+              }}
+              className="p-0.5"
+            >
+              {isExpanded ? (
+                <ChevronDown className="w-4 h-4" style={{ color: 'var(--text-secondary)' }} />
+              ) : (
+                <ChevronRight className="w-4 h-4" style={{ color: 'var(--text-secondary)' }} />
+              )}
+            </button>
+            {isExpanded ? (
+              <FolderOpen className="w-4 h-4" style={{ color: '#f59e0b' }} />
+            ) : (
+              <Folder className="w-4 h-4" style={{ color: '#f59e0b' }} />
+            )}
+            <span className="text-sm font-medium flex-1" style={{ color: 'var(--text-primary)' }}>
+              {folder.name}
+            </span>
+            <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
+              {getFolderRequestIds(folder).filter(id => selectedRequests.has(id)).length} / {getFolderRequestIds(folder).length}
+            </span>
+          </div>
+
+          {/* Folder Contents (when expanded) */}
+          {isExpanded && (
+            <div>
+              {/* Requests in this folder */}
+              {folder.requests?.filter((req: any) => req.type !== 'folder').map((request: any) => (
+                <div
+                  key={request.id}
+                  className="flex items-center gap-2 py-2 px-3 rounded hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
+                  style={{ paddingLeft: `${paddingLeft + 32}px` }}
+                  onClick={() => toggleRequestSelection(request.id)}
+                >
+                  <input
+                    type="checkbox"
+                    checked={selectedRequests.has(request.id)}
+                    onChange={() => toggleRequestSelection(request.id)}
+                    className="w-4 h-4 cursor-pointer"
+                  />
+                  <span
+                    className="px-1.5 py-0.5 rounded text-xs font-medium"
+                    style={{
+                      backgroundColor: getMethodColor(request.method),
+                      color: '#ffffff'
+                    }}
+                  >
+                    {request.method}
+                  </span>
+                  <span className="text-sm flex-1" style={{ color: 'var(--text-primary)' }}>
+                    {request.name}
+                  </span>
+                </div>
+              ))}
+
+              {/* Nested folders */}
+              {folder.folders && renderFolderTree(folder.folders, depth + 1)}
+            </div>
+          )}
+        </div>
+      );
+    });
+  };
+
+  // Helper to get method color
+  const getMethodColor = (method: string) => {
+    const colors: Record<string, string> = {
+      GET: '#10b981',
+      POST: '#3b82f6',
+      PUT: '#f59e0b',
+      PATCH: '#8b5cf6',
+      DELETE: '#ef4444',
+      HEAD: '#6b7280',
+      OPTIONS: '#06b6d4'
+    };
+    return colors[method] || '#6b7280';
+  };
 
   const handleClose = () => {
     if (!isRunning) {
@@ -66,7 +277,8 @@ const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
       environment,
       delay,
       stopOnError,
-      requestFilter: 'all'
+      requestFilter: selectedRequests.size > 0 ? 'selected' : 'all',
+      selectedRequests: Array.from(selectedRequests)
     };
 
     try {
@@ -183,15 +395,120 @@ const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                 </label>
               </div>
 
+              {/* Request Selection */}
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="block text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
+                    Select Requests to Run
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => {
+                        const allRequestIds = new Set<string>();
+                        collection.requests?.forEach(req => {
+                          if ((req as any).type !== 'folder') {
+                            allRequestIds.add(req.id);
+                          }
+                        });
+                        const addFolderRequests = (folders: any[]) => {
+                          folders?.forEach(folder => {
+                            folder.requests?.forEach((req: any) => {
+                              if (req.type !== 'folder') {
+                                allRequestIds.add(req.id);
+                              }
+                            });
+                            if (folder.folders) {
+                              addFolderRequests(folder.folders);
+                            }
+                          });
+                        };
+                        if (collection.folders) {
+                          addFolderRequests(collection.folders);
+                        }
+                        setSelectedRequests(allRequestIds);
+                      }}
+                      className="text-xs px-2 py-1 rounded transition-colors"
+                      style={{
+                        color: '#60a5fa',
+                        backgroundColor: 'transparent',
+                        border: '1px solid #60a5fa'
+                      }}
+                    >
+                      Select All
+                    </button>
+                    <button
+                      onClick={() => setSelectedRequests(new Set())}
+                      className="text-xs px-2 py-1 rounded transition-colors"
+                      style={{
+                        color: 'var(--text-muted)',
+                        backgroundColor: 'transparent',
+                        border: '1px solid var(--border-color)'
+                      }}
+                    >
+                      Deselect All
+                    </button>
+                  </div>
+                </div>
+                
+                <div
+                  className="rounded border overflow-y-auto"
+                  style={{
+                    backgroundColor: 'var(--bg-primary)',
+                    borderColor: 'var(--border-color)',
+                    maxHeight: '300px'
+                  }}
+                >
+                  {/* Root level folders */}
+                  {collection.folders && collection.folders.length > 0 && renderFolderTree(collection.folders, 0)}
+                  
+                  {/* Root level requests (not in folders) */}
+                  {collection.requests?.filter(req => (req as any).type !== 'folder').map((request) => (
+                    <div
+                      key={request.id}
+                      className="flex items-center gap-2 py-2 px-3 rounded hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
+                      onClick={() => toggleRequestSelection(request.id)}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={selectedRequests.has(request.id)}
+                        onChange={() => toggleRequestSelection(request.id)}
+                        className="w-4 h-4 cursor-pointer"
+                      />
+                      <span
+                        className="px-1.5 py-0.5 rounded text-xs font-medium"
+                        style={{
+                          backgroundColor: getMethodColor(request.method),
+                          color: '#ffffff'
+                        }}
+                      >
+                        {request.method}
+                      </span>
+                      <span className="text-sm flex-1" style={{ color: 'var(--text-primary)' }}>
+                        {request.name}
+                      </span>
+                    </div>
+                  ))}
+                  
+                  {selectedRequests.size === 0 && (
+                    <div className="p-8 text-center" style={{ color: 'var(--text-muted)' }}>
+                      <p className="text-sm">No requests selected</p>
+                    </div>
+                  )}
+                </div>
+                <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+                  Select folders or individual requests to include in the run
+                </p>
+              </div>
+
               <div 
                 className="p-4 rounded"
                 style={{ backgroundColor: 'var(--bg-primary)', border: '1px solid var(--border-color)' }}
               >
                 <p className="text-sm font-medium mb-2" style={{ color: 'var(--text-primary)' }}>
-                  Collection Summary
+                  Run Summary
                 </p>
                 <div className="space-y-1 text-sm" style={{ color: 'var(--text-secondary)' }}>
-                  <p>• Total requests: {collection.requests?.length || 0}</p>
+                  <p>• Selected requests: {selectedRequests.size}</p>
                   <p>• Environment: {environment}</p>
                   <p>• Delay: {delay}ms</p>
                 </div>
@@ -337,7 +654,7 @@ const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
               </button>
               <button
                 onClick={handleStartRun}
-                disabled={!collection.requests?.length}
+                disabled={selectedRequests.size === 0}
                 className="px-6 py-2 rounded text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                 style={{
                   backgroundColor: '#60a5fa',
@@ -345,7 +662,7 @@ const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                 }}
               >
                 <Play className="w-4 h-4" />
-                Start Run
+                Start Run ({selectedRequests.size})
               </button>
             </>
           )}

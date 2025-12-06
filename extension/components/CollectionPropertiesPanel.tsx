@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Play, Settings, Globe, CheckCircle, FileText, Save, X, Plus as PlusIcon } from 'lucide-react';
-import { Collection } from '@pingpong/core';
+import { Collection, Assertion } from '@pingpong/core';
 import platformAPI from '../utils/platformAPI';
 import toast from 'react-hot-toast';
 import KeyValueInput from './KeyValueInput';
 import ConfirmationPopup from './ConfirmationPopup';
 import { useConfirmation } from '../hooks/useConfirmation';
+import { AssertionsPanel } from './AssertionsPanel';
 
 interface CollectionPropertiesPanelProps {
   collection: Collection;
@@ -22,7 +23,7 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
   const [collectionName, setCollectionName] = useState(collection.name || '');
   const [description, setDescription] = useState(collection.description || '');
   const [variables, setVariables] = useState<Array<{ key: string; value: string; enabled: boolean }>>([]);
-  const [assertions, setAssertions] = useState<Array<{ type: string; value: string }>>([]);
+  const [assertions, setAssertions] = useState<Assertion[]>([]);
   const [boundEnvironment, setBoundEnvironment] = useState<string>('default');
   const [environments, setEnvironments] = useState<Array<{ name: string }>>([]);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
@@ -62,7 +63,8 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
       const env = result[`collection_settings_${collection.id}`]?.boundEnvironment || 'default';
       
       setVariables(vars);
-      setAssertions(result[`collection_settings_${collection.id}`]?.assertions || []);
+      // Load assertions from collection object first, then fall back to settings
+      setAssertions(collection.assertions || result[`collection_settings_${collection.id}`]?.assertions || []);
       setBoundEnvironment(env);
       
       // Store initial values
@@ -80,11 +82,11 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
   const saveAll = async () => {
     setIsSaving(true);
     try {
-      // Save collection name and description
+      // Save collection name, description, and assertions
       const result = await platformAPI.storage.get('collections');
       const collections = result.collections || [];
       const updated = collections.map((c: Collection) =>
-        c.id === collection.id ? { ...c, name: collectionName, description } : c
+        c.id === collection.id ? { ...c, name: collectionName, description, assertions } : c
       );
       await platformAPI.storage.set({ collections: updated });
       
@@ -194,7 +196,7 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto px-6 py-4 space-y-6 pb-24">
+      <div className="flex-1 overflow-y-auto px-6 py-4 space-y-6">
         {/* Collection Name */}
         <div>
           <label className="text-sm font-medium mb-2 block" style={{ color: 'var(--text-primary)' }}>
@@ -329,7 +331,7 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
           </div>
         </div>
 
-        {/* Assertions (Placeholder for future) */}
+        {/* Collection-Level Assertions */}
         <div>
           <div className="flex items-center justify-between mb-2">
             <label className="text-sm font-medium flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
@@ -337,14 +339,17 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
               Collection Assertions
             </label>
           </div>
-          <p className="text-xs mb-2" style={{ color: 'var(--text-muted)' }}>
-            Global assertions that apply to all requests in this collection
+          <p className="text-xs mb-3" style={{ color: 'var(--text-muted)' }}>
+            Global assertions that apply to all requests in this collection when running the collection runner
           </p>
-          <div className="px-4 py-8 rounded-md border text-center" style={{ borderColor: 'var(--border-color)', backgroundColor: 'var(--bg-secondary)' }}>
-            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-              Collection-level assertions coming soon
-            </p>
-          </div>
+          <AssertionsPanel
+            assertions={assertions}
+            onChange={(newAssertions) => {
+              setAssertions(newAssertions);
+              setHasUnsavedChanges(true);
+            }}
+            isCompact={true}
+          />
         </div>
 
       </div>

@@ -33,13 +33,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Support for `@pingpong/fetch` universal HTTP client
 - Collections management with folders and organization
+- **Folder Creation UI**: Create new folders within collections with visual UI button and inline form
 - Collection runner for sequential request execution with variable chaining
+- **Collection-Level Assertions**: Global assertions that apply to all requests when running collections
+- **Folder-Based Request Selection**: Select entire folders or individual requests to run in Collection Runner
+  - Hierarchical folder view with expand/collapse
+  - Three-state checkboxes (checked, unchecked, indeterminate)
+  - Select All / Deselect All buttons
+  - Visual selection counts per folder
+  - Only selected requests execute during collection run
 - Assertions panel for response validation
 - JSONPath filtering in response viewer
 - Configurable timeout setting (loads from Settings, defaults to 30 seconds)
 - Multi-tab support for working on multiple requests simultaneously
 - Environment variable support with `{{VAR}}` syntax
 - Enhanced settings panel with more customization options
+- Collection import/export (Postman v2.1.0 format compatibility)
+- Environment variable import/export with encryption
+- Request history encryption with AES-256-GCM
+- Passphrase protection for sensitive data
 
 </details>
 
@@ -122,10 +134,12 @@ PingPong Browser Extension v1.0.0 is a modern, privacy-focused API testing tool 
   - Secret variables (masked values for sensitive data like API keys)
   - Environment-specific variable overrides
   - Quick environment switching with keyboard shortcuts
+  - Import/Export environments (JSON format)
 - **Variable Resolution**:
   - Use `{{VARIABLE_NAME}}` syntax anywhere (URLs, headers, body, auth)
   - Real-time variable interpolation
   - Support for nested and complex variable structures
+  - Variable chaining in Collection Runner
 
 #### Request History
 - **Automatic Saving**: All requests saved automatically with timestamps
@@ -139,6 +153,36 @@ PingPong Browser Extension v1.0.0 is a modern, privacy-focused API testing tool 
   - Automatic masking of sensitive data in exports
   - Local-only storage (never sent to cloud)
   - Clear history option for privacy
+
+#### Collections & Organization
+- **Collections Management**:
+  - Create unlimited collections with custom names and descriptions
+  - Organize requests into folders (nested folders supported)
+  - Drag-and-drop organization
+  - Collection-level base URLs and shared settings
+  - Import/Export collections in Postman v2.1.0 format
+  - Clone collections and requests
+- **Collection Runner**:
+  - Run entire collections or specific requests sequentially
+  - Variable extraction and chaining between requests
+  - Per-request delay configuration
+  - Stop on error or continue on failure
+  - Real-time execution progress with visual feedback
+  - Response preview for each request in the run
+  - Export collection run results
+
+#### Assertions & Validation
+- **Assertion Engine**:
+  - Validate HTTP status codes
+  - Check response headers (existence, values, patterns)
+  - Validate response body (JSON path, text contains, regex)
+  - Response time validation
+  - Add multiple assertions per request
+- **Assertion Results Panel**:
+  - Visual pass/fail indicators
+  - Detailed error messages for failed assertions
+  - Assertion execution time tracking
+  - Export assertion results
 
 #### Response Viewer
 - **Rich Response Display**:
@@ -155,6 +199,7 @@ PingPong Browser Extension v1.0.0 is a modern, privacy-focused API testing tool 
   - Body tab with formatted content
   - Headers tab with all response headers
   - Cookies tab (when present)
+  - Assertions tab with validation results
 
 #### Multi-Tab Support
 - **Tab Management**:
@@ -494,20 +539,28 @@ All data stored in `~/.config/pingpong/`:
 <details>
 <summary><strong>🌐 Browser Extension</strong> - Click to expand</summary>
 
-### Planned for v1.1.0
-- [ ] Export/Import collections
-- [ ] Environment variables support
-- [ ] Request templates
-- [ ] Bulk operations on history
-- [ ] Custom themes
+### ✅ Completed Features (Now in v1.0.0)
+- [x] Export/Import collections (Postman format support)
+- [x] Environment variables support (with encryption)
+- [x] Request chaining (via Collection Runner)
+- [x] Response assertions (AssertionsPanel)
+- [x] Folder creation UI within collections
+- [x] Collection-level assertions (global assertions for collection runner)
 
-### Planned for v2.0.0
-- [ ] WebSocket support
-- [ ] GraphQL support
-- [ ] Request chaining
-- [ ] Response assertions
-- [ ] Mock responses
-- [ ] Team collaboration features
+### Planned for v1.1.0
+- [ ] Request templates
+- [ ] Bulk operations on history (select multiple, delete, export)
+- [ ] Custom theme editor (color customization)
+- [ ] Enhanced cURL export (additional formats)
+- [ ] Response diffing (compare two responses)
+
+### Planned for v2.0.0 (Better suited for Desktop App)
+- [ ] WebSocket support (browser limitations apply)
+- [ ] GraphQL support (introspection, schema validation)
+- [ ] Mock responses / Mock server
+- [ ] Team collaboration features (sharing, sync)
+- [ ] Pre-request scripts / Post-response scripts
+- [ ] Advanced authentication flows (OAuth 2.0)
 
 </details>
 

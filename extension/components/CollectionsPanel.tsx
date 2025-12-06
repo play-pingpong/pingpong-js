@@ -31,6 +31,8 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
   const [methodFilter, setMethodFilter] = useState<string>('all');
   const [viewDensity, setViewDensity] = useState<'comfortable' | 'compact'>('compact');
   const [showFilters, setShowFilters] = useState(false);
+  const [showNewFolder, setShowNewFolder] = useState<string | null>(null); // collectionId when showing
+  const [newFolderName, setNewFolderName] = useState('');
   const { isOpen, options, showConfirmation, hideConfirmation, handleConfirm } = useConfirmation();
   const [draggedItem, setDraggedItem] = useState<{ id: string; type: 'collection' | 'request' | 'folder'; collectionId?: string } | null>(null);
   const [dragOverItem, setDragOverItem] = useState<{ id: string; position: 'before' | 'after' | 'inside' } | null>(null);
@@ -271,6 +273,42 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
     setNewCollectionName('');
     setShowNewCollection(false);
     toast.success(`Collection "${newCollectionName}" created`);
+  };
+
+  const createFolder = async (collectionId: string) => {
+    if (!newFolderName.trim()) {
+      toast.error('Folder name is required');
+      return;
+    }
+
+    const updatedCollections = collections.map(collection => {
+      if (collection.id === collectionId) {
+        const newFolder = {
+          id: uuidv4(),
+          name: newFolderName,
+          description: undefined,
+          requests: [],
+          folders: [],
+          type: 'folder' as const
+        };
+
+        return {
+          ...collection,
+          folders: [...(collection.folders || []), newFolder],
+          updatedAt: Date.now()
+        };
+      }
+      return collection;
+    });
+
+    await saveCollections(updatedCollections);
+    setNewFolderName('');
+    setShowNewFolder(null);
+    
+    // Auto-expand the folder
+    setExpandedFolders(prev => new Set([...prev, collectionId]));
+    
+    toast.success(`Folder "${newFolderName}" created`);
   };
 
   const deleteCollection = async (id: string) => {
@@ -1069,8 +1107,86 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
                   {/* Requests List - Shown Inline When Expanded */}
                   {isExpanded && (
                     <div>
-                      {/* Add Request Button */}
-                      <div className="px-3 py-2 border-t" style={{ borderColor: 'var(--border-color)' }}>
+                      {/* Add Request and Folder Buttons */}
+                      <div className="px-3 py-2 border-t space-y-2" style={{ borderColor: 'var(--border-color)' }}>
+                        {/* Add Folder Button/Form */}
+                        {showNewFolder === collection.id ? (
+                          <div className="flex gap-2">
+                            <input
+                              type="text"
+                              value={newFolderName}
+                              onChange={(e) => setNewFolderName(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                  createFolder(collection.id);
+                                } else if (e.key === 'Escape') {
+                                  setShowNewFolder(null);
+                                  setNewFolderName('');
+                                }
+                              }}
+                              placeholder="Folder name"
+                              className={`flex-1 ${viewDensity === 'compact' ? 'px-2 py-1 text-xs' : 'px-3 py-1.5 text-sm'} rounded border`}
+                              style={{
+                                backgroundColor: 'var(--bg-secondary)',
+                                borderColor: 'var(--border-color)',
+                                color: 'var(--text-primary)'
+                              }}
+                              autoFocus
+                            />
+                            <button
+                              onClick={() => createFolder(collection.id)}
+                              className={`${viewDensity === 'compact' ? 'px-2 py-1' : 'px-3 py-1.5'} rounded transition-colors`}
+                              style={{
+                                backgroundColor: '#60a5fa',
+                                color: 'white'
+                              }}
+                              onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#3b82f6'}
+                              onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#60a5fa'}
+                            >
+                              <Check className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              onClick={() => {
+                                setShowNewFolder(null);
+                                setNewFolderName('');
+                              }}
+                              className={`${viewDensity === 'compact' ? 'px-2 py-1' : 'px-3 py-1.5'} rounded transition-colors`}
+                              style={{
+                                backgroundColor: 'var(--bg-tertiary)',
+                                color: 'var(--text-muted)'
+                              }}
+                              onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'var(--bg-hover)'}
+                              onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)'}
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            onClick={() => setShowNewFolder(collection.id)}
+                            className={`w-full ${viewDensity === 'compact' ? 'px-3 py-1.5' : 'px-4 py-2'} rounded-md border border-dashed transition-all flex items-center justify-center gap-2`}
+                            style={{ 
+                              borderColor: 'var(--border-color)',
+                              backgroundColor: 'transparent',
+                              color: 'var(--text-muted)'
+                            }}
+                            onMouseEnter={(e) => {
+                              e.currentTarget.style.borderColor = '#f59e0b';
+                              e.currentTarget.style.backgroundColor = 'rgba(245, 158, 11, 0.05)';
+                              e.currentTarget.style.color = '#f59e0b';
+                            }}
+                            onMouseLeave={(e) => {
+                              e.currentTarget.style.borderColor = 'var(--border-color)';
+                              e.currentTarget.style.backgroundColor = 'transparent';
+                              e.currentTarget.style.color = 'var(--text-muted)';
+                            }}
+                          >
+                            <Folder className="w-3.5 h-3.5" />
+                            <span className={viewDensity === 'compact' ? 'text-xs' : 'text-sm'}>Add Folder</span>
+                          </button>
+                        )}
+
+                        {/* Add Request Button */}
                         <button
                           onClick={() => {
                             const newRequestId = `temp_${Date.now()}`;

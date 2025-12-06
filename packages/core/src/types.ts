@@ -66,6 +66,7 @@ export interface Collection {
   environment?: string;
   baseURL?: string;
   headers?: HttpHeaders;
+  assertions?: Assertion[]; // Collection-level assertions applied to all requests
   createdAt?: number;
   updatedAt?: number;
   isDefault?: boolean; // Mark as default/system collection

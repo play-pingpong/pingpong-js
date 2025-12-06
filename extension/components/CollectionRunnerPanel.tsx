@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Play, StopCircle, RotateCcw, Download, ChevronDown, ChevronUp, CheckCircle, AlertCircle, Clock, ChevronRight, ArrowLeft, Loader2, Pause, RefreshCw } from 'lucide-react';
+import { Play, StopCircle, RotateCcw, Download, ChevronDown, ChevronUp, CheckCircle, AlertCircle, Clock, ChevronRight, ArrowLeft, Loader2, Pause, RefreshCw, Folder, FolderOpen } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Collection } from '@pingpong/core';
 import { CollectionRunner, CollectionRunnerOptions } from '../utils/collectionRunner';
@@ -60,6 +60,7 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
   const [currentRunningRequestId, setCurrentRunningRequestId] = useState<string | null>(null);
   const [runSettings, setRunSettings] = useState<{ stopOnError: boolean; delay: number; parallel: boolean; maxConcurrent: number } | null>(null);
   const [selectedRequests, setSelectedRequests] = useState<Set<string>>(new Set());
+  const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set());
   const [isParallel, setIsParallel] = useState(false);
   const [maxConcurrent, setMaxConcurrent] = useState(5);
   const isCancelledRef = useRef(false);
@@ -170,6 +171,13 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
             return;
           }
           
+          // Debug logging
+          console.log('[CollectionRunner] onProgress result:', {
+            requestName: result.requestName,
+            assertions: result.assertions,
+            assertionsLength: result.assertions?.length
+          });
+          
           // index is 1-based (number of completed requests)
           // The next request to run is at index (0-based)
           const nextRequestIndex = index < total ? index : null;
@@ -186,6 +194,13 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
             );
             const passedCount = updatedResults.filter((r: any) => r.passed && r.status !== 0).length;
             const failedCount = updatedResults.filter((r: any) => !r.passed && r.status !== 0).length;
+            
+            console.log('[CollectionRunner] Updated results:', {
+              totalResults: updatedResults.length,
+              resultsWithAssertions: updatedResults.filter((r: any) => r.assertions?.length > 0).length,
+              firstResultAssertions: updatedResults[0]?.assertions
+            });
+            
             return {
               ...prev,
               results: updatedResults,
@@ -199,10 +214,12 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
       };
 
       // Create a temporary collection with only selected requests
+      // Preserve collection-level assertions
       const tempCollection = {
         ...collection,
         requests: requestsToRun.filter((r: any) => !r.type || r.type !== 'folder'),
-        folders: []
+        folders: [],
+        assertions: collection.assertions || [] // Preserve collection-level assertions
       };
       
       const runResult = await runner.runCollection(tempCollection, options);
@@ -282,7 +299,8 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
           const tempCollection = {
             ...collection,
             requests: [request],
-            folders: []
+            folders: [],
+            assertions: collection.assertions || [] // Preserve collection-level assertions
           };
           
           const options: CollectionRunnerOptions = {
@@ -675,6 +693,200 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
     onLoadRequest(requestData, responseData);
   };
 
+  // Helper to get all request IDs from a folder (recursively)
+  const getFolderRequestIds = (folder: any): string[] => {
+    const ids: string[] = [];
+    folder.requests?.forEach((req: any) => {
+      if (req.type !== 'folder') {
+        ids.push(req.id);
+      }
+    });
+    folder.folders?.forEach((subFolder: any) => {
+      ids.push(...getFolderRequestIds(subFolder));
+    });
+    return ids;
+  };
+
+  // Check if all requests in a folder are selected
+  const isFolderFullySelected = (folder: any): boolean => {
+    const folderRequestIds = getFolderRequestIds(folder);
+    return folderRequestIds.length > 0 && folderRequestIds.every(id => selectedRequests.has(id));
+  };
+
+  // Check if some (but not all) requests in a folder are selected
+  const isFolderPartiallySelected = (folder: any): boolean => {
+    const folderRequestIds = getFolderRequestIds(folder);
+    const selectedCount = folderRequestIds.filter(id => selectedRequests.has(id)).length;
+    return selectedCount > 0 && selectedCount < folderRequestIds.length;
+  };
+
+  // Toggle folder selection
+  const toggleFolderSelection = (folder: any) => {
+    const folderRequestIds = getFolderRequestIds(folder);
+    const isFullySelected = isFolderFullySelected(folder);
+    
+    const newSelected = new Set(selectedRequests);
+    if (isFullySelected) {
+      folderRequestIds.forEach(id => newSelected.delete(id));
+    } else {
+      folderRequestIds.forEach(id => newSelected.add(id));
+    }
+    setSelectedRequests(newSelected);
+  };
+
+  // Toggle folder expand/collapse
+  const toggleFolderExpand = (folderId: string) => {
+    const newExpanded = new Set(expandedFolders);
+    if (newExpanded.has(folderId)) {
+      newExpanded.delete(folderId);
+    } else {
+      newExpanded.add(folderId);
+    }
+    setExpandedFolders(newExpanded);
+  };
+
+  // Helper to get method color
+  const getMethodColor = (method: string) => {
+    const colors: Record<string, string> = {
+      GET: '#10b981',
+      POST: '#3b82f6',
+      PUT: '#f59e0b',
+      PATCH: '#8b5cf6',
+      DELETE: '#ef4444',
+      HEAD: '#6b7280',
+      OPTIONS: '#06b6d4'
+    };
+    return colors[method] || '#6b7280';
+  };
+
+  // Render folder tree with checkboxes
+  const renderFolderTree = (folders: any[], depth: number = 0): JSX.Element[] => {
+    if (!folders || folders.length === 0) return [];
+
+    return folders.map((folder: any) => {
+      const isExpanded = expandedFolders.has(folder.id);
+      const isFullySelected = isFolderFullySelected(folder);
+      const isPartiallySelected = isFolderPartiallySelected(folder);
+      const paddingLeft = depth * 16 + 8;
+
+      return (
+        <div key={folder.id}>
+          {/* Folder Header */}
+          <label
+            className="flex items-center gap-2 px-2 py-1.5 rounded cursor-pointer transition-colors"
+            style={{ 
+              paddingLeft: `${paddingLeft}px`,
+              backgroundColor: isFullySelected ? 'var(--bg-tertiary)' : 'transparent'
+            }}
+            onMouseEnter={(e) => {
+              if (!isFullySelected) {
+                e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
+              }
+            }}
+            onMouseLeave={(e) => {
+              if (!isFullySelected) {
+                e.currentTarget.style.backgroundColor = 'transparent';
+              }
+            }}
+          >
+            <input
+              type="checkbox"
+              checked={isFullySelected}
+              ref={(el) => {
+                if (el) el.indeterminate = isPartiallySelected && !isFullySelected;
+              }}
+              onChange={(e) => {
+                e.stopPropagation();
+                toggleFolderSelection(folder);
+              }}
+              className="rounded cursor-pointer flex-shrink-0"
+            />
+            <button
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                toggleFolderExpand(folder.id);
+              }}
+              className="p-0 flex-shrink-0"
+              type="button"
+            >
+              {isExpanded ? (
+                <ChevronDown className="w-3.5 h-3.5" style={{ color: 'var(--text-secondary)' }} />
+              ) : (
+                <ChevronRight className="w-3.5 h-3.5" style={{ color: 'var(--text-secondary)' }} />
+              )}
+            </button>
+            {isExpanded ? (
+              <FolderOpen className="w-3.5 h-3.5 flex-shrink-0" style={{ color: '#f59e0b' }} />
+            ) : (
+              <Folder className="w-3.5 h-3.5 flex-shrink-0" style={{ color: '#f59e0b' }} />
+            )}
+            <span className="text-xs font-medium flex-1 truncate" style={{ color: 'var(--text-primary)' }}>
+              {folder.name}
+            </span>
+            <span className="text-xs flex-shrink-0" style={{ color: 'var(--text-muted)' }}>
+              {getFolderRequestIds(folder).filter(id => selectedRequests.has(id)).length}/{getFolderRequestIds(folder).length}
+            </span>
+          </label>
+
+          {/* Folder Contents (when expanded) */}
+          {isExpanded && (
+            <div>
+              {/* Requests in this folder */}
+              {folder.requests?.filter((req: any) => req.type !== 'folder').map((request: any) => (
+                <label
+                  key={request.id}
+                  className="flex items-center gap-2 px-2 py-1.5 rounded cursor-pointer transition-colors"
+                  style={{ 
+                    paddingLeft: `${paddingLeft + 24}px`,
+                    backgroundColor: selectedRequests.has(request.id) ? 'var(--bg-tertiary)' : 'transparent'
+                  }}
+                  onMouseEnter={(e) => {
+                    if (!selectedRequests.has(request.id)) {
+                      e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
+                    }
+                  }}
+                  onMouseLeave={(e) => {
+                    if (!selectedRequests.has(request.id)) {
+                      e.currentTarget.style.backgroundColor = 'transparent';
+                    }
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={selectedRequests.has(request.id)}
+                    onChange={(e) => {
+                      const newSelected = new Set(selectedRequests);
+                      if (e.target.checked) {
+                        newSelected.add(request.id);
+                      } else {
+                        newSelected.delete(request.id);
+                      }
+                      setSelectedRequests(newSelected);
+                    }}
+                    className="rounded cursor-pointer flex-shrink-0"
+                  />
+                  <span 
+                    className="text-xs font-medium flex-shrink-0" 
+                    style={{ color: getMethodColor(request.method) }}
+                  >
+                    {request.method}
+                  </span>
+                  <span className="text-xs truncate flex-1" style={{ color: 'var(--text-primary)' }}>
+                    {request.name}
+                  </span>
+                </label>
+              ))}
+
+              {/* Nested folders */}
+              {folder.folders && renderFolderTree(folder.folders, depth + 1)}
+            </div>
+          )}
+        </div>
+      );
+    });
+  };
+
   const flattenRequests = (coll: Collection): any[] => {
     const requests: any[] = [...coll.requests];
     if (coll.folders) {
@@ -695,8 +907,10 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
     const newExpanded = new Set(expandedRequests);
     if (newExpanded.has(requestId)) {
       newExpanded.delete(requestId);
+      console.log('[CollectionRunner] Collapsed request:', requestId);
     } else {
       newExpanded.add(requestId);
+      console.log('[CollectionRunner] Expanded request:', requestId, 'Total expanded:', newExpanded.size);
     }
     setExpandedRequests(newExpanded);
   };
@@ -757,7 +971,7 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
             <div className="grid grid-cols-4 gap-4">
               <div className="flex flex-col">
                 <p className="text-xs mb-1" style={{ color: 'var(--text-muted)' }}>
-                  Total
+                  Total Requests
                 </p>
                 <p className="text-2xl font-bold">{result.totalRequests}</p>
               </div>
@@ -786,6 +1000,58 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
                 </p>
               </div>
             </div>
+
+            {/* Assertions Summary */}
+            {(() => {
+              const totalAssertions = result.results.reduce((sum, req) => 
+                sum + (req.assertions?.length || 0), 0
+              );
+              const passedAssertions = result.results.reduce((sum, req) => 
+                sum + (req.assertions?.filter((a: any) => a.passed).length || 0), 0
+              );
+              const failedAssertions = totalAssertions - passedAssertions;
+              
+              if (totalAssertions > 0) {
+                return (
+                  <div className="mt-4 pt-4 border-t" style={{ borderColor: 'var(--border-color)' }}>
+                    <h4 className="text-xs font-semibold mb-2" style={{ color: 'var(--text-primary)' }}>
+                      Assertions
+                    </h4>
+                    <div className="grid grid-cols-3 gap-4">
+                      <div className="flex flex-col">
+                        <p className="text-xs mb-1" style={{ color: 'var(--text-muted)' }}>
+                          Total
+                        </p>
+                        <p className="text-xl font-bold">{totalAssertions}</p>
+                      </div>
+                      <div className="flex flex-col">
+                        <p className="text-xs mb-1" style={{ color: 'var(--text-muted)' }}>
+                          Passed
+                        </p>
+                        <div className="flex items-center gap-2">
+                          <CheckCircle className="w-4 h-4" style={{ color: '#10b981' }} />
+                          <p className="text-xl font-bold" style={{ color: '#10b981' }}>
+                            {passedAssertions}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex flex-col">
+                        <p className="text-xs mb-1" style={{ color: 'var(--text-muted)' }}>
+                          Failed
+                        </p>
+                        <div className="flex items-center gap-2">
+                          <AlertCircle className="w-4 h-4" style={{ color: '#ef4444' }} />
+                          <p className="text-xl font-bold" style={{ color: '#ef4444' }}>
+                            {failedAssertions}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              }
+              return null;
+            })()}
           </div>
         </div>
       )}
@@ -1020,7 +1286,11 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
                 </div>
               </div>
               <div className="space-y-1 max-h-64 overflow-y-auto scrollbar-thin">
-                {flattenRequests(collection).map((req) => (
+                {/* Root level folders */}
+                {collection.folders && collection.folders.length > 0 && renderFolderTree(collection.folders, 0)}
+                
+                {/* Root level requests (not in folders) */}
+                {collection.requests?.filter(req => (req as any).type !== 'folder').map((req) => (
                   <label
                     key={req.id}
                     className="flex items-center gap-2 px-2 py-1.5 rounded cursor-pointer transition-colors"
@@ -1050,7 +1320,7 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
                       }}
                       className="rounded cursor-pointer flex-shrink-0"
                     />
-                    <span className="text-xs font-medium" style={{ color: req.method === 'GET' ? '#10b981' : req.method === 'POST' ? '#3b82f6' : req.method === 'PUT' ? '#eab308' : req.method === 'PATCH' ? '#f97316' : req.method === 'DELETE' ? '#ef4444' : '#9ca3af' }}>
+                    <span className="text-xs font-medium" style={{ color: getMethodColor(req.method) }}>
                       {req.method}
                     </span>
                     <span className="text-xs truncate flex-1" style={{ color: 'var(--text-primary)' }}>
@@ -1110,6 +1380,12 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
                       className="px-4 py-3 flex items-start gap-2 cursor-pointer hover:opacity-75 transition-opacity"
                       onClick={() => {
                         if (isCompleted) {
+                          console.log('[CollectionRunner] Expanding request:', {
+                            requestName: reqResult.requestName,
+                            assertions: reqResult.assertions,
+                            assertionsLength: reqResult.assertions?.length
+                          });
+                          toggleExpanded(reqResult.requestId);
                           loadRequestResult(reqResult);
                         }
                       }}
@@ -1170,7 +1446,11 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
                       </div>
 
                       {isCompleted && (
-                        <ChevronRight className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ color: 'var(--text-muted)' }} />
+                        expandedRequests.has(reqResult.requestId) ? (
+                          <ChevronDown className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ color: 'var(--text-muted)' }} />
+                        ) : (
+                          <ChevronRight className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ color: 'var(--text-muted)' }} />
+                        )
                       )}
                     </div>
 

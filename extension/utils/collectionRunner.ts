@@ -46,6 +46,9 @@ export class CollectionRunner {
     this.extractedVariables = { ...options.environment };
     this.variableResolver = new VariableResolver(this.extractedVariables);
 
+    // Get collection-level assertions (if any)
+    const collectionAssertions = (collection as any).assertions || [];
+
     const httpClient = new HttpClient({
       timeout: options.timeout || 30000,
       followRedirects: true,
@@ -138,10 +141,13 @@ export class CollectionRunner {
           this.variableResolver = new VariableResolver(this.extractedVariables);
         }
 
-        // Validate assertions
+        // Validate assertions - merge collection-level and request-level assertions
+        const requestAssertions = request.assertions || [];
+        const allAssertions = [...collectionAssertions, ...requestAssertions];
+        
         const assertionResults =
-          request.assertions && request.assertions.length > 0
-            ? AssertionValidator.validate(response, request.assertions as any)
+          allAssertions.length > 0
+            ? AssertionValidator.validate(response, allAssertions as any)
             : [];
 
         const allAssertionsPassed = assertionResults.every((a) => a.passed);
