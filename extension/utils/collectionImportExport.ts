@@ -73,6 +73,22 @@ export class CollectionImportExport {
   }
 
   /**
+   * Export collection and trigger download
+   */
+  static exportCollection(collection: Collection): void {
+    const json = this.exportAsJSON(collection);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${collection.name.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_${new Date().toISOString().split('T')[0]}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  /**
    * Parse JSON and import as collection
    */
   static importFromJSON(json: string): Collection {

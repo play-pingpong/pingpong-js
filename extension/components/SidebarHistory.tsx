@@ -8,6 +8,8 @@ import { SavedRequest, Collection } from '@pingpong/core';
 import CollectionsPanel from './CollectionsPanel';
 import CollectionRunnerPanel from './CollectionRunnerPanel';
 import platformAPI from '../utils/platformAPI';
+import ConfirmationPopup from './ConfirmationPopup';
+import { useConfirmation } from '../hooks/useConfirmation';
 
 interface RequestHistory {
   id: string;
@@ -25,7 +27,7 @@ interface RequestHistory {
 }
 
 interface SidebarHistoryProps {
-  onLoadRequest: (request: RequestData, response: RequestHistory['response'], collectionId?: string, requestId?: string) => void;
+  onLoadRequest: (request: RequestData, response: RequestHistory['response'], collectionId?: string, requestId?: string, requestName?: string) => void;
   activeEnvironment?: string;
   environments?: Array<{ name: string; variables: any[] }>;
   onEnvironmentSwitch?: (envName: string) => void;
@@ -47,6 +49,7 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
   onOpenCollection,
   hasUnsavedChanges = false
 }) => {
+  const { isOpen, options, showConfirmation, hideConfirmation, handleConfirm } = useConfirmation();
   const [history, setHistory] = React.useState<RequestHistory[]>([]);
   const [searchTerm, setSearchTerm] = React.useState('');
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
@@ -380,7 +383,46 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
           onOpenCollection={onOpenCollection}
           hasUnsavedChanges={hasUnsavedChanges}
           onSelectRequest={(request, collection) => {
-            // Load request into the main tab
+            // Check for unsaved changes before switching requests
+            if (hasUnsavedChanges) {
+              showConfirmation(
+                {
+                  title: 'Unsaved Changes',
+                  message: 'You have unsaved changes in the current request. Do you want to discard them and load this request?',
+                  confirmText: 'Discard & Load',
+                  cancelText: 'Cancel',
+                  type: 'warning'
+                },
+                () => {
+                  // Load the request after confirmation
+                  const headersObj: Record<string, string> = {};
+                  if (request.headers) {
+                    Object.entries(request.headers).forEach(([key, val]) => {
+                      headersObj[key] = Array.isArray(val) ? val[0] : val;
+                    });
+                  }
+                  const requestData: RequestData = {
+                    method: request.method,
+                    url: request.url,
+                    headers: headersObj,
+                    params: {},
+                    auth: { type: 'none' },
+                    body: request.body || '',
+                    requestSettings: {
+                      userAgent: 'Mozilla/5.0 (PingPong API Client)',
+                      followRedirects: true,
+                      httpVersion: '1.1',
+                      timeout: 30000,
+                      autoSaveHistory: true
+                    }
+                  };
+                  onLoadRequest(requestData, { status: 0, statusText: '', headers: {}, body: '', size: 0, time: 0 }, collection.id, request.id, request.name);
+                }
+              );
+              return;
+            }
+            
+            // Load request directly if no unsaved changes
             const headersObj: Record<string, string> = {};
             if (request.headers) {
               Object.entries(request.headers).forEach(([key, val]) => {
@@ -403,7 +445,7 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
               }
             };
             // Pass collection context to indicate this is from a collection
-            onLoadRequest(requestData, { status: 0, statusText: '', headers: {}, body: '', size: 0, time: 0 }, collection.id, request.id);
+            onLoadRequest(requestData, { status: 0, statusText: '', headers: {}, body: '', size: 0, time: 0 }, collection.id, request.id, request.name);
           }}
           onRunCollection={setRunningCollection}
         />
@@ -675,6 +717,17 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
         />
       )}
 
+      {/* Confirmation Popup */}
+      <ConfirmationPopup
+        isOpen={isOpen}
+        onClose={hideConfirmation}
+        onConfirm={handleConfirm}
+        title={options?.title || ''}
+        message={options?.message || ''}
+        confirmText={options?.confirmText}
+        cancelText={options?.cancelText}
+        type={options?.type}
+      />
     </div>
   );
 };

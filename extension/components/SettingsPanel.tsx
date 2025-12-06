@@ -10,6 +10,7 @@ import PermissionsManager from './PermissionsManager';
 import { useConfirmation } from '../hooks/useConfirmation';
 import { maskSensitiveData, decryptData } from '../utils/encryption';
 import platformAPI from '../utils/platformAPI';
+import { setDebugMode as setGlobalDebugMode } from '../utils/debug';
 import FEATURES from '../config/features';
 
 const SettingsPanel: React.FC = () => {
@@ -29,6 +30,7 @@ const SettingsPanel: React.FC = () => {
   const [defaultUserAgent, setDefaultUserAgent] = React.useState('Mozilla/5.0 (PingPong API Client)');
   const [defaultFollowRedirects, setDefaultFollowRedirects] = React.useState(true);
   const [defaultHttpVersion, setDefaultHttpVersion] = React.useState<'1.1' | '2'>('1.1');
+  const [debugMode, setDebugMode] = React.useState(false);
 
   React.useEffect(() => {
     loadSettings();
@@ -76,6 +78,7 @@ const SettingsPanel: React.FC = () => {
         setDefaultUserAgent(s.defaultUserAgent ?? 'Mozilla/5.0 (PingPong API Client)');
         setDefaultFollowRedirects(s.defaultFollowRedirects ?? true);
         setDefaultHttpVersion(s.defaultHttpVersion ?? '1.1');
+        setDebugMode(s.debugMode ?? false);
       }
     } catch (error) {
       console.error('Failed to load settings:', error);
@@ -93,7 +96,8 @@ const SettingsPanel: React.FC = () => {
         headersViewFormat,
         defaultUserAgent,
         defaultFollowRedirects,
-        defaultHttpVersion
+        defaultHttpVersion,
+        debugMode
       };
       
       await platformAPI.storage.set({ 
@@ -582,6 +586,41 @@ const SettingsPanel: React.FC = () => {
                 </p>
               </div>
             </div>
+          </div>
+        </div>
+
+        {/* Developer Options */}
+        <div className="mb-8">
+          <h3 className="text-md font-medium mb-4" style={{ color: 'var(--text-secondary)' }}>Developer Options</h3>
+          <div className="flex items-center justify-between p-3 rounded-md" style={{ backgroundColor: 'var(--bg-tertiary)' }}>
+            <div>
+              <label className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>Debug Mode</label>
+              <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>Enable detailed console logging for troubleshooting</p>
+            </div>
+            <input
+              type="checkbox"
+              checked={debugMode}
+              onChange={async (e) => {
+                const newValue = e.target.checked;
+                setDebugMode(newValue);
+                // Auto-save debug mode immediately
+                try {
+                  const result = await platformAPI.storage.get('appSettings');
+                  const settings = result.appSettings || {};
+                  await platformAPI.storage.set({ 
+                    appSettings: { ...settings, debugMode: newValue } 
+                  });
+                  // Update global debug flag
+                  setGlobalDebugMode(newValue);
+                  toast.success(`Debug mode ${newValue ? 'enabled' : 'disabled'}`);
+                } catch (error) {
+                  console.error('Failed to save debug mode:', error);
+                  toast.error('Failed to save debug mode');
+                }
+              }}
+              className="w-4 h-4 rounded cursor-pointer"
+              style={{ accentColor: 'var(--accent-color)' }}
+            />
           </div>
         </div>
 

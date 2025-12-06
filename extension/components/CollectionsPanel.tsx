@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Plus, Trash2, Edit, Edit2, Download, Upload, Play, Copy, Folder, FolderOpen, Check, EyeOff, RotateCcw, ArrowLeft, ChevronRight } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Plus, Trash2, Edit, Edit2, Download, Upload, Play, Copy, Folder, FolderOpen, Check, EyeOff, RotateCcw, ArrowLeft, ChevronRight, Search, X, Filter, Maximize2, Minimize2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Collection, SavedRequest } from '@pingpong/core';
 import { v4 as uuidv4 } from 'uuid';
@@ -26,19 +26,14 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
   const [editingName, setEditingName] = useState('');
   const [newCollectionName, setNewCollectionName] = useState('');
   const [showNewCollection, setShowNewCollection] = useState(false);
-  const [viewingCollection, setViewingCollection] = useState<Collection | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
-  const [showRequestList, setShowRequestList] = useState(false);
-  const [activeCollection, setActiveCollection] = useState<Collection | null>(null);
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set());
+  const [methodFilter, setMethodFilter] = useState<string>('all');
+  const [viewDensity, setViewDensity] = useState<'comfortable' | 'compact'>('comfortable');
+  const [showFilters, setShowFilters] = useState(false);
   const { isOpen, options, showConfirmation, hideConfirmation, handleConfirm } = useConfirmation();
 
-  // Load collections from storage
-  useEffect(() => {
-    loadCollections();
-  }, []);
-
-  const loadCollections = async () => {
+  const loadCollections = useCallback(async () => {
     try {
       const result = await platformAPI.storage.get(['collections', 'defaultCollectionLoaded']);
       let colls = result.collections || [];
@@ -57,7 +52,25 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
       console.error('Failed to load collections:', error);
       toast.error('Failed to load collections');
     }
-  };
+  }, []);
+
+  // Load collections from storage
+  useEffect(() => {
+    loadCollections();
+    
+    // Listen for storage changes to auto-refresh collections
+    const handleStorageChange = (changes: any) => {
+      if (changes.collections) {
+        loadCollections();
+      }
+    };
+    
+    const unsubscribe = platformAPI.storage.onChanged(handleStorageChange);
+    
+    return () => {
+      unsubscribe();
+    };
+  }, [loadCollections]);
 
   const saveCollections = async (colls: Collection[]) => {
     try {
@@ -216,8 +229,47 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
     return requests;
   };
 
-  // Filter out hidden collections
-  const visibleCollections = collections.filter((c) => !c.isHidden);
+  // Search and filter logic
+  const searchInRequest = (request: any, term: string): boolean => {
+    const lowerTerm = term.toLowerCase();
+    return (
+      request.name?.toLowerCase().includes(lowerTerm) ||
+      request.url?.toLowerCase().includes(lowerTerm) ||
+      request.method?.toLowerCase().includes(lowerTerm)
+    );
+  };
+
+  const searchInFolder = (folder: any, term: string): boolean => {
+    if (folder.name?.toLowerCase().includes(term.toLowerCase())) return true;
+    if (folder.requests?.some((req: any) => searchInRequest(req, term))) return true;
+    if (folder.folders?.some((f: any) => searchInFolder(f, term))) return true;
+    return false;
+  };
+
+  const filterRequest = (request: any): boolean => {
+    if (methodFilter !== 'all' && request.method !== methodFilter) return false;
+    if (searchTerm && !searchInRequest(request, searchTerm)) return false;
+    return true;
+  };
+
+  const filterFolder = (folder: any): boolean => {
+    if (searchTerm && !searchInFolder(folder, searchTerm)) return false;
+    return true;
+  };
+
+  const filterCollection = (collection: Collection): boolean => {
+    if (!searchTerm && methodFilter === 'all') return true;
+    
+    const lowerTerm = searchTerm.toLowerCase();
+    if (collection.name?.toLowerCase().includes(lowerTerm)) return true;
+    if (collection.description?.toLowerCase().includes(lowerTerm)) return true;
+    
+    const requests = flattenRequests(collection);
+    return requests.some(req => filterRequest(req));
+  };
+
+  // Filter out hidden collections and apply search/filter
+  const visibleCollections = collections.filter((c) => !c.isHidden && filterCollection(c));
   const hiddenCollections = collections.filter((c) => c.isHidden);
 
   const restoreCollection = async (id: string) => {
@@ -242,17 +294,65 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
   // Track hover state for request items
   const [hoveredRequestId, setHoveredRequestId] = useState<string | null>(null);
 
+  // Duplicate collection
+  const duplicateCollection = async (collection: Collection) => {
+    const duplicated: Collection = {
+      ...collection,
+      id: uuidv4(),
+      name: `${collection.name} (Copy)`,
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+      isDefault: false,
+      isHidden: false,
+    };
+    const updated = [...collections, duplicated];
+    await saveCollections(updated);
+    toast.success(`Collection duplicated: ${duplicated.name}`);
+  };
+
+  // Duplicate request
+  const duplicateRequest = async (request: SavedRequest, collectionId: string) => {
+    try {
+      const result = await platformAPI.storage.get('collections');
+      const collections = result.collections || [];
+      const collectionIndex = collections.findIndex((c: any) => c.id === collectionId);
+      
+      if (collectionIndex !== -1) {
+        const duplicated = {
+          ...request,
+          id: uuidv4(),
+          name: `${request.name} (Copy)`,
+          createdAt: Date.now(),
+          updatedAt: Date.now(),
+        };
+        
+        collections[collectionIndex].requests.push(duplicated);
+        await platformAPI.storage.set({ collections });
+        await loadCollections();
+        toast.success('Request duplicated');
+      }
+    } catch (error) {
+      console.error('Failed to duplicate request:', error);
+      toast.error('Failed to duplicate request');
+    }
+  };
+
   // Recursive function to render requests and folders
-  const renderRequestsAndFolders = (items: any[], depth: number = 0): JSX.Element[] => {
+  const renderRequestsAndFolders = (items: any[], depth: number = 0, collectionId?: string): JSX.Element[] => {
     if (!items || items.length === 0) return [];
 
-    return items.map((item: any) => {
+    return items.filter(item => {
+      if (item.type === 'folder') return filterFolder(item);
+      return filterRequest(item);
+    }).map((item: any) => {
+      const paddingClass = viewDensity === 'compact' ? 'px-2 py-1' : 'px-3 py-2';
+      
       if (item.type === 'folder') {
         const isExpanded = expandedFolders.has(item.id);
         return (
           <div key={item.id}>
             <div
-              className="px-3 py-2 rounded-md cursor-pointer transition-colors flex items-center gap-2"
+              className={`${paddingClass} rounded-md cursor-pointer transition-colors flex items-center gap-2`}
               style={{ 
                 backgroundColor: 'var(--bg-primary)',
                 paddingLeft: `${12 + depth * 16}px`
@@ -279,7 +379,7 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
                 <ChevronRight className="w-3 h-3 transition-transform" style={{ color: 'var(--text-muted)' }} />
               )}
               <Folder className="w-3.5 h-3.5" style={{ color: '#f59e0b' }} />
-              <span className="text-sm" style={{ color: 'var(--text-primary)' }}>
+              <span className={viewDensity === 'compact' ? 'text-xs' : 'text-sm'} style={{ color: 'var(--text-primary)' }}>
                 {item.name}
               </span>
               <span className="text-xs ml-auto" style={{ color: 'var(--text-tertiary)' }}>
@@ -288,7 +388,7 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
             </div>
             {isExpanded && item.requests && (
               <div>
-                {renderRequestsAndFolders(item.requests, depth + 1)}
+                {renderRequestsAndFolders(item.requests, depth + 1, collectionId)}
               </div>
             )}
           </div>
@@ -299,7 +399,7 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
       return (
         <div
           key={item.id}
-          className="group px-3 py-2 rounded-md transition-colors relative"
+          className={`group ${paddingClass} rounded-md transition-colors relative`}
           style={{ 
             backgroundColor: 'var(--bg-primary)',
             paddingLeft: `${12 + depth * 16}px`
@@ -317,13 +417,14 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
             className="cursor-pointer"
             onClick={() => {
               if (onSelectRequest) {
-                onSelectRequest(item, activeCollection);
+                const collection = collections.find(c => c.id === collectionId);
+                onSelectRequest(item, collection);
               }
             }}
           >
             <div className="flex items-center gap-2">
               <span
-                className="px-2 py-0.5 rounded text-xs font-medium flex-shrink-0"
+                className={`${viewDensity === 'compact' ? 'px-1.5 py-0.5 text-xs' : 'px-2 py-0.5 text-xs'} rounded font-medium flex-shrink-0`}
                 style={{
                   backgroundColor: `${getMethodColor(item.method)}20`,
                   color: getMethodColor(item.method)
@@ -331,12 +432,12 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
               >
                 {item.method}
               </span>
-              <span className="text-sm flex-1 truncate" style={{ color: 'var(--text-primary)' }}>
+              <span className={`${viewDensity === 'compact' ? 'text-xs' : 'text-sm'} flex-1 truncate`} style={{ color: 'var(--text-primary)' }} title={item.name}>
                 {item.name || 'Unnamed Request'}
               </span>
             </div>
             {item.url && (
-              <p className="text-xs mt-1 truncate" style={{ color: 'var(--text-muted)', paddingLeft: '46px' }}>
+              <p className={`text-xs ${viewDensity === 'compact' ? 'mt-0.5' : 'mt-1'} truncate`} style={{ color: 'var(--text-muted)', paddingLeft: viewDensity === 'compact' ? '36px' : '46px' }} title={item.url}>
                 {item.url}
               </p>
             )}
@@ -344,47 +445,12 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
 
           {/* Action buttons on hover */}
           {hoveredRequestId === item.id && (
-            <div 
-              className="absolute right-2 top-1/2 transform -translate-y-1/2 flex gap-1 px-2 py-1 rounded-md"
-              style={{ 
-                backgroundColor: 'var(--bg-secondary)',
-                boxShadow: '0 1px 3px rgba(0,0,0,0.1)'
-              }}
-              onClick={(e) => e.stopPropagation()}
-            >
+            <div className="absolute right-2 top-2 flex gap-1">
               <button
-                onClick={async () => {
-                  const newName = prompt('Enter new name:', item.name);
-                  if (!newName || newName === item.name) return;
-                  
-                  try {
-                    const result = await platformAPI.storage.get('collections');
-                    const collections = result.collections || [];
-                    const collectionIndex = collections.findIndex((c: any) => c.id === activeCollection.id);
-                    
-                    if (collectionIndex !== -1) {
-                      const updateRequestName = (items: any[]): boolean => {
-                        for (let i = 0; i < items.length; i++) {
-                          if (items[i].id === item.id) {
-                            items[i].name = newName;
-                            return true;
-                          }
-                          if (items[i].type === 'folder' && items[i].requests) {
-                            if (updateRequestName(items[i].requests)) return true;
-                          }
-                        }
-                        return false;
-                      };
-                      
-                      updateRequestName(collections[collectionIndex].requests || []);
-                      await platformAPI.storage.set({ collections });
-                      await loadCollections();
-                      setActiveCollection(collections[collectionIndex]);
-                      toast.success('Request renamed');
-                    }
-                  } catch (error) {
-                    console.error('Failed to rename request:', error);
-                    toast.error('Failed to rename request');
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (collectionId) {
+                    duplicateRequest(item, collectionId);
                   }
                 }}
                 className="p-1.5 rounded transition-all"
@@ -393,72 +459,33 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
                   color: 'var(--text-muted)'
                 }}
                 onMouseEnter={(e) => {
-                  e.currentTarget.style.backgroundColor = 'rgba(59, 130, 246, 0.1)';
-                  e.currentTarget.style.color = '#3b82f6';
+                  e.currentTarget.style.backgroundColor = 'rgba(96, 165, 250, 0.1)';
+                  e.currentTarget.style.color = '#60a5fa';
                 }}
                 onMouseLeave={(e) => {
                   e.currentTarget.style.backgroundColor = 'transparent';
                   e.currentTarget.style.color = 'var(--text-muted)';
                 }}
-                title="Rename"
-              >
-                <Edit2 className="w-3.5 h-3.5" />
-              </button>
-              <button
-                onClick={async () => {
-                  try {
-                    const result = await platformAPI.storage.get('collections');
-                    const collections = result.collections || [];
-                    const collectionIndex = collections.findIndex((c: any) => c.id === activeCollection.id);
-                    
-                    if (collectionIndex !== -1) {
-                      const duplicateRequest = {
-                        ...item,
-                        id: Date.now().toString(),
-                        name: `${item.name} (Copy)`
-                      };
-                      
-                      collections[collectionIndex].requests.push(duplicateRequest);
-                      await platformAPI.storage.set({ collections });
-                      await loadCollections();
-                      setActiveCollection(collections[collectionIndex]);
-                      toast.success('Request duplicated');
-                    }
-                  } catch (error) {
-                    console.error('Failed to duplicate request:', error);
-                    toast.error('Failed to duplicate request');
-                  }
-                }}
-                className="p-1.5 rounded transition-all"
-                style={{ 
-                  backgroundColor: 'transparent',
-                  color: 'var(--text-muted)'
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.backgroundColor = 'rgba(34, 197, 94, 0.1)';
-                  e.currentTarget.style.color = '#22c55e';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.backgroundColor = 'transparent';
-                  e.currentTarget.style.color = 'var(--text-muted)';
-                }}
-                title="Duplicate"
+                title="Duplicate Request"
               >
                 <Copy className="w-3.5 h-3.5" />
               </button>
               <button
-                onClick={async () => {
-                  showConfirmation({
-                    title: 'Delete Request',
-                    message: `Are you sure you want to delete "${item.name}"?`,
-                    confirmText: 'Delete',
-                    cancelText: 'Cancel',
-                    onConfirm: async () => {
-
+                onClick={(e) => {
+                  e.stopPropagation();
+                  showConfirmation(
+                    {
+                      title: 'Delete Request',
+                      message: `Are you sure you want to delete "${item.name}"?`,
+                      confirmText: 'Delete',
+                      cancelText: 'Cancel',
+                      type: 'danger'
+                    },
+                    async () => {
                       try {
                         const result = await platformAPI.storage.get('collections');
                         const collections = result.collections || [];
-                        const collectionIndex = collections.findIndex((c: any) => c.id === activeCollection.id);
+                        const collectionIndex = collections.findIndex((c: any) => c.id === collectionId);
                         
                         if (collectionIndex !== -1) {
                           const deleteRequest = (items: any[]): boolean => {
@@ -477,7 +504,6 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
                           deleteRequest(collections[collectionIndex].requests || []);
                           await platformAPI.storage.set({ collections });
                           await loadCollections();
-                          setActiveCollection(collections[collectionIndex]);
                           toast.success('Request deleted');
                         }
                       } catch (error) {
@@ -485,7 +511,7 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
                         toast.error('Failed to delete request');
                       }
                     }
-                  });
+                  );
                 }}
                 className="p-1.5 rounded transition-all"
                 style={{ 
@@ -511,121 +537,6 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
     });
   };
 
-  // If showing request list, render that instead
-  if (showRequestList && activeCollection) {
-    const requests = flattenRequests(activeCollection);
-    
-    return (
-      <div className="h-full flex flex-col" style={{ backgroundColor: 'var(--bg-primary)', color: 'var(--text-primary)' }}>
-        {/* Header with Back Button */}
-        <div
-          className="flex-shrink-0 border-b"
-          style={{ 
-            borderColor: 'var(--border-color)',
-            padding: '8px 12px',
-            minHeight: '40px'
-          }}
-        >
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => {
-                if (hasUnsavedChanges) {
-                  if (!confirm('You have unsaved changes. Are you sure you want to go back?')) {
-                    return;
-                  }
-                }
-                setShowRequestList(false);
-                setActiveCollection(null);
-              }}
-              className="p-1 rounded-md transition-colors flex-shrink-0"
-              style={{ color: 'var(--text-muted)' }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.color = 'var(--text-primary)';
-                e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.color = 'var(--text-muted)';
-                e.currentTarget.style.backgroundColor = 'transparent';
-              }}
-              title="Back to Collections"
-            >
-              <ArrowLeft className="w-4 h-4" />
-            </button>
-            <div>
-              <h2 className="text-base font-semibold">{activeCollection.name}</h2>
-              <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                {requests.length} request{requests.length !== 1 ? 's' : ''}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Add New Request Button */}
-        <div className="p-3">
-          <button
-            onClick={() => {
-              // Create a temporary new request that's not saved yet
-              const newRequestId = `temp_${Date.now()}`;
-              const newRequest = {
-                id: newRequestId,
-                type: 'request',
-                name: 'New Request',
-                method: 'GET',
-                url: '',
-                headers: {},
-                auth: { type: 'none' },
-                body: '',
-                assertions: []
-              };
-              
-              // Open it in the editor immediately - it will be saved when user clicks "Save"
-              if (onSelectRequest) {
-                onSelectRequest(newRequest as any, activeCollection);
-              }
-            }}
-            className="w-full px-4 py-3 rounded-md border-2 border-dashed transition-all flex items-center justify-center gap-2"
-            style={{ 
-              borderColor: 'var(--border-color)',
-              backgroundColor: 'transparent',
-              color: 'var(--text-muted)'
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.borderColor = '#60a5fa';
-              e.currentTarget.style.backgroundColor = 'rgba(96, 165, 250, 0.05)';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.borderColor = 'var(--border-color)';
-              e.currentTarget.style.backgroundColor = 'transparent';
-            }}
-          >
-            <Plus className="w-4 h-4" />
-            <span className="text-sm font-medium">Add Request</span>
-          </button>
-        </div>
-
-        {/* Request List - Hierarchical with folders */}
-        <div className="flex-1 overflow-y-auto px-3 pb-3">
-          {(!activeCollection.requests || activeCollection.requests.length === 0) && 
-           (!activeCollection.folders || activeCollection.folders.length === 0) ? (
-            <div className="text-center py-8" style={{ color: 'var(--text-muted)' }}>
-              <p className="text-sm">This collection has no requests yet</p>
-              <p className="text-xs mt-1">→ Add your first request above</p>
-            </div>
-          ) : (
-            <div className="space-y-1">
-              {/* Render folders first */}
-              {activeCollection.folders && renderRequestsAndFolders(activeCollection.folders, 0)}
-              {/* Then render root-level requests */}
-              {activeCollection.requests && renderRequestsAndFolders(activeCollection.requests.filter((item: any) => item.type !== 'folder'), 0)}
-            </div>
-          )}
-        </div>
-      </div>
-    );
-  }
-
-
-
   return (
     <div className="h-full flex flex-col" style={{ backgroundColor: 'var(--bg-primary)', color: 'var(--text-primary)' }}>
       {/* Header - Aligned with sidebar tabs */}
@@ -634,37 +545,51 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
         style={{ 
           borderColor: 'var(--border-color)',
           padding: '8px 12px',
-          minHeight: '40px',
           display: 'flex',
           flexDirection: 'column',
           gap: '8px'
         }}
       >
         <div className="flex items-center justify-between">
-          {viewingCollection ? (
-            <div className="flex items-center gap-3 flex-1">
-              <button
-                onClick={() => setViewingCollection(null)}
-                className="p-1 rounded-md transition-colors flex-shrink-0"
-                style={{ color: 'var(--text-muted)' }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.color = 'var(--text-primary)';
-                  e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
-                }}
-                onMouseLeave={(e) => {
+          <h2 className="text-lg font-semibold">Collections</h2>
+          <div className="flex gap-2 flex-shrink-0">
+            <button
+              onClick={() => setViewDensity(prev => prev === 'comfortable' ? 'compact' : 'comfortable')}
+              className="p-2 rounded-md transition-colors"
+              style={{ color: 'var(--text-muted)', backgroundColor: 'var(--bg-tertiary)' }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.color = 'var(--text-primary)';
+                e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.color = 'var(--text-muted)';
+                e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
+              }}
+              title={viewDensity === 'comfortable' ? 'Compact View' : 'Comfortable View'}
+            >
+              {viewDensity === 'comfortable' ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+            </button>
+            <button
+              onClick={() => setShowFilters(!showFilters)}
+              className="p-2 rounded-md transition-colors"
+              style={{ 
+                color: showFilters ? '#60a5fa' : 'var(--text-muted)', 
+                backgroundColor: showFilters ? 'rgba(96, 165, 250, 0.1)' : 'var(--bg-tertiary)' 
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.color = '#60a5fa';
+                e.currentTarget.style.backgroundColor = 'rgba(96, 165, 250, 0.1)';
+              }}
+              onMouseLeave={(e) => {
+                if (!showFilters) {
                   e.currentTarget.style.color = 'var(--text-muted)';
-                  e.currentTarget.style.backgroundColor = 'transparent';
-                }}
-                title="Back to Collections"
-              >
-                <ArrowLeft className="w-4 h-4" />
-              </button>
-              <h2 className="text-lg font-semibold flex-1">{viewingCollection.name}</h2>
-            </div>
-          ) : (
-            <>
-              <h2 className="text-lg font-semibold">Collections</h2>
-              <div className="flex gap-2 flex-shrink-0">
+                  e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
+                }
+              }}
+              title="Toggle Filters"
+            >
+              <Filter className="w-4 h-4" />
+            </button>
             <button
               onClick={importCollection}
               className="p-2 rounded-md transition-colors"
@@ -697,10 +622,59 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
             >
               <Plus className="w-4 h-4" />
             </button>
-              </div>
-            </>
+          </div>
+        </div>
+
+        {/* Search Bar */}
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4" style={{ color: 'var(--text-muted)' }} />
+          <input
+            type="text"
+            placeholder="Search collections and requests..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full pl-10 pr-8 py-2 text-sm rounded-md border"
+            style={{
+              backgroundColor: 'var(--bg-secondary)',
+              borderColor: 'var(--border-color)',
+              color: 'var(--text-primary)'
+            }}
+          />
+          {searchTerm && (
+            <button
+              onClick={() => setSearchTerm('')}
+              className="absolute right-2 top-1/2 transform -translate-y-1/2 p-1 rounded hover:bg-[var(--bg-tertiary)]"
+              style={{ color: 'var(--text-muted)' }}
+            >
+              <X className="w-3 h-3" />
+            </button>
           )}
         </div>
+
+        {/* Filters */}
+        {showFilters && (
+          <div className="flex gap-2">
+            <select
+              value={methodFilter}
+              onChange={(e) => setMethodFilter(e.target.value)}
+              className="flex-1 px-3 py-2 text-sm rounded-md border"
+              style={{
+                backgroundColor: 'var(--bg-secondary)',
+                borderColor: 'var(--border-color)',
+                color: 'var(--text-primary)'
+              }}
+            >
+              <option value="all">All Methods</option>
+              <option value="GET">GET</option>
+              <option value="POST">POST</option>
+              <option value="PUT">PUT</option>
+              <option value="PATCH">PATCH</option>
+              <option value="DELETE">DELETE</option>
+              <option value="HEAD">HEAD</option>
+              <option value="OPTIONS">OPTIONS</option>
+            </select>
+          </div>
+        )}
 
         {showNewCollection && (
           <div className="flex gap-2 min-w-0">
@@ -711,13 +685,13 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
               onChange={(e) => setNewCollectionName(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') createCollection();
+                if (e.key === 'Escape') setShowNewCollection(false);
               }}
               className="flex-1 min-w-0 px-3 py-2 text-sm rounded-md border"
               style={{
                 backgroundColor: 'var(--bg-secondary)',
                 borderColor: 'var(--border-color)',
-                color: 'var(--text-primary)',
-                lineHeight: '0.25rem'
+                color: 'var(--text-primary)'
               }}
               autoFocus
             />
@@ -739,198 +713,199 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
         )}
       </div>
 
-      {/* Collections List or Collection Items */}
+      {/* Collections List */}
       <div className="flex-1 overflow-y-auto">
-        {viewingCollection ? (
-          <div>
-            {flattenRequests(viewingCollection).length === 0 ? (
-              <div className="p-6 text-center" style={{ color: 'var(--text-muted)' }}>
-                <p className="text-sm">No requests in this collection</p>
-              </div>
-            ) : (
-              <div className="divide-y" style={{ borderColor: 'var(--border-color)' }}>
-                {flattenRequests(viewingCollection).map((request) => (
-                  <div
-                    key={request.id}
-                    className="px-4 py-3 flex items-center justify-between hover:bg-opacity-75 cursor-pointer transition-colors"
-                    style={{ backgroundColor: 'var(--bg-primary)' }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.backgroundColor = 'var(--bg-primary)';
-                    }}
-                    onClick={() => {
-                      onSelectRequest?.(request, viewingCollection);
-                    }}
-                  >
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-1">
-                        <p className="text-xs font-mono" style={{ color: '#60a5fa' }}>
-                          {request.method}
-                        </p>
-                        <p className="text-xs truncate" style={{ color: 'var(--text-primary)' }}>
-                          {request.name}
-                        </p>
-                      </div>
-                      <p className="text-xs truncate" style={{ color: 'var(--text-muted)' }}>
-                        {request.url}
-                      </p>
-                    </div>
-                    <ChevronRight className="w-4 h-4 flex-shrink-0 ml-2" style={{ color: 'var(--text-muted)' }} />
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        ) : visibleCollections.length === 0 ? (
+        {visibleCollections.length === 0 ? (
           <div className="p-6 text-center" style={{ color: 'var(--text-muted)' }}>
-            <p className="text-sm">No collections yet</p>
-            <p className="text-xs mt-2">Create one to get started</p>
+            <p className="text-sm">{searchTerm || methodFilter !== 'all' ? 'No collections match your search' : 'No collections yet'}</p>
+            <p className="text-xs mt-2">{searchTerm || methodFilter !== 'all' ? 'Try adjusting your filters' : 'Create one to get started'}</p>
           </div>
         ) : (
-          <div className="divide-y" style={{ borderColor: 'var(--border-color)' }}>
-            {visibleCollections.map((collection) => (
-              <div key={collection.id} className="border-b" style={{ borderColor: 'var(--border-color)' }}>
-                {/* Collection Header */}
-                <div
-                  className="px-4 py-3 flex items-center justify-between hover:bg-opacity-50 cursor-pointer transition-colors"
-                  style={{ backgroundColor: 'var(--bg-secondary)' }}
-                  onClick={(e) => {
-                    // Don't toggle if clicking on action buttons or input fields
-                    const target = e.target as HTMLElement;
-                    if (target.closest('button') || target.closest('input') || editingCollection === collection.id) {
-                      return;
-                    }
-                    toggleExpanded(collection.id);
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.backgroundColor = 'var(--bg-secondary)';
-                  }}
-                >
-                  <div className="flex-1 flex items-center gap-2">
-                    <div className="p-1" style={{ color: 'var(--text-muted)' }}>
-                      {expandedCollections.has(collection.id) ? (
-                        <FolderOpen className="w-4 h-4" />
+          <div className="space-y-2 p-2">
+            {visibleCollections.map((collection) => {
+              const isExpanded = expandedCollections.has(collection.id);
+              const requestCount = flattenRequests(collection).length;
+              
+              return (
+                <div key={collection.id} className="rounded-md overflow-hidden" style={{ border: '1px solid var(--border-color)' }}>
+                  {/* Collection Header */}
+                  <div
+                    className={`${viewDensity === 'compact' ? 'px-3 py-2' : 'px-4 py-3'} flex items-center justify-between cursor-pointer transition-colors`}
+                    style={{ backgroundColor: 'var(--bg-secondary)' }}
+                    onClick={(e) => {
+                      const target = e.target as HTMLElement;
+                      if (target.closest('button') || target.closest('input') || editingCollection === collection.id) {
+                        return;
+                      }
+                      toggleExpanded(collection.id);
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.backgroundColor = 'var(--bg-secondary)';
+                    }}
+                  >
+                    <div className="flex-1 flex items-center gap-2 min-w-0">
+                      <ChevronRight 
+                        className={`w-4 h-4 transition-transform ${isExpanded ? 'transform rotate-90' : ''}`}
+                        style={{ color: 'var(--text-muted)' }} 
+                      />
+                      {editingCollection === collection.id ? (
+                        <div className="flex-1 flex gap-2">
+                          <input
+                            type="text"
+                            value={editingName}
+                            onChange={(e) => setEditingName(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                updateCollectionName(collection.id, editingName);
+                              } else if (e.key === 'Escape') {
+                                setEditingCollection(null);
+                                setEditingName('');
+                              }
+                            }}
+                            className="flex-1 px-2 py-1 text-sm rounded border"
+                            style={{
+                              backgroundColor: 'var(--bg-primary)',
+                              borderColor: 'var(--border-color)',
+                              color: 'var(--text-primary)',
+                            }}
+                            autoFocus
+                            onClick={(e) => e.stopPropagation()}
+                          />
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              updateCollectionName(collection.id, editingName);
+                            }}
+                            className="p-1.5 rounded transition-colors"
+                            style={{ backgroundColor: '#10b981', color: 'white' }}
+                            onMouseEnter={(e) => {
+                              e.currentTarget.style.backgroundColor = '#059669';
+                            }}
+                            onMouseLeave={(e) => {
+                              e.currentTarget.style.backgroundColor = '#10b981';
+                            }}
+                            title="Save"
+                          >
+                            <Check className="w-3.5 h-3.5" strokeWidth={2.5} />
+                          </button>
+                        </div>
                       ) : (
-                        <Folder className="w-4 h-4" />
+                        <>
+                          <Folder className="w-4 h-4 flex-shrink-0" style={{ color: '#f59e0b' }} />
+                          <div className="flex-1 min-w-0">
+                            <p className={`${viewDensity === 'compact' ? 'text-sm' : 'text-sm'} font-medium truncate`} title={collection.name}>
+                              {collection.name}
+                            </p>
+                            <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                              {requestCount} request{requestCount !== 1 ? 's' : ''}
+                            </p>
+                          </div>
+                        </>
                       )}
                     </div>
-                    {editingCollection === collection.id ? (
-                      <div className="flex-1 flex gap-2">
-                        <input
-                          type="text"
-                          value={editingName}
-                          onChange={(e) => setEditingName(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                              updateCollectionName(collection.id, editingName);
-                            } else if (e.key === 'Escape') {
-                              setEditingCollection(null);
-                              setEditingName('');
-                            }
-                          }}
-                          className="flex-1 px-2 py-1 text-sm rounded border"
-                          style={{
-                            backgroundColor: 'var(--bg-primary)',
-                            borderColor: 'var(--border-color)',
-                            color: 'var(--text-primary)',
-                          }}
-                          autoFocus
-                        />
-                        <button
-                          onClick={() => updateCollectionName(collection.id, editingName)}
-                          className="p-2 rounded transition-colors flex items-center justify-center"
-                          style={{ backgroundColor: '#10b981', color: 'white' }}
-                          onMouseEnter={(e) => {
-                            e.currentTarget.style.backgroundColor = '#059669';
-                          }}
-                          onMouseLeave={(e) => {
-                            e.currentTarget.style.backgroundColor = '#10b981';
-                          }}
-                          title="Save"
-                        >
-                          <Check className="w-4 h-4" strokeWidth={2.5} />
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="flex-1">
-                        <p className="text-sm font-medium">{collection.name}</p>
-                        <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                          {flattenRequests(collection).length} requests
-                        </p>
-                      </div>
-                    )}
-                  </div>
 
-                  <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                    <button
-                      onClick={() => exportCollection(collection)}
-                      className="p-1 rounded transition-colors"
-                      style={{ color: 'var(--text-muted)' }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.color = '#60a5fa';
-                        e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.color = 'var(--text-muted)';
-                        e.currentTarget.style.backgroundColor = 'transparent';
-                      }}
-                      title="Export"
-                    >
-                      <Download className="w-4 h-4" />
-                    </button>
-                    <button
-                      onClick={() => deleteCollection(collection.id)}
-                      className="p-1 rounded transition-colors"
-                      style={{ color: 'var(--text-muted)' }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.color = '#ef4444';
-                        e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.color = 'var(--text-muted)';
-                        e.currentTarget.style.backgroundColor = 'transparent';
-                      }}
-                      title="Delete"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-
-                {/* View Requests Link */}
-                {expandedCollections.has(collection.id) && (
-                  <div
-                    className="bg-opacity-50"
-                    style={{ backgroundColor: 'var(--bg-primary)' }}
-                  >
-                    <div
-                      className="px-8 py-2 cursor-pointer transition-colors"
-                      style={{ backgroundColor: 'var(--bg-primary)' }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.backgroundColor = 'var(--bg-primary)';
-                      }}
-                      onClick={() => {
-                        setShowRequestList(true);
-                        setActiveCollection(collection);
-                        onOpenCollection?.(collection);
-                      }}
-                    >
-                      <p className="text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
-                        View {flattenRequests(collection).length} requests →
-                      </p>
+                    <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                      <button
+                        onClick={() => duplicateCollection(collection)}
+                        className="p-1.5 rounded transition-colors"
+                        style={{ color: 'var(--text-muted)' }}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.color = '#60a5fa';
+                          e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.color = 'var(--text-muted)';
+                          e.currentTarget.style.backgroundColor = 'transparent';
+                        }}
+                        title="Duplicate"
+                      >
+                        <Copy className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        onClick={() => deleteCollection(collection.id)}
+                        className="p-1.5 rounded transition-colors"
+                        style={{ color: 'var(--text-muted)' }}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.color = '#ef4444';
+                          e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.color = 'var(--text-muted)';
+                          e.currentTarget.style.backgroundColor = 'transparent';
+                        }}
+                        title="Delete"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
                     </div>
                   </div>
-                )}
-              </div>
-            ))}
+
+                  {/* Requests List - Shown Inline When Expanded */}
+                  {isExpanded && (
+                    <div style={{ backgroundColor: 'var(--bg-primary)' }}>
+                      {/* Add Request Button */}
+                      <div className="px-3 py-2 border-t" style={{ borderColor: 'var(--border-color)' }}>
+                        <button
+                          onClick={() => {
+                            const newRequestId = `temp_${Date.now()}`;
+                            const newRequest: SavedRequest = {
+                              id: newRequestId,
+                              name: 'New Request',
+                              method: 'GET' as const,
+                              url: '',
+                              headers: {},
+                              body: '',
+                              assertions: [],
+                              createdAt: Date.now(),
+                              updatedAt: Date.now()
+                            };
+                            if (onSelectRequest) {
+                              onSelectRequest(newRequest, collection);
+                            }
+                          }}
+                          className={`w-full ${viewDensity === 'compact' ? 'px-3 py-1.5' : 'px-4 py-2'} rounded-md border border-dashed transition-all flex items-center justify-center gap-2`}
+                          style={{ 
+                            borderColor: 'var(--border-color)',
+                            backgroundColor: 'transparent',
+                            color: 'var(--text-muted)'
+                          }}
+                          onMouseEnter={(e) => {
+                            e.currentTarget.style.borderColor = '#60a5fa';
+                            e.currentTarget.style.backgroundColor = 'rgba(96, 165, 250, 0.05)';
+                            e.currentTarget.style.color = '#60a5fa';
+                          }}
+                          onMouseLeave={(e) => {
+                            e.currentTarget.style.borderColor = 'var(--border-color)';
+                            e.currentTarget.style.backgroundColor = 'transparent';
+                            e.currentTarget.style.color = 'var(--text-muted)';
+                          }}
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          <span className={viewDensity === 'compact' ? 'text-xs' : 'text-sm'}>Add Request</span>
+                        </button>
+                      </div>
+
+                      {/* Requests */}
+                      <div className="px-2 py-2 space-y-1">
+                        {requestCount === 0 ? (
+                          <div className="text-center py-4" style={{ color: 'var(--text-muted)' }}>
+                            <p className="text-xs">No requests yet</p>
+                          </div>
+                        ) : (
+                          <>
+                            {collection.folders && renderRequestsAndFolders(collection.folders, 0, collection.id)}
+                            {collection.requests && renderRequestsAndFolders(collection.requests.filter((item: any) => item.type !== 'folder'), 0, collection.id)}
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         )}
 

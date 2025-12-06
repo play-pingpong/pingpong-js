@@ -17,7 +17,10 @@ import { ThemeProvider } from '../contexts/ThemeContext';
 import { PassphraseProvider, usePassphrase } from '../contexts/PassphraseContext';
 import { encryptData, hasPassphrase } from '../utils/encryption';
 import platformAPI from '../utils/platformAPI';
+import { initDebugMode } from '../utils/debug';
 import pkg from '../../package.json';
+import ConfirmationPopup from '../components/ConfirmationPopup';
+import { useConfirmation } from '../hooks/useConfirmation';
 
 export interface RequestData {
   method: string;
@@ -51,6 +54,7 @@ export interface ResponseData {
 }
 
 function AppContent() {
+  const { isOpen, options, showConfirmation, hideConfirmation, handleConfirm } = useConfirmation();
   const [showSettings, setShowSettings] = useState(false);
   const [showEnvironment, setShowEnvironment] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
@@ -76,6 +80,8 @@ function AppContent() {
       }
     };
     loadSidebarWidth();
+    // Initialize debug mode
+    initDebugMode();
   }, []);
 
   // Save sidebar width to storage (debounced)
@@ -585,9 +591,9 @@ function AppContent() {
     }
   };
 
-  const handleLoadRequest = (request: RequestData, response: ResponseData | null, collectionId?: string, requestId?: string) => {
+  const handleLoadRequest = (request: RequestData, response: ResponseData | null, collectionId?: string, requestId?: string, requestName?: string) => {
     if (tabManagerRef.current) {
-      tabManagerRef.current.loadHistoryIntoActiveTab(request, response);
+      tabManagerRef.current.loadHistoryIntoActiveTab(request, response, collectionId, requestId, requestName);
     }
     
     // If loading from a collection, update collection context
@@ -622,7 +628,7 @@ function AppContent() {
         body: firstRequest.body || '',
         requestSettings: firstRequest.requestSettings
       };
-      handleLoadRequest(requestData, null, collection.id, firstRequest.id);
+      handleLoadRequest(requestData, null, collection.id, firstRequest.id, firstRequest.name);
     }
   };
 
@@ -716,11 +722,19 @@ function AppContent() {
       id: 'clear-history',
       label: 'Clear History',
       description: 'Delete all request history',
-      action: async () => {
-        if (confirm('Are you sure you want to clear all history?')) {
-          await platformAPI.storage.set({ history: [] });
-          toast.success('History cleared');
-        }
+      action: () => {
+        showConfirmation(
+          {
+            title: 'Clear History',
+            message: 'Are you sure you want to clear all history? This action cannot be undone.',
+            confirmText: 'Clear All',
+            type: 'danger'
+          },
+          async () => {
+            await platformAPI.storage.set({ history: [] });
+            toast.success('History cleared');
+          }
+        );
       }
     },
     {
@@ -1050,6 +1064,18 @@ function AppContent() {
           environments={environments}
           onEnvironmentSwitch={handleEnvironmentSwitch}
           onOpenEnvironmentManager={() => setShowEnvironment(true)}
+        />
+        
+        {/* Confirmation Popup */}
+        <ConfirmationPopup
+          isOpen={isOpen}
+          onClose={hideConfirmation}
+          onConfirm={handleConfirm}
+          title={options?.title || ''}
+          message={options?.message || ''}
+          confirmText={options?.confirmText}
+          cancelText={options?.cancelText}
+          type={options?.type}
         />
         
         {/* Toaster */}

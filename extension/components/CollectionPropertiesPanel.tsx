@@ -3,6 +3,9 @@ import { Play, Settings, Globe, CheckCircle, FileText, Save, X, Plus as PlusIcon
 import { Collection } from '@pingpong/core';
 import platformAPI from '../utils/platformAPI';
 import toast from 'react-hot-toast';
+import KeyValueInput from './KeyValueInput';
+import ConfirmationPopup from './ConfirmationPopup';
+import { useConfirmation } from '../hooks/useConfirmation';
 
 interface CollectionPropertiesPanelProps {
   collection: Collection;
@@ -15,15 +18,26 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
   onRunCollection,
   onUpdate
 }) => {
+  const { isOpen, options, showConfirmation, hideConfirmation, handleConfirm } = useConfirmation();
   const [collectionName, setCollectionName] = useState(collection.name || '');
   const [description, setDescription] = useState(collection.description || '');
   const [variables, setVariables] = useState<Array<{ key: string; value: string; enabled: boolean }>>([]);
   const [assertions, setAssertions] = useState<Array<{ type: string; value: string }>>([]);
   const [boundEnvironment, setBoundEnvironment] = useState<string>('default');
   const [environments, setEnvironments] = useState<Array<{ name: string }>>([]);
-  const [nameChanged, setNameChanged] = useState(false);
-  const [descriptionChanged, setDescriptionChanged] = useState(false);
-  const [variablesChanged, setVariablesChanged] = useState(false);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [newVariableKey, setNewVariableKey] = useState('');
+  const [newVariableValue, setNewVariableValue] = useState('');
+  const newVariableKeyRef = useRef<HTMLInputElement>(null);
+  
+  // Track initial values for comparison
+  const initialValuesRef = useRef<{
+    name: string;
+    description: string;
+    variables: typeof variables;
+    boundEnvironment: string;
+  }>({ name: '', description: '', variables: [], boundEnvironment: 'default' });
 
   useEffect(() => {
     loadEnvironments();
@@ -44,53 +58,37 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
     // Load collection-specific settings from storage
     try {
       const result = await platformAPI.storage.get(`collection_settings_${collection.id}`);
-      if (result[`collection_settings_${collection.id}`]) {
-        const settings = result[`collection_settings_${collection.id}`];
-        setVariables(settings.variables || []);
-        setAssertions(settings.assertions || []);
-        setBoundEnvironment(settings.boundEnvironment || 'default');
-      }
+      const vars = result[`collection_settings_${collection.id}`]?.variables || [];
+      const env = result[`collection_settings_${collection.id}`]?.boundEnvironment || 'default';
+      
+      setVariables(vars);
+      setAssertions(result[`collection_settings_${collection.id}`]?.assertions || []);
+      setBoundEnvironment(env);
+      
+      // Store initial values
+      initialValuesRef.current = {
+        name: collection.name || '',
+        description: collection.description || '',
+        variables: JSON.parse(JSON.stringify(vars)),
+        boundEnvironment: env,
+      };
     } catch (error) {
       console.error('Failed to load collection settings:', error);
     }
   };
 
-  const saveCollectionName = async () => {
+  const saveAll = async () => {
+    setIsSaving(true);
     try {
+      // Save collection name and description
       const result = await platformAPI.storage.get('collections');
       const collections = result.collections || [];
       const updated = collections.map((c: Collection) =>
-        c.id === collection.id ? { ...c, name: collectionName } : c
+        c.id === collection.id ? { ...c, name: collectionName, description } : c
       );
       await platformAPI.storage.set({ collections: updated });
-      setNameChanged(false);
-      toast.success('Collection name saved');
-      onUpdate?.();
-    } catch (error) {
-      console.error('Failed to save collection name:', error);
-      toast.error('Failed to save name');
-    }
-  };
-
-  const saveDescription = async () => {
-    try {
-      const result = await platformAPI.storage.get('collections');
-      const collections = result.collections || [];
-      const updated = collections.map((c: Collection) =>
-        c.id === collection.id ? { ...c, description } : c
-      );
-      await platformAPI.storage.set({ collections: updated });
-      setDescriptionChanged(false);
-      toast.success('Description saved');
-      onUpdate?.();
-    } catch (error) {
-      console.error('Failed to save description:', error);
-      toast.error('Failed to save description');
-    }
-  };
-
-  const saveVariables = async () => {
-    try {
+      
+      // Save collection settings (variables, environment)
       await platformAPI.storage.set({
         [`collection_settings_${collection.id}`]: {
           variables,
@@ -98,12 +96,67 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
           boundEnvironment
         }
       });
-      setVariablesChanged(false);
-      toast.success('Variables saved');
+      
+      // Update initial values
+      initialValuesRef.current = {
+        name: collectionName,
+        description,
+        variables: JSON.parse(JSON.stringify(variables)),
+        boundEnvironment,
+      };
+      
+      setHasUnsavedChanges(false);
+      toast.success('Collection saved');
+      onUpdate?.();
     } catch (error) {
-      console.error('Failed to save variables:', error);
-      toast.error('Failed to save variables');
+      console.error('Failed to save collection:', error);
+      toast.error('Failed to save collection');
+    } finally {
+      setIsSaving(false);
     }
+  };
+  
+  // Check for changes
+  const checkForChanges = () => {
+    const initial = initialValuesRef.current;
+    const hasChanges = 
+      collectionName !== initial.name ||
+      description !== initial.description ||
+      boundEnvironment !== initial.boundEnvironment ||
+      JSON.stringify(variables) !== JSON.stringify(initial.variables);
+    setHasUnsavedChanges(hasChanges);
+  };
+  
+  // Check for changes whenever any field changes
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    checkForChanges();
+  }, [collectionName, description, variables, boundEnvironment]);
+  
+  // Keyboard shortcut for save (Cmd+S / Ctrl+S)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === 's') {
+        e.preventDefault();
+        if (hasUnsavedChanges && !isSaving) {
+          saveAll();
+        }
+      }
+    };
+    
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasUnsavedChanges, isSaving]);
+  
+  const discardChanges = () => {
+    const initial = initialValuesRef.current;
+    setCollectionName(initial.name);
+    setDescription(initial.description);
+    setVariables(JSON.parse(JSON.stringify(initial.variables)));
+    setBoundEnvironment(initial.boundEnvironment);
+    setHasUnsavedChanges(false);
+    toast('Changes discarded');
   };
 
   const flattenRequests = (coll: Collection) => {
@@ -134,55 +187,94 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
           <h2 className="text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>
             Collection Properties
           </h2>
+          {hasUnsavedChanges && (
+            <span className="px-2 py-0.5 text-xs rounded" style={{ backgroundColor: '#f59e0b', color: 'white' }}>
+              Unsaved
+            </span>
+          )}
         </div>
-        <button
-          onClick={() => onRunCollection?.(collection)}
-          className="flex items-center gap-2 px-4 py-2 rounded-md transition-colors"
-          style={{ backgroundColor: '#10b981', color: 'white' }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.backgroundColor = '#059669';
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.backgroundColor = '#10b981';
-          }}
-        >
-          <Play className="w-4 h-4" />
-          Run Collection
-        </button>
+        <div className="flex gap-2">
+          {hasUnsavedChanges && (
+            <>
+              <button
+                onClick={discardChanges}
+                disabled={isSaving}
+                className="flex items-center gap-2 px-3 py-2 rounded-md transition-colors"
+                style={{ 
+                  backgroundColor: 'var(--bg-tertiary)', 
+                  color: 'var(--text-muted)',
+                  opacity: isSaving ? 0.5 : 1,
+                  cursor: isSaving ? 'not-allowed' : 'pointer'
+                }}
+                onMouseEnter={(e) => {
+                  if (!isSaving) {
+                    e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
+                    e.currentTarget.style.color = 'var(--text-primary)';
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
+                  e.currentTarget.style.color = 'var(--text-muted)';
+                }}
+                title="Discard changes"
+              >
+                <X className="w-4 h-4" />
+                Discard
+              </button>
+              <button
+                onClick={saveAll}
+                disabled={isSaving}
+                className="flex items-center gap-2 px-4 py-2 rounded-md transition-colors"
+                style={{ 
+                  backgroundColor: '#60a5fa', 
+                  color: 'white',
+                  opacity: isSaving ? 0.7 : 1,
+                  cursor: isSaving ? 'wait' : 'pointer'
+                }}
+                onMouseEnter={(e) => {
+                  if (!isSaving) {
+                    e.currentTarget.style.backgroundColor = '#3b82f6';
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.backgroundColor = '#60a5fa';
+                }}
+                title="Save changes (Cmd+S)"
+              >
+                <Save className="w-4 h-4" />
+                {isSaving ? 'Saving...' : 'Save'}
+              </button>
+            </>
+          )}
+          <button
+            onClick={() => onRunCollection?.(collection)}
+            className="flex items-center gap-2 px-4 py-2 rounded-md transition-colors"
+            style={{ backgroundColor: '#10b981', color: 'white' }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.backgroundColor = '#059669';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.backgroundColor = '#10b981';
+            }}
+            title="Run collection"
+          >
+            <Play className="w-4 h-4" />
+            Run
+          </button>
+        </div>
       </div>
 
       {/* Content */}
       <div className="flex-1 overflow-y-auto p-4 space-y-6">
         {/* Collection Name */}
         <div>
-          <div className="flex items-center justify-between mb-2">
-            <label className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
-              Collection Name
-            </label>
-            {nameChanged && (
-              <button
-                onClick={saveCollectionName}
-                className="flex items-center gap-1 px-3 py-1 text-xs rounded transition-colors"
-                style={{ backgroundColor: '#60a5fa', color: 'white' }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.backgroundColor = '#3b82f6';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.backgroundColor = '#60a5fa';
-                }}
-              >
-                <Save className="w-3 h-3" />
-                Save Name
-              </button>
-            )}
-          </div>
+          <label className="text-sm font-medium mb-2 block" style={{ color: 'var(--text-primary)' }}>
+            Collection Name
+          </label>
           <input
             type="text"
             value={collectionName}
-            onChange={(e) => {
-              setCollectionName(e.target.value);
-              setNameChanged(true);
-            }}
+            onChange={(e) => setCollectionName(e.target.value)}
             placeholder="Collection name"
             className="w-full px-3 py-2 text-sm rounded-md border"
             style={{
@@ -198,34 +290,13 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
 
         {/* Description */}
         <div>
-          <div className="flex items-center justify-between mb-2">
-            <label className="text-sm font-medium flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
-              <FileText className="w-4 h-4" />
-              Description
-            </label>
-            {descriptionChanged && (
-              <button
-                onClick={saveDescription}
-                className="flex items-center gap-1 px-3 py-1 text-xs rounded transition-colors"
-                style={{ backgroundColor: '#60a5fa', color: 'white' }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.backgroundColor = '#3b82f6';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.backgroundColor = '#60a5fa';
-                }}
-              >
-                <Save className="w-3 h-3" />
-                Save Description
-              </button>
-            )}
-          </div>
+          <label className="text-sm font-medium mb-2 flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
+            <FileText className="w-4 h-4" />
+            Description
+          </label>
           <textarea
             value={description}
-            onChange={(e) => {
-              setDescription(e.target.value);
-              setDescriptionChanged(true);
-            }}
+            onChange={(e) => setDescription(e.target.value)}
             placeholder="Add a description for this collection..."
             className="w-full px-3 py-2 text-sm rounded-md border resize-none"
             style={{
@@ -245,10 +316,7 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
           </label>
           <select
             value={boundEnvironment}
-            onChange={(e) => {
-              setBoundEnvironment(e.target.value);
-              setIsEditing(true);
-            }}
+            onChange={(e) => setBoundEnvironment(e.target.value)}
             className="w-full px-3 py-2 text-sm rounded-md border"
             style={{
               backgroundColor: 'var(--bg-secondary)',
@@ -273,89 +341,63 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
             <label className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
               Collection Variables
             </label>
-            <div className="flex gap-2">
-              {variablesChanged && (
-                <button
-                  onClick={saveVariables}
-                  className="flex items-center gap-1 px-3 py-1 text-xs rounded transition-colors"
-                  style={{ backgroundColor: '#60a5fa', color: 'white' }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.backgroundColor = '#3b82f6';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.backgroundColor = '#60a5fa';
-                  }}
-                >
-                  <Save className="w-3 h-3" />
-                  Save
-                </button>
-              )}
-              <button
-                onClick={() => {
-                  setVariables([...variables, { key: '', value: '', enabled: true }]);
-                  setVariablesChanged(true);
-                }}
-                className="text-xs px-2 py-1 rounded"
-                style={{ backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-primary)' }}
-              >
-                + Add Variable
-              </button>
-            </div>
+            <button
+              onClick={() => setVariables([...variables, { key: '', value: '', enabled: true }])}
+              className="text-xs px-2 py-1 rounded"
+              style={{ backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-primary)' }}
+            >
+              + Add Variable
+            </button>
           </div>
           <div className="space-y-2">
             {variables.map((variable, index) => (
-              <div key={index} className="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={variable.enabled}
-                  onChange={(e) => {
-                    const updated = [...variables];
-                    updated[index].enabled = e.target.checked;
-                    setVariables(updated);
-                    setVariablesChanged(true);
-                  }}
-                  className="w-4 h-4 cursor-pointer"
-                  title={variable.enabled ? 'Enabled - available in collection requests' : 'Disabled - not available'}
-                />
-                <input
-                  type="text"
-                  placeholder="Variable name"
-                  value={variable.key}
-                  onChange={(e) => {
-                    const updated = [...variables];
-                    updated[index].key = e.target.value;
-                    setVariables(updated);
-                    setVariablesChanged(true);
-                  }}
-                  className="input-field flex-1 text-sm"
-                />
-                <input
-                  type="text"
-                  placeholder="Value"
-                  value={variable.value}
-                  onChange={(e) => {
-                    const updated = [...variables];
-                    updated[index].value = e.target.value;
-                    setVariables(updated);
-                    setVariablesChanged(true);
-                  }}
-                  className="input-field flex-1 text-sm"
-                />
-                <button
-                  onClick={() => {
-                    setVariables(variables.filter((_, i) => i !== index));
-                    setVariablesChanged(true);
-                  }}
-                  className="flex items-center justify-center px-3 py-2 text-red-400 hover:text-red-300 hover:bg-red-400/10 rounded-md transition-colors"
-                  style={{ borderColor: 'var(--border-color)', borderWidth: '1px' }}
-                  title="Delete"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
+              <KeyValueInput
+                key={index}
+                keyValue={variable.key}
+                value={variable.value}
+                keyPlaceholder="Variable name"
+                valuePlaceholder="Value"
+                onKeyChange={(newKey) => {
+                  const updated = [...variables];
+                  updated[index].key = newKey;
+                  setVariables(updated);
+                }}
+                onValueChange={(newValue) => {
+                  const updated = [...variables];
+                  updated[index].value = newValue;
+                  setVariables(updated);
+                }}
+                onDelete={() => setVariables(variables.filter((_, i) => i !== index))}
+                isEnabled={variable.enabled}
+                onEnabledChange={(enabled) => {
+                  const updated = [...variables];
+                  updated[index].enabled = enabled;
+                  setVariables(updated);
+                }}
+                showDeleteButton={true}
+              />
             ))}
             
-            {variables.length === 0 && (
+            <KeyValueInput
+              keyValue={newVariableKey}
+              value={newVariableValue}
+              keyPlaceholder="Variable name"
+              valuePlaceholder="Value"
+              onKeyChange={setNewVariableKey}
+              onValueChange={setNewVariableValue}
+              onAdd={() => {
+                if (newVariableKey && newVariableValue) {
+                  setVariables([...variables, { key: newVariableKey, value: newVariableValue, enabled: true }]);
+                  setNewVariableKey('');
+                  setNewVariableValue('');
+                  setTimeout(() => newVariableKeyRef.current?.focus(), 0);
+                }
+              }}
+              isNew={true}
+              keyInputRef={newVariableKeyRef}
+            />
+            
+            {variables.length === 0 && !newVariableKey && !newVariableValue && (
               <p className="text-xs text-center py-4" style={{ color: 'var(--text-muted)' }}>
                 No collection variables defined
               </p>
@@ -380,7 +422,96 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
             </p>
           </div>
         </div>
+
+        {/* Collection Actions */}
+        <div className="pt-4 border-t" style={{ borderColor: 'var(--border-color)' }}>
+          <label className="text-sm font-medium mb-3 block" style={{ color: 'var(--text-primary)' }}>
+            Collection Actions
+          </label>
+          <div className="space-y-2">
+            <button
+              onClick={async () => {
+                try {
+                  const { CollectionImportExport } = await import('../utils/collectionImportExport');
+                  CollectionImportExport.exportCollection(collection);
+                  toast.success('Collection exported successfully');
+                } catch (error) {
+                  console.error('Failed to export collection:', error);
+                  toast.error('Failed to export collection');
+                }
+              }}
+              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-md transition-colors text-sm font-medium"
+              style={{ 
+                backgroundColor: 'var(--bg-tertiary)',
+                color: 'var(--text-primary)',
+                border: '1px solid var(--border-color)'
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
+              }}
+            >
+              <FileText className="w-4 h-4" />
+              Export Collection
+            </button>
+            
+            <button
+              onClick={() => {
+                showConfirmation(
+                  {
+                    title: 'Delete Collection',
+                    message: `Delete "${collection.name}"? This cannot be undone.`,
+                    confirmText: 'Delete',
+                    type: 'danger'
+                  },
+                  async () => {
+                    try {
+                      const result = await platformAPI.storage.get('collections');
+                      const collections = result.collections || [];
+                      const updated = collections.filter((c: Collection) => c.id !== collection.id);
+                      await platformAPI.storage.set({ collections: updated });
+                      
+                      toast.success('Collection deleted');
+                      if (onUpdate) onUpdate();
+                    } catch (error) {
+                      console.error('Failed to delete collection:', error);
+                      toast.error('Failed to delete collection');
+                    }
+                  }
+                );
+              }}
+              className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-md transition-colors text-sm font-medium"
+              style={{ 
+                backgroundColor: 'var(--bg-tertiary)',
+                color: '#ef4444',
+                border: '1px solid var(--border-color)'
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.1)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
+              }}
+            >
+              <X className="w-4 h-4" />
+              Delete Collection
+            </button>
+          </div>
+        </div>
       </div>
+      
+      <ConfirmationPopup
+        isOpen={isOpen}
+        onClose={hideConfirmation}
+        onConfirm={handleConfirm}
+        title={options?.title || ''}
+        message={options?.message || ''}
+        confirmText={options?.confirmText}
+        cancelText={options?.cancelText}
+        type={options?.type}
+      />
     </div>
   );
 };

@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Globe, Plus, X, Trash2, Download, Upload, Info, AlertCircle, Check } from 'lucide-react';
 import toast from 'react-hot-toast';
 import platformAPI from '../utils/platformAPI';
 import ConfirmationPopup from './ConfirmationPopup';
 import { useConfirmation } from '../hooks/useConfirmation';
+import KeyValueInput from './KeyValueInput';
 
 interface Variable {
   key: string;
@@ -25,6 +26,7 @@ const EnvironmentPanel: React.FC = () => {
   const [newVariable, setNewVariable] = useState({ key: '', value: '', isSecret: false });
   const [newEnvName, setNewEnvName] = useState('');
   const [showNewEnvInput, setShowNewEnvInput] = useState(false);
+  const newVariableKeyRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     loadEnvironments();
@@ -323,45 +325,26 @@ const EnvironmentPanel: React.FC = () => {
 
           {/* Add New Variable */}
           <div className="p-5 rounded-lg" style={{ backgroundColor: 'var(--bg-secondary)', borderColor: 'var(--border-color)', borderWidth: '2px', borderStyle: 'dashed' }}>
-            <div className="flex gap-3 items-center">
-              <div className="flex-1">
-                <input
-                  type="text"
-                  value={newVariable.key}
-                  onChange={(e) => setNewVariable({ ...newVariable, key: e.target.value })}
-                  onKeyDown={(e) => e.key === 'Enter' && newVariable.key && newVariable.value && addVariable()}
-                  placeholder="Variable name (e.g., API_KEY, BASE_URL)"
-                  className="input w-full"
-                />
-              </div>
-              <div className="flex-1">
-                <input
-                  type={newVariable.isSecret ? "password" : "text"}
-                  value={newVariable.value}
-                  onChange={(e) => setNewVariable({ ...newVariable, value: e.target.value })}
-                  onKeyDown={(e) => e.key === 'Enter' && newVariable.key && newVariable.value && addVariable()}
-                  placeholder="Value"
-                  className="input w-full"
-                />
-              </div>
-              <label className="flex items-center gap-2 text-sm whitespace-nowrap cursor-pointer" style={{ color: 'var(--text-muted)' }}>
-                <input
-                  type="checkbox"
-                  checked={newVariable.isSecret}
-                  onChange={(e) => setNewVariable({ ...newVariable, isSecret: e.target.checked })}
-                  className="w-4 h-4"
-                />
-                Secret
-              </label>
-              <button
-                onClick={addVariable}
-                disabled={!newVariable.key || !newVariable.value}
-                className="btn-primary px-6 whitespace-nowrap"
-              >
-                <Plus className="w-4 h-4 mr-2 inline" />
-                Add
-              </button>
-            </div>
+            <KeyValueInput
+              keyValue={newVariable.key}
+              value={newVariable.value}
+              keyPlaceholder="Variable name (e.g., API_KEY, BASE_URL)"
+              valuePlaceholder="Value"
+              onKeyChange={(key) => setNewVariable({ ...newVariable, key })}
+              onValueChange={(value) => setNewVariable({ ...newVariable, value })}
+              onAdd={() => {
+                addVariable();
+                setTimeout(() => newVariableKeyRef.current?.focus(), 0);
+              }}
+              valueType={newVariable.isSecret ? 'password' : 'text'}
+              extraCheckbox={{
+                checked: newVariable.isSecret,
+                onChange: (checked) => setNewVariable({ ...newVariable, isSecret: checked }),
+                label: 'Secret'
+              }}
+              keyInputRef={newVariableKeyRef}
+              isNew={true}
+            />
           </div>
 
           {/* Existing Variables */}
@@ -391,7 +374,7 @@ const EnvironmentPanel: React.FC = () => {
               {variables.map((variable, index) => (
                 <div
                   key={index}
-                  className="p-4 rounded-lg flex items-center gap-4 transition-all"
+                  className="p-4 rounded-lg transition-all"
                   style={{ 
                     backgroundColor: 'var(--bg-secondary)', 
                     borderColor: variable.enabled ? 'var(--border-color)' : 'transparent',
@@ -399,51 +382,35 @@ const EnvironmentPanel: React.FC = () => {
                     opacity: variable.enabled ? 1 : 0.6
                   }}
                 >
-                  <label className="switch">
-                    <input
-                      type="checkbox"
-                      checked={variable.enabled}
-                      onChange={(e) => updateVariable(index, { enabled: e.target.checked })}
-                    />
-                    <span className="slider"></span>
-                  </label>
-
-                  <div className="flex-1">
-                    <input
-                      type="text"
-                      value={variable.key}
-                      onChange={(e) => updateVariable(index, { key: e.target.value })}
-                      className="input w-full font-mono text-sm"
-                      style={{ fontWeight: 500 }}
-                    />
+                  <div className="flex items-center gap-4">
+                    <label className="switch">
+                      <input
+                        type="checkbox"
+                        checked={variable.enabled}
+                        onChange={(e) => updateVariable(index, { enabled: e.target.checked })}
+                      />
+                      <span className="slider"></span>
+                    </label>
+                    
+                    <div className="flex-1">
+                      <KeyValueInput
+                        keyValue={variable.key}
+                        value={variable.value}
+                        keyPlaceholder="Variable name"
+                        valuePlaceholder="Value"
+                        onKeyChange={(key) => updateVariable(index, { key })}
+                        onValueChange={(value) => updateVariable(index, { value })}
+                        onDelete={() => deleteVariable(index)}
+                        valueType={variable.isSecret ? 'password' : 'text'}
+                        extraCheckbox={{
+                          checked: variable.isSecret || false,
+                          onChange: (checked) => updateVariable(index, { isSecret: checked }),
+                          label: 'Secret'
+                        }}
+                        showDeleteButton={true}
+                      />
+                    </div>
                   </div>
-
-                  <div className="flex-1">
-                    <input
-                      type={variable.isSecret ? "password" : "text"}
-                      value={variable.value}
-                      onChange={(e) => updateVariable(index, { value: e.target.value })}
-                      className="input w-full font-mono text-sm"
-                    />
-                  </div>
-
-                  <label className="flex items-center gap-2 text-xs whitespace-nowrap cursor-pointer" style={{ color: 'var(--text-muted)' }} title="Mark as secret to hide value">
-                    <input
-                      type="checkbox"
-                      checked={variable.isSecret || false}
-                      onChange={(e) => updateVariable(index, { isSecret: e.target.checked })}
-                      className="w-4 h-4"
-                    />
-                    Secret
-                  </label>
-
-                  <button
-                    onClick={() => deleteVariable(index)}
-                    className="p-2 hover:bg-red-500/20 rounded transition-colors"
-                    title="Delete variable"
-                  >
-                    <X className="w-4 h-4 text-red-400" />
-                  </button>
                 </div>
               ))}
             </div>

@@ -13,6 +13,7 @@ import { detectBodyType, detectRawFormat } from '../utils/bodyTypeDetector';
 import { useState } from 'react';
 import { Assertion } from '@pingpong/core';
 import AssertionsPanel from './AssertionsPanel';
+import KeyValueInput from './KeyValueInput';
 
 interface RequestPanelProps {
   requestData: RequestData;
@@ -34,100 +35,11 @@ interface RequestPanelProps {
   requestId?: string | null;
   onSaveToCollection?: () => Promise<void>;
   hasUnsavedChanges?: boolean;
+  requestName?: string;
+  onRequestNameChange?: (name: string) => void;
 }
 
 type RequestTab = 'request' | 'body';
-
-// Reusable KeyValueInput component
-interface KeyValueInputProps {
-  keyValue: string;
-  value: string;
-  keyPlaceholder: string;
-  valuePlaceholder: string;
-  onKeyChange: (newKey: string) => void;
-  onValueChange: (newValue: string) => void;
-  onDelete?: () => void;
-  onAdd?: () => void;
-  isNew?: boolean;
-  isEnabled?: boolean;
-  onEnabledChange?: (enabled: boolean) => void;
-  keyInputRef?: React.RefObject<HTMLInputElement>;
-  showDeleteButton?: boolean;
-}
-
-const KeyValueInput: React.FC<KeyValueInputProps> = ({
-  keyValue,
-  value,
-  keyPlaceholder,
-  valuePlaceholder,
-  onKeyChange,
-  onValueChange,
-  onDelete,
-  onAdd,
-  isNew = false,
-  isEnabled = true,
-  onEnabledChange,
-  keyInputRef,
-  showDeleteButton = false,
-}) => {
-  return (
-    <div className="flex items-center gap-2">
-      <input
-        type="checkbox"
-        checked={isEnabled}
-        disabled={isNew}
-        onChange={(e) => onEnabledChange?.(e.target.checked)}
-        className={`w-4 h-4 ${isNew ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}
-        title={isNew ? 'Enable after adding' : (isEnabled ? 'Enabled - included in request' : 'Disabled - not included in request')}
-      />
-      <input
-        ref={keyInputRef}
-        type="text"
-        placeholder={keyPlaceholder}
-        value={keyValue}
-        onChange={(e) => onKeyChange(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' && keyValue && value && onAdd) {
-            onAdd();
-          }
-        }}
-        className="input-field flex-1 text-sm"
-      />
-      <input
-        type="text"
-        placeholder={valuePlaceholder}
-        value={value}
-        onChange={(e) => onValueChange(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' && keyValue && value && onAdd) {
-            onAdd();
-            // After adding, focus the key input
-            setTimeout(() => keyInputRef?.current?.focus(), 0);
-          }
-        }}
-        className="input-field flex-1 text-sm"
-      />
-      {showDeleteButton && onDelete ? (
-        <button
-          onClick={onDelete}
-          className="flex items-center justify-center px-3 py-2 text-red-400 hover:text-red-300 hover:bg-red-400/10 rounded-md transition-colors"
-          style={{ borderColor: 'var(--border-color)', borderWidth: '1px' }}
-          title="Delete"
-        >
-          <X className="w-4 h-4" />
-        </button>
-      ) : onAdd ? (
-        <button
-          onClick={onAdd}
-          disabled={!keyValue || !value}
-          className="btn-secondary flex items-center justify-center px-3 py-2 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-        >
-          <Plus className="w-4 h-4" />
-        </button>
-      ) : null}
-    </div>
-  );
-};
 
 const RequestPanel: React.FC<RequestPanelProps> = ({
   requestData,
@@ -144,7 +56,9 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
   collectionId,
   requestId,
   onSaveToCollection,
-  hasUnsavedChanges = false
+  hasUnsavedChanges = false,
+  requestName = '',
+  onRequestNameChange
 }) => {
   const { resolvedTheme } = useTheme();
   const [activeTab, setActiveTab] = React.useState<RequestTab>('request');
@@ -631,6 +545,20 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
           </div>
         )}
         
+        {/* Request Name Input - Only in Collection Mode */}
+        {collectionId && (
+          <div className="mb-3">
+            <input
+              type="text"
+              placeholder="Request Name"
+              value={requestName}
+              onChange={(e) => onRequestNameChange?.(e.target.value)}
+              className="input-field w-full font-medium"
+              style={{ fontSize: '15px' }}
+            />
+          </div>
+        )}
+        
         {/* Method and URL */}
         <div className="flex gap-3 mb-4">
           <CustomSelect
@@ -660,15 +588,14 @@ const RequestPanel: React.FC<RequestPanelProps> = ({
         >
           {isLoading ? 'Sending...' : 'Send Request'}
         </button>
-          {collectionId && requestId && onSaveToCollection && (
+          {collectionId && onSaveToCollection && (
             <button
               onClick={onSaveToCollection}
-              disabled={!hasUnsavedChanges}
-              className="btn-secondary px-4 py-2 flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-              title={hasUnsavedChanges ? 'Save changes to collection' : 'No unsaved changes'}
+              className="btn-secondary px-4 py-2 flex items-center gap-2"
+              title={hasUnsavedChanges ? 'Save changes to collection (Cmd+S)' : 'No unsaved changes'}
             >
               <CheckCircle className="w-4 h-4" />
-              <span>Save{hasUnsavedChanges ? '*' : ''}</span>
+              <span>Save</span>
             </button>
           )}
           <button

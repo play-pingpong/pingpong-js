@@ -10,6 +10,7 @@ import UtilityToolbar from './UtilityToolbar';
 import { RequestData, ResponseData } from '../pages/App';
 import { Collection } from '@pingpong/core';
 import platformAPI from '../utils/platformAPI';
+import { debugLog, errorLog } from '../utils/debug';
 
 interface Tab {
   id: string;
@@ -27,7 +28,9 @@ interface Tab {
   };
   collectionId?: string | null;
   requestId?: string | null;
+  requestName?: string; // Name of the request for editing
   originalRequestData?: RequestData; // For tracking unsaved changes
+  originalRequestName?: string; // Original name for change tracking
 }
 
 interface TabManagerProps {
@@ -54,7 +57,7 @@ interface TabManagerProps {
 export interface TabManagerRef {
   updateTabResponseData: (tabId: string, responseData: ResponseData | null) => void;
   loadRequestIntoActiveTab: (request: RequestData) => void;
-  loadHistoryIntoActiveTab: (request: RequestData, response: ResponseData | null) => void;
+  loadHistoryIntoActiveTab: (request: RequestData, response: ResponseData | null, collectionId?: string, requestId?: string, requestName?: string) => void;
   hasUnsavedChanges: () => boolean;
 }
 
@@ -427,7 +430,14 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
     if (!tab.collectionId || !tab.requestId || !tab.originalRequestData) {
       return false;
     }
-    return JSON.stringify(tab.requestData) !== JSON.stringify(tab.originalRequestData);
+    
+    // Check if request data changed
+    const dataChanged = JSON.stringify(tab.requestData) !== JSON.stringify(tab.originalRequestData);
+    
+    // Check if request name changed (if originalRequestName exists)
+    const nameChanged = tab.originalRequestName !== undefined && tab.requestName !== tab.originalRequestName;
+    
+    return dataChanged || nameChanged;
   };
 
   // Save collection request changes
@@ -435,22 +445,49 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
     const tab = tabs.find(t => t.id === tabId);
     if (!tab || !tab.collectionId) return;
 
+    // Debug logging
+    debugLog('handleSaveToCollection called:', {
+      tabId,
+      collectionId: tab.collectionId,
+      requestId: tab.requestId,
+      requestName: tab.requestName,
+      hasOriginalData: !!tab.originalRequestData,
+      requestUrl: tab.requestData.url,
+      requestMethod: tab.requestData.method
+    });
+
     try {
       const result = await platformAPI.storage.get('collections');
       const collections = result.collections || [];
       
+      debugLog('Loaded collections:', {
+        totalCollections: collections.length,
+        collectionIds: collections.map((c: any) => c.id)
+      });
+      
       const collectionIndex = collections.findIndex((c: any) => c.id === tab.collectionId);
-      if (collectionIndex === -1) return;
+      if (collectionIndex === -1) {
+        debugLog('Collection not found:', tab.collectionId);
+        return;
+      }
+      
+      debugLog('Found collection:', {
+        index: collectionIndex,
+        collectionName: collections[collectionIndex].name,
+        requestCount: collections[collectionIndex].requests?.length || 0
+      });
 
       const isNewRequest = tab.requestId?.startsWith('temp_');
       
       if (isNewRequest) {
+        debugLog('Creating NEW request (temp ID detected):', tab.requestId);
+        
         // Create new request with permanent ID
         const newRequestId = Date.now().toString();
         const newRequest = {
           id: newRequestId,
           type: 'request',
-          name: tab.requestData.url ? `${tab.requestData.method} ${tab.requestData.url}` : 'New Request',
+          name: tab.requestName || (tab.requestData.url ? `${tab.requestData.method} ${tab.requestData.url}` : 'New Request'),
           method: tab.requestData.method,
           url: tab.requestData.url,
           headers: tab.requestData.headers,
@@ -459,6 +496,14 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
           assertions: [],
           requestSettings: tab.requestData.requestSettings
         };
+        
+        debugLog('New request created:', {
+          oldId: tab.requestId,
+          newId: newRequestId,
+          name: newRequest.name,
+          method: newRequest.method,
+          url: newRequest.url
+        });
         
         if (!collections[collectionIndex].requests) {
           collections[collectionIndex].requests = [];
@@ -474,12 +519,69 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
           } : t
         ));
       } else {
+        debugLog('Updating EXISTING request:', {
+          requestId: tab.requestId,
+          requestName: tab.requestName,
+          currentMethod: tab.requestData.method,
+          currentUrl: tab.requestData.url
+        });
+        
+        // Log collection structure for debugging
+        const allItems = collections[collectionIndex].requests || [];
+        debugLog('Collection structure:', {
+          totalRequests: allItems.length,
+          lookingFor: tab.requestId,
+          firstFewItems: allItems.slice(0, 10).map((item: any) => ({
+            id: item.id,
+            type: item.type,
+            name: item.name,
+            matches: item.id === tab.requestId,
+            hasSubRequests: item.type === 'folder' ? item.requests?.length || 0 : undefined
+          })),
+          // Check if the request exists ANYWHERE in the array
+          directMatch: allItems.find((item: any) => item.id === tab.requestId),
+          // Show all keys of the collection object
+          collectionKeys: Object.keys(collections[collectionIndex])
+        });
+        
         // Update existing request
-        const updateRequest = (items: any[]): boolean => {
+        let requestFound = false;
+        const updateRequest = (items: any[], depth: number = 0): boolean => {
+          // Count all item types
+          const typeCounts = items.reduce((acc: any, item: any) => {
+            const type = item.type || 'undefined';
+            acc[type] = (acc[type] || 0) + 1;
+            return acc;
+          }, {});
+          
+          debugLog(`Searching at depth ${depth}:`, {
+            itemCount: items.length,
+            lookingFor: tab.requestId,
+            typeCounts,
+            // Show first few items regardless of type
+            firstFewAnyType: items.slice(0, 5).map((i: any) => ({
+              id: i.id,
+              type: i.type,
+              name: i.name,
+              matches: i.id === tab.requestId
+            }))
+          });
+          
           for (let i = 0; i < items.length; i++) {
-            if (items[i].type === 'request' && items[i].id === tab.requestId) {
+            // Match by ID directly - don't check type field as it may vary (request, endpoint, etc)
+            if (items[i].id === tab.requestId) {
+              debugLog('Found request to update:', {
+                depth,
+                index: i,
+                itemType: items[i].type,
+                oldName: items[i].name,
+                oldUrl: items[i].url,
+                newName: tab.requestName || items[i].name,
+                newUrl: tab.requestData.url
+              });
               items[i] = {
                 ...items[i],
+                name: tab.requestName || items[i].name,
                 method: tab.requestData.method,
                 url: tab.requestData.url,
                 headers: tab.requestData.headers,
@@ -487,10 +589,18 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
                 body: tab.requestData.body,
                 requestSettings: tab.requestData.requestSettings
               };
+              requestFound = true;
               return true;
             }
+            // Check folders for nested requests
             if (items[i].type === 'folder' && items[i].requests) {
-              if (updateRequest(items[i].requests)) return true;
+              debugLog(`Entering folder: ${items[i].name}`, {
+                folderRequestCount: items[i].requests.length
+              });
+              if (updateRequest(items[i].requests, depth + 1)) {
+                requestFound = true;
+                return true;
+              }
             }
           }
           return false;
@@ -498,20 +608,43 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
 
         updateRequest(collections[collectionIndex].requests || []);
         
+        debugLog('Request update result:', {
+          requestFound,
+          requestId: tab.requestId
+        });
+        
         // Update originalRequestData to reflect saved state
         setTabs(prevTabs => prevTabs.map(t => 
-          t.id === tabId ? { ...t, originalRequestData: { ...tab.requestData } } : t
+          t.id === tabId ? { 
+            ...t, 
+            originalRequestData: { ...tab.requestData },
+            originalRequestName: tab.requestName
+          } : t
         ));
       }
       
+      debugLog('Saving collections to storage:', {
+        totalCollections: collections.length,
+        modifiedCollectionIndex: collectionIndex,
+        requestCount: collections[collectionIndex].requests?.length || 0
+      });
+      
       await platformAPI.storage.set({ collections });
+      
+      debugLog('Collections saved successfully');
       
       // Show success toast
       import('react-hot-toast').then(({ default: toast }) => {
         toast.success(isNewRequest ? 'Request created in collection' : 'Request saved to collection');
       });
     } catch (error) {
-      console.error('Failed to save request to collection:', error);
+      errorLog('Failed to save request to collection:', error);
+      debugLog('Error details:', {
+        tabId,
+        collectionId: tab.collectionId,
+        requestId: tab.requestId,
+        error
+      });
       import('react-hot-toast').then(({ default: toast }) => {
         toast.error('Failed to save request');
       });
@@ -541,8 +674,35 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
   };
 
   // Function to load both request and response from history into active tab
-  const loadHistoryIntoActiveTab = (request: RequestData, response: ResponseData | null) => {
+  const loadHistoryIntoActiveTab = (request: RequestData, response: ResponseData | null, collectionId?: string, requestId?: string, requestName?: string) => {
     if (!activeTab) return;
+    
+    // Debug logging
+    debugLog('loadHistoryIntoActiveTab called:', {
+      collectionId,
+      requestId,
+      requestName,
+      hasRequest: !!request,
+      requestUrl: request.url,
+      requestMethod: request.method,
+      isCollectionRequest: !!(collectionId && requestId),
+      willSetOriginalData: !!(collectionId && requestId)
+    });
+    
+    // Update tab with collection context and set original data for change tracking
+    setTabs(prevTabs => prevTabs.map(t => 
+      t.id === activeTab.id 
+        ? { 
+            ...t, 
+            collectionId, 
+            requestId, 
+            requestName,
+            // Set originalRequestData to enable change tracking for existing collection requests
+            originalRequestData: collectionId && requestId ? { ...request } : undefined,
+            originalRequestName: collectionId && requestId ? requestName : undefined
+          }
+        : t
+    ));
     
     // Load request data
     updateTabRequestData(activeTab.id, request);
@@ -584,6 +744,7 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
             const fullTitle = tab.requestData.url 
               ? `${tab.requestData.method} ${tab.requestData.url}`
               : `${tab.requestData.method} - New Request`;
+            const tabHasUnsavedChanges = hasUnsavedChanges(tab);
             
             return (
               <div
@@ -610,6 +771,14 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
                 }}
                 title={fullTitle}
               >
+                {/* Unsaved changes indicator */}
+                {tabHasUnsavedChanges && (
+                  <div 
+                    className="w-1.5 h-1.5 rounded-full flex-shrink-0" 
+                    style={{ backgroundColor: '#f59e0b' }}
+                    title="Unsaved changes"
+                  />
+                )}
                 <span className="flex-1 truncate text-xs font-medium">
                   {tab.name}
                 </span>
@@ -849,6 +1018,12 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
               }}
               collectionId={activeTab.collectionId}
               requestId={activeTab.requestId}
+              requestName={activeTab.requestName}
+              onRequestNameChange={(name) => {
+                setTabs(prevTabs => prevTabs.map(tab => 
+                  tab.id === activeTab.id ? { ...tab, requestName: name } : tab
+                ));
+              }}
               onSaveToCollection={() => handleSaveToCollection(activeTab.id)}
               hasUnsavedChanges={hasUnsavedChanges(activeTab)}
             />

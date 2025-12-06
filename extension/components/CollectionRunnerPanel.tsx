@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Play, StopCircle, RotateCcw, Download, ChevronDown, ChevronUp, CheckCircle, AlertCircle, Clock, ChevronRight, ArrowLeft, Loader2 } from 'lucide-react';
+import { Play, StopCircle, RotateCcw, Download, ChevronDown, ChevronUp, CheckCircle, AlertCircle, Clock, ChevronRight, ArrowLeft, Loader2, Pause, RefreshCw } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Collection } from '@pingpong/core';
 import { CollectionRunner, CollectionRunnerOptions } from '../utils/collectionRunner';
@@ -52,13 +52,17 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
   onLoadRequest,
 }) => {
   const [isRunning, setIsRunning] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
   const [result, setResult] = useState<CollectionRunnerResult | null>(null);
   const [expandedRequests, setExpandedRequests] = useState<Set<string>>(new Set());
   const [stopOnError, setStopOnError] = useState(false);
   const [delay, setDelay] = useState(0);
   const [currentRunningRequestId, setCurrentRunningRequestId] = useState<string | null>(null);
   const [runSettings, setRunSettings] = useState<{ stopOnError: boolean; delay: number } | null>(null);
+  const [selectedRequests, setSelectedRequests] = useState<Set<string>>(new Set());
+  const [showRequestSelection, setShowRequestSelection] = useState(false);
   const isCancelledRef = useRef(false);
+  const isPausedRef = useRef(false);
   const runningRequestRef = useRef<HTMLDivElement | null>(null);
   const resultsContainerRef = useRef<HTMLDivElement | null>(null);
 
@@ -222,9 +226,27 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
     }
   };
 
+  const handlePause = () => {
+    isPausedRef.current = true;
+    setIsPaused(true);
+    toast('Collection run paused', {
+      icon: '⏸️',
+    });
+  };
+
+  const handleResume = () => {
+    isPausedRef.current = false;
+    setIsPaused(false);
+    toast('Collection run resumed', {
+      icon: '▶️',
+    });
+  };
+
   const handleCancel = () => {
     isCancelledRef.current = true;
+    isPausedRef.current = false;
     setIsRunning(false);
+    setIsPaused(false);
     setCurrentRunningRequestId(null);
     if (result) {
       // Mark all pending requests as cancelled
@@ -254,6 +276,38 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
         color: '#fff',
       },
     });
+  };
+
+  const retryFailed = async () => {
+    if (!result) return;
+    
+    const failedRequests = result.results.filter(r => !r.passed && r.status !== 0);
+    if (failedRequests.length === 0) {
+      toast('No failed requests to retry');
+      return;
+    }
+    
+    // Reset only failed requests to pending
+    const updatedResults = result.results.map((reqResult) => {
+      if (!reqResult.passed && reqResult.status !== 0) {
+        return {
+          ...reqResult,
+          status: 0,
+          statusText: 'Pending',
+          error: undefined,
+        };
+      }
+      return reqResult;
+    });
+    
+    setResult({
+      ...result,
+      results: updatedResults,
+      status: 'running',
+    });
+    
+    // Re-run the collection (it will skip already passed requests)
+    runCollection();
   };
 
   const resetResults = () => {
@@ -513,12 +567,12 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
               </label>
             </div>
 
-            {/* Run/Cancel Button - Full Width */}
-            <div className="w-full">
+            {/* Run/Pause/Resume/Cancel Buttons - Full Width */}
+            <div className="w-full flex gap-2">
               {!isRunning && (
                 <button
                   onClick={runCollection}
-                  className="w-full px-3 py-1.5 text-xs rounded-md transition-colors flex items-center justify-center gap-1"
+                  className="flex-1 px-3 py-1.5 text-xs rounded-md transition-colors flex items-center justify-center gap-1"
                   style={{ backgroundColor: '#10b981', color: 'white' }}
                   onMouseEnter={(e) => {
                     e.currentTarget.style.backgroundColor = '#059669';
@@ -532,21 +586,70 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
                 </button>
               )}
 
-              {isRunning && (
-                <button
-                  onClick={handleCancel}
-                  className="w-full px-3 py-1.5 text-xs rounded-md transition-colors flex items-center justify-center gap-1"
-                  style={{ backgroundColor: '#ef4444', color: 'white' }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.backgroundColor = '#dc2626';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.backgroundColor = '#ef4444';
-                  }}
-                >
-                  <StopCircle className="w-3 h-3" />
-                  Cancel
-                </button>
+              {isRunning && !isPaused && (
+                <>
+                  <button
+                    onClick={handlePause}
+                    className="flex-1 px-3 py-1.5 text-xs rounded-md transition-colors flex items-center justify-center gap-1"
+                    style={{ backgroundColor: '#f59e0b', color: 'white' }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.backgroundColor = '#d97706';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.backgroundColor = '#f59e0b';
+                    }}
+                  >
+                    <Pause className="w-3 h-3" />
+                    Pause
+                  </button>
+                  <button
+                    onClick={handleCancel}
+                    className="flex-1 px-3 py-1.5 text-xs rounded-md transition-colors flex items-center justify-center gap-1"
+                    style={{ backgroundColor: '#ef4444', color: 'white' }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.backgroundColor = '#dc2626';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.backgroundColor = '#ef4444';
+                    }}
+                  >
+                    <StopCircle className="w-3 h-3" />
+                    Cancel
+                  </button>
+                </>
+              )}
+
+              {isRunning && isPaused && (
+                <>
+                  <button
+                    onClick={handleResume}
+                    className="flex-1 px-3 py-1.5 text-xs rounded-md transition-colors flex items-center justify-center gap-1"
+                    style={{ backgroundColor: '#10b981', color: 'white' }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.backgroundColor = '#059669';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.backgroundColor = '#10b981';
+                    }}
+                  >
+                    <Play className="w-3 h-3" />
+                    Resume
+                  </button>
+                  <button
+                    onClick={handleCancel}
+                    className="flex-1 px-3 py-1.5 text-xs rounded-md transition-colors flex items-center justify-center gap-1"
+                    style={{ backgroundColor: '#ef4444', color: 'white' }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.backgroundColor = '#dc2626';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.backgroundColor = '#ef4444';
+                    }}
+                  >
+                    <StopCircle className="w-3 h-3" />
+                    Cancel
+                  </button>
+                </>
               )}
             </div>
           </>
@@ -554,37 +657,55 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
 
         {/* Results Actions */}
         {result && !isRunning && (
-          <div className="flex items-center gap-2 w-full">
-            <button
-              onClick={exportResults}
-              className="flex-1 px-3 py-1.5 text-xs rounded-md transition-colors flex items-center justify-center gap-1"
-              style={{ backgroundColor: '#60a5fa', color: 'white' }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = '#3b82f6';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = '#60a5fa';
-              }}
-            >
-              <Download className="w-3 h-3" />
-              Download
-            </button>
-            <button
-              onClick={resetResults}
-              className="flex-1 px-3 py-1.5 text-xs rounded-md transition-colors flex items-center justify-center gap-1"
-              style={{ backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-muted)' }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
-                e.currentTarget.style.color = 'var(--text-primary)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
-                e.currentTarget.style.color = 'var(--text-muted)';
-              }}
-            >
-              <RotateCcw className="w-3 h-3" />
-              Reset
-            </button>
+          <div className="space-y-2 w-full">
+            <div className="flex items-center gap-2">
+              <button
+                onClick={exportResults}
+                className="flex-1 px-3 py-1.5 text-xs rounded-md transition-colors flex items-center justify-center gap-1"
+                style={{ backgroundColor: '#60a5fa', color: 'white' }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.backgroundColor = '#3b82f6';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.backgroundColor = '#60a5fa';
+                }}
+              >
+                <Download className="w-3 h-3" />
+                Export
+              </button>
+              <button
+                onClick={resetResults}
+                className="flex-1 px-3 py-1.5 text-xs rounded-md transition-colors flex items-center justify-center gap-1"
+                style={{ backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-muted)' }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
+                  e.currentTarget.style.color = 'var(--text-primary)';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
+                  e.currentTarget.style.color = 'var(--text-muted)';
+                }}
+              >
+                <RotateCcw className="w-3 h-3" />
+                Reset
+              </button>
+            </div>
+            {result.failedRequests > 0 && (
+              <button
+                onClick={retryFailed}
+                className="w-full px-3 py-1.5 text-xs rounded-md transition-colors flex items-center justify-center gap-1"
+                style={{ backgroundColor: '#f59e0b', color: 'white' }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.backgroundColor = '#d97706';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.backgroundColor = '#f59e0b';
+                }}
+              >
+                <RefreshCw className="w-3 h-3" />
+                Retry {result.failedRequests} Failed Request{result.failedRequests !== 1 ? 's' : ''}
+              </button>
+            )}
           </div>
         )}
       </div>
