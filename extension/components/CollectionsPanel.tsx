@@ -641,12 +641,12 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
               handleRequestDrop(e, item.id, position);
             }}
             onDragEnd={handleDragEnd}
-            className={`group ${paddingClass} rounded-md transition-all relative`}
+            className={`group ${paddingClass} transition-all relative border-b`}
             style={{ 
-              backgroundColor: 'var(--bg-primary)',
               paddingLeft: `${12 + depth * 16}px`,
               opacity: isDragging ? 0.5 : 1,
-              cursor: 'pointer'
+              cursor: 'pointer', 
+              borderColor: 'var(--border-color)'
             }}
             onMouseEnter={() => setHoveredRequestId(item.id)}
             onMouseLeave={() => setHoveredRequestId(null)}
@@ -770,7 +770,7 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
   };
 
   return (
-    <div className="h-full flex flex-col" style={{ backgroundColor: 'var(--bg-primary)', color: 'var(--text-primary)' }}>
+    <div className="h-full flex flex-col" style={{ backgroundColor: 'var(--bg-secondary)', color: 'var(--text-primary)' }}>
       {/* Header - Aligned with sidebar tabs */}
       <div
         className="flex-shrink-0 border-b"
@@ -785,27 +785,6 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold" style={{ color: 'var(--text-primary)' }}>Collections</h2>
           <div className="flex gap-2 flex-shrink-0">
-            <button
-              onClick={() => setShowFilters(!showFilters)}
-              className="p-2 rounded-md transition-colors"
-              style={{ 
-                color: showFilters ? '#60a5fa' : 'var(--text-muted)', 
-                backgroundColor: showFilters ? 'rgba(96, 165, 250, 0.1)' : 'var(--bg-tertiary)' 
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.color = '#60a5fa';
-                e.currentTarget.style.backgroundColor = 'rgba(96, 165, 250, 0.1)';
-              }}
-              onMouseLeave={(e) => {
-                if (!showFilters) {
-                  e.currentTarget.style.color = 'var(--text-muted)';
-                  e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
-                }
-              }}
-              title="Toggle Filters"
-            >
-              <Filter className="w-4 h-4" />
-            </button>
             <button
               onClick={importCollection}
               className="p-2 rounded-md transition-colors"
@@ -841,6 +820,24 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
           </div>
         </div>
 
+        {/* Method Filter */}
+        {/* <div className="custom-select">
+          <select
+            value={methodFilter}
+            onChange={(e) => setMethodFilter(e.target.value)}
+            className="text-sm"
+          >
+            <option value="all">All Methods</option>
+            <option value="GET">GET</option>
+            <option value="POST">POST</option>
+            <option value="PUT">PUT</option>
+            <option value="PATCH">PATCH</option>
+            <option value="DELETE">DELETE</option>
+            <option value="HEAD">HEAD</option>
+            <option value="OPTIONS">OPTIONS</option>
+          </select>
+        </div> */}
+
         {/* Search Bar */}
         <div className="relative">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4" style={{ color: 'var(--text-muted)' }} />
@@ -866,31 +863,6 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
             </button>
           )}
         </div>
-
-        {/* Filters */}
-        {showFilters && (
-          <div className="flex gap-2">
-            <select
-              value={methodFilter}
-              onChange={(e) => setMethodFilter(e.target.value)}
-              className="flex-1 px-3 py-2 text-sm rounded-md border"
-              style={{
-                backgroundColor: 'var(--bg-secondary)',
-                borderColor: 'var(--border-color)',
-                color: 'var(--text-primary)'
-              }}
-            >
-              <option value="all">All Methods</option>
-              <option value="GET">GET</option>
-              <option value="POST">POST</option>
-              <option value="PUT">PUT</option>
-              <option value="PATCH">PATCH</option>
-              <option value="DELETE">DELETE</option>
-              <option value="HEAD">HEAD</option>
-              <option value="OPTIONS">OPTIONS</option>
-            </select>
-          </div>
-        )}
 
         {showNewCollection && (
           <div className="flex gap-2 min-w-0">
@@ -937,7 +909,7 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
             <p className="text-xs mt-2">{searchTerm || methodFilter !== 'all' ? 'Try adjusting your filters' : 'Create one to get started'}</p>
           </div>
         ) : (
-          <div className="space-y-2 p-2">
+          <div className="space-y-2 border-b" style={{ borderColor: 'var(--border-color)' }}>
             {visibleCollections.map((collection) => {
               const isExpanded = expandedCollections.has(collection.id);
               const requestCount = flattenRequests(collection).length;
@@ -970,9 +942,7 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
                     onDragEnd={handleDragEnd}
                     className="rounded-md overflow-hidden transition-opacity" 
                     style={{ 
-                      border: '1px solid var(--border-color)',
-                      opacity: isDragging ? 0.5 : 1,
-                      marginBottom: '8px'
+                      opacity: isDragging ? 0.5 : 1
                     }}>
                   {/* Collection Header */}
                   <div
@@ -984,12 +954,6 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
                         return;
                       }
                       toggleExpanded(collection.id);
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.backgroundColor = 'var(--bg-secondary)';
                     }}
                   >
                     <div className="flex-1 flex items-center gap-2 min-w-0">
@@ -1104,7 +1068,7 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
 
                   {/* Requests List - Shown Inline When Expanded */}
                   {isExpanded && (
-                    <div style={{ backgroundColor: 'var(--bg-primary)' }}>
+                    <div>
                       {/* Add Request Button */}
                       <div className="px-3 py-2 border-t" style={{ borderColor: 'var(--border-color)' }}>
                         <button
