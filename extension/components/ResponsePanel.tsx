@@ -477,7 +477,7 @@ const ResponsePanel: React.FC<ResponsePanelProps> = React.memo(({ responseData, 
           <div className="h-full flex flex-col">
             {/* Format controls */}
             <div className="p-4" style={{ backgroundColor: 'var(--bg-secondary)', borderBottomColor: 'var(--border-color)', borderBottomWidth: '1px' }}>
-              <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center justify-between">
                 <div className="flex gap-2">
                   <button
                     onClick={() => setBodyFormat('formatted')}
@@ -573,20 +573,12 @@ const ResponsePanel: React.FC<ResponsePanelProps> = React.memo(({ responseData, 
 
         {activeTab === 'headers' && (
           <div className="h-full overflow-auto scrollbar-thin">
-            <div className="p-4">
-              <div className="flex items-center justify-between mb-4">
+            <div className="p-0">
+              <div className="p-4" style={{ backgroundColor: 'var(--bg-secondary)', borderBottomColor: 'var(--border-color)', borderBottomWidth: '1px' }}>
+              <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
-                  <h3 className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>Response Headers</h3>
+                  {/* <h3 className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>Response Headers</h3> */}
                   <div className="flex gap-2">
-                    <button
-                      onClick={() => setHeadersViewFormat('list')}
-                      className={`px-2 py-1 text-xs rounded transition-colors ${
-                        headersViewFormat === 'list' ? 'bg-primary-600 text-white' : 'text-gray-300'
-                      }`}
-                      style={headersViewFormat !== 'list' ? { backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-primary)' } : undefined}
-                    >
-                      List
-                    </button>
                     <button
                       onClick={() => setHeadersViewFormat('table')}
                       className={`px-2 py-1 text-xs rounded transition-colors ${
@@ -596,15 +588,24 @@ const ResponsePanel: React.FC<ResponsePanelProps> = React.memo(({ responseData, 
                     >
                       Table
                     </button>
+                    <button
+                      onClick={() => setHeadersViewFormat('list')}
+                      className={`px-2 py-1 text-xs rounded transition-colors ${
+                        headersViewFormat === 'list' ? 'bg-primary-600 text-white' : 'text-gray-300'
+                      }`}
+                      style={headersViewFormat !== 'list' ? { backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-primary)' } : undefined}
+                    >
+                      List
+                    </button>
                   </div>
                 </div>
               </div>
-              
+              </div>
               {!responseData.headers || Object.entries(responseData.headers).length === 0 ? (
                 <p style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>No headers</p>
               ) : headersViewFormat === 'list' ? (
                 // List View
-                <div className="space-y-3">
+                <div className="space-y-3 p-2">
                   {(responseData.headers ? Object.entries(responseData.headers) : []).map(([key, value]) => (
                     <div key={key} className="pb-2" style={{ borderBottomColor: 'var(--border-color)', borderBottomWidth: '1px' }}>
                       <div className="text-sm font-medium text-primary-400">{key}</div>
