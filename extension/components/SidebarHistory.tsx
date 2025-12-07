@@ -627,7 +627,7 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
                       {group.items.map((item, itemIndex) => (
                         <div
                           key={item.id}
-                          className={`group px-4 py-2 pl-8 transition-colors cursor-pointer border-l-2 ${
+                          className={`group px-4 py-2 pl-4 transition-colors cursor-pointer border-l-2 ${
                             selectedId === item.id
                               ? 'bg-[var(--bg-tertiary)] border-primary-500'
                               : 'hover:bg-[var(--bg-tertiary)] border-transparent'
@@ -666,7 +666,14 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
                             <button
                               onClick={(e) => deleteItem(item.id, e)}
                               className="transition-colors hover:text-red-400 opacity-0 group-hover:opacity-100 flex-shrink-0"
-                              style={{ color: 'var(--text-tertiary)' }}
+                              style={{ color: 'var(--text-muted)' }}
+                              onMouseEnter={(e) => {
+                                e.currentTarget.style.color = '#ef4444';
+                              }}
+                              onMouseLeave={(e) => {
+                                e.currentTarget.style.color = 'var(--text-muted)';
+                              }}
+                              title="Delete"
                             >
                               <Trash2 className="w-3 h-3" />
                             </button>
