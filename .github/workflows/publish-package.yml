@@ -67,12 +67,10 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - name: Create GitHub Release
-        uses: actions/create-release@v1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        uses: softprops/action-gh-release@v1
         with:
           tag_name: ${{ inputs.package-name }}-${{ inputs.package-version }}
-          release_name: '@0xpingpong/${{ inputs.package-name }} v${{ inputs.package-version }}'
+          name: '@0xpingpong/${{ inputs.package-name }} v${{ inputs.package-version }}'
           body: |
             ## @0xpingpong/${{ inputs.package-name }} v${{ inputs.package-version }}
             
