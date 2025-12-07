@@ -3,6 +3,7 @@ import { Play, Settings, Globe, CheckCircle, FileText, Save, X, Plus as PlusIcon
 import { Collection, Assertion } from '@pingpong/core';
 import platformAPI from '../utils/platformAPI';
 import toast from 'react-hot-toast';
+import { CollectionImportExport } from '../utils/collectionImportExport';
 import KeyValueInput from './KeyValueInput';
 import ConfirmationPopup from './ConfirmationPopup';
 import { useConfirmation } from '../hooks/useConfirmation';
@@ -438,9 +439,8 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
           {/* Secondary Actions */}
           <div className="flex gap-2 border-l pl-3" style={{ borderColor: 'var(--border-color)' }}>
             <button
-              onClick={async () => {
+              onClick={() => {
                 try {
-                  const { CollectionImportExport } = await import('../utils/collectionImportExport');
                   CollectionImportExport.exportCollection(collection);
                   toast.success('Collection exported successfully');
                 } catch (error) {

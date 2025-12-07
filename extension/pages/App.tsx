@@ -72,7 +72,6 @@ function AppContent() {
   React.useEffect(() => {
     const loadSidebarWidth = async () => {
       try {
-        const platformAPI = (await import('../utils/platformAPI')).default;
         const result = await platformAPI.storage.get('sidebarWidth');
         if (result.sidebarWidth !== undefined && result.sidebarWidth >= 12 && result.sidebarWidth <= 40) {
           setSidebarWidth(result.sidebarWidth);
@@ -90,7 +89,6 @@ function AppContent() {
   React.useEffect(() => {
     const timeoutId = setTimeout(async () => {
       try {
-        const platformAPI = (await import('../utils/platformAPI')).default;
         await platformAPI.storage.set({ sidebarWidth });
       } catch (error) {
         console.error('Failed to save sidebar width:', error);

@@ -43,7 +43,21 @@ function bundleBackgroundScript() {
             
             // Collect all matches first
             while ((match = importRegex.exec(code)) !== null) {
-              const importName = match[1].trim() || 'default';
+              let importName = match[1].trim() || 'default';
+              
+              // Handle destructured imports like "{p as platformAPI}" or "{ default as platformAPI }"
+              // Extract the final name (what the variable will be called)
+              const destructuredMatch = importName.match(/\{\s*\w+\s+as\s+(\w+)\s*\}/);
+              if (destructuredMatch) {
+                importName = destructuredMatch[1]; // Use the aliased name
+              } else if (importName.startsWith('{')) {
+                // Handle {name} without alias
+                const simpleDestructuredMatch = importName.match(/\{\s*(\w+)\s*\}/);
+                if (simpleDestructuredMatch) {
+                  importName = simpleDestructuredMatch[1];
+                }
+              }
+              
               matches.push({
                 fullMatch: match[0],
                 importPath: match[2],
@@ -133,9 +147,13 @@ function bundleBackgroundScript() {
                   // If we found a default export value, check if we need to assign it
                   // If the import name matches the export name, the variable is already defined
                   // in the prepended code, so we don't need to add another assignment
-                  if (defaultExportValue && defaultExportValue !== varName) {
+                  
+                  // First, check if the variable is already declared in the imported code
+                  const varAlreadyDeclared = new RegExp(`(?:const|let|var)\\s+${varName}\\s*=`).test(importCode);
+                  
+                  if (defaultExportValue && defaultExportValue !== varName && !varAlreadyDeclared) {
                     importCode += `\nconst ${varName} = ${defaultExportValue};`;
-                  } else if (!defaultExportValue) {
+                  } else if (!defaultExportValue && !varAlreadyDeclared) {
                     // If no default export found, check if the code ends with a variable assignment
                     // Try to find the last const/let/var declaration before export
                     const lastVarMatch = importCode.match(/(?:const|let|var)\s+(\w+)\s*=[^;]+;?\s*(?:export|$)/);
@@ -148,7 +166,7 @@ function bundleBackgroundScript() {
                       console.warn(`No default export found in ${importPath}, code may not work correctly`);
                     }
                   }
-                  // If defaultExportValue === varName, the variable is already defined, no assignment needed
+                  // If defaultExportValue === varName or varAlreadyDeclared, the variable is already defined, no assignment needed
                   
                   // Remove other export statements
                   importCode = importCode.replace(/export\s+\{[^}]+\}/g, '');

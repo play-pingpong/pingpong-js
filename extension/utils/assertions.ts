@@ -237,22 +237,28 @@ export class AssertionValidator {
   }
 
   private static validateCustom(response: any, condition: string): boolean {
-    // Simple custom assertions
-    // In a real implementation, you might want to use a sandboxed environment
+    // Simple custom assertions using Function constructor instead of eval
     try {
-      // Create a safe evaluation context
-      const ctx = {
-        response,
-        status: response.status,
-        headers: response.headers,
-        body: response.body,
-        time: response.time,
-        size: response.size,
-      };
+      // Create a safe evaluation context with limited scope
+      const status = response.status;
+      const headers = response.headers;
+      const body = response.body;
+      const time = response.time;
+      const size = response.size;
 
-      // Example: "response.status === 200"
-      // This is a simplified version - in production, use a proper expression evaluator
-      const result = eval(condition);
+      // Use Function constructor which is safer than eval
+      // It doesn't have access to local scope, only what we explicitly pass
+      const fn = new Function(
+        'response',
+        'status',
+        'headers',
+        'body',
+        'time',
+        'size',
+        `return (${condition});`
+      );
+      
+      const result = fn(response, status, headers, body, time, size);
       return Boolean(result);
     } catch (error) {
       console.error('Custom assertion error:', error);
