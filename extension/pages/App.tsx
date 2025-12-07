@@ -845,8 +845,8 @@ function AppContent() {
                 onTouchStart={handleSidebarResizeStart}
                 className="flex-shrink-0 cursor-col-resize select-none relative z-10 group"
                 style={{
-                  width: '4px',
-                  minWidth: '4px',
+                  width: '2px',
+                  minWidth: '2px',
                   backgroundColor: 'transparent',
                 }}
               >

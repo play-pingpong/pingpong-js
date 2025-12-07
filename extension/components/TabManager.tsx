@@ -1161,8 +1161,8 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
             <div
               className="cursor-col-resize group relative flex items-center justify-center select-none"
               style={{
-                width: '4px',
-                minWidth: '4px',
+                width: '2px',
+                minWidth: '2px',
                 backgroundColor: 'transparent',
                 position: 'relative'
               }}
