@@ -1,8 +1,7 @@
 {
   "name": "@pingpong/core",
   "version": "1.0.0",
-  "private": true,
-  "description": "Internal testing utilities for PingPong CLI and Extension",
+  "description": "Core utilities and types for PingPong HTTP client ecosystem",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "type": "module",
@@ -16,7 +15,18 @@
   "scripts": {
     "build": "tsc",
     "dev": "tsc --watch",
-    "clean": "rm -rf dist"
+    "clean": "rm -rf dist",
+    "prepublishOnly": "npm run build"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/0xdps/pingpong-extension.git",
+    "directory": "packages/core"
   },
   "keywords": [
     "http",

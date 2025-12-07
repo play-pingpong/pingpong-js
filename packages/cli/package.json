@@ -42,7 +42,8 @@
   "files": [
     "dist",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "CHANGELOG.md"
   ],
   "dependencies": {
     "boxen": "^5.1.2",
@@ -52,8 +53,8 @@
     "conf": "^10.2.0",
     "inquirer": "^8.2.6",
     "ora": "^5.4.1",
-    "@pingpong/fetch": "file:../fetch",
-    "@pingpong/core": "file:../core",
+    "@pingpong/fetch": "^1.0.0",
+    "@pingpong/core": "^1.0.0",
     "pretty-ms": "^9.3.0"
   },
   "devDependencies": {

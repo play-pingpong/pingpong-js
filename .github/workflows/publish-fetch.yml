@@ -1,0 +1,20 @@
+name: Publish Fetch
+
+on:
+  push:
+    tags:
+      - 'fetch-*.*.*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to publish (e.g., 1.0.0)'
+        required: true
+        type: string
+
+jobs:
+  publish-fetch:
+    uses: ./.github/workflows/publish-package.yml
+    with:
+      package-name: 'fetch'
+      package-version: ${{ github.event.inputs.version || github.ref_name }}
+    secrets: inherit

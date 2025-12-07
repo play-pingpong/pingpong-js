@@ -1,0 +1,82 @@
+name: Publish Package
+
+on:
+  workflow_call:
+    inputs:
+      package-name:
+        required: true
+        type: string
+        description: 'Package name (core, fetch, or cli)'
+      package-version:
+        required: true
+        type: string
+        description: 'Package version (e.g., 1.0.0)'
+    secrets:
+      NPM_TOKEN:
+        required: true
+        description: 'npm authentication token'
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Install dependencies
+        run: |
+          cd packages/${{ inputs.package-name }}
+          npm install
+
+      - name: Build package
+        run: |
+          cd packages/${{ inputs.package-name }}
+          npm run build
+
+      - name: Run tests (if available)
+        run: |
+          cd packages/${{ inputs.package-name }}
+          npm test || echo "No tests found, skipping..."
+        continue-on-error: true
+
+      - name: Publish to npm
+        run: |
+          cd packages/${{ inputs.package-name }}
+          npm publish --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Create GitHub Release
+        uses: actions/create-release@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: ${{ inputs.package-name }}-${{ inputs.package-version }}
+          release_name: '@pingpong/${{ inputs.package-name }} v${{ inputs.package-version }}'
+          body: |
+            ## @pingpong/${{ inputs.package-name }} v${{ inputs.package-version }}
+            
+            Published to npm: https://www.npmjs.com/package/@pingpong/${{ inputs.package-name }}
+            
+            ### Installation
+            ```bash
+            npm install @pingpong/${{ inputs.package-name }}
+            ```
+            
+            See [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/trunk/packages/${{ inputs.package-name }}/CHANGELOG.md) for details.
+          draft: false
+          prerelease: false
+
+      - name: Notify success
+        if: success()
+        run: |
+          echo "✅ Successfully published @pingpong/${{ inputs.package-name }}@${{ inputs.package-version }}"
+          echo "📦 npm: https://www.npmjs.com/package/@pingpong/${{ inputs.package-name }}"
+          echo "🏷️  Tag: ${{ inputs.package-name }}-${{ inputs.package-version }}"

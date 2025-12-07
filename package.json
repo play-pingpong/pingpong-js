@@ -29,6 +29,9 @@
     "cli": "npm run --workspace=packages/cli",
     "type-check": "npm run type-check --workspace=extension",
     "type-check:all": "npm run type-check --workspaces --if-present",
-    "web": "npm run dev --workspace=website"
+    "web": "npm run dev --workspace=website",
+    "release:core": "./scripts/tag-and-push.sh core",
+    "release:fetch": "./scripts/tag-and-push.sh fetch",
+    "release:cli": "./scripts/tag-and-push.sh cli"
   }
 }
