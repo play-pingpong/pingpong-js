@@ -1,6 +1,6 @@
 import React from 'react';
 import { ResponseData } from '../pages/App';
-import { FileText, Filter, X, RotateCcw, CheckCircle, AlertCircle } from 'lucide-react';
+import { FileText, Filter, X, RotateCcw, CheckCircle, AlertCircle, Columns, Folder } from 'lucide-react';
 import { JSONPath } from '@pingpong/core';
 import platformAPI from '../utils/platformAPI';
 import CodeMirror from '@uiw/react-codemirror';
@@ -371,27 +371,72 @@ const ResponsePanel: React.FC<ResponsePanelProps> = React.memo(({ responseData, 
         <div className="flex">
           <button
             onClick={() => setActiveTab('body')}
-            className={`px-3 py-2 text-sm font-medium transition-colors ${
-              activeTab === 'body' ? 'tab-active' : 'tab-inactive'
-            }`}
+            className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium transition-all relative"
+            style={{
+              color: activeTab === 'body' ? '#60a5fa' : 'var(--text-tertiary)',
+              borderBottom: activeTab === 'body' ? '2px solid #60a5fa' : '2px solid transparent'
+            }}
+            onMouseEnter={(e) => {
+              if (activeTab !== 'body') {
+                e.currentTarget.style.color = 'var(--text-secondary)';
+                e.currentTarget.style.borderBottomColor = 'var(--border-color)';
+              }
+            }}
+            onMouseLeave={(e) => {
+              if (activeTab !== 'body') {
+                e.currentTarget.style.color = 'var(--text-tertiary)';
+                e.currentTarget.style.borderBottomColor = 'transparent';
+              }
+            }}
           >
+            <FileText className="w-4 h-4" />
             Body
           </button>
           <button
             onClick={() => setActiveTab('headers')}
-            className={`px-3 py-2 text-sm font-medium transition-colors ${
-              activeTab === 'headers' ? 'tab-active' : 'tab-inactive'
-            }`}
+            className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium transition-all relative"
+            style={{
+              color: activeTab === 'headers' ? '#60a5fa' : 'var(--text-tertiary)',
+              borderBottom: activeTab === 'headers' ? '2px solid #60a5fa' : '2px solid transparent'
+            }}
+            onMouseEnter={(e) => {
+              if (activeTab !== 'headers') {
+                e.currentTarget.style.color = 'var(--text-secondary)';
+                e.currentTarget.style.borderBottomColor = 'var(--border-color)';
+              }
+            }}
+            onMouseLeave={(e) => {
+              if (activeTab !== 'headers') {
+                e.currentTarget.style.color = 'var(--text-tertiary)';
+                e.currentTarget.style.borderBottomColor = 'transparent';
+              }
+            }}
           >
+            <Columns className="w-4 h-4" />
             Headers ({responseData.headers ? Object.keys(responseData.headers).length : 0})
           </button>
           {responseData.assertions && responseData.assertions.length > 0 && (
             <button
               onClick={() => setActiveTab('assertions')}
-              className={`px-3 py-2 text-sm font-medium transition-colors ${
-                activeTab === 'assertions' ? 'tab-active' : 'tab-inactive'
-              }`}
+              className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium transition-all relative"
+              style={{
+                color: activeTab === 'assertions' ? '#60a5fa' : 'var(--text-tertiary)',
+                borderBottom: activeTab === 'assertions' ? '2px solid #60a5fa' : '2px solid transparent'
+              }}
+              onMouseEnter={(e) => {
+                if (activeTab !== 'assertions') {
+                  e.currentTarget.style.color = 'var(--text-secondary)';
+                  e.currentTarget.style.borderBottomColor = 'var(--border-color)';
+                }
+              }}
+              onMouseLeave={(e) => {
+                if (activeTab !== 'assertions') {
+                  e.currentTarget.style.color = 'var(--text-tertiary)';
+                  e.currentTarget.style.borderBottomColor = 'transparent';
+                }
+              }}
             >
+              <CheckCircle className="w-4 h-4" />
               Assertions ({responseData.assertions.length})
             </button>
           )}
@@ -401,10 +446,25 @@ const ResponsePanel: React.FC<ResponsePanelProps> = React.memo(({ responseData, 
                 setActiveTab('collection');
                 onSwitchToCollection?.();
               }}
-              className={`px-4 py-2 text-sm font-medium transition-colors ${
-                activeTab === 'collection' ? 'tab-active' : 'tab-inactive'
-              }`}
+              className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium transition-all relative"
+              style={{
+                color: activeTab === 'collection' ? '#60a5fa' : 'var(--text-tertiary)',
+                borderBottom: activeTab === 'collection' ? '2px solid #60a5fa' : '2px solid transparent'
+              }}
+              onMouseEnter={(e) => {
+                if (activeTab !== 'collection') {
+                  e.currentTarget.style.color = 'var(--text-secondary)';
+                  e.currentTarget.style.borderBottomColor = 'var(--border-color)';
+                }
+              }}
+              onMouseLeave={(e) => {
+                if (activeTab !== 'collection') {
+                  e.currentTarget.style.color = 'var(--text-tertiary)';
+                  e.currentTarget.style.borderBottomColor = 'transparent';
+                }
+              }}
             >
+              <Folder className="w-4 h-4" />
               Collection
             </button>
           )}
