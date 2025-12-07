@@ -1,6 +1,6 @@
 import Conf from 'conf';
-import { CookieJar } from '@pingpong/core';
-import type { CookieJar as CookieJarData } from '@pingpong/core';
+import { CookieJar } from '@0xpingpong/core';
+import type { CookieJar as CookieJarData } from '@0xpingpong/core';
 
 /**
  * Persistent cookie storage for CLI

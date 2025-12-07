@@ -37,13 +37,13 @@ jobs:
         run: |
           # Build fetch first (needed by core and cli)
           if [ "${{ inputs.package-name }}" = "core" ] || [ "${{ inputs.package-name }}" = "cli" ]; then
-            echo "Building @pingpong/fetch (dependency)..."
+            echo "Building @0xpingpong/fetch (dependency)..."
             npm run build:fetch
           fi
           
           # Build core (needed by cli)
           if [ "${{ inputs.package-name }}" = "cli" ]; then
-            echo "Building @pingpong/core (dependency)..."
+            echo "Building @0xpingpong/core (dependency)..."
             npm run build:core
           fi
 
@@ -69,15 +69,15 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tag_name: ${{ inputs.package-name }}-${{ inputs.package-version }}
-          release_name: '@pingpong/${{ inputs.package-name }} v${{ inputs.package-version }}'
+          release_name: '@0xpingpong/${{ inputs.package-name }} v${{ inputs.package-version }}'
           body: |
-            ## @pingpong/${{ inputs.package-name }} v${{ inputs.package-version }}
+            ## @0xpingpong/${{ inputs.package-name }} v${{ inputs.package-version }}
             
-            Published to npm: https://www.npmjs.com/package/@pingpong/${{ inputs.package-name }}
+            Published to npm: https://www.npmjs.com/package/@0xpingpong/${{ inputs.package-name }}
             
             ### Installation
             ```bash
-            npm install @pingpong/${{ inputs.package-name }}
+            npm install @0xpingpong/${{ inputs.package-name }}
             ```
             
             See [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/trunk/packages/${{ inputs.package-name }}/CHANGELOG.md) for details.
@@ -87,6 +87,6 @@ jobs:
       - name: Notify success
         if: success()
         run: |
-          echo "✅ Successfully published @pingpong/${{ inputs.package-name }}@${{ inputs.package-version }}"
-          echo "📦 npm: https://www.npmjs.com/package/@pingpong/${{ inputs.package-name }}"
+          echo "✅ Successfully published @0xpingpong/${{ inputs.package-name }}@${{ inputs.package-version }}"
+          echo "📦 npm: https://www.npmjs.com/package/@0xpingpong/${{ inputs.package-name }}"
           echo "🏷️  Tag: ${{ inputs.package-name }}-${{ inputs.package-version }}"

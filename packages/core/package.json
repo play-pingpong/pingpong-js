@@ -1,5 +1,5 @@
 {
-  "name": "@pingpong/core",
+  "name": "@0xpingpong/core",
   "version": "1.0.0",
   "description": "Core utilities and types for PingPong HTTP client ecosystem",
   "main": "dist/index.js",
@@ -44,7 +44,7 @@
   "author": "Devendra Pratap <dps.manit@gmail.com>",
   "license": "MIT",
   "dependencies": {
-    "@pingpong/fetch": "file:../fetch"
+    "@0xpingpong/fetch": "file:../fetch"
   },
   "devDependencies": {
     "typescript": "^5.4.5"
