@@ -4,6 +4,7 @@
 
 import type { HttpRequest, HttpResponse, RequestOptions, StreamResponse } from '../types.js';
 import type { IHttpClient } from './base.js';
+import { getStatusText } from './statusCodes.js';
 import { calculateSize, enhanceHttpResponse } from './base.js';
 import { getDefaultRetryCondition, getBackoffDelay, sleep, shouldRetry, createErrorResponse, createCancelledResponse } from './retry.js';
 
@@ -48,7 +49,7 @@ export class NodeHttpClient implements IHttpClient {
         headers[key] = Array.isArray(value) ? value.join(', ') : String(value);
       }
       
-      const statusText = this.getStatusText(response.statusCode);
+      const statusText = getStatusText(response.statusCode);
       
       return {
         status: response.statusCode,
@@ -142,7 +143,7 @@ export class NodeHttpClient implements IHttpClient {
         headers[key] = Array.isArray(value) ? value.join(', ') : String(value);
       }
       
-      const statusText = this.getStatusText(response.statusCode);
+      const statusText = getStatusText(response.statusCode);
       
       return enhanceHttpResponse({
         status: response.statusCode,
@@ -169,29 +170,5 @@ export class NodeHttpClient implements IHttpClient {
         size: 0
       });
     }
-  }
-
-  private getStatusText(code: number): string {
-    const statusTexts: Record<number, string> = {
-      200: 'OK',
-      201: 'Created',
-      202: 'Accepted',
-      204: 'No Content',
-      301: 'Moved Permanently',
-      302: 'Found',
-      304: 'Not Modified',
-      400: 'Bad Request',
-      401: 'Unauthorized',
-      403: 'Forbidden',
-      404: 'Not Found',
-      405: 'Method Not Allowed',
-      408: 'Request Timeout',
-      429: 'Too Many Requests',
-      500: 'Internal Server Error',
-      502: 'Bad Gateway',
-      503: 'Service Unavailable',
-      504: 'Gateway Timeout'
-    };
-    return statusTexts[code] || 'Unknown';
   }
 }

@@ -3,6 +3,7 @@
  */
 
 import type { HttpRequest, HttpResponse, RequestOptions, StreamResponse } from '../types.js';
+import { getStatusText } from './statusCodes.js';
 import type { IHttpClient } from './base.js';
 import { calculateSize, enhanceHttpResponse } from './base.js';
 import { getDefaultRetryCondition, getBackoffDelay, sleep, shouldRetry, createErrorResponse, createCancelledResponse } from './retry.js';
@@ -68,7 +69,7 @@ export class BrowserHttpClient implements IHttpClient {
       
       return {
         status: response.status,
-        statusText: response.statusText,
+        statusText: getStatusText(response.status),
         headers,
         stream: stream as ReadableStream<Uint8Array>,
         time: endTime - startTime,
@@ -175,7 +176,7 @@ export class BrowserHttpClient implements IHttpClient {
       
       return enhanceHttpResponse({
         status: response.status,
-        statusText: response.statusText,
+        statusText: getStatusText(response.status),
         headers,
         body,
         time: endTime - startTime,
