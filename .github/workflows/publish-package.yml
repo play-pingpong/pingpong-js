@@ -31,14 +31,24 @@ jobs:
           registry-url: 'https://registry.npmjs.org'
 
       - name: Install dependencies
+        run: npm ci
+
+      - name: Build dependencies (if needed)
         run: |
-          cd packages/${{ inputs.package-name }}
-          npm install
+          # Build fetch first (needed by core and cli)
+          if [ "${{ inputs.package-name }}" = "core" ] || [ "${{ inputs.package-name }}" = "cli" ]; then
+            echo "Building @pingpong/fetch (dependency)..."
+            npm run build:fetch
+          fi
+          
+          # Build core (needed by cli)
+          if [ "${{ inputs.package-name }}" = "cli" ]; then
+            echo "Building @pingpong/core (dependency)..."
+            npm run build:core
+          fi
 
       - name: Build package
-        run: |
-          cd packages/${{ inputs.package-name }}
-          npm run build
+        run: npm run build:${{ inputs.package-name }}
 
       - name: Run tests (if available)
         run: |
