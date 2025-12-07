@@ -344,7 +344,7 @@ const ResponsePanel: React.FC<ResponsePanelProps> = React.memo(({ responseData, 
   return (
     <div className="h-full flex flex-col transition-colors" style={{ backgroundColor: 'var(--bg-primary)' }}>
       {/* Response Status */}
-      <div className="px-6 pt-6">
+      <div className="px-6 pt-6" style={{ borderBottomColor: 'var(--border-color)', borderBottomWidth: '1px' }}>
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>Response</h2>
           {responseData.timestamp && (
@@ -368,7 +368,7 @@ const ResponsePanel: React.FC<ResponsePanelProps> = React.memo(({ responseData, 
         </div>
 
         {/* Tabs */}
-        <div className="flex" style={{ borderBottomColor: 'var(--border-color)', borderBottomWidth: '1px' }}>
+        <div className="flex">
           <button
             onClick={() => setActiveTab('body')}
             className={`px-4 py-2 text-sm font-medium transition-colors ${
