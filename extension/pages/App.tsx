@@ -58,9 +58,8 @@ export interface ResponseData {
 
 function AppContent() {
   const { isOpen, options, showConfirmation, hideConfirmation, handleConfirm } = useConfirmation();
-  const [showSettings, setShowSettings] = useState(false);
-  const [showEnvironment, setShowEnvironment] = useState(false);
-  const [showHelp, setShowHelp] = useState(false);
+  type ActivePanel = null | 'settings' | 'environment' | 'help';
+  const [activePanel, setActivePanel] = useState<ActivePanel>(null);
   const [showCommandPalette, setShowCommandPalette] = useState(false);
   // Sidebar width in rem (default: 20rem = 320px)
   const [sidebarWidth, setSidebarWidth] = useState(25); // Default 25rem
@@ -172,19 +171,19 @@ function AppContent() {
       // Cmd/Ctrl + Shift + H - Toggle Help
       if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key === 'H') {
         e.preventDefault();
-        setShowHelp(prev => !prev);
+        setActivePanel(prev => prev === 'help' ? null : 'help');
       }
       
       // Cmd/Ctrl + Shift + S - Toggle Settings
       if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key === 'S') {
         e.preventDefault();
-        setShowSettings(prev => !prev);
+        setActivePanel(prev => prev === 'settings' ? null : 'settings');
       }
       
       // Cmd/Ctrl + E - Toggle Environment (changed from Shift+E)
       if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key === 'e') {
         e.preventDefault();
-        setShowEnvironment(prev => !prev);
+        setActivePanel(prev => prev === 'environment' ? null : 'environment');
       }
       
       // Cmd/Ctrl + Shift + P - Command Palette
@@ -196,15 +195,13 @@ function AppContent() {
       // Escape - Close panels
       if (e.key === 'Escape') {
         if (showCommandPalette) setShowCommandPalette(false);
-        else if (showHelp) setShowHelp(false);
-        else if (showSettings) setShowSettings(false);
-        else if (showEnvironment) setShowEnvironment(false);
+        else if (activePanel) setActivePanel(null);
       }
     };
     
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [showHelp, showSettings, showEnvironment, showCommandPalette]);
+  }, [activePanel, showCommandPalette]);
 
   // Check if first launch (no passphrase setup shown before)
   React.useEffect(() => {
@@ -705,7 +702,7 @@ function AppContent() {
       description: 'Open or close settings panel',
       shortcut: '⌘⇧S',
       icon: <Settings className="w-4 h-4" />,
-      action: () => setShowSettings(prev => !prev)
+      action: () => setActivePanel(prev => prev === 'settings' ? null : 'settings')
     },
     {
       id: 'toggle-environment',
@@ -713,7 +710,7 @@ function AppContent() {
       description: 'Open environment variables panel',
       shortcut: '⌘⇧E',
       icon: <Globe className="w-4 h-4" />,
-      action: () => setShowEnvironment(prev => !prev)
+      action: () => setActivePanel(prev => prev === 'environment' ? null : 'environment')
     },
     {
       id: 'toggle-help',
@@ -721,7 +718,7 @@ function AppContent() {
       description: 'Open or close help documentation',
       shortcut: '⌘⇧H',
       icon: <HelpCircle className="w-4 h-4" />,
-      action: () => setShowHelp(prev => !prev)
+      action: () => setActivePanel(prev => prev === 'help' ? null : 'help')
     },
     {
       id: 'switch-env-dev',
@@ -813,8 +810,8 @@ function AppContent() {
 
         {/* Main Content - Sidebar + Tabs Layout */}
         <main className="flex-1 flex overflow-hidden relative" ref={sidebarContainerRef}>
-          {/* Left Sidebar - History (hidden when settings, environment, or help open) */}
-          {!showSettings && !showEnvironment && !showHelp && (
+          {/* Left Sidebar - History (hidden when any panel is open) */}
+          {!activePanel && (
             <>
               {/* Sidebar - Depth 0 (Background) - Resizable */}
               <div 
@@ -831,7 +828,9 @@ function AppContent() {
                     activeEnvironment={activeEnvironment}
                     environments={environments}
                     onEnvironmentSwitch={handleEnvironmentSwitch}
-                    onOpenEnvironmentManager={() => setShowEnvironment(true)}
+                    onOpenEnvironmentManager={() => {
+                      setActivePanel('environment');
+                    }}
                     sidebarMode={sidebarMode}
                     onSidebarModeChange={setSidebarMode}
                     onOpenCollection={handleOpenCollection}
@@ -877,7 +876,7 @@ function AppContent() {
 
           {/* Main Area - Tabs, Settings, or Environment (Depth 1) */}
           <div className="flex-1 overflow-hidden panel-depth-1">
-            {showSettings ? (
+            {activePanel === 'settings' ? (
               <div className="h-full flex flex-col">
                 {/* Settings Header - Sticky with scroll-based background */}
                 <div 
@@ -889,7 +888,7 @@ function AppContent() {
                   <div className="flex">
                     <div className="flex-[25%] flex justify-start items-center">
                       <button
-                        onClick={() => setShowSettings(false)}
+                        onClick={() => setActivePanel(null)}
                         className="flex items-center gap-2 px-4 py-2 text-sm rounded-md transition-colors cursor-pointer"
                         style={{ color: 'var(--text-secondary)' }}
                         onMouseEnter={(e) => { 
@@ -936,7 +935,7 @@ function AppContent() {
                   </div>
                 </div>
               </div>
-            ) : showEnvironment ? (
+            ) : activePanel === 'environment' ? (
               <div className="h-full flex flex-col">
                 {/* Environment Header - Sticky with scroll-based background */}
                 <div 
@@ -948,7 +947,7 @@ function AppContent() {
                   <div className="flex">
                     <div className="flex-[25%] flex justify-start items-center">
                       <button
-                        onClick={() => setShowEnvironment(false)}
+                        onClick={() => setActivePanel(null)}
                         className="flex items-center gap-2 px-4 py-2 text-sm rounded-md transition-colors cursor-pointer"
                         style={{ color: 'var(--text-secondary)' }}
                         onMouseEnter={(e) => { 
@@ -995,7 +994,7 @@ function AppContent() {
                   </div>
                 </div>
               </div>
-            ) : showHelp ? (
+            ) : activePanel === 'help' ? (
               <div className="h-full flex flex-col">
                 {/* Help Header - Sticky with scroll-based background */}
                 <div 
@@ -1007,7 +1006,7 @@ function AppContent() {
                   <div className="flex">
                     <div className="flex-[25%] flex justify-start items-center">
                       <button
-                        onClick={() => setShowHelp(false)}
+                        onClick={() => setActivePanel(null)}
                         className="flex items-center gap-2 px-4 py-2 text-sm rounded-md transition-colors cursor-pointer"
                         style={{ color: 'var(--text-secondary)' }}
                         onMouseEnter={(e) => { 
@@ -1063,8 +1062,8 @@ function AppContent() {
                   timeout: defaultTimeout,
                   autoSaveHistory: autoSaveHistory
                 }}
-                onOpenHelp={() => setShowHelp(true)}
-                onOpenSettings={() => setShowSettings(true)}
+                onOpenHelp={() => setActivePanel('help')}
+                onOpenSettings={() => setActivePanel('settings')}
                 onOpenWebsite={openWebsite}
                 onOpenSupport={openBuyMeACoffee}
                 activeCollectionId={activeCollectionId}
@@ -1086,7 +1085,7 @@ function AppContent() {
           activeEnvironment={activeEnvironment}
           environments={environments}
           onEnvironmentSwitch={handleEnvironmentSwitch}
-          onOpenEnvironmentManager={() => setShowEnvironment(true)}
+          onOpenEnvironmentManager={() => setActivePanel('environment')}
         />
         
         {/* Confirmation Popup */}
