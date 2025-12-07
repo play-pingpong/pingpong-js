@@ -13,6 +13,9 @@ on:
 
 jobs:
   publish-fetch:
+    permissions:
+      contents: write
+      packages: write
     uses: ./.github/workflows/publish-package.yml
     with:
       package-name: 'fetch'

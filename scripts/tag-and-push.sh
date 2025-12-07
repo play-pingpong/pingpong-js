@@ -130,7 +130,7 @@ fi
 
 # Create the tag
 print_info "Creating tag: $TAG_NAME"
-git tag -a "$TAG_NAME" -m "Release @pingpong/${PACKAGE_NAME} v${VERSION}"
+git tag -a "$TAG_NAME" -m "Release @0xpingpong/${PACKAGE_NAME} v${VERSION}"
 print_success "Tag created: $TAG_NAME"
 
 # Push the tag
@@ -144,7 +144,7 @@ echo "━━━━━━━━━━━━━━━━━━━━━━━━�
 print_success "Successfully created and pushed tag!"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 echo ""
-echo "  📦 Package: @pingpong/${PACKAGE_NAME}"
+echo "  📦 Package: @0xpingpong/${PACKAGE_NAME}"
 echo "  🏷️  Tag: ${TAG_NAME}"
 echo "  🌿 Branch: ${CURRENT_BRANCH}"
 echo ""
