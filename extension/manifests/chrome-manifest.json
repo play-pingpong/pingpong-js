@@ -1,14 +1,12 @@
 {
   "manifest_version": 3,
-  "name": "PingPong",
+  "name": "PingPong - API Testing Tool",
   "version": "1.0.0",
   "description": "A powerful API testing tool for developers - test HTTP requests, inspect responses, and manage your API workflow",
   "permissions": [
-    "storage",
-    "activeTab",
-    "tabs"
+    "storage"
   ],
-  "optional_host_permissions": [
+  "host_permissions": [
     "<all_urls>"
   ],
   "background": {
@@ -21,7 +19,7 @@
       "48": "icons/icon-48.png",
       "128": "icons/icon-128.png"
     },
-    "default_title": "Open PingPong"
+    "default_title": "Open PingPong - API Testing Tool"
   },
   "icons": {
     "16": "icons/icon-16.png",
