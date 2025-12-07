@@ -219,11 +219,11 @@ const ResponsePanel: React.FC<ResponsePanelProps> = React.memo(({ responseData, 
   if (!responseData) {
     return (
       <div className="h-full flex items-center justify-center transition-colors overflow-y-auto" style={{ backgroundColor: 'var(--bg-primary)' }}>
-        <div className="max-w-2xl w-full px-6 py-8">
+        <div className="max-w-2xl w-full px-4 py-6">
           {/* Fixed Heading */}
-          <div className="text-center mb-8">
-            <FileText className="w-16 h-16 mx-auto mb-4" style={{ color: 'var(--text-muted)' }} />
-            <p className="text-lg mb-2" style={{ color: 'var(--text-primary)' }}>No response yet</p>
+          <div className="text-center mb-6">
+            <FileText className="w-12 h-12 mx-auto mb-3" style={{ color: 'var(--text-muted)', opacity: 0.7 }} />
+            <p className="text-base mb-1.5" style={{ color: 'var(--text-primary)' }}>No response yet</p>
             <p className="text-sm" style={{ color: 'var(--text-muted)' }}>Send a request to see the response</p>
           </div>
 
@@ -247,11 +247,11 @@ const ResponsePanel: React.FC<ResponsePanelProps> = React.memo(({ responseData, 
                 transform: 'scale(1)',
               }}
               onMouseEnter={(e) => {
-                e.currentTarget.style.transform = 'scale(1.01)';
+                // e.currentTarget.style.transform = 'scale(1.01)';
                 e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
               }}
               onMouseLeave={(e) => {
-                e.currentTarget.style.transform = 'scale(1)';
+                // e.currentTarget.style.transform = 'scale(1)';
                 e.currentTarget.style.backgroundColor = 'var(--bg-secondary)';
               }}
             >
@@ -344,8 +344,8 @@ const ResponsePanel: React.FC<ResponsePanelProps> = React.memo(({ responseData, 
   return (
     <div className="h-full flex flex-col transition-colors" style={{ backgroundColor: 'var(--bg-primary)' }}>
       {/* Response Status */}
-      <div className="px-6 pt-6" style={{ borderBottomColor: 'var(--border-color)', borderBottomWidth: '1px' }}>
-        <div className="flex items-center justify-between mb-4">
+      <div className="px-4 pt-4 pb-0" style={{ borderBottomColor: 'var(--border-color)', borderBottomWidth: '1px' }}>
+        <div className="flex items-center justify-between mb-3">
           <h2 className="text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>Response</h2>
           {responseData.timestamp && (
             <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
@@ -354,7 +354,7 @@ const ResponsePanel: React.FC<ResponsePanelProps> = React.memo(({ responseData, 
           )}
         </div>
         
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-4">
             <span className={`text-xl font-bold ${getStatusColor(responseData.status || 0)}`}>
               {responseData.status ?? 0}
@@ -371,7 +371,7 @@ const ResponsePanel: React.FC<ResponsePanelProps> = React.memo(({ responseData, 
         <div className="flex">
           <button
             onClick={() => setActiveTab('body')}
-            className={`px-4 py-2 text-sm font-medium transition-colors ${
+            className={`px-3 py-2 text-sm font-medium transition-colors ${
               activeTab === 'body' ? 'tab-active' : 'tab-inactive'
             }`}
           >
@@ -379,7 +379,7 @@ const ResponsePanel: React.FC<ResponsePanelProps> = React.memo(({ responseData, 
           </button>
           <button
             onClick={() => setActiveTab('headers')}
-            className={`px-4 py-2 text-sm font-medium transition-colors ${
+            className={`px-3 py-2 text-sm font-medium transition-colors ${
               activeTab === 'headers' ? 'tab-active' : 'tab-inactive'
             }`}
           >
@@ -388,7 +388,7 @@ const ResponsePanel: React.FC<ResponsePanelProps> = React.memo(({ responseData, 
           {responseData.assertions && responseData.assertions.length > 0 && (
             <button
               onClick={() => setActiveTab('assertions')}
-              className={`px-4 py-2 text-sm font-medium transition-colors ${
+              className={`px-3 py-2 text-sm font-medium transition-colors ${
                 activeTab === 'assertions' ? 'tab-active' : 'tab-inactive'
               }`}
             >

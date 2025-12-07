@@ -346,9 +346,9 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
   return (
     <div className="h-full flex flex-col" style={{ backgroundColor: 'var(--bg-secondary)', borderRightColor: 'var(--border-color)', borderRightWidth: '1px' }}>
       {/* Mode Toggle */}
-      <div 
-        className="flex items-center gap-0 px-3 py-2 border-b"
-        style={{ borderColor: 'var(--border-color)' }}
+      <div
+        className="flex items-center gap-1 px-2"
+        style={{ borderBottom: '1px solid var(--border-color)', height: '40px' }}
       >
         <button
           onClick={() => {
@@ -356,13 +356,25 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
             setViewingCollection(null);
             onSidebarModeChange?.('history');
           }}
-          className="flex items-center gap-2 px-3 py-2 text-xs rounded-t transition-colors"
+          className="flex items-center gap-2 px-4 py-2 text-xs font-medium transition-all relative"
           style={{
-            backgroundColor: sidebarMode === 'history' ? 'var(--bg-tertiary)' : 'transparent',
-            color: sidebarMode === 'history' ? 'var(--text-primary)' : 'var(--text-muted)'
+            color: sidebarMode === 'history' ? '#60a5fa' : 'var(--text-muted)',
+            borderBottom: sidebarMode === 'history' ? '2px solid #60a5fa' : '2px solid transparent'
+          }}
+          onMouseEnter={(e) => {
+            if (sidebarMode !== 'history') {
+              e.currentTarget.style.color = 'var(--text-secondary)';
+              e.currentTarget.style.borderBottomColor = 'var(--border-color)';
+            }
+          }}
+          onMouseLeave={(e) => {
+            if (sidebarMode !== 'history') {
+              e.currentTarget.style.color = 'var(--text-muted)';
+              e.currentTarget.style.borderBottomColor = 'transparent';
+            }
           }}
         >
-          <Clock className="w-3 h-3" />
+          <Clock className="w-3.5 h-3.5" />
           History
         </button>
         <button
@@ -371,13 +383,25 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
             setViewingCollection(null);
             onSidebarModeChange?.('collections');
           }}
-          className="flex items-center gap-2 px-3 py-2 text-xs rounded-t transition-colors"
+          className="flex items-center gap-2 px-4 py-2 text-xs font-medium transition-all relative"
           style={{
-            backgroundColor: sidebarMode === 'collections' ? 'var(--bg-tertiary)' : 'transparent',
-            color: sidebarMode === 'collections' ? 'var(--text-primary)' : 'var(--text-muted)'
+            color: sidebarMode === 'collections' ? '#60a5fa' : 'var(--text-muted)',
+            borderBottom: sidebarMode === 'collections' ? '2px solid #60a5fa' : '2px solid transparent'
+          }}
+          onMouseEnter={(e) => {
+            if (sidebarMode !== 'collections') {
+              e.currentTarget.style.color = 'var(--text-secondary)';
+              e.currentTarget.style.borderBottomColor = 'var(--border-color)';
+            }
+          }}
+          onMouseLeave={(e) => {
+            if (sidebarMode !== 'collections') {
+              e.currentTarget.style.color = 'var(--text-muted)';
+              e.currentTarget.style.borderBottomColor = 'transparent';
+            }
           }}
         >
-          <Folder className="w-3 h-3" />
+          <Folder className="w-3.5 h-3.5" />
           Collections
         </button>
       </div>
@@ -516,7 +540,7 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
                 <div key={group.key}>
                   {/* Group Header */}
                   <div
-                    className={`group px-3 py-3 transition-colors cursor-pointer relative ${
+                    className={`group px-2 py-2 transition-colors cursor-pointer relative ${
                       selectedId === group.mostRecent.id && !isExpanded
                         ? 'bg-[var(--bg-tertiary)]' 
                         : 'hover:bg-[var(--bg-tertiary)]'
