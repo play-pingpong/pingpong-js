@@ -10,10 +10,14 @@ export class CookieStorage {
   private jar: CookieJar;
 
   constructor() {
+    const configDir = process.platform === 'win32' 
+      ? (process.env.USERPROFILE || process.env.HOME) + '\\.config\\pingpong'
+      : (process.env.HOME || process.env.USERPROFILE) + '/.config/pingpong';
+    
     this.store = new Conf({ 
       projectName: 'pingpong',
-      cwd: 'pingpong',
-      configName: 'cookies'
+      configName: 'cookies',
+      cwd: configDir
     }) as any;
     this.jar = new CookieJar();
     this.load();

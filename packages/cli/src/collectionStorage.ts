@@ -9,15 +9,19 @@ export class CollectionStorage {
   private environmentsStore: Conf<any>;
 
   constructor() {
+    const configDir = process.platform === 'win32' 
+      ? (process.env.USERPROFILE || process.env.HOME) + '\\.config\\pingpong'
+      : (process.env.HOME || process.env.USERPROFILE) + '/.config/pingpong';
+    
     this.collectionsStore = new Conf({ 
       projectName: 'pingpong',
-      cwd: 'pingpong',
-      configName: 'collections'
+      configName: 'collections',
+      cwd: configDir
     }) as any;
     this.environmentsStore = new Conf({ 
       projectName: 'pingpong',
-      cwd: 'pingpong',
-      configName: 'environments'
+      configName: 'environments',
+      cwd: configDir
     }) as any;
   }
 
