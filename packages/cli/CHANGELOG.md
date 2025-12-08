@@ -5,7 +5,19 @@ All notable changes to pingpong-cli will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.0.1] - 2025-12-08
+## [1.1.0] - 2025-12-08
+
+### Fixed
+- Fixed ES module compatibility issue with `pingpong-fetch` package
+- Changed module system from CommonJS to ES modules
+- Added `ts-add-js-extension` to build process for proper ES module imports
+
+### Changed
+- Config files now consistently stored in `~/.config/pingpong/` on all platforms
+- **macOS**: Changed from `~/Library/Preferences/pingpong-nodejs/` to `~/.config/pingpong/`
+- **Linux**: Uses `~/.config/pingpong/` (unchanged)
+- **Windows**: Uses `%USERPROFILE%\.config\pingpong\` for consistency
+- Improved cross-platform config path handling
 
 ### Fixed
 - Fixed ES module compatibility issue with `pingpong-fetch` package
