@@ -113,11 +113,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
       
-      - name: Build Core (dependency)
-        run: npm run build:core
-      
       - name: Build Fetch (dependency)
         run: npm run build:fetch
+      
+      - name: Build Core (dependency)
+        run: npm run build:core
       
       - name: Build CLI
         run: npm run build:cli
@@ -170,9 +170,10 @@ jobs:
       - name: Install root dependencies
         run: npm ci
       
-      - name: Install extension dependencies
-        run: npm install
-        working-directory: extension
+      - name: Build dependencies
+        run: |
+          npm run build:fetch
+          npm run build:core
       
       - name: Type check Extension
         run: npm run type-check
@@ -283,14 +284,10 @@ jobs:
       - name: Install root dependencies
         run: npm ci
       
-      - name: Install extension dependencies
-        run: npm install
-        working-directory: extension
-      
       - name: Build all packages
         run: |
-          npm run build:core
           npm run build:fetch
+          npm run build:core
           npm run build:cli
           npm run build:chrome
           npm run build:firefox
