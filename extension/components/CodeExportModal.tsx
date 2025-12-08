@@ -3,6 +3,7 @@ import { X, Copy, Check } from 'lucide-react';
 import { RequestData } from '../pages/App';
 import toast from 'react-hot-toast';
 import CustomSelect from './CustomSelect';
+import { cn } from '@/lib/utils';
 
 interface CodeExportModalProps {
   isOpen: boolean;
@@ -121,14 +122,13 @@ const CodeExportModal: React.FC<CodeExportModalProps> = ({
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
-          <div className="flex items-center justify-between p-4 border-b border-[var(--border-color)]">
-            <h2 className="text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>
+          <div className="flex items-center justify-between p-4 border-b">
+            <h2 className="text-lg font-semibold text-foreground">
               Export Code
             </h2>
             <button
               onClick={onClose}
-              className="p-1 rounded hover:bg-[var(--bg-tertiary)] transition-colors"
-              style={{ color: 'var(--text-muted)' }}
+              className="p-1 rounded hover:bg-muted transition-colors text-muted-foreground"
             >
               <X className="w-5 h-5" />
             </button>
@@ -138,7 +138,7 @@ const CodeExportModal: React.FC<CodeExportModalProps> = ({
           <div className="flex-1 overflow-hidden flex flex-col p-4">
             {/* Language Selector */}
             <div className="mb-4">
-              <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
+              <label className="block text-sm font-medium mb-2 text-foreground">
                 Language
               </label>
               <CustomSelect
@@ -158,26 +158,15 @@ const CodeExportModal: React.FC<CodeExportModalProps> = ({
             {/* Code Display */}
             <div className="flex-1 flex flex-col min-h-0">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                <span className="text-xs text-muted-foreground">
                   Generated {selectedLanguage === 'curl' ? 'cURL' : selectedLanguage} command
                 </span>
                 <button
                   onClick={handleCopy}
-                  className="flex items-center gap-2 px-3 py-1.5 rounded text-sm font-medium transition-colors"
-                  style={{
-                    backgroundColor: copied ? 'var(--bg-tertiary)' : 'var(--bg-tertiary)',
-                    color: copied ? '#10b981' : 'var(--text-primary)'
-                  }}
-                  onMouseEnter={(e) => {
-                    if (!copied) {
-                      e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
-                    }
-                  }}
-                  onMouseLeave={(e) => {
-                    if (!copied) {
-                      e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
-                    }
-                  }}
+                  className={cn(
+                    "flex items-center gap-2 px-3 py-1.5 rounded text-sm font-medium transition-colors",
+                    copied ? "bg-muted text-green-500" : "bg-muted text-foreground hover:bg-muted/80"
+                  )}
                 >
                   {copied ? (
                     <>
@@ -193,15 +182,7 @@ const CodeExportModal: React.FC<CodeExportModalProps> = ({
                 </button>
               </div>
               
-              <div 
-                className="flex-1 rounded-md p-4 overflow-auto scrollbar-thin" 
-                style={{ 
-                  backgroundColor: 'var(--bg-primary)', 
-                  borderColor: 'var(--border-color)', 
-                  borderWidth: '1px',
-                  minHeight: '200px'
-                }}
-              >
+              <div className="flex-1 rounded-md p-4 overflow-auto scrollbar-thin bg-background border min-h-[200px]">
                 <pre className="text-green-400 font-mono text-sm whitespace-pre-wrap break-all">
                   {code}
                 </pre>

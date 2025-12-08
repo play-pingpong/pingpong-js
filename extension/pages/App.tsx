@@ -757,8 +757,7 @@ function AppContent() {
   return (
     <ThemeProvider>
       <div 
-        className="h-screen flex flex-col" 
-        style={{ backgroundColor: 'var(--bg-primary)', color: 'var(--text-primary)' }}
+        className="h-screen flex flex-col bg-background text-foreground" 
         onContextMenu={(e) => e.preventDefault()}
       >
         {/* Command Palette */}
@@ -1080,35 +1079,35 @@ function AppContent() {
           toastOptions={{
             duration: 4000,
             style: {
-              background: '#1f2937',
-              color: '#f9fafb',
-              border: '1px solid #374151',
+              background: 'hsl(var(--card))',
+              color: 'hsl(var(--card-foreground))',
+              border: '1px solid hsl(var(--border))',
               cursor: 'pointer',
             },
             success: {
               duration: 3000,
               style: {
-                background: '#065f46',
-                color: '#f9fafb',
-                border: '1px solid #047857',
+                background: 'hsl(142 76% 36%)',
+                color: 'hsl(var(--primary-foreground))',
+                border: '1px solid hsl(142 72% 29%)',
                 cursor: 'pointer',
               },
               iconTheme: {
-                primary: '#10b981',
-                secondary: '#f9fafb',
+                primary: 'hsl(142 71% 45%)',
+                secondary: 'hsl(var(--primary-foreground))',
               },
             },
             error: {
               duration: 5000,
               style: {
-                background: '#7f1d1d',
-                color: '#f9fafb',
-                border: '1px solid #991b1b',
+                background: 'hsl(var(--destructive))',
+                color: 'hsl(var(--destructive-foreground))',
+                border: '1px solid hsl(0 72% 51%)',
                 cursor: 'pointer',
               },
               iconTheme: {
-                primary: '#ef4444',
-                secondary: '#f9fafb',
+                primary: 'hsl(0 84% 60%)',
+                secondary: 'hsl(var(--destructive-foreground))',
               },
             },
           }}

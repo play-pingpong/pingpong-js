@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Lock, Eye, EyeOff, X, AlertCircle } from 'lucide-react';
+import { Button } from './ui/button';
 
 interface PassphraseModalProps {
   isOpen: boolean;
@@ -72,28 +73,25 @@ const PassphraseModal: React.FC<PassphraseModalProps> = ({
 
   return (
     <div 
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      style={{ backgroundColor: 'rgba(0, 0, 0, 0.75)' }}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75"
     >
       <div 
-        className="relative w-full max-w-md rounded-lg shadow-xl"
-        style={{ backgroundColor: 'var(--bg-primary)' }}
+        className="relative w-full max-w-md rounded-lg shadow-xl bg-background"
       >
         {/* Header */}
         <div className="flex items-center justify-between p-6 pb-4">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-full" style={{ backgroundColor: 'var(--bg-secondary)' }}>
+            <div className="p-2 rounded-full bg-secondary">
               <Lock className="w-5 h-5 text-green-500" />
             </div>
-            <h2 className="text-xl font-semibold" style={{ color: 'var(--text-primary)' }}>
+            <h2 className="text-xl font-semibold text-foreground">
               {title}
             </h2>
           </div>
           {showSkip && (
             <button
               onClick={handleSkip}
-              className="p-1 rounded-md transition-colors hover:bg-gray-700"
-              style={{ color: 'var(--text-muted)' }}
+              className="p-1 rounded-md transition-colors hover:bg-muted text-muted-foreground"
             >
               <X className="w-5 h-5" />
             </button>
@@ -102,7 +100,7 @@ const PassphraseModal: React.FC<PassphraseModalProps> = ({
 
         {/* Content */}
         <form onSubmit={handleSubmit} className="p-6 pt-2">
-          <p className="text-sm mb-6" style={{ color: 'var(--text-secondary)' }}>
+          <p className="text-sm mb-6 text-muted-foreground">
             {description}
           </p>
 
@@ -115,7 +113,7 @@ const PassphraseModal: React.FC<PassphraseModalProps> = ({
 
           {/* Passphrase Input */}
           <div className="mb-4">
-            <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-primary)' }}>
+            <label className="block text-sm font-medium mb-2 text-foreground">
               Passphrase
             </label>
             <div className="relative">
@@ -131,13 +129,13 @@ const PassphraseModal: React.FC<PassphraseModalProps> = ({
               <button
                 type="button"
                 onClick={() => setShowPassphrase(!showPassphrase)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-300"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                 disabled={isSubmitting}
               >
                 {showPassphrase ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
-            <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+            <p className="text-xs mt-1 text-muted-foreground">
               Minimum 8 characters. Choose something memorable but secure.
             </p>
           </div>
@@ -145,7 +143,7 @@ const PassphraseModal: React.FC<PassphraseModalProps> = ({
           {/* Confirm Passphrase Input */}
           {needsConfirmation && (
             <div className="mb-6">
-              <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-primary)' }}>
+              <label className="block text-sm font-medium mb-2 text-foreground">
                 Confirm Passphrase
               </label>
               <input
@@ -161,11 +159,11 @@ const PassphraseModal: React.FC<PassphraseModalProps> = ({
 
           {/* Warning for setup mode */}
           {mode === 'setup' && (
-            <div className="flex items-start gap-2 p-3 mb-6 rounded-md" style={{ backgroundColor: 'var(--bg-secondary)' }}>
+            <div className="flex items-start gap-2 p-3 mb-6 rounded-md bg-secondary">
               <AlertCircle className="w-5 h-5 text-yellow-500 flex-shrink-0 mt-0.5" />
               <div>
                 <p className="text-sm font-medium text-yellow-500 mb-1">Important!</p>
-                <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                <p className="text-xs text-muted-foreground">
                   If you forget your passphrase, you will not be able to access your encrypted history. There is no recovery option.
                 </p>
               </div>
@@ -174,27 +172,28 @@ const PassphraseModal: React.FC<PassphraseModalProps> = ({
 
           {/* Actions */}
           <div className="flex gap-3">
-            <button
+            <Button
               type="submit"
               disabled={isSubmitting}
-              className="btn-primary flex-1 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex-1"
             >
               {isSubmitting ? 'Processing...' : (mode === 'setup' ? 'Set Passphrase' : mode === 'change' ? 'Change Passphrase' : 'Continue')}
-            </button>
+            </Button>
             {showSkip && (
-              <button
+              <Button
                 type="button"
                 onClick={handleSkip}
                 disabled={isSubmitting}
-                className="btn-secondary px-4"
+                variant="secondary"
+                className="px-4"
               >
                 Skip
-              </button>
+              </Button>
             )}
           </div>
 
           {showSkip && (
-            <p className="text-xs text-center mt-3" style={{ color: 'var(--text-muted)' }}>
+            <p className="text-xs text-center mt-3 text-muted-foreground">
               You can set up encryption later in Settings
             </p>
           )}

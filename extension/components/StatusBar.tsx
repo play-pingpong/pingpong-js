@@ -44,14 +44,7 @@ const StatusBar: React.FC<StatusBarProps> = ({
 
   return (
     <div 
-      className="flex items-center justify-between px-4 select-none border-t"
-      style={{ 
-        backgroundColor: 'var(--bg-secondary)',
-        borderTopColor: 'var(--border-color)',
-        height: '28px',
-        fontSize: '11px',
-        color: 'var(--text-muted)'
-      }}
+      className="flex items-center justify-between px-4 select-none border-t bg-secondary h-7 text-[11px] text-muted-foreground"
     >
       {/* Left section - Status items */}
       <div className="flex items-center gap-4">
@@ -59,56 +52,23 @@ const StatusBar: React.FC<StatusBarProps> = ({
         <div className="relative">
           <button
             onClick={() => setShowEnvDropdown(!showEnvDropdown)}
-            className="flex items-center gap-1.5 transition-all duration-150"
+            className={`flex items-center gap-1.5 transition-all duration-150 px-2 h-7 text-xs rounded ${
+              showEnvDropdown ? 'bg-muted' : 'hover:bg-muted/50'
+            }`}
             style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.35rem',
-              padding: '0 0.5rem',
-              height: '1.75rem',
-              fontSize: '0.75rem',
-              color: 'rgba(255, 255, 255, 0.75)',
-              cursor: 'pointer',
-              background: 'transparent',
-              borderRadius: showEnvDropdown ? '0.25rem' : '0.25rem',
-              backgroundColor: showEnvDropdown 
-                ? 'rgba(255, 255, 255, 0.12)' 
-                : 'transparent',
               animation: !hasPulsed && isFirstLoad ? 'pulse-glow 1s ease-in-out' : 'none',
-            }}
-            onMouseEnter={(e) => {
-              if (!showEnvDropdown) {
-                e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.06)';
-                e.currentTarget.style.color = 'rgba(255, 255, 255, 0.9)';
-              }
-            }}
-            onMouseLeave={(e) => {
-              if (!showEnvDropdown) {
-                e.currentTarget.style.backgroundColor = 'transparent';
-                e.currentTarget.style.color = 'rgba(255, 255, 255, 0.75)';
-              }
-            }}
-            onMouseDown={(e) => {
-              e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.12)';
-            }}
-            onMouseUp={(e) => {
-              if (!showEnvDropdown) {
-                e.currentTarget.style.backgroundColor = 'rgba(255, 255, 255, 0.06)';
-              }
             }}
             title="Switch Environment (⌘E)"
           >
-            <Globe className="w-3.5 h-3.5" style={{ color: 'rgba(255, 255, 255, 0.75)', flexShrink: 0 }} />
-            <span style={{ opacity: 0.6 }}>Environment:</span>
-            <span style={{ fontWeight: 500, opacity: 0.9 }}>
+            <Globe className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+            <span className="opacity-60">Environment:</span>
+            <span className="font-medium opacity-90">
               {activeEnvironment.charAt(0).toUpperCase() + activeEnvironment.slice(1)}
             </span>
             <ChevronDown 
-              className="w-2.5 h-2.5 transition-transform duration-150" 
-              style={{ 
-                color: 'rgba(255, 255, 255, 0.75)',
-                transform: showEnvDropdown ? 'rotate(180deg)' : 'rotate(0deg)'
-              }} 
+              className={`w-2.5 h-2.5 transition-transform duration-150 text-muted-foreground ${
+                showEnvDropdown ? 'rotate-180' : ''
+              }`}
             />
           </button>
           
@@ -120,13 +80,8 @@ const StatusBar: React.FC<StatusBarProps> = ({
                 onClick={() => setShowEnvDropdown(false)}
               />
               <div 
-                className="absolute bottom-full left-0 mb-1 rounded-md shadow-lg z-50"
+                className="absolute bottom-full left-0 mb-1 rounded-md shadow-lg z-50 bg-secondary border max-h-[200px] overflow-y-auto min-w-[160px]"
                 style={{ 
-                  backgroundColor: 'var(--bg-secondary)',
-                  border: '1px solid var(--border-color)',
-                  maxHeight: '200px',
-                  overflowY: 'auto',
-                  minWidth: '160px',
                   boxShadow: '0 4px 12px rgba(0, 0, 0, 0.3)'
                 }}
               >
@@ -135,31 +90,19 @@ const StatusBar: React.FC<StatusBarProps> = ({
                     <button
                       key={env.name}
                       onClick={() => handleEnvironmentSwitch(env.name)}
-                      className="w-full text-left px-3 py-2 text-xs transition-colors flex items-center justify-between"
-                      style={{ 
-                        color: env.name === activeEnvironment ? 'var(--text-primary)' : 'var(--text-secondary)',
-                        backgroundColor: env.name === activeEnvironment ? 'var(--bg-tertiary)' : 'transparent'
-                      }}
-                      onMouseEnter={(e) => {
-                        if (env.name !== activeEnvironment) {
-                          e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
-                          e.currentTarget.style.color = 'var(--text-primary)';
-                        }
-                      }}
-                      onMouseLeave={(e) => {
-                        if (env.name !== activeEnvironment) {
-                          e.currentTarget.style.backgroundColor = 'transparent';
-                          e.currentTarget.style.color = 'var(--text-secondary)';
-                        }
-                      }}
+                      className={`w-full text-left px-3 py-2 text-xs transition-colors flex items-center justify-between ${
+                        env.name === activeEnvironment 
+                          ? 'text-foreground bg-background' 
+                          : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                      }`}
                     >
                       <span className="capitalize">{env.name}</span>
                       {env.name === activeEnvironment && (
-                        <span style={{ color: '#60a5fa' }}>✓</span>
+                        <span className="text-blue-400">✓</span>
                       )}
                     </button>
                   ))}
-                  <div className="border-t" style={{ borderColor: 'var(--border-color)' }} />
+                  <div className="border-t" />
                   <button
                     onClick={() => {
                       setShowEnvDropdown(false);
@@ -167,16 +110,7 @@ const StatusBar: React.FC<StatusBarProps> = ({
                         onOpenEnvironmentManager();
                       }
                     }}
-                    className="w-full text-left px-3 py-2 text-xs transition-colors flex items-center gap-1"
-                    style={{ color: 'var(--text-secondary)' }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
-                      e.currentTarget.style.color = '#60a5fa';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.backgroundColor = 'transparent';
-                      e.currentTarget.style.color = 'var(--text-secondary)';
-                    }}
+                    className="w-full text-left px-3 py-2 text-xs transition-colors flex items-center gap-1 text-muted-foreground hover:bg-muted hover:text-blue-400"
                   >
                     <span>Manage Variables</span>
                     <span>→</span>

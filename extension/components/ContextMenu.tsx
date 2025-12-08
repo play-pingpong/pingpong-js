@@ -78,15 +78,11 @@ const ContextMenu: React.FC<ContextMenuProps> = ({ x, y, items, onClose }) => {
   return (
     <div
       ref={menuRef}
-      className="fixed z-50 rounded-md shadow-2xl overflow-hidden"
+      className="fixed z-50 rounded-md shadow-2xl overflow-hidden min-w-[180px] bg-secondary border p-1"
       style={{
         left: `${x}px`,
         top: `${y}px`,
-        minWidth: '180px',
-        backgroundColor: 'var(--bg-secondary)',
-        border: '1px solid var(--border-color)',
-        boxShadow: '0 10px 40px rgba(0, 0, 0, 0.4)',
-        padding: '4px'
+        boxShadow: '0 10px 40px rgba(0, 0, 0, 0.4)'
       }}
     >
       {items.map((item, index) => {
@@ -94,11 +90,7 @@ const ContextMenu: React.FC<ContextMenuProps> = ({ x, y, items, onClose }) => {
           return (
             <div
               key={item.id || `separator-${index}`}
-              className="my-1"
-              style={{
-                height: '1px',
-                backgroundColor: 'var(--border-color)'
-              }}
+              className="my-1 h-px bg-border"
             />
           );
         }
@@ -106,27 +98,19 @@ const ContextMenu: React.FC<ContextMenuProps> = ({ x, y, items, onClose }) => {
         return (
           <div
             key={item.id}
-            className="flex items-center justify-between gap-3 rounded cursor-pointer transition-all"
-            style={{
-              padding: '6px 10px',
-              opacity: item.disabled ? 0.5 : 1,
-              cursor: item.disabled ? 'not-allowed' : 'pointer',
-              color: item.danger ? '#ef4444' : 'var(--text-primary)'
-            }}
+            className={`flex items-center justify-between gap-3 rounded transition-all px-2.5 py-1.5 ${
+              item.disabled 
+                ? 'opacity-50 cursor-not-allowed' 
+                : 'cursor-pointer hover:bg-muted'
+            } ${
+              item.danger ? 'text-red-500' : 'text-foreground'
+            }`}
             onClick={(e) => {
               if (!item.disabled) {
                 e.stopPropagation();
                 item.action();
                 onClose();
               }
-            }}
-            onMouseEnter={(e) => {
-              if (!item.disabled) {
-                e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
-              }
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = 'transparent';
             }}
           >
             <div className="flex items-center gap-2 flex-1 min-w-0">
@@ -139,12 +123,7 @@ const ContextMenu: React.FC<ContextMenuProps> = ({ x, y, items, onClose }) => {
             </div>
             {item.shortcut && (
               <kbd
-                className="text-xs px-1.5 py-0.5 rounded flex-shrink-0"
-                style={{
-                  backgroundColor: 'var(--bg-tertiary)',
-                  color: 'var(--text-muted)',
-                  border: '1px solid var(--border-color)'
-                }}
+                className="text-xs px-1.5 py-0.5 rounded flex-shrink-0 bg-background text-muted-foreground border"
               >
                 {item.shortcut}
               </kbd>

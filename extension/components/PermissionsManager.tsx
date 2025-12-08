@@ -64,16 +64,16 @@ const PermissionsManager: React.FC<PermissionsManagerProps> = () => {
   if (loading) {
     return (
       <div className="flex items-center justify-center p-8">
-        <RefreshCw className="w-5 h-5 animate-spin" style={{ color: 'var(--text-muted)' }} />
+        <RefreshCw className="w-5 h-5 animate-spin text-muted-foreground" />
       </div>
     );
   }
 
   if (grantedOrigins.length === 0) {
     return (
-      <div className="p-6 rounded-lg text-center" style={{ backgroundColor: 'var(--bg-tertiary)', borderColor: 'var(--border-color)', borderWidth: '1px' }}>
-        <Globe className="w-8 h-8 mx-auto mb-3" style={{ color: 'var(--text-muted)' }} />
-        <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+      <div className="p-6 rounded-lg text-center bg-background border">
+        <Globe className="w-8 h-8 mx-auto mb-3 text-muted-foreground" />
+        <p className="text-sm text-muted-foreground">
           No permissions granted yet. Permissions will be requested automatically when you make requests to different domains.
         </p>
       </div>
@@ -85,12 +85,11 @@ const PermissionsManager: React.FC<PermissionsManagerProps> = () => {
       {grantedOrigins.map((origin) => (
         <div
           key={origin}
-          className="flex items-center justify-between p-3 rounded-lg"
-          style={{ backgroundColor: 'var(--bg-tertiary)', borderColor: 'var(--border-color)', borderWidth: '1px' }}
+          className="flex items-center justify-between p-3 rounded-lg bg-background border"
         >
           <div className="flex items-center gap-3">
-            <Globe className="w-4 h-4" style={{ color: 'var(--text-muted)' }} />
-            <span className="text-sm font-mono" style={{ color: 'var(--text-primary)' }}>
+            <Globe className="w-4 h-4 text-muted-foreground" />
+            <span className="text-sm font-mono text-foreground">
               {extractDomain(origin)}
             </span>
           </div>
@@ -105,8 +104,7 @@ const PermissionsManager: React.FC<PermissionsManagerProps> = () => {
       ))}
       <button
         onClick={loadPermissions}
-        className="flex items-center gap-2 text-sm mt-3"
-        style={{ color: 'var(--text-muted)' }}
+        className="flex items-center gap-2 text-sm mt-3 text-muted-foreground"
       >
         <RefreshCw className="w-4 h-4" />
         Refresh

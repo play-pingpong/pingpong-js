@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, Play, CheckCircle, XCircle, Clock, AlertCircle, ChevronRight, ChevronDown, Folder, FolderOpen } from 'lucide-react';
 import { Collection, SavedRequest } from 'pingpong-core';
 import CustomSelect from './CustomSelect';
+import { cn } from '@/lib/utils';
 
 
 interface CollectionRunnerModalProps {
@@ -186,20 +187,20 @@ const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
               className="p-0.5"
             >
               {isExpanded ? (
-                <ChevronDown className="w-4 h-4" style={{ color: 'var(--text-secondary)' }} />
+                <ChevronDown className="w-4 h-4 text-foreground" />
               ) : (
-                <ChevronRight className="w-4 h-4" style={{ color: 'var(--text-secondary)' }} />
+                <ChevronRight className="w-4 h-4 text-foreground" />
               )}
             </button>
             {isExpanded ? (
-              <FolderOpen className="w-4 h-4" style={{ color: '#f59e0b' }} />
+              <FolderOpen className="w-4 h-4 text-yellow-500" />
             ) : (
-              <Folder className="w-4 h-4" style={{ color: '#f59e0b' }} />
+              <Folder className="w-4 h-4 text-yellow-500" />
             )}
-            <span className="text-sm font-medium flex-1" style={{ color: 'var(--text-primary)' }}>
+            <span className="text-sm font-medium flex-1 text-foreground">
               {folder.name}
             </span>
-            <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
+            <span className="text-xs text-muted-foreground">
               {getFolderRequestIds(folder).filter(id => selectedRequests.has(id)).length} / {getFolderRequestIds(folder).length}
             </span>
           </div>
@@ -222,15 +223,14 @@ const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                     className="w-4 h-4 cursor-pointer"
                   />
                   <span
-                    className="px-1.5 py-0.5 rounded text-xs font-medium"
+                    className="px-1.5 py-0.5 rounded text-xs font-medium text-white"
                     style={{
-                      backgroundColor: getMethodColor(request.method),
-                      color: '#ffffff'
+                      backgroundColor: getMethodColor(request.method)
                     }}
                   >
                     {request.method}
                   </span>
-                  <span className="text-sm flex-1" style={{ color: 'var(--text-primary)' }}>
+                  <span className="text-sm flex-1 text-foreground">
                     {request.name}
                   </span>
                 </div>
@@ -302,39 +302,23 @@ const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
       <div 
         className="fixed inset-0 z-50"
         onClick={handleClose}
-        style={{ backgroundColor: 'rgba(0, 0, 0, 0.5)' }}
+        className="bg-black/50"
       />
       
       {/* Modal */}
-      <div
-        className="fixed z-50 rounded-lg shadow-2xl"
-        style={{
-          left: '50%',
-          top: '50%',
-          transform: 'translate(-50%, -50%)',
-          width: '90%',
-          maxWidth: '800px',
-          maxHeight: '80vh',
-          backgroundColor: 'var(--bg-secondary)',
-          border: '1px solid var(--border-color)',
-        }}
-      >
+      <div className="fixed z-50 rounded-lg shadow-2xl left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[90%] max-w-[800px] max-h-[80vh] bg-secondary border">
         {/* Header */}
-        <div 
-          className="flex items-center justify-between px-6 py-4"
-          style={{ borderBottom: '1px solid var(--border-color)' }}
-        >
+        <div className="flex items-center justify-between px-6 py-4 border-b">
           <div className="flex items-center gap-3">
             <Play className="w-5 h-5 text-primary-500" />
-            <h2 className="text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>
+            <h2 className="text-lg font-semibold text-foreground">
               Run Collection: {collection.name}
             </h2>
           </div>
           <button
             onClick={handleClose}
             disabled={isRunning}
-            className="p-2 rounded hover:bg-[var(--bg-hover)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            style={{ color: 'var(--text-secondary)' }}
+            className="p-2 rounded hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-foreground"
           >
             <X className="w-5 h-5" />
           </button>
@@ -345,7 +329,7 @@ const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
           {step === 'configure' && (
             <div className="space-y-6">
               <div>
-                <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-primary)' }}>
+                <label className="block text-sm font-medium mb-2 text-foreground">
                   Environment
                 </label>
                 <CustomSelect
@@ -361,7 +345,7 @@ const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-primary)' }}>
+                <label className="block text-sm font-medium mb-2 text-foreground">
                   Delay between requests (ms)
                 </label>
                 <input
@@ -370,14 +354,9 @@ const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                   step="100"
                   value={delay}
                   onChange={(e) => setDelay(parseInt(e.target.value) || 0)}
-                  className="input-field w-full"
-                  style={{
-                    backgroundColor: 'var(--bg-primary)',
-                    color: 'var(--text-primary)',
-                    border: '1px solid var(--border-color)'
-                  }}
+                  className="input-field w-full bg-background text-foreground border"
                 />
-                <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+                <p className="text-xs mt-1 text-muted-foreground">
                   Add delay between consecutive requests to avoid rate limiting
                 </p>
               </div>
@@ -390,7 +369,7 @@ const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                   onChange={(e) => setStopOnError(e.target.checked)}
                   className="w-4 h-4 cursor-pointer"
                 />
-                <label htmlFor="stopOnError" className="text-sm cursor-pointer" style={{ color: 'var(--text-primary)' }}>
+                <label htmlFor="stopOnError" className="text-sm cursor-pointer text-foreground">
                   Stop on first error
                 </label>
               </div>
@@ -398,7 +377,7 @@ const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
               {/* Request Selection */}
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <label className="block text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
+                  <label className="block text-sm font-medium text-foreground">
                     Select Requests to Run
                   </label>
                   <div className="flex items-center gap-2">
@@ -427,37 +406,20 @@ const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                         }
                         setSelectedRequests(allRequestIds);
                       }}
-                      className="text-xs px-2 py-1 rounded transition-colors"
-                      style={{
-                        color: '#60a5fa',
-                        backgroundColor: 'transparent',
-                        border: '1px solid #60a5fa'
-                      }}
+                      className="text-xs px-2 py-1 rounded transition-colors text-blue-400 bg-transparent border border-blue-400 hover:bg-blue-400/10"
                     >
                       Select All
                     </button>
                     <button
                       onClick={() => setSelectedRequests(new Set())}
-                      className="text-xs px-2 py-1 rounded transition-colors"
-                      style={{
-                        color: 'var(--text-muted)',
-                        backgroundColor: 'transparent',
-                        border: '1px solid var(--border-color)'
-                      }}
+                      className="text-xs px-2 py-1 rounded transition-colors text-muted-foreground bg-transparent border hover:bg-muted"
                     >
                       Deselect All
                     </button>
                   </div>
                 </div>
                 
-                <div
-                  className="rounded border overflow-y-auto"
-                  style={{
-                    backgroundColor: 'var(--bg-primary)',
-                    borderColor: 'var(--border-color)',
-                    maxHeight: '300px'
-                  }}
-                >
+                <div className="rounded border overflow-y-auto bg-background max-h-[300px]">
                   {/* Root level folders */}
                   {collection.folders && collection.folders.length > 0 && renderFolderTree(collection.folders, 0)}
                   
@@ -475,39 +437,35 @@ const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                         className="w-4 h-4 cursor-pointer"
                       />
                       <span
-                        className="px-1.5 py-0.5 rounded text-xs font-medium"
+                        className="px-1.5 py-0.5 rounded text-xs font-medium text-white"
                         style={{
-                          backgroundColor: getMethodColor(request.method),
-                          color: '#ffffff'
+                          backgroundColor: getMethodColor(request.method)
                         }}
                       >
                         {request.method}
                       </span>
-                      <span className="text-sm flex-1" style={{ color: 'var(--text-primary)' }}>
+                      <span className="text-sm flex-1 text-foreground">
                         {request.name}
                       </span>
                     </div>
                   ))}
                   
                   {selectedRequests.size === 0 && (
-                    <div className="p-8 text-center" style={{ color: 'var(--text-muted)' }}>
+                    <div className="p-8 text-center text-muted-foreground">
                       <p className="text-sm">No requests selected</p>
                     </div>
                   )}
                 </div>
-                <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+                <p className="text-xs mt-1 text-muted-foreground">
                   Select folders or individual requests to include in the run
                 </p>
               </div>
 
-              <div 
-                className="p-4 rounded"
-                style={{ backgroundColor: 'var(--bg-primary)', border: '1px solid var(--border-color)' }}
-              >
-                <p className="text-sm font-medium mb-2" style={{ color: 'var(--text-primary)' }}>
+              <div className="p-4 rounded bg-background border">
+                <p className="text-sm font-medium mb-2 text-foreground">
                   Run Summary
                 </p>
-                <div className="space-y-1 text-sm" style={{ color: 'var(--text-secondary)' }}>
+                <div className="space-y-1 text-sm text-foreground">
                   <p>• Selected requests: {selectedRequests.size}</p>
                   <p>• Environment: {environment}</p>
                   <p>• Delay: {delay}ms</p>
@@ -520,14 +478,14 @@ const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
             <div className="space-y-6">
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
+                  <span className="text-sm font-medium text-foreground">
                     Running collection...
                   </span>
-                  <span className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+                  <span className="text-sm text-foreground">
                     {completedRequests} / {totalRequests}
                   </span>
                 </div>
-                <div className="w-full h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg-primary)' }}>
+                <div className="w-full h-2 rounded-full overflow-hidden bg-background">
                   <div 
                     className="h-full bg-primary-500 transition-all duration-300"
                     style={{ width: `${progress}%` }}
@@ -539,11 +497,10 @@ const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                 {results.map((result) => (
                   <div
                     key={result.requestId}
-                    className="flex items-center gap-3 p-3 rounded"
-                    style={{ backgroundColor: 'var(--bg-primary)', border: '1px solid var(--border-color)' }}
+                    className="flex items-center gap-3 p-3 rounded bg-background border"
                   >
                     {result.status === 'pending' && (
-                      <Clock className="w-4 h-4" style={{ color: 'var(--text-muted)' }} />
+                      <Clock className="w-4 h-4 text-muted-foreground" />
                     )}
                     {result.status === 'running' && (
                       <div className="w-4 h-4 border-2 border-primary-500 border-t-transparent rounded-full animate-spin" />
@@ -554,11 +511,11 @@ const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                     {result.status === 'failed' && (
                       <XCircle className="w-4 h-4 text-red-500" />
                     )}
-                    <span className="flex-1 text-sm" style={{ color: 'var(--text-primary)' }}>
+                    <span className="flex-1 text-sm text-foreground">
                       {result.requestName}
                     </span>
                     {result.responseTime && (
-                      <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                      <span className="text-xs text-muted-foreground">
                         {result.responseTime}ms
                       </span>
                     )}
@@ -570,21 +527,18 @@ const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
 
           {step === 'results' && (
             <div className="space-y-6">
-              <div 
-                className="grid grid-cols-3 gap-4 p-4 rounded"
-                style={{ backgroundColor: 'var(--bg-primary)', border: '1px solid var(--border-color)' }}
-              >
+              <div className="grid grid-cols-3 gap-4 p-4 rounded bg-background border">
                 <div className="text-center">
                   <div className="text-2xl font-bold text-primary-500">{totalRequests}</div>
-                  <div className="text-xs" style={{ color: 'var(--text-muted)' }}>Total</div>
+                  <div className="text-xs text-muted-foreground">Total</div>
                 </div>
                 <div className="text-center">
                   <div className="text-2xl font-bold text-green-500">{successRequests}</div>
-                  <div className="text-xs" style={{ color: 'var(--text-muted)' }}>Passed</div>
+                  <div className="text-xs text-muted-foreground">Passed</div>
                 </div>
                 <div className="text-center">
                   <div className="text-2xl font-bold text-red-500">{failedRequests}</div>
-                  <div className="text-xs" style={{ color: 'var(--text-muted)' }}>Failed</div>
+                  <div className="text-xs text-muted-foreground">Failed</div>
                 </div>
               </div>
 
@@ -592,11 +546,10 @@ const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                 {results.map((result) => (
                   <div
                     key={result.requestId}
-                    className="p-4 rounded"
-                    style={{ 
-                      backgroundColor: 'var(--bg-primary)', 
-                      border: `1px solid ${result.status === 'success' ? '#10b981' : '#ef4444'}` 
-                    }}
+                    className={cn(
+                      "p-4 rounded bg-background border",
+                      result.status === 'success' ? "border-green-500" : "border-red-500"
+                    )}
                   >
                     <div className="flex items-start justify-between mb-2">
                       <div className="flex items-center gap-2">
@@ -605,25 +558,25 @@ const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                         ) : (
                           <XCircle className="w-5 h-5 text-red-500" />
                         )}
-                        <span className="font-medium" style={{ color: 'var(--text-primary)' }}>
+                        <span className="font-medium text-foreground">
                           {result.requestName}
                         </span>
                       </div>
-                      <div className="flex items-center gap-3 text-sm" style={{ color: 'var(--text-muted)' }}>
+                      <div className="flex items-center gap-3 text-sm text-muted-foreground">
                         {result.statusCode && <span>{result.statusCode}</span>}
                         {result.responseTime && <span>{result.responseTime}ms</span>}
                       </div>
                     </div>
                     
                     {result.error && (
-                      <div className="flex items-start gap-2 mt-2 p-2 rounded" style={{ backgroundColor: 'var(--bg-secondary)' }}>
+                      <div className="flex items-start gap-2 mt-2 p-2 rounded bg-secondary">
                         <AlertCircle className="w-4 h-4 text-red-500 flex-shrink-0 mt-0.5" />
                         <span className="text-sm text-red-500">{result.error}</span>
                       </div>
                     )}
                     
                     {(result.assertionsPassed !== undefined || result.assertionsFailed !== undefined) && (
-                      <div className="mt-2 text-sm" style={{ color: 'var(--text-secondary)' }}>
+                      <div className="mt-2 text-sm text-foreground">
                         Assertions: {result.assertionsPassed || 0} passed, {result.assertionsFailed || 0} failed
                       </div>
                     )}
@@ -635,31 +588,19 @@ const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div 
-          className="flex items-center justify-between px-6 py-4"
-          style={{ borderTop: '1px solid var(--border-color)' }}
-        >
+        <div className="flex items-center justify-between px-6 py-4 border-t">
           {step === 'configure' && (
             <>
               <button
                 onClick={handleClose}
-                className="px-4 py-2 rounded text-sm transition-colors"
-                style={{
-                  backgroundColor: 'transparent',
-                  color: 'var(--text-secondary)',
-                  border: '1px solid var(--border-color)'
-                }}
+                className="px-4 py-2 rounded text-sm transition-colors bg-transparent text-foreground border hover:bg-muted"
               >
                 Cancel
               </button>
               <button
                 onClick={handleStartRun}
                 disabled={selectedRequests.size === 0}
-                className="px-6 py-2 rounded text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-                style={{
-                  backgroundColor: '#60a5fa',
-                  color: '#ffffff'
-                }}
+                className="px-6 py-2 rounded text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 bg-blue-400 hover:bg-blue-500 text-white"
               >
                 <Play className="w-4 h-4" />
                 Start Run ({selectedRequests.size})
@@ -668,7 +609,7 @@ const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
           )}
           
           {step === 'running' && (
-            <div className="flex-1 text-sm" style={{ color: 'var(--text-secondary)' }}>
+            <div className="flex-1 text-sm text-foreground">
               Running collection... Please wait.
             </div>
           )}
@@ -681,22 +622,13 @@ const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                   setResults([]);
                   setProgress(0);
                 }}
-                className="px-4 py-2 rounded text-sm transition-colors"
-                style={{
-                  backgroundColor: 'transparent',
-                  color: 'var(--text-secondary)',
-                  border: '1px solid var(--border-color)'
-                }}
+                className="px-4 py-2 rounded text-sm transition-colors bg-transparent text-foreground border hover:bg-muted"
               >
                 Run Again
               </button>
               <button
                 onClick={handleClose}
-                className="px-6 py-2 rounded text-sm transition-colors"
-                style={{
-                  backgroundColor: '#60a5fa',
-                  color: '#ffffff'
-                }}
+                className="px-6 py-2 rounded text-sm transition-colors bg-blue-400 hover:bg-blue-500 text-white"
               >
                 Close
               </button>

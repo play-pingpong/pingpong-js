@@ -5,6 +5,11 @@ import platformAPI from '../utils/platformAPI';
 import ConfirmationPopup from './ConfirmationPopup';
 import { useConfirmation } from '../hooks/useConfirmation';
 import KeyValueInput from './KeyValueInput';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
+import { Card } from './ui/card';
+import { Checkbox } from './ui/checkbox';
+import { cn } from '@lib/utils';
 
 interface Variable {
   key: string;
@@ -237,19 +242,18 @@ const EnvironmentPanel: React.FC = () => {
       <div className="max-w-4xl mx-auto">
         {/* Environment Selector */}
         <div className="mb-8">
-          <h3 className="text-md font-medium mb-4" style={{ color: 'var(--text-secondary)' }}>Environments</h3>
+          <h3 className="text-md font-medium mb-4 text-muted-foreground">Environments</h3>
           <div className="flex gap-2 flex-wrap items-center">
             {environments.map(env => (
               <button
                 key={env.name}
                 onClick={() => switchEnvironment(env.name)}
-                className="px-4 py-2 rounded-md transition-all flex items-center gap-2"
-                style={{
-                  backgroundColor: activeEnvironment === env.name ? 'var(--color-primary)' : 'var(--bg-secondary)',
-                  color: activeEnvironment === env.name ? 'white' : 'var(--text-primary)',
-                  borderWidth: '1px',
-                  borderColor: activeEnvironment === env.name ? 'var(--color-primary)' : 'var(--border-color)'
-                }}
+                className={cn(
+                  "px-4 py-2 rounded-md transition-all flex items-center gap-2 border",
+                  activeEnvironment === env.name
+                    ? "bg-primary text-primary-foreground border-primary"
+                    : "bg-card text-foreground border-border hover:bg-accent"
+                )}
               >
                 {activeEnvironment === env.name && <Check className="w-4 h-4" />}
                 <span className="capitalize">{env.name}</span>
@@ -280,33 +284,26 @@ const EnvironmentPanel: React.FC = () => {
                   onChange={(e) => setNewEnvName(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && addEnvironment()}
                   placeholder="Environment name"
-                  className="input-field"
                   autoFocus
                 />
-                <button onClick={addEnvironment} className="btn-primary">
+                <Button onClick={addEnvironment} variant="default">
                   Add
-                </button>
-                <button onClick={() => { setShowNewEnvInput(false); setNewEnvName(''); }} className="btn-secondary">
+                </Button>
+                <Button onClick={() => { setShowNewEnvInput(false); setNewEnvName(''); }} variant="secondary">
                   Cancel
-                </button>
+                </Button>
               </div>
             ) : (
-              <button
+              <Button
                 onClick={() => setShowNewEnvInput(true)}
-                className="px-4 py-2 rounded-md transition-all text-sm"
-                style={{
-                  backgroundColor: 'var(--bg-secondary)',
-                  color: 'var(--text-muted)',
-                  borderWidth: '1px',
-                  borderStyle: 'dashed',
-                  borderColor: 'var(--border-color)'
-                }}
+                variant="outline"
+                className="border-dashed text-muted-foreground"
               >
                 + New Environment
-              </button>
+              </Button>
             )}
           </div>
-          <p className="text-xs mt-3" style={{ color: 'var(--text-muted)' }}>
+          <p className="text-xs mt-3 text-muted-foreground">
             Switch between environments to manage different sets of variables for dev, staging, and production.
           </p>
         </div>
@@ -314,17 +311,17 @@ const EnvironmentPanel: React.FC = () => {
         {/* Variables Management */}
         <div className="space-y-6">
           <div>
-            <h3 className="text-md font-medium mb-4" style={{ color: 'var(--text-secondary)' }}>Variables for {activeEnvironment}</h3>
-            <p className="text-sm mb-6" style={{ color: 'var(--text-muted)' }}>
+            <h3 className="text-md font-medium mb-4 text-muted-foreground">Variables for {activeEnvironment}</h3>
+            <p className="text-sm mb-6 text-muted-foreground">
               Define reusable variables for your API requests. Use them anywhere with{' '}
-              <code className="px-2 py-1 rounded" style={{ backgroundColor: 'var(--bg-tertiary)', color: 'var(--color-primary)' }}>
+              <code className="px-2 py-1 rounded bg-muted text-primary">
                 {'{{variableName}}'}
               </code>
             </p>
           </div>
 
           {/* Add New Variable */}
-          <div className="p-5 rounded-lg" style={{ backgroundColor: 'var(--bg-secondary)', borderColor: 'var(--border-color)', borderWidth: '2px', borderStyle: 'dashed' }}>
+          <Card className="p-5 border-2 border-dashed">
             <KeyValueInput
               keyValue={newVariable.key}
               value={newVariable.value}
@@ -347,52 +344,44 @@ const EnvironmentPanel: React.FC = () => {
               isEnabled={false}
               onEnabledChange={() => {}}
             />
-          </div>
+          </Card>
 
           {/* Existing Variables */}
           {variables.length === 0 ? (
-            <div className="text-center py-12 px-6 rounded-lg" style={{ backgroundColor: 'var(--bg-secondary)' }}>
-              <Globe className="w-16 h-16 mx-auto mb-4 opacity-50" style={{ color: 'var(--text-muted)' }} />
-              <p className="text-base font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
+            <Card className="text-center py-12 px-6">
+              <Globe className="w-16 h-16 mx-auto mb-4 opacity-50 text-muted-foreground" />
+              <p className="text-base font-medium mb-2 text-muted-foreground">
                 No Variables in This Environment
               </p>
-              <p className="text-sm mb-4" style={{ color: 'var(--text-muted)' }}>
+              <p className="text-sm mb-4 text-muted-foreground">
                 Add variables to reuse values across your requests
               </p>
-              <div className="text-left max-w-md mx-auto text-xs p-4 rounded" style={{ backgroundColor: 'var(--bg-primary)', color: 'var(--text-muted)' }}>
+              <div className="text-left max-w-md mx-auto text-xs p-4 rounded bg-background text-muted-foreground">
                 <p className="font-semibold mb-2">💡 Example Variables:</p>
                 <ul className="space-y-1 ml-4">
-                  <li><code className="text-primary-400">BASE_URL</code> → https://api.mockly.codes</li>
-                  <li><code className="text-primary-400">API_KEY</code> → your-secret-key (mark as secret)</li>
-                  <li><code className="text-primary-400">USER_ID</code> → 12345</li>
+                  <li><code className="text-primary">BASE_URL</code> → https://api.mockly.codes</li>
+                  <li><code className="text-primary">API_KEY</code> → your-secret-key (mark as secret)</li>
+                  <li><code className="text-primary">USER_ID</code> → 12345</li>
                 </ul>
                 <p className="mt-3 text-xs opacity-75">
-                  Use variables in requests: <code className="text-primary-400">{`{{BASE_URL}}`}/users/{`{{USER_ID}}`}</code>
+                  Use variables in requests: <code className="text-primary">{`{{BASE_URL}}`}/users/{`{{USER_ID}}`}</code>
                 </p>
               </div>
-            </div>
+            </Card>
           ) : (
             <div className="space-y-3 mt-6">
               {variables.map((variable, index) => (
-                <div
+                <Card
                   key={index}
-                  className="p-4 rounded-lg transition-all"
-                  style={{ 
-                    backgroundColor: 'var(--bg-secondary)', 
-                    borderColor: variable.enabled ? 'var(--border-color)' : 'transparent',
-                    borderWidth: '1px',
-                    opacity: variable.enabled ? 1 : 0.6
-                  }}
+                  className={cn(
+                    "p-4 transition-all",
+                    !variable.enabled && "opacity-60"
+                  )}
                 >
                   <div className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={variable.enabled}
-                      onChange={(e) => updateVariable(index, { enabled: e.target.checked })}
-                      className="w-4 h-4 cursor-pointer"
-                      style={{
-                        accentColor: 'var(--color-primary)'
-                      }}
+                      onCheckedChange={(checked) => updateVariable(index, { enabled: checked as boolean })}
                     />
                     
                     <div className="flex-1">
@@ -414,7 +403,7 @@ const EnvironmentPanel: React.FC = () => {
                       />
                     </div>
                   </div>
-                </div>
+                </Card>
               ))}
             </div>
           )}
@@ -422,37 +411,37 @@ const EnvironmentPanel: React.FC = () => {
 
         {/* Usage Examples */}
         <div className="mt-8">
-          <h3 className="text-md font-medium mb-4" style={{ color: 'var(--text-secondary)' }}>Usage Guide</h3>
-          <div className="p-5 rounded-lg space-y-4" style={{ backgroundColor: 'var(--bg-secondary)' }}>
+          <h3 className="text-md font-medium mb-4 text-muted-foreground">Usage Guide</h3>
+          <Card className="p-5 space-y-4">
             <div className="flex items-start gap-3">
-              <Info className="w-5 h-5 text-primary-500 mt-0.5 flex-shrink-0" />
+              <Info className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
               <div className="space-y-3">
                 <div>
-                  <p className="text-sm font-medium mb-2" style={{ color: 'var(--text-primary)' }}>How to use variables</p>
-                  <ul className="space-y-2 text-sm" style={{ color: 'var(--text-muted)' }}>
-                    <li>• Wrap variable names in double curly braces: <code className="px-2 py-1 rounded" style={{ backgroundColor: 'var(--bg-tertiary)', color: 'var(--color-primary)' }}>{'{{VARIABLE_NAME}}'}</code></li>
+                  <p className="text-sm font-medium mb-2 text-foreground">How to use variables</p>
+                  <ul className="space-y-2 text-sm text-muted-foreground">
+                    <li>• Wrap variable names in double curly braces: <code className="px-2 py-1 rounded bg-muted text-primary">{'{{VARIABLE_NAME}}'}</code></li>
                     <li>• Use them in URLs, headers, or request body</li>
                     <li>• Disabled variables won't be replaced in requests</li>
                   </ul>
                 </div>
                 <div>
-                  <p className="text-sm font-medium mb-2" style={{ color: 'var(--text-primary)' }}>Examples</p>
+                  <p className="text-sm font-medium mb-2 text-foreground">Examples</p>
                   <div className="space-y-2">
                     <div>
-                      <p className="text-xs" style={{ color: 'var(--text-muted)' }}>URL:</p>
-                      <code className="text-xs px-3 py-2 rounded block mt-1" style={{ backgroundColor: 'var(--bg-tertiary)', color: 'var(--color-primary)' }}>
+                      <p className="text-xs text-muted-foreground">URL:</p>
+                      <code className="text-xs px-3 py-2 rounded block mt-1 bg-muted text-primary">
                         {'https://{{BASE_URL}}/api/users?key={{API_KEY}}'}
                       </code>
                     </div>
                     <div>
-                      <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Header:</p>
-                      <code className="text-xs px-3 py-2 rounded block mt-1" style={{ backgroundColor: 'var(--bg-tertiary)', color: 'var(--color-primary)' }}>
+                      <p className="text-xs text-muted-foreground">Header:</p>
+                      <code className="text-xs px-3 py-2 rounded block mt-1 bg-muted text-primary">
                         {'Authorization: Bearer {{TOKEN}}'}
                       </code>
                     </div>
                     <div>
-                      <p className="text-xs" style={{ color: 'var(--text-muted)' }}>Body:</p>
-                      <code className="text-xs px-3 py-2 rounded block mt-1" style={{ backgroundColor: 'var(--bg-tertiary)', color: 'var(--color-primary)' }}>
+                      <p className="text-xs text-muted-foreground">Body:</p>
+                      <code className="text-xs px-3 py-2 rounded block mt-1 bg-muted text-primary">
                         {`{"userId": "{{USER_ID}}", "apiKey": "{{API_KEY}}"}`}
                       </code>
                     </div>
@@ -460,25 +449,29 @@ const EnvironmentPanel: React.FC = () => {
                 </div>
               </div>
             </div>
-          </div>
+          </Card>
         </div>
 
         {/* Data Management */}
         <div className="mt-8">
-          <h3 className="text-md font-medium mb-4" style={{ color: 'var(--text-secondary)' }}>Data Management</h3>
+          <h3 className="text-md font-medium mb-4 text-muted-foreground">Data Management</h3>
           <div className="flex justify-between items-center gap-3">
             <div className="flex gap-3">
-              <button onClick={exportVariables} className="flex items-center gap-2 btn-secondary">
+              <Button onClick={exportVariables} variant="secondary" className="flex items-center gap-2">
                 <Download className="w-4 h-4" />
                 Export Variables
-              </button>
-              <label className="flex items-center gap-2 btn-secondary cursor-pointer">
-                <Upload className="w-4 h-4" />
-                Import Variables
+              </Button>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <Button variant="secondary" className="flex items-center gap-2" asChild>
+                  <span>
+                    <Upload className="w-4 h-4" />
+                    Import Variables
+                  </span>
+                </Button>
                 <input type="file" accept=".json" onChange={importVariables} className="hidden" />
               </label>
             </div>
-            <button 
+            <Button 
               onClick={() => {
                 showConfirmation(
                   {
@@ -490,25 +483,26 @@ const EnvironmentPanel: React.FC = () => {
                   clearAllVariables
                 );
               }} 
-              className="flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-md transition-colors"
+              variant="destructive"
+              className="flex items-center gap-2"
               disabled={variables.length === 0}
             >
               <Trash2 className="w-4 h-4" />
               Clear All
-            </button>
+            </Button>
           </div>
-          <p className="text-xs mt-3" style={{ color: 'var(--text-muted)' }}>
+          <p className="text-xs mt-3 text-muted-foreground">
             Export your variables to back them up or share across devices. Import to restore or add variables from a file.
           </p>
         </div>
 
         {/* Info Section */}
-        <div className="pt-6 mt-6" style={{ borderTopColor: 'var(--border-color)', borderTopWidth: '1px' }}>
+        <div className="pt-6 mt-6 border-t">
           <div className="flex items-start gap-3">
             <AlertCircle className="w-5 h-5 text-primary-500 mt-0.5" />
             <div>
-              <h4 className="font-medium" style={{ color: 'var(--text-secondary)' }}>About Environment Variables</h4>
-              <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>
+              <h4 className="font-medium text-foreground">About Environment Variables</h4>
+              <p className="text-sm mt-1 text-muted-foreground">
                 Environment variables help you reuse common values across your API requests. Perfect for API keys, base URLs, tokens, and other frequently used values. Variables are automatically replaced when you send requests.
               </p>
             </div>

@@ -3,6 +3,13 @@ import { Search, Trash2, Calendar, Clock, ExternalLink, Copy, Check } from 'luci
 import { usePassphrase } from '../contexts/PassphraseContext';
 import { decryptData } from '../utils/encryption';
 import platformAPI from '../utils/platformAPI';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
+import { Card } from './ui/card';
+import { Badge } from './ui/badge';
+import { ScrollArea } from './ui/scroll-area';
+import CustomSelect from './CustomSelect';
+import { cn } from '@lib/utils';
 
 interface RequestHistory {
   id: string;
@@ -200,49 +207,48 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({ onLoadRequest }) => {
   const [showReqRaw, setShowReqRaw] = React.useState(false);
   const [showResRaw, setShowResRaw] = React.useState(false);
   return (
-    <div className="h-full flex transition-colors" style={{ backgroundColor: 'var(--bg-primary)' }}>
+    <div className="h-full flex transition-colors bg-background">
       {/* Left Panel - History List */}
-      <div className="w-1/2 flex flex-col overflow-hidden" style={{ borderRightColor: 'var(--border-color)', borderRightWidth: '1px' }}>
+      <div className="w-1/2 flex flex-col overflow-hidden border-r border-border">
         {/* Search and Filter */}
-        <div className="px-4 py-4" style={{ borderBottomColor: 'var(--border-color)', borderBottomWidth: '1px' }}>
+        <div className="px-4 py-4 border-b border-border">
           <div className="flex gap-3">
-            <div className="custom-select w-40">
-              <select
-                value={filterMethod}
-                onChange={(e) => setFilterMethod(e.target.value)}
-                className="text-sm"
-              >
-                <option value="all">All Methods</option>
-                <option value="GET">GET</option>
-                <option value="POST">POST</option>
-                <option value="PUT">PUT</option>
-                <option value="PATCH">PATCH</option>
-                <option value="DELETE">DELETE</option>
-              </select>
-            </div>
+            <CustomSelect
+              value={filterMethod}
+              onChange={setFilterMethod}
+              options={[
+                { value: 'all', label: 'All Methods' },
+                { value: 'GET', label: 'GET' },
+                { value: 'POST', label: 'POST' },
+                { value: 'PUT', label: 'PUT' },
+                { value: 'PATCH', label: 'PATCH' },
+                { value: 'DELETE', label: 'DELETE' }
+              ]}
+              className="w-40"
+            />
             <div className="flex-1 relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4" style={{ color: 'var(--text-tertiary)' }} />
-              <input
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
                 type="text"
                 placeholder="Search requests..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="input pl-10 text-sm"
+                className="pl-10"
               />
             </div>
           </div>
         </div>
 
         {/* History List */}
-        <div className="flex-1 overflow-auto scrollbar-thin">
+        <ScrollArea className="flex-1">
           {filteredHistory.length === 0 ? (
             <div className="h-full flex items-center justify-center pt-8">
               <div className="text-center">
-                <Clock className="w-16 h-16 mx-auto mb-4" style={{ color: 'var(--text-muted)' }} />
-                <p style={{ color: 'var(--text-tertiary)' }}>
+                <Clock className="w-16 h-16 mx-auto mb-4 text-muted-foreground" />
+                <p className="text-muted-foreground">
                   {history.length === 0 ? 'No requests in history' : 'No matching requests'}
                 </p>
-                <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+                <p className="text-sm text-muted-foreground/70">
                   {history.length === 0 ? 'Make some API requests to see them here' : 'Try adjusting your search or filter'}
                 </p>
               </div>
@@ -251,60 +257,58 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({ onLoadRequest }) => {
             <div className="p-3">
               <div className="space-y-2">
                 {filteredHistory.map((item) => (
-                  <div
+                  <Card
                     key={item.id}
-                    className={`rounded-lg p-3 transition-colors cursor-pointer ${
-                      selectedHistory?.id === item.id ? 'border-primary-400 border-2' : ''
-                    }`}
-                    style={{ 
-                      backgroundColor: 'var(--bg-secondary)',
-                      border: selectedHistory?.id === item.id ? undefined : '1px solid var(--border-color)'
-                    }}
+                    className={cn(
+                      "p-3 transition-colors cursor-pointer hover:bg-accent/50",
+                      selectedHistory?.id === item.id && "border-primary border-2"
+                    )}
                     onClick={() => setSelectedHistory(item)}
                   >
                     <div className="flex items-center justify-between mb-2">
                       <div className="flex items-center gap-3">
-                        <span className={`text-sm font-medium ${getMethodColor(item.request.method)}`}>
+                        <Badge variant="outline" className={cn("text-sm font-medium", getMethodColor(item.request.method))}>
                           {item.request.method}
-                        </span>
-                        <span className={`text-sm ${getStatusColor(item.response.status)}`}>
+                        </Badge>
+                        <Badge variant="secondary" className={cn("text-sm", getStatusColor(item.response.status))}>
                           {item.response.status}
-                        </span>
+                        </Badge>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="text-xs flex items-center gap-1" style={{ color: 'var(--text-tertiary)' }}>
+                        <span className="text-xs flex items-center gap-1 text-muted-foreground">
                           <Calendar className="w-3 h-3" />
                           {formatDate(item.timestamp)}
                         </span>
-                        <button
+                        <Button
+                          variant="ghost"
+                          size="icon"
                           onClick={(e) => {
                             e.stopPropagation();
                             deleteItem(item.id);
                           }}
-                          className="transition-colors hover:text-red-400"
-                          style={{ color: 'var(--text-tertiary)' }}
+                          className="h-8 w-8 text-muted-foreground hover:text-destructive"
                         >
                           <Trash2 className="w-4 h-4" />
-                        </button>
+                        </Button>
                       </div>
                     </div>
                     
-                    <div className="flex items-center gap-2 text-sm" style={{ color: 'var(--text-secondary)' }}>
-                      <ExternalLink className="w-3 h-3" style={{ color: 'var(--text-muted)' }} />
+                    <div className="flex items-center gap-2 text-sm text-foreground">
+                      <ExternalLink className="w-3 h-3 text-muted-foreground" />
                       <span className="truncate">{item.request.url}</span>
                     </div>
                     
                     {item.request.body && (
-                      <div className="mt-2 text-xs rounded p-2 max-h-12 overflow-hidden" style={{ backgroundColor: 'var(--bg-primary)', color: 'var(--text-muted)' }}>
+                      <div className="mt-2 text-xs rounded p-2 max-h-12 overflow-hidden bg-muted text-muted-foreground">
                         <span className="line-clamp-1">{item.request.body}</span>
                       </div>
                     )}
-                  </div>
+                  </Card>
                 ))}
               </div>
             </div>
           )}
-        </div>
+        </ScrollArea>
       </div>
 
   {/* Right Panel - Details */}
@@ -312,56 +316,59 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({ onLoadRequest }) => {
         {selectedHistory ? (
           <div className="h-full flex flex-col">
             {/* Header */}
-            <div className="px-4 py-4" style={{ borderBottomColor: 'var(--border-color)', borderBottomWidth: '1px' }}>
+            <div className="px-4 py-4 border-b border-border">
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-3">
-                  <span className={`text-lg font-medium ${getMethodColor(selectedHistory.request.method)}`}>
+                  <Badge variant="outline" className={cn("text-lg font-medium", getMethodColor(selectedHistory.request.method))}>
                     {selectedHistory.request.method}
-                  </span>
-                  <span className={`text-lg ${getStatusColor(selectedHistory.response.status)}`}>
+                  </Badge>
+                  <Badge variant="secondary" className={cn("text-lg", getStatusColor(selectedHistory.response.status))}>
                     {selectedHistory.response.status} {selectedHistory.response.statusText}
-                  </span>
+                  </Badge>
                 </div>
-                <button
+                <Button
                   onClick={() => onLoadRequest(selectedHistory.request)}
-                  className="btn-secondary px-3 py-1 text-sm"
+                  variant="secondary"
+                  size="sm"
                 >
                   Load Request
-                </button>
+                </Button>
               </div>
-              <div className="text-sm break-all" style={{ color: 'var(--text-secondary)' }}>{selectedHistory.request.url}</div>
-              <div className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+              <div className="text-sm break-all text-foreground">{selectedHistory.request.url}</div>
+              <div className="text-xs mt-1 text-muted-foreground">
                 {formatDate(selectedHistory.timestamp)} • {selectedHistory.response.time}ms • {selectedHistory.response.size} bytes
               </div>
             </div>
 
             {/* Details */}
-            <div className="flex-1 overflow-auto p-4 space-y-4 scrollbar-thin">
+            <ScrollArea className="flex-1 p-4">
+              <div className="space-y-4">
               {/* Request Details */}
               <div>
-                <h3 className="text-sm font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>Request</h3>
+                <h3 className="text-sm font-semibold mb-2 text-foreground">Request</h3>
                 
                 {/* Parameters */}
                 {Object.keys(selectedHistory.request.params).length > 0 && (
                   <div className="mb-3">
                     <div className="flex items-center justify-between mb-1">
-                      <h4 className="text-xs font-medium" style={{ color: 'var(--text-tertiary)' }}>Parameters</h4>
-                      <button
+                      <h4 className="text-xs font-medium text-muted-foreground">Parameters</h4>
+                      <Button
+                        variant="ghost"
+                        size="icon"
                         onClick={() => copyToClipboard(JSON.stringify(selectedHistory.request.params, null, 2), 'params')}
-                        className="text-xs"
-                        style={{ color: 'var(--text-muted)' }}
+                        className="h-6 w-6"
                       >
                         {copiedText === 'params' ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                      </button>
+                      </Button>
                     </div>
-                    <div className="rounded p-2 text-xs" style={{ backgroundColor: 'var(--bg-secondary)' }}>
+                    <Card className="p-2 text-xs">
                       {Object.entries(selectedHistory.request.params).map(([key, value]) => (
                         <div key={key} className="flex">
                           <span className="text-blue-400 mr-2">{key}:</span>
                           <span className="text-green-400">{value}</span>
                         </div>
                       ))}
-                    </div>
+                    </Card>
                   </div>
                 )}
 
@@ -369,23 +376,24 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({ onLoadRequest }) => {
                 {Object.keys(selectedHistory.request.headers).length > 0 && (
                   <div className="mb-3">
                     <div className="flex items-center justify-between mb-1">
-                      <h4 className="text-xs font-medium" style={{ color: 'var(--text-tertiary)' }}>Headers</h4>
-                      <button
+                      <h4 className="text-xs font-medium text-muted-foreground">Headers</h4>
+                      <Button
+                        variant="ghost"
+                        size="icon"
                         onClick={() => copyToClipboard(JSON.stringify(selectedHistory.request.headers, null, 2), 'headers')}
-                        className="text-xs"
-                        style={{ color: 'var(--text-muted)' }}
+                        className="h-6 w-6"
                       >
                         {copiedText === 'headers' ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                      </button>
+                      </Button>
                     </div>
-                    <div className="rounded p-2 text-xs" style={{ backgroundColor: 'var(--bg-secondary)' }}>
+                    <Card className="p-2 text-xs">
                       {Object.entries(selectedHistory.request.headers).map(([key, value]) => (
                         <div key={key} className="flex">
                           <span className="text-blue-400 mr-2">{key}:</span>
                           <span className="text-green-400">{value}</span>
                         </div>
                       ))}
-                    </div>
+                    </Card>
                   </div>
                 )}
 
@@ -393,25 +401,27 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({ onLoadRequest }) => {
                 {selectedHistory.request.body && (
                   <div className="mb-3">
                     <div className="flex items-center justify-between mb-1">
-                      <h4 className="text-xs font-medium" style={{ color: 'var(--text-tertiary)' }}>Body</h4>
+                      <h4 className="text-xs font-medium text-muted-foreground">Body</h4>
                       <div className="flex gap-2 items-center">
-                        <button
+                        <Button
+                          variant="outline"
+                          size="sm"
                           onClick={() => setShowReqRaw((v) => !v)}
-                          className="text-xs text-primary-400 hover:text-primary-300 rounded px-2 py-0.5"
-                          style={{ borderColor: 'var(--border-color)', borderWidth: '1px' }}
+                          className="h-6 px-2 text-xs"
                         >
                           {showReqRaw ? 'Formatted' : 'Raw'}
-                        </button>
-                        <button
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
                           onClick={() => copyToClipboard(selectedHistory.request.body, 'body')}
-                          className="text-xs"
-                          style={{ color: 'var(--text-muted)' }}
+                          className="h-6 w-6"
                         >
                           {copiedText === 'body' ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                        </button>
+                        </Button>
                       </div>
                     </div>
-                    <div className="rounded p-2 text-xs font-mono max-h-40 overflow-auto" style={{ backgroundColor: 'var(--bg-secondary)' }}>
+                    <Card className="p-2 text-xs font-mono max-h-40 overflow-auto">
                       {showReqRaw ? (
                         <pre className="text-green-400 whitespace-pre-wrap">{selectedHistory.request.body}</pre>
                       ) : (
@@ -425,61 +435,64 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({ onLoadRequest }) => {
                           })()
                         }</pre>
                       )}
-                    </div>
+                    </Card>
                   </div>
                 )}
               </div>
 
               {/* Response Details */}
               <div>
-                <h3 className="text-sm font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>Response</h3>
+                <h3 className="text-sm font-semibold mb-2 text-foreground">Response</h3>
                 
                 {/* Response Headers */}
                 {Object.keys(selectedHistory.response.headers).length > 0 && (
                   <div className="mb-3">
                     <div className="flex items-center justify-between mb-1">
-                      <h4 className="text-xs font-medium" style={{ color: 'var(--text-tertiary)' }}>Headers</h4>
-                      <button
+                      <h4 className="text-xs font-medium text-muted-foreground">Headers</h4>
+                      <Button
+                        variant="ghost"
+                        size="icon"
                         onClick={() => copyToClipboard(JSON.stringify(selectedHistory.response.headers, null, 2), 'response-headers')}
-                        className="text-xs"
-                        style={{ color: 'var(--text-muted)' }}
+                        className="h-6 w-6"
                       >
                         {copiedText === 'response-headers' ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                      </button>
+                      </Button>
                     </div>
-                    <div className="rounded p-2 text-xs max-h-32 overflow-auto" style={{ backgroundColor: 'var(--bg-secondary)' }}>
+                    <Card className="p-2 text-xs max-h-32 overflow-auto">
                       {Object.entries(selectedHistory.response.headers).map(([key, value]) => (
                         <div key={key} className="flex">
                           <span className="text-blue-400 mr-2">{key}:</span>
                           <span className="text-green-400">{value}</span>
                         </div>
                       ))}
-                    </div>
+                    </Card>
                   </div>
                 )}
 
                 {/* Response Body */}
                 <div>
                   <div className="flex items-center justify-between mb-1">
-                    <h4 className="text-xs font-medium" style={{ color: 'var(--text-tertiary)' }}>Body</h4>
+                    <h4 className="text-xs font-medium text-muted-foreground">Body</h4>
                     <div className="flex gap-2 items-center">
-                      <button
+                      <Button
+                        variant="outline"
+                        size="sm"
                         onClick={() => setShowResRaw((v) => !v)}
-                        className="text-xs text-primary-400 hover:text-primary-300 rounded px-2 py-0.5"
-                        style={{ borderColor: 'var(--border-color)', borderWidth: '1px' }}
+                        className="h-6 px-2 text-xs"
                       >
                         {showResRaw ? 'Formatted' : 'Raw'}
-                      </button>
-                      <button
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
                         onClick={() => copyToClipboard(selectedHistory.response.body, 'response-body')}
-                        className="text-xs"
-                        style={{ color: 'var(--text-muted)' }}
+                        className="h-6 w-6"
                       >
                         {copiedText === 'response-body' ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                      </button>
+                      </Button>
                     </div>
                   </div>
-                  <div className="rounded p-2 text-xs font-mono max-h-64 overflow-auto" style={{ backgroundColor: 'var(--bg-secondary)' }}>
+                  <Card className="p-2 text-xs font-mono max-h-64 overflow-auto">
                     {showResRaw ? (
                       <pre className="text-green-400 whitespace-pre-wrap">{selectedHistory.response.body}</pre>
                     ) : (
@@ -493,16 +506,17 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({ onLoadRequest }) => {
                         })()
                       }</pre>
                     )}
-                  </div>
+                  </Card>
                 </div>
               </div>
-            </div>
+              </div>
+            </ScrollArea>
           </div>
         ) : (
           <div className="h-full flex items-center justify-center">
             <div className="text-center">
-              <Clock className="w-16 h-16 mx-auto mb-4" style={{ color: 'var(--text-muted)' }} />
-              <p style={{ color: 'var(--text-tertiary)' }}>Select a request to view details</p>
+              <Clock className="w-16 h-16 mx-auto mb-4 text-muted-foreground" />
+              <p className="text-muted-foreground">Select a request to view details</p>
             </div>
           </div>
         )}

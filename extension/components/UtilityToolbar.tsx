@@ -196,8 +196,7 @@ const UtilityToolbar: React.FC<UtilityToolbarProps> = ({
     
     return (
       <div 
-        className="relative flex items-center justify-center" 
-        style={{ width: '48px', zIndex: 1, position: 'relative' }}
+        className="relative flex items-center justify-center w-12 z-[1]" 
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
       >
@@ -249,16 +248,9 @@ const UtilityToolbar: React.FC<UtilityToolbarProps> = ({
         {/* Tooltip - appears on hover */}
         {isHovered && !disabled && (
           <div
-            className="absolute right-full mr-2 px-2 py-1 rounded text-xs whitespace-nowrap"
+            className="absolute right-full mr-2 px-2 py-1 rounded text-xs whitespace-nowrap bg-background text-foreground border pointer-events-none top-1/2 -translate-y-1/2 z-[1000]"
             style={{
-              backgroundColor: 'var(--bg-tertiary)',
-              color: 'var(--text-primary)',
-              border: '1px solid var(--border-color)',
-              boxShadow: '0 4px 12px rgba(0, 0, 0, 0.4)',
-              pointerEvents: 'none',
-              top: '50%',
-              transform: 'translateY(-50%)',
-              zIndex: 1000,
+              boxShadow: '0 4px 12px rgba(0, 0, 0, 0.4)'
             }}
           >
             {tooltip}
@@ -272,16 +264,9 @@ const UtilityToolbar: React.FC<UtilityToolbarProps> = ({
   return (
     <div
       ref={toolbarRef}
-      className="flex flex-col items-center border-l flex-shrink-0"
+      className="flex flex-col items-center border-l flex-shrink-0 w-12 bg-[#0E1117] h-full relative z-10"
       style={{
-        width: '48px',
-        backgroundColor: '#0E1117',
-        borderLeftColor: 'var(--border-color)',
-        borderLeftWidth: '1px',
-        boxShadow: '-2px 0 8px rgba(0, 0, 0, 0.3)',
-        height: '100%',
-        position: 'relative',
-        zIndex: 10,
+        boxShadow: '-2px 0 8px rgba(0, 0, 0, 0.3)'
       }}
       onMouseLeave={() => {
         // Clear all hover states when mouse leaves the entire toolbar
@@ -290,13 +275,7 @@ const UtilityToolbar: React.FC<UtilityToolbarProps> = ({
     >
       {/* Top Section - Response Actions */}
       <div 
-        className="flex flex-col items-center py-2 border-b" 
-        style={{ 
-          borderBottomColor: 'var(--border-color)', 
-          borderBottomWidth: '1px', 
-          width: '100%',
-          paddingTop: '8px'
-        }}
+        className="flex flex-col items-center py-2 border-b w-full pt-2" 
       >
         <ToolbarButton
           id="copy-curl"
@@ -352,17 +331,11 @@ const UtilityToolbar: React.FC<UtilityToolbarProps> = ({
       </div>
 
       {/* Spacer */}
-      <div className="flex-1" style={{ minHeight: '20px' }} />
+      <div className="flex-1 min-h-[20px]" />
 
       {/* Bottom Section - App Utilities */}
       <div 
-        className="flex flex-col items-center py-2 border-t" 
-        style={{ 
-          borderTopColor: 'var(--border-color)', 
-          borderTopWidth: '1px', 
-          width: '100%',
-          paddingBottom: '8px'
-        }}
+        className="flex flex-col items-center py-2 border-t w-full pb-2" 
       >
         {/* Settings */}
         <ToolbarButton
@@ -385,12 +358,7 @@ const UtilityToolbar: React.FC<UtilityToolbarProps> = ({
         />
         
         {/* Separator */}
-        <div style={{ 
-          width: '80%', 
-          height: '1px', 
-          backgroundColor: 'var(--border-color)', 
-          margin: '8px 0' 
-        }} />
+        <div className="w-4/5 h-px bg-border my-2" />
         
         {/* Website */}
         <ToolbarButton
@@ -409,7 +377,7 @@ const UtilityToolbar: React.FC<UtilityToolbarProps> = ({
         {/* Support */}
         <ToolbarButton
           id="support"
-          icon={<Coffee className="w-[18px] h-[18px]" style={{ color: '#fbbf24' }} />}
+          icon={<Coffee className="w-[18px] h-[18px] text-yellow-400" />}
           tooltip="Support"
           onClick={() => {
             if (onOpenSupport) {

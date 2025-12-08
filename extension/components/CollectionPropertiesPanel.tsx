@@ -179,18 +179,17 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
   };
 
   return (
-    <div className="h-full flex flex-col overflow-hidden" style={{ backgroundColor: 'var(--bg-primary)' }}>
+    <div className="h-full flex flex-col overflow-hidden bg-background">
       {/* Header */}
       <div 
         className="flex-shrink-0 px-6 py-4 border-b flex items-center gap-3"
-        style={{ borderColor: 'var(--border-color)' }}
       >
-        <Settings className="w-5 h-5" style={{ color: 'var(--text-primary)' }} />
-        <h2 className="text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>
+        <Settings className="w-5 h-5 text-foreground" />
+        <h2 className="text-lg font-semibold text-foreground">
           Collection Properties
         </h2>
         {hasUnsavedChanges && (
-          <span className="px-2 py-0.5 text-xs rounded" style={{ backgroundColor: '#f59e0b', color: 'white' }}>
+          <span className="px-2 py-0.5 text-xs rounded bg-yellow-500 text-white">
             Unsaved
           </span>
         )}
@@ -200,7 +199,7 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
       <div className="flex-1 overflow-y-auto px-6 py-4 space-y-6">
         {/* Collection Name */}
         <div>
-          <label className="text-sm font-medium mb-2 block" style={{ color: 'var(--text-primary)' }}>
+          <label className="text-sm font-medium mb-2 block text-foreground">
             Collection Name
           </label>
           <input
@@ -208,21 +207,16 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
             value={collectionName}
             onChange={(e) => setCollectionName(e.target.value)}
             placeholder="Collection name"
-            className="w-full px-3 py-2 text-sm rounded-md border"
-            style={{
-              backgroundColor: 'var(--bg-secondary)',
-              borderColor: 'var(--border-color)',
-              color: 'var(--text-primary)'
-            }}
+            className="w-full px-3 py-2 text-sm rounded-md border bg-secondary text-foreground"
           />
-          <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+          <p className="text-xs mt-1 text-muted-foreground">
             {flattenRequests(collection).length} request{flattenRequests(collection).length !== 1 ? 's' : ''}
           </p>
         </div>
 
         {/* Description */}
         <div>
-          <label className="text-sm font-medium mb-2 flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
+          <label className="text-sm font-medium mb-2 flex items-center gap-2 text-foreground">
             <FileText className="w-4 h-4" />
             Description
           </label>
@@ -230,31 +224,20 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Add a description for this collection..."
-            className="w-full px-3 py-2 text-sm rounded-md border resize-none"
-            style={{
-              backgroundColor: 'var(--bg-secondary)',
-              borderColor: 'var(--border-color)',
-              color: 'var(--text-primary)',
-              minHeight: '80px'
-            }}
+            className="w-full px-3 py-2 text-sm rounded-md border resize-none bg-secondary text-foreground min-h-[80px]"
           />
         </div>
 
         {/* Environment Binding */}
         <div>
-          <label className="text-sm font-medium mb-2 flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
+          <label className="text-sm font-medium mb-2 flex items-center gap-2 text-foreground">
             <Globe className="w-4 h-4" />
             Environment Binding
           </label>
           <select
             value={boundEnvironment}
             onChange={(e) => setBoundEnvironment(e.target.value)}
-            className="w-full px-3 py-2 text-sm rounded-md border"
-            style={{
-              backgroundColor: 'var(--bg-secondary)',
-              borderColor: 'var(--border-color)',
-              color: 'var(--text-primary)'
-            }}
+            className="w-full px-3 py-2 text-sm rounded-md border bg-secondary text-foreground"
           >
             {environments.map((env) => (
               <option key={env.name} value={env.name}>
@@ -262,7 +245,7 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
               </option>
             ))}
           </select>
-          <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+          <p className="text-xs mt-1 text-muted-foreground">
             Requests in this collection will use variables from this environment
           </p>
         </div>
@@ -270,7 +253,7 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
         {/* Collection Variables */}
         <div>
           <div className="flex items-center justify-between mb-2">
-            <label className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
+            <label className="text-sm font-medium text-foreground">
               Collection Variables
             </label>
           </div>
@@ -335,12 +318,12 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
         {/* Collection-Level Assertions */}
         <div>
           <div className="flex items-center justify-between mb-2">
-            <label className="text-sm font-medium flex items-center gap-2" style={{ color: 'var(--text-primary)' }}>
+            <label className="text-sm font-medium flex items-center gap-2 text-foreground">
               <CheckCircle className="w-4 h-4" />
               Collection Assertions
             </label>
           </div>
-          <p className="text-xs mb-3" style={{ color: 'var(--text-muted)' }}>
+          <p className="text-xs mb-3 text-muted-foreground">
             Global assertions that apply to all requests in this collection when running the collection runner
           </p>
           <AssertionsPanel
@@ -357,10 +340,8 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
       
       {/* Sticky Footer with Actions */}
       <div 
-        className="flex-shrink-0 px-6 py-3 border-t"
+        className="flex-shrink-0 px-6 py-3 border-t bg-background"
         style={{ 
-          borderColor: 'var(--border-color)',
-          backgroundColor: 'var(--bg-primary)',
           boxShadow: '0 -2px 8px rgba(0, 0, 0, 0.1)'
         }}
       >
@@ -372,23 +353,7 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
                 <button
                   onClick={discardChanges}
                   disabled={isSaving}
-                  className="flex items-center gap-2 px-4 py-2 rounded-md transition-colors text-sm font-medium"
-                  style={{ 
-                    backgroundColor: 'var(--bg-tertiary)', 
-                    color: 'var(--text-muted)',
-                    opacity: isSaving ? 0.5 : 1,
-                    cursor: isSaving ? 'not-allowed' : 'pointer'
-                  }}
-                  onMouseEnter={(e) => {
-                    if (!isSaving) {
-                      e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
-                      e.currentTarget.style.color = 'var(--text-primary)';
-                    }
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
-                    e.currentTarget.style.color = 'var(--text-muted)';
-                  }}
+                  className="flex items-center gap-2 px-4 py-2 rounded-md transition-colors text-sm font-medium bg-secondary text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50 disabled:cursor-not-allowed"
                   title="Discard changes"
                 >
                   <X className="w-4 h-4" />
@@ -397,21 +362,7 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
                 <button
                   onClick={saveAll}
                   disabled={isSaving}
-                  className="flex items-center gap-2 px-5 py-2 rounded-md transition-colors text-sm font-medium"
-                  style={{ 
-                    backgroundColor: '#60a5fa', 
-                    color: 'white',
-                    opacity: isSaving ? 0.7 : 1,
-                    cursor: isSaving ? 'wait' : 'pointer'
-                  }}
-                  onMouseEnter={(e) => {
-                    if (!isSaving) {
-                      e.currentTarget.style.backgroundColor = '#3b82f6';
-                    }
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.backgroundColor = '#60a5fa';
-                  }}
+                  className="flex items-center gap-2 px-5 py-2 rounded-md transition-colors text-sm font-medium bg-blue-400 text-white hover:bg-blue-500 disabled:opacity-70 disabled:cursor-wait"
                   title="Save changes (Cmd+S)"
                 >
                   <Save className="w-4 h-4" />
@@ -421,14 +372,7 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
             )}
             <button
               onClick={() => onRunCollection?.(collection)}
-              className="flex items-center gap-2 px-5 py-2 rounded-md transition-colors text-sm font-medium"
-              style={{ backgroundColor: '#10b981', color: 'white' }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = '#059669';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = '#10b981';
-              }}
+              className="flex items-center gap-2 px-5 py-2 rounded-md transition-colors text-sm font-medium bg-green-500 text-white hover:bg-green-600"
               title="Run collection"
             >
               <Play className="w-4 h-4" />

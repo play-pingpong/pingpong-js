@@ -5,6 +5,14 @@ import { Collection } from 'pingpong-core';
 import { CollectionRunner, CollectionRunnerOptions } from '../utils/collectionRunner';
 import { VariableResolver, CookieJar } from 'pingpong-core';
 import { v4 as uuidv4 } from 'uuid';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
+import { Badge } from './ui/badge';
+import { Card } from './ui/card';
+import { ScrollArea } from './ui/scroll-area';
+import { Checkbox } from './ui/checkbox';
+import { Label } from './ui/label';
+import { cn } from '@lib/utils';
 
 interface CollectionRunnerResult {
   id: string;
@@ -916,83 +924,58 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
   };
 
   return (
-    <div className="h-full flex flex-col" style={{ backgroundColor: 'var(--bg-primary)', color: 'var(--text-primary)' }}>
+    <div className="h-full flex flex-col bg-background text-foreground">
       {/* Header */}
-      <div
-        className="px-6 py-4 border-b flex-shrink-0"
-        style={{ borderColor: 'var(--border-color)' }}
-      >
+      <div className="px-6 py-4 border-b border-border flex-shrink-0">
         <div className="flex items-center gap-3">
           {onClose && (
-            <button
+            <Button
               onClick={onClose}
-              className="p-1 rounded-md transition-colors flex-shrink-0"
-              style={{ color: 'var(--text-muted)' }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.color = 'var(--text-primary)';
-                e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.color = 'var(--text-muted)';
-                e.currentTarget.style.backgroundColor = 'transparent';
-              }}
+              variant="ghost"
+              size="icon"
+              className="flex-shrink-0 h-8 w-8"
               title="Back to Collections"
             >
               <ArrowLeft className="w-4 h-4" />
-            </button>
+            </Button>
           )}
           <h2 className="text-base font-semibold truncate flex-1">{collection.name}</h2>
-          <div 
-            className="text-xs px-2 py-1 rounded flex-shrink-0" 
-            style={{ backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-muted)' }}
-          >
+          <Badge variant="secondary" className="text-xs flex-shrink-0">
             {!result && !isRunning ? `${selectedRequests.size}/${flattenRequests(collection).length} Selected` : `${flattenRequests(collection).length} ${flattenRequests(collection).length !== 1 ? 'Requests' : 'Request'}`}
-          </div>
+          </Badge>
         </div>
       </div>
 
       {/* Summary Section - Sticky at top when results exist */}
       {result && (
-        <div 
-          className="sticky top-0 z-10 px-6 pt-4 pb-3 border-b"
-          style={{
-            backgroundColor: 'var(--bg-primary)',
-            borderColor: 'var(--border-color)',
-          }}
-        >
-          <div
-            className="p-4 rounded-md border"
-            style={{
-              backgroundColor: 'var(--bg-secondary)',
-              borderColor: 'var(--border-color)',
-            }}
-          >
+        <div className="sticky top-0 z-10 px-6 pt-4 pb-3 border-b border-border bg-background">
+          <Card className="p-4">
             <h3 className="text-sm font-semibold mb-3">Summary</h3>
             <div className="grid grid-cols-4 gap-4">
               <div className="flex flex-col">
-                <p className="text-xs mb-1" style={{ color: 'var(--text-muted)' }}>
+                <p className="text-xs mb-1 text-muted-foreground">
                   Total Requests
                 </p>
                 <p className="text-2xl font-bold">{result.totalRequests}</p>
               </div>
               <div className="flex flex-col">
-                <p className="text-xs mb-1" style={{ color: 'var(--text-muted)' }}>
+                <p className="text-xs mb-1 text-muted-foreground">
                   Passed
                 </p>
-                <p className="text-2xl font-bold" style={{ color: '#10b981' }}>
+                <p className="text-2xl font-bold text-green-500">
                   {result.passedRequests}
                 </p>
               </div>
               <div className="flex flex-col">
-                <p className="text-xs mb-1" style={{ color: 'var(--text-muted)' }}>
+                <p className="text-xs mb-1 text-muted-foreground">
                   Failed
                 </p>
-                <p className="text-2xl font-bold" style={{ color: '#ef4444' }}>
+                <p className="text-2xl font-bold text-destructive">
                   {result.failedRequests}
                 </p>
               </div>
               <div className="flex flex-col">
-                <p className="text-xs mb-1" style={{ color: 'var(--text-muted)' }}>
+                <p className="text-xs mb-1 text-muted-foreground">
                   Duration
                 </p>
                 <p className="text-2xl font-bold">
@@ -1013,35 +996,35 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
               
               if (totalAssertions > 0) {
                 return (
-                  <div className="mt-4 pt-4 border-t" style={{ borderColor: 'var(--border-color)' }}>
-                    <h4 className="text-xs font-semibold mb-2" style={{ color: 'var(--text-primary)' }}>
+                  <div className="mt-4 pt-4 border-t border-border">
+                    <h4 className="text-xs font-semibold mb-2 text-foreground">
                       Assertions
                     </h4>
                     <div className="grid grid-cols-3 gap-4">
                       <div className="flex flex-col">
-                        <p className="text-xs mb-1" style={{ color: 'var(--text-muted)' }}>
+                        <p className="text-xs mb-1 text-muted-foreground">
                           Total
                         </p>
                         <p className="text-xl font-bold">{totalAssertions}</p>
                       </div>
                       <div className="flex flex-col">
-                        <p className="text-xs mb-1" style={{ color: 'var(--text-muted)' }}>
+                        <p className="text-xs mb-1 text-muted-foreground">
                           Passed
                         </p>
                         <div className="flex items-center gap-2">
-                          <CheckCircle className="w-4 h-4" style={{ color: '#10b981' }} />
-                          <p className="text-xl font-bold" style={{ color: '#10b981' }}>
+                          <CheckCircle className="w-4 h-4 text-green-500" />
+                          <p className="text-xl font-bold text-green-500">
                             {passedAssertions}
                           </p>
                         </div>
                       </div>
                       <div className="flex flex-col">
-                        <p className="text-xs mb-1" style={{ color: 'var(--text-muted)' }}>
+                        <p className="text-xs mb-1 text-muted-foreground">
                           Failed
                         </p>
                         <div className="flex items-center gap-2">
-                          <AlertCircle className="w-4 h-4" style={{ color: '#ef4444' }} />
-                          <p className="text-xl font-bold" style={{ color: '#ef4444' }}>
+                          <AlertCircle className="w-4 h-4 text-destructive" />
+                          <p className="text-xl font-bold text-destructive">
                             {failedAssertions}
                           </p>
                         </div>
@@ -1052,31 +1035,25 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
               }
               return null;
             })()}
-          </div>
+          </Card>
         </div>
       )}
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto scrollbar-thin" style={{ paddingBottom: '80px' }}>
+      <ScrollArea className="flex-1" style={{ paddingBottom: '80px' }}>
         {!result && !isRunning && (
           <div className="px-6 py-4">
             {/* Options Section */}
-            <div
-              className="p-4 rounded-md border"
-              style={{
-                backgroundColor: 'var(--bg-secondary)',
-                borderColor: 'var(--border-color)',
-              }}
-            >
+            <Card className="p-4">
               <h3 className="text-sm font-semibold mb-3">Options</h3>
               <div className="space-y-3">
                 {/* Delay Input */}
                 <div className="flex items-center gap-3">
-                  <label className="text-xs flex-shrink-0" style={{ color: 'var(--text-muted)', width: '100px' }}>
+                  <Label className="text-xs flex-shrink-0 w-[100px]">
                     Delay (ms):
-                  </label>
-                  <div className="flex items-center border rounded-md flex-1 max-w-xs" style={{ borderColor: 'var(--border-color)', backgroundColor: 'var(--bg-primary)' }}>
-                    <input
+                  </Label>
+                  <div className="flex items-center border border-border rounded-md flex-1 max-w-xs bg-background">
+                    <Input
                       type="number"
                       min="0"
                       max="5000"
@@ -1086,74 +1063,51 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
                         const val = Math.max(0, Math.min(5000, Number(e.target.value) || 0));
                         setDelay(val);
                       }}
-                      className="px-3 py-1.5 text-xs flex-1 border-0 outline-none"
-                      style={{ 
-                        backgroundColor: 'transparent', 
-                        color: 'var(--text-primary)',
-                      }}
+                      className="h-8 text-xs flex-1 border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
                     />
-                    <div className="flex flex-col border-l" style={{ borderColor: 'var(--border-color)' }}>
-                      <button
+                    <div className="flex flex-col border-l border-border">
+                      <Button
                         type="button"
                         onClick={() => setDelay(Math.min(5000, delay + 50))}
-                        className="p-1 hover:bg-opacity-50 transition-colors"
-                        style={{ color: 'var(--text-muted)' }}
-                        onMouseEnter={(e) => {
-                          e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
-                          e.currentTarget.style.color = 'var(--text-primary)';
-                        }}
-                        onMouseLeave={(e) => {
-                          e.currentTarget.style.backgroundColor = 'transparent';
-                          e.currentTarget.style.color = 'var(--text-muted)';
-                        }}
+                        variant="ghost"
+                        size="icon"
+                        className="h-4 w-6 rounded-none"
                       >
                         <ChevronUp className="w-3 h-3" />
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="button"
                         onClick={() => setDelay(Math.max(0, delay - 50))}
-                        className="p-1 hover:bg-opacity-50 transition-colors border-t"
-                        style={{ 
-                          color: 'var(--text-muted)',
-                          borderColor: 'var(--border-color)',
-                        }}
-                        onMouseEnter={(e) => {
-                          e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
-                          e.currentTarget.style.color = 'var(--text-primary)';
-                        }}
-                        onMouseLeave={(e) => {
-                          e.currentTarget.style.backgroundColor = 'transparent';
-                          e.currentTarget.style.color = 'var(--text-muted)';
-                        }}
+                        variant="ghost"
+                        size="icon"
+                        className="h-4 w-6 rounded-none border-t border-border"
                       >
                         <ChevronDown className="w-3 h-3" />
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 </div>
 
                 {/* Run in Parallel */}
                 <div className="flex items-center gap-3">
-                  <label className="text-xs flex-shrink-0" style={{ color: 'var(--text-muted)', width: '100px' }}>
+                  <Label htmlFor="run-parallel" className="text-xs flex-shrink-0 w-[100px]">
                     Run in parallel:
-                  </label>
-                  <input
-                    type="checkbox"
+                  </Label>
+                  <Checkbox
                     id="run-parallel"
                     checked={isParallel}
-                    onChange={(e) => setIsParallel(e.target.checked)}
-                    className="rounded cursor-pointer"
+                    onCheckedChange={setIsParallel}
                   />
                 </div>
 
                 {/* Max Concurrent Requests - Only show when parallel is enabled */}
                 {isParallel && (
                   <div className="flex items-center gap-3">
-                    <label className="text-xs flex-shrink-0" style={{ color: 'var(--text-muted)', width: '100px' }}>
+                    <Label className="text-xs flex-shrink-0 w-[100px]">
                       Max concurrent:
-                    </label>
-                    <div className="flex items-center border rounded-md flex-1 max-w-xs" style={{ borderColor: 'var(--border-color)', backgroundColor: 'var(--bg-primary)' }}>
-                      <input
+                    </Label>
+                    <div className="flex items-center border border-border rounded-md flex-1 max-w-xs bg-background">
+                      <Input
                         type="number"
                         min="1"
                         max="20"
@@ -1162,48 +1116,27 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
                           const val = Math.max(1, Math.min(20, Number(e.target.value) || 1));
                           setMaxConcurrent(val);
                         }}
-                        className="px-3 py-1.5 text-xs flex-1 border-0 outline-none"
-                        style={{ 
-                          backgroundColor: 'transparent', 
-                          color: 'var(--text-primary)',
-                        }}
+                        className="h-8 text-xs flex-1 border-0 focus-visible:ring-0 focus-visible:ring-offset-0"
                       />
-                      <div className="flex flex-col border-l" style={{ borderColor: 'var(--border-color)' }}>
-                        <button
+                      <div className="flex flex-col border-l border-border">
+                        <Button
                           type="button"
                           onClick={() => setMaxConcurrent(Math.min(20, maxConcurrent + 1))}
-                          className="p-1 hover:bg-opacity-50 transition-colors"
-                          style={{ color: 'var(--text-muted)' }}
-                          onMouseEnter={(e) => {
-                            e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
-                            e.currentTarget.style.color = 'var(--text-primary)';
-                          }}
-                          onMouseLeave={(e) => {
-                            e.currentTarget.style.backgroundColor = 'transparent';
-                            e.currentTarget.style.color = 'var(--text-muted)';
-                          }}
+                          variant="ghost"
+                          size="icon"
+                          className="h-4 w-6 rounded-none"
                         >
                           <ChevronUp className="w-3 h-3" />
-                        </button>
-                        <button
+                        </Button>
+                        <Button
                           type="button"
                           onClick={() => setMaxConcurrent(Math.max(1, maxConcurrent - 1))}
-                          className="p-1 hover:bg-opacity-50 transition-colors border-t"
-                          style={{ 
-                            color: 'var(--text-muted)',
-                            borderColor: 'var(--border-color)',
-                          }}
-                          onMouseEnter={(e) => {
-                            e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
-                            e.currentTarget.style.color = 'var(--text-primary)';
-                          }}
-                          onMouseLeave={(e) => {
-                            e.currentTarget.style.backgroundColor = 'transparent';
-                            e.currentTarget.style.color = 'var(--text-muted)';
-                          }}
+                          variant="ghost"
+                          size="icon"
+                          className="h-4 w-6 rounded-none border-t border-border"
                         >
                           <ChevronDown className="w-3 h-3" />
-                        </button>
+                        </Button>
                       </div>
                     </div>
                   </div>
@@ -1229,7 +1162,7 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
                   )}
                 </div>
               </div>
-            </div>
+            </Card>
 
             {/* Request Selection */}
             <div
@@ -1541,165 +1474,90 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
             </div>
           </div>
         )}
-      </div>
+      </ScrollArea>
 
       {/* Sticky Action Footer */}
-      <div 
-        className="flex-shrink-0 border-t px-6 py-3" 
-        style={{ 
-          borderColor: 'var(--border-color)',
-          backgroundColor: 'var(--bg-primary)',
-          boxShadow: '0 -2px 8px rgba(0, 0, 0, 0.1)'
-        }}
-      >
+      <div className="flex-shrink-0 border-t border-border px-6 py-3 bg-background shadow-[0_-2px_8px_rgba(0,0,0,0.1)]">
         {/* Run Button (Initial State) */}
         {!isRunning && !result && (
-          <button
+          <Button
             onClick={runCollection}
-            className="w-full px-4 py-2 text-sm font-medium rounded-md transition-colors flex items-center justify-center gap-2"
-            style={{ backgroundColor: '#10b981', color: 'white' }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = '#059669';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = '#10b981';
-            }}
+            className="w-full bg-green-500 hover:bg-green-600 text-white gap-2"
           >
             <Play className="w-4 h-4" />
             Run Collection
-          </button>
+          </Button>
         )}
 
         {/* Pause/Cancel Buttons (Running State) */}
         {isRunning && !isPaused && (
           <div className="flex gap-3">
-            <button
+            <Button
               onClick={handlePause}
-              className="flex-1 px-4 py-2 text-sm font-medium rounded-md transition-colors flex items-center justify-center gap-2"
-              style={{ backgroundColor: '#f59e0b', color: 'white' }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = '#d97706';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = '#f59e0b';
-              }}
+              className="flex-1 bg-yellow-500 hover:bg-yellow-600 text-white gap-2"
             >
               <Pause className="w-4 h-4" />
               Pause
-            </button>
-            <button
+            </Button>
+            <Button
               onClick={handleCancel}
-              className="flex-1 px-4 py-2 text-sm font-medium rounded-md transition-colors flex items-center justify-center gap-2 border"
-              style={{ 
-                backgroundColor: 'transparent', 
-                color: 'var(--text-primary)',
-                borderColor: 'var(--border-color)'
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = 'transparent';
-              }}
+              variant="outline"
+              className="flex-1 gap-2"
             >
               <StopCircle className="w-4 h-4" />
               Cancel
-            </button>
+            </Button>
           </div>
         )}
 
         {/* Resume/Cancel Buttons (Paused State) */}
         {isRunning && isPaused && (
           <div className="flex gap-3">
-            <button
+            <Button
               onClick={handleResume}
-              className="flex-1 px-4 py-2 text-sm font-medium rounded-md transition-colors flex items-center justify-center gap-2"
-              style={{ backgroundColor: '#10b981', color: 'white' }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = '#059669';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = '#10b981';
-              }}
+              className="flex-1 bg-green-500 hover:bg-green-600 text-white gap-2"
             >
               <Play className="w-4 h-4" />
               Resume
-            </button>
-            <button
+            </Button>
+            <Button
               onClick={handleCancel}
-              className="flex-1 px-4 py-2 text-sm font-medium rounded-md transition-colors flex items-center justify-center gap-2 border"
-              style={{ 
-                backgroundColor: 'transparent', 
-                color: 'var(--text-primary)',
-                borderColor: 'var(--border-color)'
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = 'transparent';
-              }}
+              variant="outline"
+              className="flex-1 gap-2"
             >
               <StopCircle className="w-4 h-4" />
               Cancel
-            </button>
+            </Button>
           </div>
         )}
 
         {/* Export/Reset Buttons (Completed State) */}
         {result && !isRunning && (
           <div className="flex gap-3">
-            <button
+            <Button
               onClick={exportResults}
-              className="flex-1 px-4 py-2 text-sm font-medium rounded-md transition-colors flex items-center justify-center gap-2"
-              style={{ backgroundColor: '#60a5fa', color: 'white' }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = '#3b82f6';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = '#60a5fa';
-              }}
+              className="flex-1 bg-blue-400 hover:bg-blue-500 text-white gap-2"
             >
               <Download className="w-4 h-4" />
               Export Results
-            </button>
-            <button
+            </Button>
+            <Button
               onClick={resetResults}
-              className="flex-1 px-4 py-2 text-sm font-medium rounded-md transition-colors flex items-center justify-center gap-2 border"
-              style={{ 
-                backgroundColor: 'transparent', 
-                color: 'var(--text-primary)',
-                borderColor: 'var(--border-color)'
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = 'transparent';
-              }}
+              variant="outline"
+              className="flex-1 gap-2"
             >
               <RotateCcw className="w-4 h-4" />
               Reset
-            </button>
+            </Button>
             {result.failedRequests > 0 && (
-              <button
+              <Button
                 onClick={retryFailed}
-                className="px-4 py-2 text-sm font-medium rounded-md transition-colors flex items-center justify-center gap-2 border flex-shrink-0"
-                style={{ 
-                  backgroundColor: 'transparent', 
-                  color: '#f59e0b',
-                  borderColor: '#f59e0b'
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.backgroundColor = 'rgba(245, 158, 11, 0.1)';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.backgroundColor = 'transparent';
-                }}
+                variant="outline"
+                className="flex-shrink-0 gap-2 border-yellow-500 text-yellow-500 hover:bg-yellow-500/10"
               >
                 <RefreshCw className="w-4 h-4" />
                 Retry ({result.failedRequests})
-              </button>
+              </Button>
             )}
           </div>
         )}

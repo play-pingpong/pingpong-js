@@ -2,6 +2,12 @@ import React from 'react';
 import { RequestData } from '../pages/App';
 import { ChevronDown, ChevronRight, Plus, X, Key, Shield, Settings, FileText, Download, CheckCircle, Hash, Columns } from 'lucide-react';
 import CustomSelect from './CustomSelect';
+import { Button } from './ui/button';
+import { Badge } from './ui/badge';
+import { Label } from './ui/label';
+import { Input } from './ui/input';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from './ui/tabs';
+import { cn } from '@/lib/utils';
 import { useTheme } from '../contexts/ThemeContext';
 import CodeMirror from '@uiw/react-codemirror';
 import { json } from '@codemirror/lang-json';
@@ -61,7 +67,7 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
   onRequestNameChange
 }) => {
   const { resolvedTheme } = useTheme();
-  const [activeTab, setActiveTab] = React.useState<RequestTab>('request');
+  const [activeTab, setActiveTab] = React.useState<string>('request');
   const [assertions, setAssertions] = React.useState<Assertion[]>(requestData.assertions || []);
   const [newParamKey, setNewParamKey] = React.useState('');
   const [newParamValue, setNewParamValue] = React.useState('');
@@ -527,29 +533,20 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
 
   return (
     <div 
-      className="h-full flex flex-col transition-colors" 
-      style={{ 
-        backgroundColor: 'var(--bg-primary)', 
-        boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.05)'
-      }}
+      className="h-full flex flex-col transition-colors bg-background"
+      style={{ boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.05)' }}
     >
-      <div className="px-4 pt-4 pb-0" style={{ borderBottomColor: 'var(--border-color)', borderBottomWidth: '1px' }}>
+      <div className="px-4 pt-4 pb-0 border-b">
         {/* Collection Context Breadcrumb */}
         {collectionId && requestId && (
-          <div 
-            className="mb-2 px-2.5 py-1.5 rounded flex items-center gap-2 text-xs"
-            style={{ 
-              backgroundColor: 'var(--bg-tertiary)',
-              border: '1px solid var(--border-color)'
-            }}
-          >
-            <span style={{ color: 'var(--text-muted)' }}>Collection Mode</span>
-            <span style={{ color: 'var(--text-muted)' }}>•</span>
-            <span style={{ color: 'var(--text-secondary)' }}>Editing collection request</span>
+          <div className="mb-2 px-2.5 py-1.5 rounded flex items-center gap-2 text-xs bg-muted border">
+            <span className="text-muted-foreground">Collection Mode</span>
+            <span className="text-muted-foreground">•</span>
+            <span className="text-muted-foreground">Editing collection request</span>
             {hasUnsavedChanges && (
               <>
-                <span style={{ color: 'var(--text-muted)' }}>•</span>
-                <span className="font-medium" style={{ color: '#f59e0b' }}>Unsaved changes</span>
+                <span className="text-muted-foreground">•</span>
+                <span className="font-medium text-yellow-500">Unsaved changes</span>
               </>
             )}
           </div>
@@ -558,13 +555,12 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
         {/* Request Name Input - Only in Collection Mode */}
         {collectionId && (
           <div className="mb-2.5">
-            <input
+            <Input
               type="text"
               placeholder="Request Name"
               value={requestName}
               onChange={(e) => onRequestNameChange?.(e.target.value)}
-              className="input-field w-full font-medium"
-              style={{ fontSize: '15px' }}
+              className="w-full font-medium text-[15px]"
             />
           </div>
         )}
@@ -577,108 +573,93 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
             options={httpMethods.map(method => ({ value: method, label: method }))}
             className="w-32"
           />
-          <input
+          <Input
             ref={urlInputRef}
             type="text"
             placeholder="https://api.mockly.codes"
             value={requestData.url}
             onChange={(e) => handleUrlChange(e.target.value)}
-            className="input-field flex-1"
+            className="flex-1"
             title="Focus with ⌘/Ctrl+K"
           />
         </div>
 
         {/* Send Button */}
         <div className="flex gap-2 mb-3">
-        <button
+        <Button
           onClick={handleSendRequest}
           disabled={!requestData.url || isLoading}
-            className="btn-primary flex-1 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="flex-1"
           title={isLoading ? '' : 'Send Request (⌘/Ctrl+Enter)'}
         >
           {isLoading ? 'Sending...' : 'Send Request'}
-        </button>
+        </Button>
           {collectionId && onSaveToCollection && (
-            <button
+            <Button
               onClick={onSaveToCollection}
-              className="btn-secondary px-3 py-1.5 flex items-center gap-2"
+              variant="secondary"
+              className="px-3 py-1.5 flex items-center gap-2"
               title={hasUnsavedChanges ? 'Save changes to collection (Cmd+S)' : 'No unsaved changes'}
             >
               <CheckCircle className="w-4 h-4" />
               <span>Save</span>
-            </button>
+            </Button>
           )}
-          <button
+          <Button
             onClick={() => setShowCurlImport(true)}
             title="Import curl command"
-            className="btn-secondary px-3 py-1.5 flex items-center gap-2"
+            variant="secondary"
+            className="px-3 py-1.5 flex items-center gap-2"
           >
             <Download className="w-4 h-4" />
             <span className="hidden sm:inline">Import</span>
-          </button>
-        </div>
-
-        {/* Tabs */}
-        <div className="flex justify-between items-center">
-          <div className="flex">
-            {mainTabs.map((tab) => {
-              const IconComponent = tab.icon;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium transition-all relative`}
-                  style={{
-                    color: activeTab === tab.id ? '#60a5fa' : 'var(--text-tertiary)',
-                    borderBottom: activeTab === tab.id ? '2px solid #60a5fa' : '2px solid transparent'
-                  }}
-                  onMouseEnter={(e) => {
-                    if (activeTab !== tab.id) {
-                      e.currentTarget.style.color = 'var(--text-secondary)';
-                      e.currentTarget.style.borderBottomColor = 'var(--border-color)';
-                    }
-                  }}
-                  onMouseLeave={(e) => {
-                    if (activeTab !== tab.id) {
-                      e.currentTarget.style.color = 'var(--text-tertiary)';
-                      e.currentTarget.style.borderBottomColor = 'transparent';
-                    }
-                  }}
-                >
-                  <IconComponent className="w-4 h-4" />
-                  {tab.label}
-                  {tab.count > 0 && (
-                    <span className="text-xs px-1.5 py-0.5 rounded-full" style={{ backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-tertiary)' }}>
-                      {tab.count}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
+          </Button>
         </div>
       </div>
 
-      {/* Tab Content */}
-      <div className="flex-1 overflow-auto scrollbar-thin">
-        {activeTab === 'request' && (
-          <div className="p-4">
-            <div className="space-y-2.5">
-              {/* Params Section */}
+      {/* Tabs */}
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col overflow-hidden">
+        <TabsList className="w-full justify-start rounded-none border-b bg-transparent h-auto p-0">
+          {mainTabs.map((tab) => {
+            const IconComponent = tab.icon;
+            return (
+              <TabsTrigger
+                key={tab.id}
+                value={tab.id}
+                className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-none border-b-2 border-transparent data-[state=active]:border-blue-400 data-[state=active]:text-blue-400 data-[state=active]:bg-transparent data-[state=active]:shadow-none"
+              >
+                <IconComponent className="w-4 h-4" />
+                {tab.label}
+                {tab.count > 0 && (
+                  <Badge variant="secondary" className="text-xs px-1.5 py-0.5 rounded-full">
+                    {tab.count}
+                  </Badge>
+                )}
+              </TabsTrigger>
+            );
+          })}
+        </TabsList>
+
+        {/* Tab Content */}
+        <TabsContent value="request" className="flex-1 overflow-auto scrollbar-thin mt-0 p-4">
+          <div className="space-y-2.5">
+            {/* Params Section */}
               <div 
                 onClick={() => setExpandedSections(prev => ({ ...prev, params: !prev.params }))}
-                className="flex items-center justify-between cursor-pointer px-2 py-1.5 rounded transition-colors hover:bg-gray-800/50"
-                style={{ backgroundColor: 'transparent' }}
+                className="flex items-center justify-between cursor-pointer px-2 py-1.5 rounded transition-colors hover:bg-muted"
               >
                 <div className="flex items-center gap-2">
-                  <ChevronDown className={`w-4 h-4 transition-transform ${expandedSections.params ? 'rotate-0' : '-rotate-90'}`} style={{ color: 'var(--text-muted)' }} />
-                  <Hash className="w-4 h-4" style={{ color: 'var(--text-muted)' }} />
-                  <span style={{ color: 'var(--text-primary)', fontSize: '0.875rem', fontWeight: '500' }}>
+                  <ChevronDown className={cn(
+                    "w-4 h-4 transition-transform text-muted-foreground",
+                    expandedSections.params ? "rotate-0" : "-rotate-90"
+                  )} />
+                  <Hash className="w-4 h-4 text-muted-foreground" />
+                  <span className="text-foreground text-sm font-medium">
                     Parameters
                     {Object.keys(requestData.params).length > 0 && (
-                      <span className="ml-2 text-xs px-1.5 py-0.5 rounded-full" style={{ backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-tertiary)' }}>
+                      <Badge variant="secondary" className="ml-2 text-xs px-1.5 py-0.5 rounded-full">
                         {Object.values(enabledParams).filter(Boolean).length}/{Object.keys(requestData.params).length}
-                      </span>
+                      </Badge>
                     )}
                   </span>
                 </div>
@@ -721,17 +702,19 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
               <div 
                 onClick={() => setExpandedSections(prev => ({ ...prev, headers: !prev.headers }))}
                 className="flex items-center justify-between cursor-pointer px-2 py-1.5 rounded transition-colors hover:bg-gray-800/50"
-                style={{ backgroundColor: 'transparent' }}
               >
                 <div className="flex items-center gap-2">
-                  <ChevronDown className={`w-4 h-4 transition-transform ${expandedSections.headers ? 'rotate-0' : '-rotate-90'}`} style={{ color: 'var(--text-muted)' }} />
-                  <Columns className="w-4 h-4" style={{ color: 'var(--text-muted)' }} />
-                  <span style={{ color: 'var(--text-primary)', fontSize: '0.875rem', fontWeight: '500' }}>
+                  <ChevronDown className={cn(
+                    "w-4 h-4 transition-transform text-muted-foreground",
+                    expandedSections.headers ? "rotate-0" : "-rotate-90"
+                  )} />
+                  <Columns className="w-4 h-4 text-muted-foreground" />
+                  <span className="text-foreground text-sm font-medium">
                     Headers
                     {Object.keys(requestData.headers).length > 0 && (
-                      <span className="ml-2 text-xs px-1.5 py-0.5 rounded-full" style={{ backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-tertiary)' }}>
+                      <Badge variant="secondary" className="ml-2 text-xs px-1.5 py-0.5 rounded-full">
                         {Object.values(enabledHeaders).filter(Boolean).length}/{Object.keys(requestData.headers).length}
-                      </span>
+                      </Badge>
                     )}
                   </span>
                 </div>
@@ -783,16 +766,18 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
               {/* Authorization Section */}
               <div 
                 onClick={() => setExpandedSections(prev => ({ ...prev, auth: !prev.auth }))}
-                className="flex items-center justify-between cursor-pointer px-2 py-1.5 rounded transition-colors hover:bg-gray-800/50"
-                style={{ backgroundColor: 'transparent' }}
+                className="flex items-center justify-between cursor-pointer px-2 py-1.5 rounded transition-colors hover:bg-muted"
               >
                 <div className="flex items-center gap-2">
-                  <ChevronDown className={`w-4 h-4 transition-transform ${expandedSections.auth ? 'rotate-0' : '-rotate-90'}`} style={{ color: 'var(--text-muted)' }} />
-                  <Key className="w-4 h-4" style={{ color: 'var(--text-muted)' }} />
-                  <span style={{ color: 'var(--text-primary)', fontSize: '0.875rem', fontWeight: '500' }}>
+                  <ChevronDown className={cn(
+                    "w-4 h-4 transition-transform text-muted-foreground",
+                    expandedSections.auth ? "rotate-0" : "-rotate-90"
+                  )} />
+                  <Key className="w-4 h-4 text-muted-foreground" />
+                  <span className="text-foreground text-sm font-medium">
                     Authorization
                     {requestData.auth.type !== 'none' && (
-                      <span className="ml-2 text-xs px-1.5 py-0.5 rounded-full" style={{ backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-tertiary)' }}>{requestData.auth.type}</span>
+                      <Badge variant="secondary" className="ml-2 text-xs px-1.5 py-0.5 rounded-full">{requestData.auth.type}</Badge>
                     )}
                   </span>
                 </div>
@@ -800,7 +785,7 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
               {expandedSections.auth && (
             <div className="space-y-4">
                   <div className="flex items-center gap-4">
-                    <label style={{ fontSize: '0.875rem', fontWeight: '500', color: 'var(--text-primary)', minWidth: '60px' }}>Type</label>
+                    <Label className="text-sm font-medium text-foreground min-w-[60px]">Type</Label>
                     <CustomSelect
                       value={requestData.auth.type}
                       onChange={(value) => handleAuthChange({ type: value as 'none' | 'basic' | 'bearer' })}
@@ -816,22 +801,22 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
               {requestData.auth.type === 'basic' && (
                     <div className="flex items-end gap-4">
                       <div className="flex-1">
-                        <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '500', marginBottom: '0.5rem', color: 'var(--text-primary)' }}>Username</label>
-                    <input
+                        <Label className="block text-sm font-medium mb-2 text-foreground">Username</Label>
+                    <Input
                       type="text"
                       value={requestData.auth.username || ''}
                       onChange={(e) => handleAuthChange({ username: e.target.value })}
-                          className="input-field w-full"
+                          className="w-full"
                       placeholder="Enter username"
                     />
                   </div>
                       <div className="flex-1">
-                        <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '500', marginBottom: '0.5rem', color: 'var(--text-primary)' }}>Password</label>
-                    <input
+                        <Label className="block text-sm font-medium mb-2 text-foreground">Password</Label>
+                    <Input
                       type="password"
                       value={requestData.auth.password || ''}
                       onChange={(e) => handleAuthChange({ password: e.target.value })}
-                          className="input-field w-full"
+                          className="w-full"
                       placeholder="Enter password"
                     />
                   </div>
@@ -840,12 +825,11 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
 
               {requestData.auth.type === 'bearer' && (
                 <div>
-                      <label style={{ display: 'block', fontSize: '0.875rem', fontWeight: '500', marginBottom: '0.5rem', color: 'var(--text-primary)' }}>Token</label>
-                  <input
+                      <Label className="block text-sm font-medium mb-2 text-foreground">Token</Label>
+                  <Input
                     type="text"
                     value={requestData.auth.token || ''}
                     onChange={(e) => handleAuthChange({ token: e.target.value })}
-                    className="input-field"
                     placeholder="Enter bearer token"
                   />
                     </div>
@@ -856,13 +840,15 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
               {/* Settings Section */}
               <div 
                 onClick={() => setExpandedSections(prev => ({ ...prev, settings: !prev.settings }))}
-                className="flex items-center justify-between cursor-pointer px-2 py-1.5 rounded transition-colors hover:bg-gray-800/50"
-                style={{ backgroundColor: 'transparent' }}
+                className="flex items-center justify-between cursor-pointer px-2 py-1.5 rounded transition-colors hover:bg-muted"
               >
                 <div className="flex items-center gap-2">
-                  <ChevronDown className={`w-4 h-4 transition-transform ${expandedSections.settings ? 'rotate-0' : '-rotate-90'}`} style={{ color: 'var(--text-muted)' }} />
-                  <Shield className="w-4 h-4" style={{ color: 'var(--text-muted)' }} />
-                  <span style={{ color: 'var(--text-primary)', fontSize: '0.875rem', fontWeight: '500' }}>
+                  <ChevronDown className={cn(
+                    "w-4 h-4 transition-transform text-muted-foreground",
+                    expandedSections.settings ? "rotate-0" : "-rotate-90"
+                  )} />
+                  <Shield className="w-4 h-4 text-muted-foreground" />
+                  <span className="text-foreground text-sm font-medium">
                     Settings
                   </span>
                 </div>
@@ -871,9 +857,9 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
                 <div className="space-y-6 pl-6">
                   {/* User-Agent */}
                   <div>
-                    <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
+                    <Label className="block text-sm font-medium mb-2 text-muted-foreground">
                       User-Agent
-                    </label>
+                    </Label>
                     <CustomSelect
                       value={userAgent}
                       onChange={setUserAgent}
@@ -889,7 +875,7 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
                       ]}
                       className="w-full"
                     />
-                    <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+                    <p className="text-xs mt-1 text-muted-foreground">
                       User-Agent string sent with the request
                     </p>
                   </div>
@@ -897,10 +883,10 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
                   {/* Follow Redirects */}
                   <div className="flex items-center justify-between">
                     <div>
-                      <label className="block text-sm font-medium mb-1" style={{ color: 'var(--text-secondary)' }}>
+                      <Label className="block text-sm font-medium mb-1 text-muted-foreground">
                         Follow Redirects
-                      </label>
-                      <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                      </Label>
+                      <p className="text-xs text-muted-foreground">
                         Automatically follow HTTP 3xx redirects
                       </p>
                     </div>
@@ -917,9 +903,9 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
 
                   {/* HTTP Version */}
                   <div>
-                    <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
+                    <Label className="block text-sm font-medium mb-2 text-muted-foreground">
                       HTTP Version
-                    </label>
+                    </Label>
                     <CustomSelect
                       value={httpVersion}
                       onChange={(value) => setHttpVersion(value as '1.1' | '2')}
@@ -929,25 +915,25 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
                       ]}
                       className="w-48"
                     />
-                    <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+                    <p className="text-xs mt-1 text-muted-foreground">
                       Protocol version to use for the request
                     </p>
                   </div>
 
                   {/* Timeout */}
                   <div>
-                    <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
+                    <Label className="block text-sm font-medium mb-2 text-muted-foreground">
                       Request Timeout
-                    </label>
-                    <input
+                    </Label>
+                    <Input
                       type="number"
                       value={requestTimeout}
                       onChange={(e) => setRequestTimeout(Math.max(1000, parseInt(e.target.value) || 30000))}
                       min="1000"
                       step="1000"
-                      className="input-field w-48"
+                      className="w-48"
                     />
-                    <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+                    <p className="text-xs mt-1 text-muted-foreground">
                       Maximum time to wait for response (milliseconds)
                     </p>
                   </div>
@@ -955,10 +941,10 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
                   {/* Auto-save to History */}
                   <div className="flex items-center justify-between">
                     <div>
-                      <label className="block text-sm font-medium mb-1" style={{ color: 'var(--text-secondary)' }}>
+                      <Label className="block text-sm font-medium mb-1 text-muted-foreground">
                         Save to History
-                      </label>
-                      <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                      </Label>
+                      <p className="text-xs text-muted-foreground">
                         Automatically save this request to history
                       </p>
                     </div>
@@ -974,25 +960,24 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
                   </div>
 
                   {/* Info Note */}
-                  <div className="p-4 rounded-md" style={{ backgroundColor: 'var(--bg-secondary)', borderColor: 'var(--border-color)', borderWidth: '1px' }}>
-                    <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
-                      <strong style={{ color: 'var(--text-secondary)' }}>Note:</strong> These settings apply to the current request only. They will be saved with the request in history.
+                  <div className="p-4 rounded-md bg-muted border">
+                    <p className="text-sm text-muted-foreground">
+                      <strong className="text-foreground">Note:</strong> These settings apply to the current request only. They will be saved with the request in history.
                     </p>
                   </div>
                 </div>
               )}
-            </div>
           </div>
-        )}
+        </TabsContent>
 
-        {activeTab === 'body' && (
+        <TabsContent value="body" className="flex-1 overflow-auto scrollbar-thin mt-0 p-4">
           <div className="flex-1 flex flex-col overflow-hidden px-4 pt-4 pb-4">
             {/* Content Type Dropdown Selection */}
             <div className="mb-4 flex-shrink-0">
-              <div className="text-xs mb-2" style={{ color: 'var(--text-muted)' }}>
+              <div className="text-xs mb-2 text-muted-foreground">
                 Body Content Type
                 {shouldDisableBody && (
-                  <span className="ml-2 text-xs" style={{ color: 'var(--text-warning)' }}>
+                  <span className="ml-2 text-xs text-yellow-500">
                     ({requestData.method} requests cannot have a body)
                   </span>
                 )}
@@ -1019,8 +1004,8 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
                 {/* Raw Format Selector */}
                 {bodyContentType === 'raw' && (
                   <div className="flex items-center gap-2">
-                    <span className="text-sm" style={{ color: 'var(--text-primary)' }}>|</span>
-                    <label className="text-sm" style={{ color: 'var(--text-primary)' }}>Format:</label>
+                    <span className="text-sm text-foreground">|</span>
+                    <Label className="text-sm text-foreground">Format:</Label>
                     <CustomSelect
                       value={rawFormat}
                       onChange={(value) => {
@@ -1152,8 +1137,8 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
             {bodyContentType === 'binary' && (
               <div className="flex-1 flex flex-col items-center justify-center">
                 <div className="text-center">
-                  <FileText className="w-16 h-16 mx-auto mb-4" style={{ color: 'var(--text-muted)' }} />
-                  <p className="mb-2" style={{ color: 'var(--text-secondary)' }}>Select a file to upload</p>
+                  <FileText className="w-16 h-16 mx-auto mb-4 text-muted-foreground" />
+                  <p className="mb-2 text-muted-foreground">Select a file to upload</p>
                   <input
                     type="file"
                     onChange={(e) => {
@@ -1210,14 +1195,14 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
 
             {/* None - Hide body */}
             {bodyContentType === 'none' && (
-              <div className="flex-1 flex items-center justify-center" style={{ color: 'var(--text-muted)' }}>
+              <div className="flex-1 flex items-center justify-center text-muted-foreground">
                 <p>No request body</p>
               </div>
             )}
           </div>
-        )}
+        </TabsContent>
 
-        {activeTab === 'assertions' && (
+        <TabsContent value="assertions" className="flex-1 overflow-auto scrollbar-thin mt-0 p-4">
           <div className="flex-1 flex flex-col overflow-hidden px-4 pt-4 pb-4">
             <AssertionsPanel 
               assertions={assertions}
@@ -1225,9 +1210,8 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
               isCompact={false}
             />
           </div>
-        )}
-
-      </div>
+        </TabsContent>
+      </Tabs>
       
       {/* Curl Import Modal */}
       <CurlImportModal

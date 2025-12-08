@@ -1,5 +1,9 @@
 import React from 'react';
 import { X, Plus } from 'lucide-react';
+import { Input } from './ui/input';
+import { Button } from './ui/button';
+import { Checkbox } from './ui/checkbox';
+import { Label } from './ui/label';
 
 export interface KeyValueInputProps {
   keyValue: string;
@@ -46,16 +50,14 @@ const KeyValueInput: React.FC<KeyValueInputProps> = ({
   return (
     <div className="flex items-center gap-2">
       {showCheckbox && (
-        <input
-          type="checkbox"
+        <Checkbox
           checked={isEnabled}
           disabled={isNew}
-          onChange={(e) => onEnabledChange?.(e.target.checked)}
-          className={`w-4 h-4 ${isNew ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`}
+          onCheckedChange={(checked) => onEnabledChange?.(checked as boolean)}
           title={isNew ? 'Enable after adding' : (isEnabled ? 'Enabled - included in request' : 'Disabled - not included in request')}
         />
       )}
-      <input
+      <Input
         ref={keyInputRef}
         type="text"
         placeholder={keyPlaceholder}
@@ -66,9 +68,9 @@ const KeyValueInput: React.FC<KeyValueInputProps> = ({
             onAdd();
           }
         }}
-        className="input-field flex-1 text-sm"
+        className="flex-1 text-sm"
       />
-      <input
+      <Input
         type={valueType}
         placeholder={valuePlaceholder}
         value={value}
@@ -80,35 +82,36 @@ const KeyValueInput: React.FC<KeyValueInputProps> = ({
             setTimeout(() => keyInputRef?.current?.focus(), 0);
           }
         }}
-        className="input-field flex-1 text-sm"
+        className="flex-1 text-sm"
       />
       {extraCheckbox && (
-        <label className="flex items-center gap-2 text-sm whitespace-nowrap cursor-pointer" style={{ color: 'var(--text-muted)' }}>
-          <input
-            type="checkbox"
+        <Label className="flex items-center gap-2 text-sm whitespace-nowrap cursor-pointer text-muted-foreground">
+          <Checkbox
             checked={extraCheckbox.checked}
-            onChange={(e) => extraCheckbox.onChange(e.target.checked)}
-            className="w-4 h-4"
+            onCheckedChange={(checked) => extraCheckbox.onChange(checked as boolean)}
           />
           {extraCheckbox.label}
-        </label>
+        </Label>
       )}
       {showDeleteButton && onDelete ? (
-        <button
+        <Button
           onClick={onDelete}
-          className="btn-secondary flex items-center justify-center px-3 py-2 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-red-400 hover:text-red-300 hover:bg-red-400/10"
+          variant="ghost"
+          size="icon"
+          className="text-red-500 hover:text-red-400 hover:bg-red-500/10"
           title="Delete"
         >
           <X className="w-4 h-4" />
-        </button>
+        </Button>
       ) : onAdd ? (
-        <button
+        <Button
           onClick={onAdd}
           disabled={!keyValue || !value}
-          className="btn-secondary flex items-center justify-center px-3 py-2 rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          variant="secondary"
+          size="icon"
         >
           <Plus className="w-4 h-4" />
-        </button>
+        </Button>
       ) : null}
     </div>
   );

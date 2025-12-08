@@ -88,19 +88,12 @@ export const AssertionsPanel: React.FC<AssertionsPanelProps> = ({
     <div className="space-y-3">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <label className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
+        <label className="text-sm font-medium text-foreground">
           Assertions ({assertions.length})
         </label>
         <button
           onClick={addAssertion}
-          className="p-1 rounded transition-colors"
-          style={{ color: '#10b981' }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.backgroundColor = 'transparent';
-          }}
+          className="p-1 rounded transition-colors text-green-500 hover:bg-muted"
           title="Add assertion"
         >
           <Plus className="w-4 h-4" />
@@ -112,11 +105,7 @@ export const AssertionsPanel: React.FC<AssertionsPanelProps> = ({
         {assertions.map((assertion) => (
           <div
             key={assertion.id}
-            className="rounded-md border"
-            style={{
-              backgroundColor: 'var(--bg-secondary)',
-              borderColor: 'var(--border-color)',
-            }}
+            className="rounded-md border bg-secondary"
           >
             {/* Assertion Header */}
             <div
@@ -127,18 +116,15 @@ export const AssertionsPanel: React.FC<AssertionsPanelProps> = ({
             >
               <div className="flex items-center gap-2 flex-1">
                 <ChevronDown
-                  className="w-4 h-4"
-                  style={{
-                    color: 'var(--text-muted)',
-                    transform: expandedId === assertion.id ? 'rotate(0)' : 'rotate(-90deg)',
-                    transition: 'transform 0.2s',
-                  }}
+                  className={`w-4 h-4 text-muted-foreground transition-transform ${
+                    expandedId === assertion.id ? '' : '-rotate-90'
+                  }`}
                 />
                 <div className="flex-1">
-                  <p className="text-xs font-mono" style={{ color: '#60a5fa' }}>
+                  <p className="text-xs font-mono text-blue-400">
                     {ASSERTION_TYPES.find((t) => t.value === assertion.type)?.label}
                   </p>
-                  <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                  <p className="text-xs text-muted-foreground">
                     {assertion.condition} {assertion.expected ? `→ ${assertion.expected}` : ''}
                   </p>
                 </div>
@@ -149,16 +135,7 @@ export const AssertionsPanel: React.FC<AssertionsPanelProps> = ({
                   e.stopPropagation();
                   removeAssertion(assertion.id);
                 }}
-                className="p-1 rounded transition-colors"
-                style={{ color: 'var(--text-muted)' }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.color = '#ef4444';
-                  e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.color = 'var(--text-muted)';
-                  e.currentTarget.style.backgroundColor = 'transparent';
-                }}
+                className="p-1 rounded transition-colors text-muted-foreground hover:text-red-500 hover:bg-muted"
               >
                 <Trash2 className="w-4 h-4" />
               </button>
@@ -168,11 +145,10 @@ export const AssertionsPanel: React.FC<AssertionsPanelProps> = ({
             {expandedId === assertion.id && (
               <div
                 className="px-3 py-3 space-y-3 border-t"
-                style={{ borderColor: 'var(--border-color)' }}
               >
                 {/* Type */}
                 <div>
-                  <label className="text-xs font-medium block mb-1" style={{ color: 'var(--text-primary)' }}>
+                  <label className="text-xs font-medium block mb-1 text-foreground">
                     Type
                   </label>
                   <CustomSelect
@@ -189,7 +165,7 @@ export const AssertionsPanel: React.FC<AssertionsPanelProps> = ({
 
                 {/* Condition */}
                 <div>
-                  <label className="text-xs font-medium block mb-1" style={{ color: 'var(--text-primary)' }}>
+                  <label className="text-xs font-medium block mb-1 text-foreground">
                     Condition
                   </label>
                   <CustomSelect
@@ -204,7 +180,7 @@ export const AssertionsPanel: React.FC<AssertionsPanelProps> = ({
                 {/* Header Field Name */}
                 {assertion.type === 'header' && (
                   <div>
-                    <label className="text-xs font-medium block mb-1" style={{ color: 'var(--text-primary)' }}>
+                    <label className="text-xs font-medium block mb-1 text-foreground">
                       Header Name
                     </label>
                     <input
@@ -214,14 +190,7 @@ export const AssertionsPanel: React.FC<AssertionsPanelProps> = ({
                         updateAssertion(assertion.id, { field: e.target.value })
                       }
                       placeholder="e.g., Content-Type"
-                      className="w-full text-sm rounded-md border transition-colors"
-                      style={{
-                        backgroundColor: 'var(--bg-secondary)',
-                        borderColor: 'var(--border-color)',
-                        color: 'var(--text-primary)',
-                        height: '40px',
-                        padding: '10px 16px',
-                      }}
+                      className="w-full text-sm rounded-md border transition-colors bg-secondary text-foreground h-10 px-4"
                     />
                   </div>
                 )}
@@ -229,7 +198,7 @@ export const AssertionsPanel: React.FC<AssertionsPanelProps> = ({
                 {/* JSONPath for Body assertions */}
                 {assertion.type === 'body' && ['jsonPath', 'equals', 'contains', 'notContains'].includes(assertion.condition) && (
                   <div>
-                    <label className="text-xs font-medium block mb-1" style={{ color: 'var(--text-primary)' }}>
+                    <label className="text-xs font-medium block mb-1 text-foreground">
                       JSONPath Expression
                     </label>
                     <input
@@ -239,16 +208,9 @@ export const AssertionsPanel: React.FC<AssertionsPanelProps> = ({
                         updateAssertion(assertion.id, { jsonPath: e.target.value })
                       }
                       placeholder="e.g., $.data.id or $.users[0].name"
-                      className="w-full text-sm rounded-md border font-mono transition-colors"
-                      style={{
-                        backgroundColor: 'var(--bg-secondary)',
-                        borderColor: 'var(--border-color)',
-                        color: 'var(--text-primary)',
-                        height: '40px',
-                        padding: '10px 16px',
-                      }}
+                      className="w-full text-sm rounded-md border font-mono transition-colors bg-secondary text-foreground h-10 px-4"
                     />
-                    <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+                    <p className="text-xs mt-1 text-muted-foreground">
                       Leave empty to check entire response body
                     </p>
                   </div>
@@ -257,28 +219,25 @@ export const AssertionsPanel: React.FC<AssertionsPanelProps> = ({
                 {/* Expected Value or Expression */}
                 {assertion.condition === 'evaluate' ? (
                   <div>
-                    <label className="text-xs font-medium mb-1 flex items-center gap-1" style={{ color: 'var(--text-primary)' }}>
+                    <label className="text-xs font-medium mb-1 flex items-center gap-1 text-foreground">
                       Expression
                       <div className="group relative" title="Click for help">
-                        <Info className="w-3 h-3 cursor-help" style={{ color: 'var(--text-muted)' }} />
+                        <Info className="w-3 h-3 cursor-help text-muted-foreground" />
                         <div 
-                          className="hidden group-hover:block fixed z-[9999] w-64 p-3 text-xs rounded border"
+                          className="hidden group-hover:block fixed z-[9999] w-64 p-3 text-xs rounded border bg-background translate-y-2"
                           style={{
-                            backgroundColor: 'var(--bg-primary)',
-                            borderColor: 'var(--border-color)',
-                            boxShadow: '0 4px 6px rgba(0,0,0,0.3)',
-                            transform: 'translateY(8px)'
+                            boxShadow: '0 4px 6px rgba(0,0,0,0.3)'
                           }}
                         >
-                          <p className="font-semibold mb-2" style={{ color: 'var(--text-primary)' }}>Available variables:</p>
-                          <ul className="space-y-1 font-mono text-xs" style={{ color: 'var(--text-secondary)' }}>
+                          <p className="font-semibold mb-2 text-foreground">Available variables:</p>
+                          <ul className="space-y-1 font-mono text-xs text-muted-foreground">
                             <li>• response.status</li>
                             <li>• response.headers</li>
                             <li>• response.body</li>
                             <li>• response.time</li>
                             <li>• response.size</li>
                           </ul>
-                          <p className="mt-2 text-xs pt-2 border-t" style={{ color: 'var(--text-muted)', borderColor: 'var(--border-color)' }}>Example: response.status === 200 && response.time &lt; 500</p>
+                          <p className="mt-2 text-xs pt-2 border-t text-muted-foreground">Example: response.status === 200 && response.time &lt; 500</p>
                         </div>
                       </div>
                     </label>
@@ -289,19 +248,12 @@ export const AssertionsPanel: React.FC<AssertionsPanelProps> = ({
                         updateAssertion(assertion.id, { expected: e.target.value })
                       }
                       placeholder="e.g., response.status === 200 && response.time < 500"
-                      className="w-full text-sm rounded-md border font-mono transition-colors"
-                      style={{
-                        backgroundColor: 'var(--bg-secondary)',
-                        borderColor: 'var(--border-color)',
-                        color: 'var(--text-primary)',
-                        height: '40px',
-                        padding: '10px 16px',
-                      }}
+                      className="w-full text-sm rounded-md border font-mono transition-colors bg-secondary text-foreground h-10 px-4"
                     />
                   </div>
                 ) : !['notExists', 'exists'].includes(assertion.condition) && (
                   <div>
-                    <label className="text-xs font-medium block mb-1" style={{ color: 'var(--text-primary)' }}>
+                    <label className="text-xs font-medium block mb-1 text-foreground">
                       Expected Value
                     </label>
                     <input
@@ -311,21 +263,14 @@ export const AssertionsPanel: React.FC<AssertionsPanelProps> = ({
                         updateAssertion(assertion.id, { expected: e.target.value })
                       }
                       placeholder="Enter expected value"
-                      className="w-full text-sm rounded-md border transition-colors"
-                      style={{
-                        backgroundColor: 'var(--bg-secondary)',
-                        borderColor: 'var(--border-color)',
-                        color: 'var(--text-primary)',
-                        height: '40px',
-                        padding: '10px 16px',
-                      }}
+                      className="w-full text-sm rounded-md border transition-colors bg-secondary text-foreground h-10 px-4"
                     />
                   </div>
                 )}
 
                 {/* Message */}
                 <div>
-                  <label className="text-xs font-medium block mb-1" style={{ color: 'var(--text-primary)' }}>
+                  <label className="text-xs font-medium block mb-1 text-foreground">
                     Message (Optional)
                   </label>
                   <input
@@ -335,14 +280,7 @@ export const AssertionsPanel: React.FC<AssertionsPanelProps> = ({
                       updateAssertion(assertion.id, { message: e.target.value })
                     }
                     placeholder="Custom failure message"
-                    className="w-full text-sm rounded-md border transition-colors"
-                    style={{
-                      backgroundColor: 'var(--bg-secondary)',
-                      borderColor: 'var(--border-color)',
-                      color: 'var(--text-primary)',
-                      height: '40px',
-                      padding: '10px 16px',
-                    }}
+                    className="w-full text-sm rounded-md border transition-colors bg-secondary text-foreground h-10 px-4"
                   />
                 </div>
               </div>
@@ -353,8 +291,7 @@ export const AssertionsPanel: React.FC<AssertionsPanelProps> = ({
 
       {assertions.length === 0 && (
         <div
-          className="p-3 text-xs text-center rounded-md"
-          style={{ backgroundColor: 'var(--bg-secondary)', color: 'var(--text-muted)' }}
+          className="p-3 text-xs text-center rounded-md bg-secondary text-muted-foreground"
         >
           No assertions yet. Click + to add one.
         </div>

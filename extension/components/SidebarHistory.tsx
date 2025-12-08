@@ -9,6 +9,7 @@ import CollectionsPanel from './CollectionsPanel';
 import CollectionRunnerPanel from './CollectionRunnerPanel';
 import platformAPI from '../utils/platformAPI';
 import ConfirmationPopup from './ConfirmationPopup';
+import { cn } from '@/lib/utils';
 import { useConfirmation } from '../hooks/useConfirmation';
 
 interface RequestHistory {
@@ -344,35 +345,21 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
   }
 
   return (
-    <div className="h-full flex flex-col" style={{ backgroundColor: 'var(--bg-secondary)', borderRightColor: 'var(--border-color)', borderRightWidth: '1px' }}>
+    <div className="h-full flex flex-col bg-card border-r border-border">
       {/* Mode Toggle */}
-      <div
-        className="flex items-center gap-1 px-2"
-        style={{ borderBottom: '1px solid var(--border-color)', height: '40px' }}
-      >
+      <div className="flex items-center gap-1 px-2 border-b h-[40px]">
         <button
           onClick={() => {
             setSidebarMode('history');
             setViewingCollection(null);
             onSidebarModeChange?.('history');
           }}
-          className="flex items-center gap-2 px-4 py-2 text-xs font-medium transition-all relative"
-          style={{
-            color: sidebarMode === 'history' ? '#60a5fa' : 'var(--text-muted)',
-            borderBottom: sidebarMode === 'history' ? '2px solid #60a5fa' : '2px solid transparent'
-          }}
-          onMouseEnter={(e) => {
-            if (sidebarMode !== 'history') {
-              e.currentTarget.style.color = 'var(--text-secondary)';
-              e.currentTarget.style.borderBottomColor = 'var(--border-color)';
-            }
-          }}
-          onMouseLeave={(e) => {
-            if (sidebarMode !== 'history') {
-              e.currentTarget.style.color = 'var(--text-muted)';
-              e.currentTarget.style.borderBottomColor = 'transparent';
-            }
-          }}
+          className={cn(
+            "flex items-center gap-2 px-4 py-2 text-xs font-medium transition-all relative border-b-2",
+            sidebarMode === 'history'
+              ? "text-blue-400 border-blue-400"
+              : "text-muted-foreground border-transparent hover:text-foreground hover:border-border"
+          )}
         >
           <Clock className="w-3.5 h-3.5" />
           History
@@ -383,23 +370,12 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
             setViewingCollection(null);
             onSidebarModeChange?.('collections');
           }}
-          className="flex items-center gap-2 px-4 py-2 text-xs font-medium transition-all relative"
-          style={{
-            color: sidebarMode === 'collections' ? '#60a5fa' : 'var(--text-muted)',
-            borderBottom: sidebarMode === 'collections' ? '2px solid #60a5fa' : '2px solid transparent'
-          }}
-          onMouseEnter={(e) => {
-            if (sidebarMode !== 'collections') {
-              e.currentTarget.style.color = 'var(--text-secondary)';
-              e.currentTarget.style.borderBottomColor = 'var(--border-color)';
-            }
-          }}
-          onMouseLeave={(e) => {
-            if (sidebarMode !== 'collections') {
-              e.currentTarget.style.color = 'var(--text-muted)';
-              e.currentTarget.style.borderBottomColor = 'transparent';
-            }
-          }}
+          className={cn(
+            "flex items-center gap-2 px-4 py-2 text-xs font-medium transition-all relative border-b-2",
+            sidebarMode === 'collections'
+              ? "text-blue-400 border-blue-400"
+              : "text-muted-foreground border-transparent hover:text-foreground hover:border-border"
+          )}
         >
           <Folder className="w-3.5 h-3.5" />
           Collections
@@ -483,12 +459,12 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
       {sidebarMode === 'history' && (
         <>
           {/* Header */}
-          <div className="px-3 py-3" style={{ borderBottomColor: 'var(--border-color)', borderBottomWidth: '1px' }}>
-            <h2 className="text-sm font-semibold mb-3" style={{ color: 'var(--text-primary)' }}>Recent Requests</h2>
+          <div className="px-3 py-3 border-b">
+            <h2 className="text-sm font-semibold mb-3 text-foreground">Recent Requests</h2>
         
         {/* Search */}
         <div className="relative">
-          <Search className="absolute left-2 top-1/2 transform -translate-y-1/2 w-3 h-3" style={{ color: 'var(--text-tertiary)' }} />
+          <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground" />
           <input
             type="text"
             placeholder="Search..."
@@ -504,26 +480,26 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
         {filteredHistory.length === 0 ? (
           <div className="h-full flex items-center justify-center p-4">
             <div className="text-center max-w-xs">
-              <Clock className="w-12 h-12 mx-auto mb-3" style={{ color: 'var(--text-muted)', opacity: 0.6 }} />
+              <Clock className="w-12 h-12 mx-auto mb-3 text-muted-foreground opacity-60" />
               {history.length === 0 ? (
                 <>
-                  <p className="text-sm font-medium mb-2" style={{ color: 'var(--text-primary)' }}>
+                  <p className="text-sm font-medium mb-2 text-foreground">
                     No Request History Yet
                   </p>
-                  <p className="text-xs leading-relaxed mb-3" style={{ color: 'var(--text-tertiary)' }}>
+                  <p className="text-xs leading-relaxed mb-3 text-muted-foreground">
                     Your API requests will appear here automatically. Get started by entering a URL and clicking Send.
                   </p>
-                  <div className="text-xs p-3 rounded" style={{ backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-muted)' }}>
+                  <div className="text-xs p-3 rounded bg-muted text-muted-foreground">
                     <p className="mb-1">💡 <strong>Quick Start:</strong></p>
                     <p>Try: https://api.mockly.codes/users</p>
                   </div>
                 </>
               ) : (
                 <>
-                  <p className="text-sm font-medium mb-2" style={{ color: 'var(--text-primary)' }}>
+                  <p className="text-sm font-medium mb-2 text-foreground">
                     No Matches Found
                   </p>
-                  <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
+                  <p className="text-xs text-muted-foreground">
                     No requests match "{searchTerm}". Try a different search term or clear the filter.
                   </p>
                 </>
@@ -568,36 +544,29 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
                           {group.mostRecent.response.status}
                         </span>
                         {showCount && (
-                          <span 
-                            className="text-xs px-1.5 py-0.5 rounded font-medium"
-                            style={{ 
-                              backgroundColor: 'var(--bg-primary)', 
-                              color: 'var(--text-primary)' 
-                            }}
-                          >
+                          <span className="text-xs px-1.5 py-0.5 rounded font-medium bg-background text-foreground">
                             ×{group.items.length}
                           </span>
                         )}
                       </div>
-                      <span className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
+                      <span className="text-xs text-muted-foreground">
                         {formatDate(group.mostRecent.timestamp)}
                       </span>
                     </div>
                     
-                    <div className="text-xs truncate mb-1 pr-6" style={{ color: 'var(--text-secondary)' }}>
+                    <div className="text-xs truncate mb-1 pr-6 text-foreground">
                       {group.mostRecent.request.url}
                     </div>
                     
                     {/* Show time and size for single requests */}
                     {!showCount && (
                       <div className="flex items-center justify-between">
-                        <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                        <div className="text-xs text-muted-foreground">
                           {group.mostRecent.response.time}ms · {(group.mostRecent.response.size / 1024).toFixed(1)}KB
                         </div>
                         <button
                           onClick={(e) => deleteGroup(group.items, e)}
-                          className="transition-colors hover:text-red-400 opacity-0 group-hover:opacity-100"
-                          style={{ color: 'var(--text-tertiary)' }}
+                          className="transition-colors hover:text-red-400 opacity-0 group-hover:opacity-100 text-muted-foreground"
                           title={showCount ? `Delete all ${group.items.length} requests` : 'Delete request'}
                         >
                           <Trash2 className="w-3 h-3" />
@@ -606,13 +575,12 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
                     )}
                     {showCount && (
                       <div className="flex items-center justify-between">
-                        <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                        <div className="text-xs text-muted-foreground">
                           {getAverage(group.items, 'time').toFixed(1)}ms · {(getAverage(group.items, 'size')/ 1024).toFixed(1)}KB
                         </div>
                       <button
                         onClick={(e) => deleteGroup(group.items, e)}
-                        className="absolute bottom-2 right-3 transition-colors hover:text-red-400 opacity-0 group-hover:opacity-100"
-                        style={{ color: 'var(--text-tertiary)' }}
+                        className="absolute bottom-2 right-3 transition-colors hover:text-red-400 opacity-0 group-hover:opacity-100 text-muted-foreground"
                         title={`Delete all ${group.items.length} requests`}
                       >
                         <Trash2 className="w-3 h-3" />
@@ -623,7 +591,7 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
 
                   {/* Expanded Items */}
                   {isExpanded && showCount && (
-                    <div style={{ backgroundColor: 'var(--bg-primary)' }}>
+                    <div className="bg-background">
                       {group.items.map((item, itemIndex) => (
                         <div
                           key={item.id}
@@ -652,21 +620,20 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
                                 {item.response.status}
                               </span>
                             </div>
-                            <span className="text-xs" style={{ color: 'var(--text-tertiary)' }}>
+                            <span className="text-xs text-muted-foreground">
                               {formatDate(item.timestamp)}
                             </span>
                           </div>
-                          <div className="text-xs truncate mb-1" style={{ color: 'var(--text-secondary)' }}>
+                          <div className="text-xs truncate mb-1 text-foreground">
                             {item.request.url}
                           </div>
                           <div className="flex items-center justify-between">
-                            <div className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                            <div className="text-xs text-muted-foreground">
                               {item.response.time}ms · {(item.response.size / 1024).toFixed(1)}KB
                             </div>
                             <button
                               onClick={(e) => deleteItem(item.id, e)}
-                              className="transition-colors hover:text-red-400 opacity-0 group-hover:opacity-100 flex-shrink-0"
-                              style={{ color: 'var(--text-muted)' }}
+                              className="transition-colors hover:text-red-400 opacity-0 group-hover:opacity-100 flex-shrink-0 text-muted-foreground"
                               onMouseEnter={(e) => {
                                 e.currentTarget.style.color = '#ef4444';
                               }}
@@ -683,7 +650,7 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
                     </div>
                   )}
 
-                  <div style={{ borderBottomColor: 'var(--border-color)', borderBottomWidth: '1px' }} />
+                  <div className="border-b" />
                 </div>
               );
             })}

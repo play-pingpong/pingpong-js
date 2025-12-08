@@ -2,6 +2,10 @@ import React from 'react';
 import { Settings, Trash2, Download, Upload, Save, RotateCcw, Info, Moon, Sun, Monitor, Shield, Key, Lock, Smartphone } from 'lucide-react';
 import toast from 'react-hot-toast';
 import CustomSelect from './CustomSelect';
+import { Button } from './ui/button';
+import { Card } from './ui/card';
+import { Label } from './ui/label';
+import { Input } from './ui/input';
 import { useTheme } from '../contexts/ThemeContext';
 import { usePassphrase } from '../contexts/PassphraseContext';
 import ConfirmationPopup from './ConfirmationPopup';
@@ -274,33 +278,33 @@ const SettingsPanel: React.FC = () => {
 
         {/* Request Defaults - Core settings for API requests */}
         <div className="mb-8">
-          <h3 className="text-md font-medium mb-4" style={{ color: 'var(--text-secondary)' }}>Request Defaults</h3>
-          <p className="text-xs mb-4" style={{ color: 'var(--text-muted)' }}>
+          <h3 className="text-md font-medium mb-4 text-muted-foreground">Request Defaults</h3>
+          <p className="text-xs mb-4 text-muted-foreground">
             Configure default behavior for new HTTP requests
           </p>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div>
-              <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
+              <Label className="text-sm font-medium mb-2 text-muted-foreground">
                 Request Timeout (ms)
-              </label>
-              <input
+              </Label>
+              <Input
                 type="number"
                 value={defaultTimeout}
                 onChange={(e) => setDefaultTimeout(Number(e.target.value))}
                 min="1000"
                 max="300000"
                 step="1000"
-                className="input-field w-full"
+                className="w-full"
               />
-              <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+              <p className="text-xs mt-1 text-muted-foreground">
                 Default timeout for HTTP requests (1-300 seconds)
               </p>
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
+              <Label className="text-sm font-medium mb-2 text-muted-foreground">
                 HTTP Version
-              </label>
+              </Label>
               <CustomSelect
                 value={defaultHttpVersion}
                 onChange={(value) => setDefaultHttpVersion(value as '1.1' | '2')}
@@ -310,15 +314,15 @@ const SettingsPanel: React.FC = () => {
                 ]}
                 className="w-full"
               />
-              <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+              <p className="text-xs mt-1 text-muted-foreground">
                 Default HTTP protocol version for new requests
               </p>
             </div>
 
             <div className="lg:col-span-2">
-              <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
+              <Label className="text-sm font-medium mb-2 text-muted-foreground">
                 User-Agent
-              </label>
+              </Label>
               <CustomSelect
                 value={defaultUserAgent}
                 onChange={setDefaultUserAgent}
@@ -331,17 +335,17 @@ const SettingsPanel: React.FC = () => {
                 ]}
                 className="w-full"
               />
-              <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+              <p className="text-xs mt-1 text-muted-foreground">
                 Default User-Agent header for new requests
               </p>
             </div>
 
             <div className="flex items-center justify-between">
               <div className="flex-1 mr-4">
-                <label className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>
+                <Label className="text-sm font-medium text-muted-foreground">
                   Follow Redirects
-                </label>
-                <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                </Label>
+                <p className="text-xs text-muted-foreground">
                   Automatically follow HTTP 3xx redirects by default
                 </p>
               </div>
@@ -359,17 +363,17 @@ const SettingsPanel: React.FC = () => {
 
         {/* History & Storage - Settings related to request history */}
         <div className="mb-8">
-          <h3 className="text-md font-medium mb-4" style={{ color: 'var(--text-secondary)' }}>History & Storage</h3>
-          <p className="text-xs mb-4" style={{ color: 'var(--text-muted)' }}>
+          <h3 className="text-md font-medium mb-4 text-muted-foreground">History & Storage</h3>
+          <p className="text-xs mb-4 text-muted-foreground">
             Manage how request history is saved and retained
           </p>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div className="flex items-center justify-between">
               <div className="flex-1 mr-4">
-                <label className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>
+                <Label className="text-sm font-medium text-muted-foreground">
                   Auto-save history
-                </label>
-                <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                </Label>
+                <p className="text-xs text-muted-foreground">
                   Automatically save requests for later reference
                 </p>
               </div>
@@ -384,19 +388,19 @@ const SettingsPanel: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
+              <Label className="text-sm font-medium mb-2 text-muted-foreground">
                 Maximum History Items
-              </label>
-              <input
+              </Label>
+              <Input
                 type="number"
                 value={maxHistoryItems}
                 onChange={(e) => setMaxHistoryItems(Number(e.target.value))}
                 min="10"
                 max="1000"
                 step="10"
-                className="input-field w-full"
+                className="w-full"
               />
-              <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+              <p className="text-xs mt-1 text-muted-foreground">
                 Older requests will be automatically removed
               </p>
             </div>
@@ -405,15 +409,15 @@ const SettingsPanel: React.FC = () => {
 
         {/* Appearance & Display - UI and visual preferences */}
         <div className="mb-8">
-          <h3 className="text-md font-medium mb-4" style={{ color: 'var(--text-secondary)' }}>Appearance & Display</h3>
-          <p className="text-xs mb-4" style={{ color: 'var(--text-muted)' }}>
+          <h3 className="text-md font-medium mb-4 text-muted-foreground">Appearance & Display</h3>
+          <p className="text-xs mb-4 text-muted-foreground">
             Customize the interface and visual presentation
           </p>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div>
-              <label className="block text-sm font-medium mb-3" style={{ color: 'var(--text-secondary)' }}>
+              <Label className="text-sm font-medium mb-3 text-muted-foreground">
                 Theme
-              </label>
+              </Label>
               <CustomSelect
                 value={mode}
                 onChange={(value) => {
@@ -427,15 +431,15 @@ const SettingsPanel: React.FC = () => {
                 ]}
                 className="w-full"
               />
-              <p className="text-xs mt-2" style={{ color: 'var(--text-muted)' }}>
+              <p className="text-xs mt-2 text-muted-foreground">
                 System will use your OS theme preference
               </p>
             </div>
 
             <div>
-              <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
+              <Label className="text-sm font-medium mb-2 text-muted-foreground">
                 Headers View Format
-              </label>
+              </Label>
               <CustomSelect
                 value={headersViewFormat}
                 onChange={(value) => setHeadersViewFormat(value as 'list' | 'table')}
@@ -445,17 +449,17 @@ const SettingsPanel: React.FC = () => {
                 ]}
                 className="w-full"
               />
-              <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+              <p className="text-xs mt-1 text-muted-foreground">
                 Choose how to display response headers
               </p>
             </div>
 
             <div className="flex items-center justify-between">
               <div className="flex-1 mr-4">
-                <label className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>
+                <Label className="text-sm font-medium text-muted-foreground">
                   Show response time
-                </label>
-                <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                </Label>
+                <p className="text-xs text-muted-foreground">
                   Display request duration in response panel
                 </p>
               </div>
@@ -471,10 +475,10 @@ const SettingsPanel: React.FC = () => {
 
             <div className="flex items-center justify-between">
               <div className="flex-1 mr-4">
-                <label className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>
+                <Label className="text-sm font-medium text-muted-foreground">
                   Show request size
-                </label>
-                <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                </Label>
+                <p className="text-xs text-muted-foreground">
                   Display response size information
                 </p>
               </div>
@@ -493,53 +497,54 @@ const SettingsPanel: React.FC = () => {
 
         {/* Security & Privacy - Encryption and data protection */}
         <div className="mb-8">
-          <h3 className="text-md font-medium mb-4 flex items-center gap-2" style={{ color: 'var(--text-secondary)' }}>
+          <h3 className="text-md font-medium mb-4 flex items-center gap-2 text-muted-foreground">
             <Shield className="w-5 h-5 text-green-500" />
             Security & Privacy
           </h3>
-          <p className="text-xs mb-4" style={{ color: 'var(--text-muted)' }}>
+          <p className="text-xs mb-4 text-muted-foreground">
             Protect your sensitive data with encryption
           </p>
           
           {/* Passphrase Management */}
-          <div className="mb-4 p-4 rounded-lg" style={{ backgroundColor: 'var(--bg-secondary)' }}>
+          <Card className="mb-4 p-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <Lock className={`w-5 h-5 ${isPassphraseSet ? 'text-green-500' : 'text-gray-500'}`} />
                 <div>
-                  <p className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
+                  <p className="text-sm font-medium text-foreground">
                     Passphrase Encryption
                   </p>
-                  <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                  <p className="text-xs mt-0.5 text-muted-foreground">
                     {isPassphraseSet ? 'Your history is encrypted with your passphrase' : 'Set a passphrase to encrypt your history'}
                   </p>
                 </div>
               </div>
               <div className="flex gap-2">
                 {!isPassphraseSet ? (
-                  <button
+                  <Button
                     onClick={() => {
                       setPassphraseMode('setup');
                       setShowPassphraseModal(true);
                     }}
-                    className="btn-primary text-sm px-4 py-2"
+                    className="text-sm px-4 py-2"
                   >
                     <Key className="w-4 h-4 inline mr-1" />
                     Set Passphrase
-                  </button>
+                  </Button>
                 ) : (
-                  <button
+                  <Button
                     onClick={handleRemovePassphrase}
-                    className="btn-secondary text-sm px-4 py-2"
+                    variant="secondary"
+                    className="text-sm px-4 py-2"
                   >
                     Remove
-                  </button>
+                  </Button>
                 )}
               </div>
             </div>
-          </div>
+          </Card>
           
-          <div className="space-y-3 p-4 rounded-lg" style={{ backgroundColor: 'var(--bg-secondary)' }}>
+          <Card className="space-y-3 p-4">
             <div className="flex items-start gap-3">
               <div className="mt-0.5">
                 <svg className="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -547,10 +552,10 @@ const SettingsPanel: React.FC = () => {
                 </svg>
               </div>
               <div>
-                <p className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
+                <p className="text-sm font-medium text-foreground">
                   Your data is encrypted
                 </p>
-                <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+                <p className="text-xs mt-1 text-muted-foreground">
                   All request history including API keys, tokens, and passwords are encrypted using AES-256-GCM before storage. Your data is as secure as your browser itself.
                 </p>
               </div>
@@ -562,10 +567,10 @@ const SettingsPanel: React.FC = () => {
                 </svg>
               </div>
               <div>
-                <p className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
+                <p className="text-sm font-medium text-foreground">
                   Export protection
                 </p>
-                <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+                <p className="text-xs mt-1 text-muted-foreground">
                   When exporting data, all sensitive information (API keys, tokens, passwords) is automatically masked to prevent accidental exposure.
                 </p>
               </div>
@@ -577,24 +582,24 @@ const SettingsPanel: React.FC = () => {
                 </svg>
               </div>
               <div>
-                <p className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
+                <p className="text-sm font-medium text-foreground">
                   Local storage only
                 </p>
-                <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+                <p className="text-xs mt-1 text-muted-foreground">
                   All data stays in your browser's local storage. Nothing is sent to external servers or cloud services.
                 </p>
               </div>
             </div>
-          </div>
+          </Card>
         </div>
 
         {/* Developer Options */}
         <div className="mb-8">
-          <h3 className="text-md font-medium mb-4" style={{ color: 'var(--text-secondary)' }}>Developer Options</h3>
-          <div className="flex items-center justify-between p-3 rounded-md" style={{ backgroundColor: 'var(--bg-tertiary)' }}>
+          <h3 className="text-md font-medium mb-4 text-muted-foreground">Developer Options</h3>
+          <Card className="flex items-center justify-between p-3">
             <div>
-              <label className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>Debug Mode</label>
-              <p className="text-xs mt-0.5" style={{ color: 'var(--text-muted)' }}>Enable detailed console logging for troubleshooting</p>
+              <Label className="text-sm font-medium text-foreground">Debug Mode</Label>
+              <p className="text-xs mt-0.5 text-muted-foreground">Enable detailed console logging for troubleshooting</p>
             </div>
             <input
               type="checkbox"
@@ -620,64 +625,68 @@ const SettingsPanel: React.FC = () => {
               className="w-4 h-4 rounded cursor-pointer"
               style={{ accentColor: 'var(--accent-color)' }}
             />
-          </div>
+          </Card>
         </div>
 
         {/* Data Management - Import, export, and clear data */}
         <div className="mb-8">
-          <h3 className="text-md font-medium mb-4" style={{ color: 'var(--text-secondary)' }}>Data Management</h3>
-          <p className="text-xs mb-4" style={{ color: 'var(--text-muted)' }}>
+          <h3 className="text-md font-medium mb-4 text-muted-foreground">Data Management</h3>
+          <p className="text-xs mb-4 text-muted-foreground">
             Import, export, or clear your data
           </p>
           <div className="flex justify-between items-center gap-3">
             <div className="flex gap-3">
-              <button
+              <Button
                 onClick={exportData}
-                className="flex items-center justify-center gap-2 btn-secondary"
+                variant="secondary"
+                className="flex items-center justify-center gap-2"
               >
                 <Download className="w-4 h-4" />
                 Export Data
-              </button>
-              <label className="flex items-center justify-center gap-2 btn-secondary cursor-pointer">
-                <Upload className="w-4 h-4" />
-                Import Data
+              </Button>
+              <Label className="flex items-center justify-center gap-2 cursor-pointer">
+                <Button variant="secondary" className="flex items-center gap-2">
+                  <Upload className="w-4 h-4" />
+                  Import Data
+                </Button>
                 <input
                   type="file"
                   accept=".json"
                   onChange={importData}
                   className="hidden"
                 />
-              </label>
+              </Label>
             </div>
             
-            <button
+            <Button
               onClick={clearAllData}
-              className="flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-md transition-colors"
+              variant="destructive"
+              className="flex items-center gap-2"
             >
               <Trash2 className="w-4 h-4" />
               Clear All Data
-            </button>
+            </Button>
           </div>
         </div>
 
         {/* PWA Installation - Progressive Web App (Hidden by feature flag) */}
         {FEATURES.PWA_INSTALLATION && (
           <div className="mb-8">
-            <h3 className="text-md font-medium mb-4" style={{ color: 'var(--text-secondary)' }}>Progressive Web App</h3>
-            <p className="text-xs mb-4" style={{ color: 'var(--text-muted)' }}>
+            <h3 className="text-md font-medium mb-4 text-muted-foreground">Progressive Web App</h3>
+            <p className="text-xs mb-4 text-muted-foreground">
               Install PingPong as a standalone app that works offline and across all browsers
             </p>
-            <div className="p-4 rounded-lg" style={{ backgroundColor: 'var(--bg-tertiary)', borderColor: 'var(--border-color)', borderWidth: '1px' }}>
+            <Card className="p-4 border">
               <div className="flex items-start gap-3 mb-4">
                 <Smartphone className="w-5 h-5 text-blue-500 flex-shrink-0 mt-0.5" />
                 <div className="flex-1">
-                  <h4 className="text-sm font-medium mb-2" style={{ color: 'var(--text-primary)' }}>
+                  <h4 className="text-sm font-medium mb-2 text-foreground">
                     Install as Standalone App
                   </h4>
-                  <p className="text-xs mb-3" style={{ color: 'var(--text-muted)' }}>
+                  <p className="text-xs mb-3 text-muted-foreground">
                     Get the same powerful features in a standalone app that:
                   </p>
-                  <ul className="text-xs space-y-1 mb-3" style={{ color: 'var(--text-muted)' }}>
+                  <ul className="text-xs space-y-1 mb-3 text-muted-foreground">
                     <li>✅ Works offline after first visit</li>
                     <li>✅ Opens in its own window (no browser UI)</li>
                     <li>✅ Auto-updates when online</li>
@@ -686,59 +695,61 @@ const SettingsPanel: React.FC = () => {
                 </div>
               </div>
               <div className="flex gap-3">
-                <button
+                <Button
                   onClick={async () => {
                     // Reset the dismissed flag and reload
                     await platformAPI.storage.set({ 'pwa-install-banner-dismissed': false });
                     window.location.reload();
                   }}
-                  className="flex items-center gap-2 btn-primary text-sm"
+                  className="flex items-center gap-2 text-sm"
                 >
                   <Smartphone className="w-4 h-4" />
                   Show Install Banner
-                </button>
-                <button
+                </Button>
+                <Button
                   onClick={() => {
                     platformAPI.tabs.create({ url: 'https://app.pingpong.codes' });
                   }}
-                  className="flex items-center gap-2 btn-secondary text-sm"
+                  variant="secondary"
+                  className="flex items-center gap-2 text-sm"
                 >
                   Open PWA
-                </button>
+                </Button>
               </div>
-            </div>
+            </Card>
           </div>
         )}
 
         {/* Actions */}
-        <div className="flex gap-3 pt-6 mt-8" style={{ borderTopColor: 'var(--border-color)', borderTopWidth: '1px' }}>
-          <button
+        <div className="flex gap-3 pt-6 mt-8 border-t">
+          <Button
             onClick={saveSettings}
-            className="flex items-center gap-2 btn-primary"
+            className="flex items-center gap-2"
           >
             <Save className="w-4 h-4" />
             Save Settings
-          </button>
-          <button
+          </Button>
+          <Button
             onClick={resetSettings}
-            className="flex items-center gap-2 btn-secondary"
+            variant="secondary"
+            className="flex items-center gap-2"
           >
             <RotateCcw className="w-4 h-4" />
             Reset to Defaults
-          </button>
+          </Button>
         </div>
 
         {/* About */}
-        <div className="pt-6 mt-6" style={{ borderTopColor: 'var(--border-color)', borderTopWidth: '1px' }}>
+        <div className="pt-6 mt-6 border-t">
           <div className="flex items-start gap-3">
             <Info className="w-5 h-5 text-primary-500 mt-0.5" />
             <div>
-              <h4 className="font-medium" style={{ color: 'var(--text-secondary)' }}>About PingPong</h4>
-              <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>
+              <h4 className="font-medium text-muted-foreground">About PingPong</h4>
+              <p className="text-sm mt-1 text-muted-foreground">
                 A powerful API testing tool built for developers. Test HTTP requests,
                 inspect responses, and manage your API workflow efficiently.
               </p>
-              <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
+              <p className="text-xs mt-1 text-muted-foreground">
                 © {new Date().getFullYear()} <span className="text-white font-semibold">PingPong</span> — All rights reserved. Crafted by <a href="https://0xdps.xyz" target="_blank" rel="noopener noreferrer" className="text-primary-500 underline hover:text-primary-400">0xdps</a>
               </p>
             </div>

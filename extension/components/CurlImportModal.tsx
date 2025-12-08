@@ -47,17 +47,16 @@ const CurlImportModal: React.FC<CurlImportModalProps> = ({ isOpen, onClose, onIm
       className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm p-4"
       onClick={handleBackdropClick}
     >
-      <div className="bg-gray-800 rounded-lg shadow-xl max-w-2xl w-full transform transition-all" style={{ backgroundColor: 'var(--bg-secondary)' }}>
+      <div className="bg-secondary rounded-lg shadow-xl max-w-2xl w-full transform transition-all">
         {/* Header */}
-        <div className="flex items-center justify-between p-6" style={{ borderBottomColor: 'var(--border-color)', borderBottomWidth: '1px' }}>
+        <div className="flex items-center justify-between p-6 border-b">
           <div className="flex items-center gap-3">
             <Download className="w-5 h-5 text-primary-400" />
-            <h2 className="text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>Import curl Command</h2>
+            <h2 className="text-lg font-semibold text-foreground">Import curl Command</h2>
           </div>
           <button
             onClick={onClose}
-            className="transition-colors hover:opacity-70"
-            style={{ color: 'var(--text-tertiary)' }}
+            className="transition-colors hover:opacity-70 text-muted-foreground"
           >
             <X className="w-5 h-5" />
           </button>
@@ -66,7 +65,7 @@ const CurlImportModal: React.FC<CurlImportModalProps> = ({ isOpen, onClose, onIm
         {/* Content */}
         <div className="p-6 space-y-4">
           <div>
-            <label className="block text-sm font-medium mb-2" style={{ color: 'var(--text-secondary)' }}>
+            <label className="block text-sm font-medium mb-2 text-foreground">
               Paste your curl command
             </label>
             <textarea
@@ -75,16 +74,16 @@ const CurlImportModal: React.FC<CurlImportModalProps> = ({ isOpen, onClose, onIm
               placeholder="Example: curl -X GET 'https://api.mockly.codes/users?id=123' -H 'Authorization: Bearer token' -H 'Content-Type: application/json'"
               className="textarea-field h-40"
             />
-            <p className="text-xs mt-2" style={{ color: 'var(--text-muted)' }}>
+            <p className="text-xs mt-2 text-muted-foreground">
               Supports: URL, Method (-X), Headers (-H), Query parameters, Request body (-d), Basic auth (-u)
             </p>
           </div>
 
           {/* Preview */}
           {curlText && (
-            <div className="rounded p-4" style={{ backgroundColor: 'var(--bg-primary)', borderColor: 'var(--border-color)', borderWidth: '1px' }}>
-              <p className="text-xs mb-2" style={{ color: 'var(--text-tertiary)' }}>Preview:</p>
-              <div className="text-xs space-y-1 font-mono" style={{ color: 'var(--text-secondary)' }}>
+            <div className="rounded p-4 bg-background border">
+              <p className="text-xs mb-2 text-muted-foreground">Preview:</p>
+              <div className="text-xs space-y-1 font-mono text-foreground">
                 {(() => {
                   try {
                     const parsed = parseCurl(curlText);
@@ -113,11 +112,10 @@ const CurlImportModal: React.FC<CurlImportModalProps> = ({ isOpen, onClose, onIm
         </div>
 
         {/* Actions */}
-        <div className="flex items-center justify-end gap-3 p-6" style={{ backgroundColor: 'var(--bg-secondary)', borderTopColor: 'var(--border-color)', borderTopWidth: '1px' }}>
+        <div className="flex items-center justify-end gap-3 p-6 bg-secondary border-t">
           <button
             onClick={onClose}
-            className="px-4 py-2 text-sm font-medium rounded-md transition-colors"
-            style={{ backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-primary)' }}
+            className="px-4 py-2 text-sm font-medium rounded-md transition-colors bg-muted text-foreground hover:bg-muted/80"
           >
             Cancel
           </button>

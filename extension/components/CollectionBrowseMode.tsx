@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Collection, SavedRequest } from 'pingpong-core';
 import { Plus, ChevronRight } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 interface CollectionBrowseModeProps {
   collection: Collection;
@@ -50,22 +51,19 @@ export const CollectionBrowseMode: React.FC<CollectionBrowseModeProps> = ({
   };
 
   return (
-    <div className="h-full flex flex-col" style={{ backgroundColor: 'var(--bg-primary)' }}>
+    <div className="h-full flex flex-col bg-background">
       {/* Header */}
-      <div 
-        className="flex-shrink-0 px-4 py-3 border-b"
-        style={{ borderColor: 'var(--border-color)' }}
-      >
+      <div className="flex-shrink-0 px-4 py-3 border-b">
         <div className="flex items-center justify-between mb-2">
-          <h2 className="text-lg font-semibold" style={{ color: 'var(--text-primary)' }}>
+          <h2 className="text-lg font-semibold text-foreground">
             {collection.name}
           </h2>
-          <span className="text-xs px-2 py-1 rounded" style={{ backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-muted)' }}>
+          <span className="text-xs px-2 py-1 rounded bg-muted text-muted-foreground">
             {requests.length} request{requests.length !== 1 ? 's' : ''}
           </span>
         </div>
         {collection.description && (
-          <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+          <p className="text-xs text-muted-foreground">
             {collection.description}
           </p>
         )}
@@ -75,24 +73,12 @@ export const CollectionBrowseMode: React.FC<CollectionBrowseModeProps> = ({
       <div className="flex-1 overflow-y-auto">
         {/* Add Request Button */}
         <div
-          className="mx-4 my-3 px-4 py-3 rounded-md border-2 border-dashed cursor-pointer transition-all"
-          style={{ 
-            borderColor: 'var(--border-color)',
-            backgroundColor: 'transparent'
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.borderColor = '#60a5fa';
-            e.currentTarget.style.backgroundColor = 'rgba(96, 165, 250, 0.05)';
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.borderColor = 'var(--border-color)';
-            e.currentTarget.style.backgroundColor = 'transparent';
-          }}
+          className="mx-4 my-3 px-4 py-3 rounded-md border-2 border-dashed border-border cursor-pointer transition-all hover:border-blue-400 hover:bg-blue-400/5"
           onClick={onAddRequest}
         >
           <div className="flex items-center justify-center gap-2">
-            <Plus className="w-4 h-4" style={{ color: 'var(--text-muted)' }} />
-            <span className="text-sm font-medium" style={{ color: 'var(--text-muted)' }}>
+            <Plus className="w-4 h-4 text-muted-foreground" />
+            <span className="text-sm font-medium text-muted-foreground">
               Add Request
             </span>
           </div>
@@ -101,10 +87,10 @@ export const CollectionBrowseMode: React.FC<CollectionBrowseModeProps> = ({
         {/* Requests */}
         {requests.length === 0 ? (
           <div className="p-8 text-center">
-            <p className="text-sm" style={{ color: 'var(--text-muted)' }}>
+            <p className="text-sm text-muted-foreground">
               No requests in this collection yet
             </p>
-            <p className="text-xs mt-2" style={{ color: 'var(--text-tertiary)' }}>
+            <p className="text-xs mt-2 text-muted-foreground">
               Click "Add Request" above to create your first request
             </p>
           </div>
@@ -113,21 +99,12 @@ export const CollectionBrowseMode: React.FC<CollectionBrowseModeProps> = ({
             {requests.map((request) => (
               <div
                 key={request.id}
-                className="group px-4 py-3 rounded-md cursor-pointer transition-all"
-                style={{
-                  backgroundColor: selectedRequestId === request.id ? 'var(--bg-tertiary)' : 'transparent',
-                  borderLeft: selectedRequestId === request.id ? '3px solid #60a5fa' : '3px solid transparent'
-                }}
-                onMouseEnter={(e) => {
-                  if (selectedRequestId !== request.id) {
-                    e.currentTarget.style.backgroundColor = 'var(--bg-secondary)';
-                  }
-                }}
-                onMouseLeave={(e) => {
-                  if (selectedRequestId !== request.id) {
-                    e.currentTarget.style.backgroundColor = 'transparent';
-                  }
-                }}
+                className={cn(
+                  "group px-4 py-3 rounded-md cursor-pointer transition-all border-l-[3px]",
+                  selectedRequestId === request.id
+                    ? "bg-muted border-l-blue-400"
+                    : "border-l-transparent hover:bg-secondary"
+                )}
                 onClick={() => onSelectRequest(request)}
               >
                 <div className="flex items-center justify-between">
@@ -142,17 +119,16 @@ export const CollectionBrowseMode: React.FC<CollectionBrowseModeProps> = ({
                       >
                         {request.method}
                       </span>
-                      <span className="text-sm font-medium truncate" style={{ color: 'var(--text-primary)' }}>
+                      <span className="text-sm font-medium truncate text-foreground">
                         {request.name}
                       </span>
                     </div>
-                    <p className="text-xs truncate pl-0.5" style={{ color: 'var(--text-muted)' }}>
+                    <p className="text-xs truncate pl-0.5 text-muted-foreground">
                       {request.url}
                     </p>
                   </div>
                   <ChevronRight 
-                    className="w-4 h-4 flex-shrink-0 ml-2 opacity-0 group-hover:opacity-100 transition-opacity" 
-                    style={{ color: 'var(--text-muted)' }} 
+                    className="w-4 h-4 flex-shrink-0 ml-2 opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground" 
                   />
                 </div>
               </div>

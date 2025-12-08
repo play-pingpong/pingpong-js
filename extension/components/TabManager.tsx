@@ -11,6 +11,7 @@ import { RequestData, ResponseData } from '../pages/App';
 import { Collection } from 'pingpong-core';
 import platformAPI from '../utils/platformAPI';
 import { debugLog, errorLog } from '../utils/debug';
+import { cn } from '@/lib/utils';
 
 interface Tab {
   id: string;
@@ -815,16 +816,7 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
   return (
     <div className="flex flex-col h-full">
       {/* Tab Bar - Enhanced VS Code style */}
-      <div 
-        className="flex items-center px-2 select-none" 
-        style={{ 
-          backgroundColor: 'var(--bg-secondary)', 
-          borderBottomColor: 'var(--border-color)', 
-          borderBottomWidth: '1px', 
-          height: '40px',
-          boxShadow: '0 1px 0 rgba(0, 0, 0, 0.05)'
-        }}
-      >
+      <div className="flex items-center px-2 select-none bg-secondary border-b h-[40px] shadow-[0_1px_0_rgba(0,0,0,0.05)]">
         <div className="flex items-center gap-0.5 overflow-x-auto scrollbar-thin">
           {tabs.map(tab => {
             const fullTitle = tab.requestData.url 
@@ -845,49 +837,26 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
                 onDragLeave={handleTabDragLeave}
                 onDrop={(e) => handleTabDrop(e, tab.id)}
                 onDragEnd={handleTabDragEnd}
-                className="flex items-center gap-2 cursor-pointer group relative transition-all duration-150"
-                style={{
-                  width: '180px',
-                  height: '32px',
-                  padding: '0 12px',
-                  borderRadius: '6px 6px 0 0',
-                  backgroundColor: isActive ? 'var(--bg-primary)' : 'transparent',
-                  color: isActive ? 'var(--text-primary)' : 'var(--text-muted)',
-                  border: isActive ? '1px solid var(--border-color)' : '1px solid transparent',
-                  borderBottom: isActive ? '1px solid var(--bg-primary)' : '1px solid transparent',
-                  marginBottom: '-1px',
-                  boxShadow: isActive ? '0 -2px 4px rgba(0, 0, 0, 0.05)' : 'none',
-                  opacity: isDragging ? 0.5 : 1,
-                  borderLeft: isDragOver ? '2px solid #60a5fa' : undefined,
-                  transform: isDragging ? 'scale(0.95)' : 'scale(1)',
-                }}
+                className={cn(
+                  "flex items-center gap-2 cursor-pointer group relative transition-all duration-150",
+                  "w-[180px] h-[32px] px-3 rounded-t-md -mb-px",
+                  isActive
+                    ? "bg-background text-foreground border border-border border-b-background shadow-[0_-2px_4px_rgba(0,0,0,0.05)]"
+                    : "border border-transparent border-b-transparent hover:bg-muted hover:text-foreground",
+                  isDragging && "opacity-50 scale-95",
+                  isDragOver && "border-l-2 border-l-blue-400"
+                )}
                 onClick={() => setActiveTabId(tab.id)}
                 onContextMenu={(e) => {
                   e.preventDefault();
                   setContextMenu({ x: e.clientX, y: e.clientY, tabId: tab.id });
-                }}
-                onMouseEnter={(e) => {
-                  if (!isActive) {
-                    e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
-                    e.currentTarget.style.color = 'var(--text-secondary)';
-                  }
-                }}
-                onMouseLeave={(e) => {
-                  if (!isActive) {
-                    e.currentTarget.style.backgroundColor = 'transparent';
-                    e.currentTarget.style.color = 'var(--text-muted)';
-                  }
                 }}
                 title={fullTitle}
               >
                 {/* Unsaved changes indicator - positioned better */}
                 {tabHasUnsavedChanges && (
                   <div 
-                    className="w-2 h-2 rounded-full flex-shrink-0" 
-                    style={{ 
-                      backgroundColor: '#f59e0b',
-                      boxShadow: '0 0 4px rgba(245, 158, 11, 0.4)'
-                    }}
+                    className="w-2 h-2 rounded-full flex-shrink-0 bg-yellow-500 shadow-[0_0_4px_rgba(245,158,11,0.4)]" 
                     title="Unsaved changes"
                   />
                 )}
@@ -903,20 +872,10 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
                       e.stopPropagation();
                       closeTab(tab.id);
                     }}
-                    className={`rounded p-1 transition-all duration-150 ${
-                      isActive ? 'opacity-60 hover:opacity-100' : 'opacity-0 group-hover:opacity-60 group-hover:hover:opacity-100'
-                    }`}
-                    style={{ 
-                      color: 'var(--text-tertiary)',
-                    }}
-                    onMouseEnter={(e) => { 
-                      e.currentTarget.style.backgroundColor = 'var(--bg-hover)'; 
-                      e.currentTarget.style.color = 'var(--text-primary)';
-                    }}
-                    onMouseLeave={(e) => { 
-                      e.currentTarget.style.backgroundColor = 'transparent'; 
-                      e.currentTarget.style.color = 'var(--text-tertiary)';
-                    }}
+                    className={cn(
+                      "rounded p-1 transition-all duration-150 text-muted-foreground hover:bg-muted hover:text-foreground",
+                      isActive ? "opacity-60 hover:opacity-100" : "opacity-0 group-hover:opacity-60 group-hover:hover:opacity-100"
+                    )}
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -928,21 +887,7 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
           {/* New tab button */}
           <button
             onClick={addNewTab}
-            className="flex items-center justify-center rounded transition-all duration-150"
-            style={{ 
-              color: 'var(--text-muted)',
-              width: '28px',
-              height: '28px',
-              marginLeft: '4px'
-            }}
-            onMouseEnter={(e) => { 
-              e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)'; 
-              e.currentTarget.style.color = 'var(--text-primary)'; 
-            }}
-            onMouseLeave={(e) => { 
-              e.currentTarget.style.backgroundColor = 'transparent'; 
-              e.currentTarget.style.color = 'var(--text-muted)'; 
-            }}
+            className="flex items-center justify-center rounded transition-all duration-150 w-7 h-7 ml-1 text-muted-foreground hover:bg-muted hover:text-foreground"
             title="New Tab (⌘T)"
           >
             <Plus className="w-4 h-4" />
@@ -1024,24 +969,11 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
         return (
           <>
             <div 
-              className="fixed inset-0 z-40"
+              className="fixed inset-0 z-40 bg-black/30"
               onClick={handleRenameCancel}
-              style={{ backgroundColor: 'rgba(0, 0, 0, 0.3)' }}
             />
-            <div
-              className="fixed z-50 rounded-md shadow-2xl"
-              style={{
-                left: '50%',
-                top: '50%',
-                transform: 'translate(-50%, -50%)',
-                minWidth: '300px',
-                backgroundColor: 'var(--bg-secondary)',
-                border: '1px solid var(--border-color)',
-                boxShadow: '0 10px 40px rgba(0, 0, 0, 0.4)',
-                padding: '20px'
-              }}
-            >
-              <h3 className="text-lg font-semibold mb-4" style={{ color: 'var(--text-primary)' }}>
+            <div className="fixed z-50 rounded-md left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 min-w-[300px] bg-secondary border p-5 shadow-[0_10px_40px_rgba(0,0,0,0.4)]">
+              <h3 className="text-lg font-semibold mb-4 text-foreground">
                 Rename Tab
               </h3>
               <input
@@ -1058,54 +990,25 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
                     handleRenameCancel();
                   }
                 }}
-                className="w-full px-3 py-2 rounded text-sm"
-                style={{
-                  backgroundColor: 'var(--bg-primary)',
-                  color: 'var(--text-primary)',
-                  border: '1px solid var(--border-color)',
-                  outline: 'none'
-                }}
+                className="w-full px-3 py-2 rounded text-sm bg-background text-foreground border outline-none"
                 onFocus={(e) => e.target.select()}
               />
               <div className="flex justify-end gap-2 mt-4">
                 <button
                   onClick={handleRenameCancel}
-                  className="px-4 py-2 rounded text-sm transition-colors"
-                  style={{
-                    backgroundColor: 'transparent',
-                    color: 'var(--text-secondary)',
-                    border: '1px solid var(--border-color)'
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.backgroundColor = 'transparent';
-                  }}
+                  className="px-4 py-2 rounded text-sm transition-colors bg-transparent text-foreground border hover:bg-muted"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleRenameSubmit}
                   disabled={!renameValue.trim()}
-                  className="px-4 py-2 rounded text-sm transition-colors"
-                  style={{
-                    backgroundColor: renameValue.trim() ? '#60a5fa' : 'var(--bg-tertiary)',
-                    color: renameValue.trim() ? '#ffffff' : 'var(--text-muted)',
-                    border: 'none',
-                    cursor: renameValue.trim() ? 'pointer' : 'not-allowed',
-                    opacity: renameValue.trim() ? 1 : 0.5
-                  }}
-                  onMouseEnter={(e) => {
-                    if (renameValue.trim()) {
-                      e.currentTarget.style.backgroundColor = '#3b82f6';
-                    }
-                  }}
-                  onMouseLeave={(e) => {
-                    if (renameValue.trim()) {
-                      e.currentTarget.style.backgroundColor = '#60a5fa';
-                    }
-                  }}
+                  className={cn(
+                    "px-4 py-2 rounded text-sm transition-colors border-none",
+                    renameValue.trim()
+                      ? "bg-blue-400 hover:bg-blue-500 text-white cursor-pointer"
+                      : "bg-muted text-muted-foreground cursor-not-allowed opacity-50"
+                  )}
                 >
                   Rename
                 </button>
@@ -1159,36 +1062,21 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
           {/* VS Code-style Resizer */}
           {isLargeScreen && (
             <div
-              className="cursor-col-resize group relative flex items-center justify-center select-none"
-              style={{
-                width: '2px',
-                minWidth: '2px',
-                backgroundColor: 'transparent',
-                position: 'relative'
-              }}
+              className="cursor-col-resize group relative flex items-center justify-center select-none w-[2px] min-w-[2px] bg-transparent"
               onMouseDown={handleResizeStart}
               onTouchStart={handleResizeStart}
             >
               {/* Inner highlight line */}
               <div
-                className="absolute inset-y-0 left-1/2 transform -translate-x-1/2"
-                style={{
-                  width: '1px',
-                  backgroundColor: isResizing ? '#60a5fa' : 'var(--border-color)',
-                  transition: isResizing ? 'none' : 'all 0.15s ease-out',
-                  boxShadow: isResizing ? '0 0 4px rgba(96, 165, 250, 0.5)' : 'none'
-                }}
+                className={cn(
+                  "absolute inset-y-0 left-1/2 -translate-x-1/2 w-px",
+                  isResizing
+                    ? "bg-blue-400 shadow-[0_0_4px_rgba(96,165,250,0.5)]"
+                    : "bg-border transition-all duration-150 ease-out"
+                )}
               />
               {/* Hover glow effect */}
-              <div
-                className="absolute inset-y-0 left-1/2 transform -translate-x-1/2 opacity-0 group-hover:opacity-100"
-                style={{
-                  width: '3px',
-                  backgroundColor: 'rgba(96, 165, 250, 0.2)',
-                  transition: 'opacity 0.15s ease-out',
-                  pointerEvents: 'none'
-                }}
-              />
+              <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 w-[3px] bg-blue-400/20 transition-opacity duration-150 ease-out pointer-events-none" />
             </div>
           )}
 
@@ -1200,10 +1088,7 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
             }}
           >
             {/* Context-Aware Panel - Shows Runner, Collection Properties, or Response based on state */}
-            <div 
-              className="h-full overflow-hidden flex-1"
-              style={{ position: 'relative', zIndex: 1 }}
-            >
+            <div className="h-full overflow-hidden flex-1 relative z-[1]">
               {runningCollection ? (
                 <CollectionRunnerPanel
                   collection={runningCollection}
@@ -1228,7 +1113,7 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
 
             {/* Right Utility Toolbar - Fixed width, always visible */}
             {!isCollectionBrowseMode && (
-              <div style={{ position: 'relative', zIndex: 100, flexShrink: 0 }}>
+              <div className="relative z-[100] shrink-0">
                 <UtilityToolbar
                   requestData={activeTab.requestData}
                   responseData={activeTab.responseData}
