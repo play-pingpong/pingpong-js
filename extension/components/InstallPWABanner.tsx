@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Download, X, ExternalLink, Smartphone } from 'lucide-react';
+import { Button } from './ui/button';
 import platformAPI from '../utils/platformAPI';
 import FEATURES from '../config/features';
 
@@ -104,32 +105,37 @@ const InstallPWABanner: React.FC<InstallPWABannerProps> = ({
         </div>
         
         <div className="flex items-center gap-2 flex-shrink-0">
-          <button
+          <Button
             onClick={handleInstallClick}
-            className="flex items-center gap-1.5 bg-white text-blue-600 hover:bg-blue-50 px-3 py-1.5 rounded-md text-sm font-medium transition-colors"
+            className="flex items-center gap-1.5 bg-white text-blue-600 hover:bg-blue-50"
+            size="sm"
             title="Open PWA installation page"
           >
             <Download className="w-4 h-4" />
             Install
-          </button>
+          </Button>
           
-          <button
+          <Button
             onClick={handleLearnMore}
-            className="text-white hover:text-blue-100 p-1.5 rounded transition-colors"
+            variant="ghost"
+            size="icon"
+            className="text-white hover:text-blue-100 hover:bg-white/10 h-8 w-8"
             title="Learn more about PWA"
             aria-label="Learn more"
           >
             <ExternalLink className="w-4 h-4" />
-          </button>
+          </Button>
           
-          <button
+          <Button
             onClick={handleDismiss}
-            className="text-white hover:text-blue-100 p-1.5 rounded transition-colors"
+            variant="ghost"
+            size="icon"
+            className="text-white hover:text-blue-100 hover:bg-white/10 h-8 w-8"
             title="Dismiss"
             aria-label="Dismiss banner"
           >
             <X className="w-4 h-4" />
-          </button>
+          </Button>
         </div>
       </div>
     </div>

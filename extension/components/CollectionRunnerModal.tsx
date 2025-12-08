@@ -164,7 +164,7 @@ const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
         <div key={folder.id}>
           {/* Folder Header */}
           <div
-            className="flex items-center gap-2 py-2 px-3 rounded hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
+            className="flex items-center gap-2 py-2 px-3 rounded hover:bg-muted transition-colors cursor-pointer"
             style={{ paddingLeft: `${paddingLeft}px` }}
           >
             <input
@@ -212,7 +212,7 @@ const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
               {folder.requests?.filter((req: any) => req.type !== 'folder').map((request: any) => (
                 <div
                   key={request.id}
-                  className="flex items-center gap-2 py-2 px-3 rounded hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
+                  className="flex items-center gap-2 py-2 px-3 rounded hover:bg-muted transition-colors cursor-pointer"
                   style={{ paddingLeft: `${paddingLeft + 32}px` }}
                   onClick={() => toggleRequestSelection(request.id)}
                 >
@@ -427,7 +427,7 @@ const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                   {collection.requests?.filter(req => (req as any).type !== 'folder').map((request) => (
                     <div
                       key={request.id}
-                      className="flex items-center gap-2 py-2 px-3 rounded hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
+                      className="flex items-center gap-2 py-2 px-3 rounded hover:bg-muted transition-colors cursor-pointer"
                       onClick={() => toggleRequestSelection(request.id)}
                     >
                       <input

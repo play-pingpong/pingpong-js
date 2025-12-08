@@ -518,8 +518,8 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
                   <div
                     className={`group px-2 py-2 transition-colors cursor-pointer relative ${
                       selectedId === group.mostRecent.id && !isExpanded
-                        ? 'bg-[var(--bg-tertiary)]' 
-                        : 'hover:bg-[var(--bg-tertiary)]'
+                        ? 'bg-muted' 
+                        : 'hover:bg-muted'
                     }`}
                     onClick={() => {
                       if (showCount) {
@@ -597,8 +597,8 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
                           key={item.id}
                           className={`group px-4 py-2 pl-4 transition-colors cursor-pointer border-l-2 ${
                             selectedId === item.id
-                              ? 'bg-[var(--bg-tertiary)] border-primary-500'
-                              : 'hover:bg-[var(--bg-tertiary)] border-transparent'
+                              ? 'bg-muted border-primary-500'
+                              : 'hover:bg-muted border-transparent'
                           }`}
                           onClick={(e) => {
                             e.stopPropagation();
@@ -633,13 +633,7 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
                             </div>
                             <button
                               onClick={(e) => deleteItem(item.id, e)}
-                              className="transition-colors hover:text-red-400 opacity-0 group-hover:opacity-100 flex-shrink-0 text-muted-foreground"
-                              onMouseEnter={(e) => {
-                                e.currentTarget.style.color = '#ef4444';
-                              }}
-                              onMouseLeave={(e) => {
-                                e.currentTarget.style.color = 'var(--text-muted)';
-                              }}
+                              className="transition-colors hover:text-destructive opacity-0 group-hover:opacity-100 flex-shrink-0 text-muted-foreground"
                               title="Delete"
                             >
                               <Trash2 className="w-3 h-3" />
