@@ -167,8 +167,12 @@ jobs:
           node-version: ${{ matrix.node-version }}
           cache: 'npm'
       
-      - name: Install dependencies
+      - name: Install root dependencies
         run: npm ci
+      
+      - name: Install extension dependencies
+        run: npm ci
+        working-directory: extension
       
       - name: Type check Extension
         run: npm run type-check
@@ -276,8 +280,12 @@ jobs:
           node-version: 20.x
           cache: 'npm'
       
-      - name: Install dependencies
+      - name: Install root dependencies
         run: npm ci
+      
+      - name: Install extension dependencies
+        run: npm ci
+        working-directory: extension
       
       - name: Build all packages
         run: |
