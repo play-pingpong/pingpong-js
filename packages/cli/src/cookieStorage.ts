@@ -78,7 +78,7 @@ export class CookieStorage {
   /**
    * Get all cookies as JSON
    */
-  getAll() {
+  getAll(): any {
     return this.jar.toJSON();
   }
 }

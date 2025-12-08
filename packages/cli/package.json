@@ -2,6 +2,7 @@
   "name": "pingpong-cli",
   "version": "1.0.0",
   "description": "Fast & Beautiful CLI API Testing Tool",
+  "type": "module",
   "main": "dist/index.js",
   "bin": {
     "pingpong": "./dist/index.js",
@@ -34,7 +35,7 @@
     "node": ">=18.0.0"
   },
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && ts-add-js-extension add --dir=dist",
     "dev": "tsc --watch",
     "prepublishOnly": "npm run build",
     "test": "node dist/index.js send GET https://httpbin.org/get"
@@ -60,6 +61,8 @@
   "devDependencies": {
     "@types/node": "^20.10.0",
     "@types/inquirer": "^8.2.10",
-    "typescript": "^5.4.5"
+    "typescript": "^5.4.5",
+    "tsc-alias": "^1.8.10",
+    "ts-add-js-extension": "^1.6.4"
   }
 }
