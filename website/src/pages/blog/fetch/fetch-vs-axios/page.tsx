@@ -33,7 +33,7 @@ export default function BlogPost() {
 
             <div className="space-y-6 text-gray-300 text-lg leading-relaxed">
               <p className="text-xl lg:text-2xl leading-relaxed text-gray-200">
-                Choosing an HTTP client is an important decision. Let's compare @0xpingpong/fetch with axios and help you pick the right tool for your project.
+                Choosing an HTTP client is an important decision. Let's compare pingpong-fetch with axios and help you pick the right tool for your project.
               </p>
 
               <h2 className="text-3xl lg:text-4xl font-bold text-white mt-12 mb-6">Quick Comparison</h2>
@@ -42,7 +42,7 @@ export default function BlogPost() {
                   <thead>
                     <tr className="border-b border-gray-700">
                       <th className="text-left py-3 px-3 text-gray-200">Feature</th>
-                      <th className="text-left py-3 px-3 text-gray-200">@0xpingpong/fetch</th>
+                      <th className="text-left py-3 px-3 text-gray-200">pingpong-fetch</th>
                       <th className="text-left py-3 px-3 text-gray-200">axios</th>
                     </tr>
                   </thead>
@@ -81,7 +81,7 @@ export default function BlogPost() {
                 </table>
               </div>
 
-              <h2 className="text-3xl lg:text-4xl font-bold text-white mt-12 mb-6">Use @0xpingpong/fetch if you...</h2>
+              <h2 className="text-3xl lg:text-4xl font-bold text-white mt-12 mb-6">Use pingpong-fetch if you...</h2>
               <ul className="space-y-3 ml-6 list-disc marker:text-accent-emerald">
                 <li>Need a universal client for isomorphic applications</li>
                 <li>Want to minimize bundle size</li>
@@ -99,29 +99,29 @@ export default function BlogPost() {
               </ul>
 
               <h2 className="text-3xl lg:text-4xl font-bold text-white mt-12 mb-6">Migration from axios</h2>
-              <p>Switching from axios to @0xpingpong/fetch is straightforward:</p>
+              <p>Switching from axios to pingpong-fetch is straightforward:</p>
               <div className="bg-gray-900/50 backdrop-blur-sm border border-gray-700/50 rounded-xl p-5 font-mono text-base text-gray-200 overflow-x-auto space-y-3">
                 <div>// Before: axios</div>
                 <div>const {"{{"} data {"}"} = await axios.get('/users')</div>
                 <div></div>
-                <div>// After: @0xpingpong/fetch</div>
+                <div>// After: pingpong-fetch</div>
                 <div>const response = await client.getJson('/users')</div>
               </div>
 
               <h2 className="text-3xl lg:text-4xl font-bold text-white mt-12 mb-6">Real-World Scenario</h2>
               <p>
-                You're building a Next.js app that needs API calls on both server and client. With @0xpingpong/fetch, you write the code once and it works everywhere. With axios, you might need conditional imports or separate implementations.
+                You're building a Next.js app that needs API calls on both server and client. With pingpong-fetch, you write the code once and it works everywhere. With axios, you might need conditional imports or separate implementations.
               </p>
 
               <h2 className="text-3xl lg:text-4xl font-bold text-white mt-12 mb-6">Bottom Line</h2>
               <p>
-                If you need a lightweight, universal HTTP client with automatic environment detection and built-in retry logic, @0xpingpong/fetch is an excellent choice. If you need advanced middleware and interceptors, axios might be better suited.
+                If you need a lightweight, universal HTTP client with automatic environment detection and built-in retry logic, pingpong-fetch is an excellent choice. If you need advanced middleware and interceptors, axios might be better suited.
               </p>
 
               <div className="bg-gradient-to-br from-accent-emerald/10 to-accent-cyan/10 border border-accent-emerald/30 rounded-xl p-8 mt-12 backdrop-blur-sm">
                 <p className="font-bold text-white text-xl mb-3">🎯 Recommendation</p>
                 <p>
-                  For new projects, especially universal applications, start with @0xpingpong/fetch. It's simpler, faster, and lighter.
+                  For new projects, especially universal applications, start with pingpong-fetch. It's simpler, faster, and lighter.
                 </p>
               </div>
             </div>

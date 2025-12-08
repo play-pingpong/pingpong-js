@@ -1,5 +1,5 @@
 /**
- * HTTP types for @0xpingpong/fetch
+ * HTTP types for pingpong-fetch
  */
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 'OPTIONS';

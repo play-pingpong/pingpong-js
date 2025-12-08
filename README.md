@@ -4,8 +4,8 @@
 
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Platform](https://img.shields.io/badge/platform-Chrome%20%7C%20Firefox%20%7C%20PWA%20%7C%20CLI-orange)
-[![npm version](https://img.shields.io/npm/v/@0xpingpong/cli.svg)](https://www.npmjs.com/package/@0xpingpong/cli)
-[![npm version](https://img.shields.io/npm/v/@0xpingpong/fetch.svg)](https://www.npmjs.com/package/@0xpingpong/fetch)
+[![npm version](https://img.shields.io/npm/v/pingpong-cli.svg)](https://www.npmjs.com/package/pingpong-cli)
+[![npm version](https://img.shields.io/npm/v/pingpong-fetch.svg)](https://www.npmjs.com/package/pingpong-fetch)
 
 A powerful, fast, and beautiful API testing solution available as a browser extension, Progressive Web App (PWA), command-line tool, universal HTTP client, and testing utilities library.
 
@@ -89,7 +89,7 @@ Then visit http://localhost:3000 and install the PWA by clicking the install ico
 
 ```bash
 # Install globally
-npm install -g @0xpingpong/cli
+npm install -g pingpong-cli
 
 # Simple GET request
 pingpong send GET https://api.mockly.codes/users
@@ -109,11 +109,11 @@ pingpong load https://api.mockly.codes/health -n 100 -c 10
 ### Fetch Library (Universal HTTP Client)
 
 ```bash
-npm install @0xpingpong/fetch
+npm install pingpong-fetch
 ```
 
 ```typescript
-import { HttpClient } from '@0xpingpong/fetch';
+import { HttpClient } from 'pingpong-fetch';
 
 // Works in both Node.js and browser!
 const client = new HttpClient({ timeout: 5000 });
@@ -124,11 +124,11 @@ console.log(response.status, response.body);
 ### Core Library (Testing Utilities)
 
 ```bash
-npm install @0xpingpong/core
+npm install pingpong-core
 ```
 
 ```typescript
-import { VariableResolver, JSONPath, AssertionEngine } from '@0xpingpong/core';
+import { VariableResolver, JSONPath, AssertionEngine } from 'pingpong-core';
 
 const resolver = new VariableResolver({ API_KEY: 'secret' });
 const url = resolver.resolve('https://api.mockly.codes?key={{API_KEY}}');
@@ -296,10 +296,10 @@ npm run type-check
 
 ```bash
 # Global installation
-npm install -g @0xpingpong/cli
+npm install -g pingpong-cli
 
 # Or use with npx (no install needed)
-npx @0xpingpong/cli send GET https://api.mockly.codes/users
+npx pingpong-cli send GET https://api.mockly.codes/users
 ```
 
 ### Core Commands
@@ -571,7 +571,7 @@ jobs:
       - uses: actions/checkout@v2
       
       - name: Install PingPong CLI
-        run: npm install -g @0xpingpong/cli
+        run: npm install -g pingpong-cli
       
       - name: Run API tests
         run: |
@@ -604,7 +604,7 @@ Universal HTTP client that works in both Node.js and browsers with automatic env
 ### Installation
 
 ```bash
-npm install @0xpingpong/fetch
+npm install pingpong-fetch
 ```
 
 ### Features
@@ -618,7 +618,7 @@ npm install @0xpingpong/fetch
 ### Quick Start
 
 ```typescript
-import { HttpClient } from '@0xpingpong/fetch';
+import { HttpClient } from 'pingpong-fetch';
 
 const client = new HttpClient({ 
   timeout: 5000,
@@ -642,7 +642,7 @@ For browser applications, the library automatically uses the browser entry point
 
 ```typescript
 // Works in React, Vue, Angular, browser extensions, etc.
-import { HttpClient } from '@0xpingpong/fetch';
+import { HttpClient } from 'pingpong-fetch';
 
 const client = new HttpClient();
 const response = await client.get('https://api.mockly.codes/data');
@@ -654,7 +654,7 @@ const response = await client.get('https://api.mockly.codes/data');
 // Vite/webpack.config.js - automatic via browser field
 resolve: {
   alias: {
-    '@0xpingpong/fetch': '@0xpingpong/fetch/browser'  // Optional: explicit browser entry
+    'pingpong-fetch': 'pingpong-fetch/browser'  // Optional: explicit browser entry
   }
 }
 ```
@@ -668,14 +668,14 @@ Testing utilities for API testing: variables, assertions, cookies, JSONPath, and
 ### Installation
 
 ```bash
-npm install @0xpingpong/core
+npm install pingpong-core
 ```
 
 ### Utilities
 
 **VariableResolver** - Environment variable substitution
 ```typescript
-import { VariableResolver } from '@0xpingpong/core';
+import { VariableResolver } from 'pingpong-core';
 
 const resolver = new VariableResolver({ API_KEY: 'secret123' });
 const url = resolver.resolve('https://api.mockly.codes?key={{API_KEY}}');
@@ -683,7 +683,7 @@ const url = resolver.resolve('https://api.mockly.codes?key={{API_KEY}}');
 
 **CookieJar** - Cookie management
 ```typescript
-import { CookieJar } from '@0xpingpong/core';
+import { CookieJar } from 'pingpong-core';
 
 const jar = new CookieJar();
 jar.setCookie('session=abc123; Domain=example.com; Path=/');
@@ -692,7 +692,7 @@ const cookies = jar.getCookiesForRequest('https://example.com/api');
 
 **JSONPath** - Extract values from JSON
 ```typescript
-import { JSONPath } from '@0xpingpong/core';
+import { JSONPath } from 'pingpong-core';
 
 const data = { auth: { token: 'abc123' } };
 const token = JSONPath.extract(data, '$.auth.token');
@@ -700,7 +700,7 @@ const token = JSONPath.extract(data, '$.auth.token');
 
 **AssertionEngine** - Response validation
 ```typescript
-import { AssertionEngine } from '@0xpingpong/core';
+import { AssertionEngine } from 'pingpong-core';
 
 const assertions = AssertionEngine.runAssertions(response, [
   'status == 200',
@@ -711,7 +711,7 @@ const assertions = AssertionEngine.runAssertions(response, [
 
 **LoadTester** - Performance testing
 ```typescript
-import { LoadTester } from '@0xpingpong/core';
+import { LoadTester } from 'pingpong-core';
 
 const tester = new LoadTester({
   target: 'https://api.mockly.codes/users',
@@ -736,7 +736,7 @@ pingpong-extension/
 │   ├── pages/              # Main pages
 │   └── utils/              # Utilities
 ├── packages/
-│   ├── fetch/              # Fetch library (@0xpingpong/fetch - universal HTTP client)
+│   ├── fetch/              # Fetch library (pingpong-fetch - universal HTTP client)
 │   │   ├── src/
 │   │   │   ├── httpClient/ # Node.js & Browser implementations
 │   │   │   ├── types.ts    # HTTP types
@@ -744,7 +744,7 @@ pingpong-extension/
 │   │   │   ├── browser.ts  # Browser-only entry
 │   │   │   └── node.ts     # Node.js-only entry
 │   │   └── package.json
-│   ├── cli/                # CLI tool (@0xpingpong/cli)
+│   ├── cli/                # CLI tool (pingpong-cli)
 │   │   ├── src/
 │   │   │   ├── index.ts    # Main CLI entry
 │   │   │   ├── storage.ts
@@ -754,7 +754,7 @@ pingpong-extension/
 │   │   │   ├── multipart.ts
 │   │   │   └── loadTestReporter.ts
 │   │   └── package.json
-│   └── core/               # Core library (@0xpingpong/core - testing utilities)
+│   └── core/               # Core library (pingpong-core - testing utilities)
 │       ├── src/
 │       │   ├── types.ts    # TypeScript types
 │       │   └── utils/      # VariableResolver, JSONPath, AssertionEngine, LoadTester, CookieJar
@@ -795,21 +795,21 @@ npm run type-check
 - CodeMirror 6, Lucide React
 - Webextension Polyfill, Vite 5
 
-**CLI (@0xpingpong/cli):**
+**CLI (pingpong-cli):**
 - TypeScript, Commander
-- Uses `@0xpingpong/fetch` for HTTP requests
-- Uses `@0xpingpong/core` for utilities (variables, assertions, cookies, load testing)
+- Uses `pingpong-fetch` for HTTP requests
+- Uses `pingpong-core` for utilities (variables, assertions, cookies, load testing)
 - Chalk, Ora, Inquirer (UI)
 - Conf (storage), CLI Table3
 
-**Fetch (@0xpingpong/fetch):**
+**Fetch (pingpong-fetch):**
 - TypeScript (strict mode)
 - Undici (Node.js), Fetch API (browser)
 - Conditional exports for universal support
 - Minimal dependencies
 - Automatic environment detection
 
-**Core (@0xpingpong/core):**
+**Core (pingpong-core):**
 - TypeScript (strict mode)
 - Testing utilities: variables, assertions, cookies, JSONPath, load testing
 - Zero external dependencies

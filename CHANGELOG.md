@@ -19,19 +19,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Faster build times with esbuild
   - Improved hot module replacement in development
   - Simpler configuration and better TypeScript support
-- **Architecture Refactor**: Migrated to `@0xpingpong/fetch` for HTTP requests
-  - Extension now uses universal HTTP client (`@0xpingpong/fetch`) that works in both Node.js and browsers
+- **Architecture Refactor**: Migrated to `pingpong-fetch` for HTTP requests
+  - Extension now uses universal HTTP client (`pingpong-fetch`) that works in both Node.js and browsers
   - Improved bundling with conditional exports
   - Smaller bundle size (no Node.js-specific dependencies in browser builds)
 - Request timeout now configurable via Settings panel (dynamically loaded from storage)
-- Updated documentation to reflect new 4-product architecture (Extension, CLI, Fetch (@0xpingpong/fetch), Core (@0xpingpong/core))
+- Updated documentation to reflect new 4-product architecture (Extension, CLI, Fetch (pingpong-fetch), Core (pingpong-core))
 
 ### Fixed
 - Build errors related to Node.js `node:*` protocol imports
 - Browser extension now correctly uses browser-specific HTTP client entry point
 
 ### Added
-- Support for `@0xpingpong/fetch` universal HTTP client
+- Support for `pingpong-fetch` universal HTTP client
 - Collections management with folders and organization
 - **Folder Creation UI**: Create new folders within collections with visual UI button and inline form
 - Collection runner for sequential request execution with variable chaining
@@ -56,7 +56,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 </details>
 
 <details>
-<summary><strong>⚡ CLI (@0xpingpong/cli)</strong> - Click to expand</summary>
+<summary><strong>⚡ CLI (pingpong-cli)</strong> - Click to expand</summary>
 
 ### Added
 - Initial stable release
@@ -64,7 +64,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 </details>
 
 <details>
-<summary><strong>🚀 Fetch (@0xpingpong/fetch)</strong> - Click to expand</summary>
+<summary><strong>🚀 Fetch (pingpong-fetch)</strong> - Click to expand</summary>
 
 ### Added
 - Initial stable release
@@ -72,7 +72,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 </details>
 
 <details>
-<summary><strong>📦 Core (@0xpingpong/core)</strong> - Click to expand</summary>
+<summary><strong>📦 Core (pingpong-core)</strong> - Click to expand</summary>
 
 ### Added
 - Initial stable release
@@ -292,10 +292,10 @@ PingPong Browser Extension v1.0.0 is a modern, privacy-focused API testing tool 
   - Tree shaking for minimal bundle size
   - Source maps for debugging
 - **HTTP Client**:
-  - `@0xpingpong/fetch` universal HTTP client
+  - `pingpong-fetch` universal HTTP client
   - Support for HTTP/1.1 and HTTP/2
-  - Cookie management (CookieJar from `@0xpingpong/core`)
-  - Variable resolution (VariableResolver from `@0xpingpong/core`)
+  - Cookie management (CookieJar from `pingpong-core`)
+  - Variable resolution (VariableResolver from `pingpong-core`)
   - Timeout and redirect configuration
 - **Storage**:
   - Chrome Storage API (local and sync)
@@ -343,7 +343,7 @@ PingPong Browser Extension v1.0.0 is a modern, privacy-focused API testing tool 
 </details>
 
 <details>
-<summary><strong>⚡ CLI (@0xpingpong/cli)</strong> - Click to expand</summary>
+<summary><strong>⚡ CLI (pingpong-cli)</strong> - Click to expand</summary>
 
 ### Added
 - Fast HTTP client built with Undici (2-3x faster than native fetch)
@@ -411,7 +411,7 @@ All data stored in `~/.config/pingpong/`:
 </details>
 
 <details>
-<summary><strong>🚀 Fetch (@0xpingpong/fetch)</strong> - Click to expand</summary>
+<summary><strong>🚀 Fetch (pingpong-fetch)</strong> - Click to expand</summary>
 
 ### Added
 - **Universal HTTP Client** - Works in both Node.js and browser environments
@@ -461,7 +461,7 @@ All data stored in `~/.config/pingpong/`:
 </details>
 
 <details>
-<summary><strong>📦 Core (@0xpingpong/core)</strong> - Click to expand</summary>
+<summary><strong>📦 Core (pingpong-core)</strong> - Click to expand</summary>
 
 ### Added
 - **VariableResolver** - Environment variable substitution utility
@@ -565,7 +565,7 @@ All data stored in `~/.config/pingpong/`:
 </details>
 
 <details>
-<summary><strong>⚡ CLI (@0xpingpong/cli)</strong> - Click to expand</summary>
+<summary><strong>⚡ CLI (pingpong-cli)</strong> - Click to expand</summary>
 
 ### Planned for v1.1.0
 - [ ] GraphQL introspection
@@ -585,7 +585,7 @@ All data stored in `~/.config/pingpong/`:
 </details>
 
 <details>
-<summary><strong>🚀 Fetch (@0xpingpong/fetch)</strong> - Click to expand</summary>
+<summary><strong>🚀 Fetch (pingpong-fetch)</strong> - Click to expand</summary>
 
 ### Planned for v1.1.0
 - [ ] Request/response interceptors
@@ -604,7 +604,7 @@ All data stored in `~/.config/pingpong/`:
 </details>
 
 <details>
-<summary><strong>📦 Core (@0xpingpong/core)</strong> - Click to expand</summary>
+<summary><strong>📦 Core (pingpong-core)</strong> - Click to expand</summary>
 
 ### Planned for v1.1.0
 - [ ] XML/HTML parsing utilities

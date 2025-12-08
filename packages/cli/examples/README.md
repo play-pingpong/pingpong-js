@@ -98,7 +98,7 @@ pingpong [command] [args]
 
 ## 📝 Prerequisites
 
-- PingPong CLI installed: `npm install -g @0xpingpong/cli`
+- PingPong CLI installed: `npm install -g pingpong-cli`
 - curl or similar tool (for some examples)
 - Access to an HTTP API endpoint
 

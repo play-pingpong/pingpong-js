@@ -1,5 +1,5 @@
 {
-  "name": "@0xpingpong/cli",
+  "name": "pingpong-cli",
   "version": "1.0.0",
   "description": "Fast & Beautiful CLI API Testing Tool",
   "main": "dist/index.js",
@@ -53,8 +53,8 @@
     "conf": "^10.2.0",
     "inquirer": "^8.2.6",
     "ora": "^5.4.1",
-    "@0xpingpong/fetch": "^1.0.0",
-    "@0xpingpong/core": "^1.0.0",
+    "pingpong-fetch": "^1.0.0",
+    "pingpong-core": "^1.0.0",
     "pretty-ms": "^9.3.0"
   },
   "devDependencies": {

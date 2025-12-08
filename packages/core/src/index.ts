@@ -3,7 +3,7 @@
  * Internal testing utilities for PingPong CLI and Extension
  */
 
-// Re-export HTTP types from @0xpingpong/fetch for convenience
+// Re-export HTTP types from pingpong-fetch for convenience
 export type {
   HttpMethod,
   HttpHeaders,
@@ -11,7 +11,7 @@ export type {
   HttpResponse,
   HttpClientOptions,
   RequestOptions,
-} from '@0xpingpong/fetch';
+} from 'pingpong-fetch';
 
 // Export all core types
 export * from './types.js';

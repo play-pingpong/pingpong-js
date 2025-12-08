@@ -140,7 +140,7 @@ export default function CLIProduct() {
                 <div className="flex-1">
                   <h3 className="text-2xl font-bold text-white mb-3">Install via npm</h3>
                   <div className="bg-dark-bg/80 border border-gray-700 rounded-xl p-4 mb-4 font-mono">
-                    <code className="text-accent-purple text-lg">npm install -g @0xpingpong/cli</code>
+                    <code className="text-accent-purple text-lg">npm install -g pingpong-cli</code>
                   </div>
                   <Link 
                     to="/docs/cli/installation"

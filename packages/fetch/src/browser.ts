@@ -1,5 +1,5 @@
 /**
- * @0xpingpong/fetch/browser
+ * pingpong-fetch/browser
  * Browser-only entry point - does not include Node.js dependencies
  */
 

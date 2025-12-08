@@ -35,7 +35,7 @@ export default function CLIInstallation() {
               <h2 className="text-3xl lg:text-4xl font-bold text-white mb-6">Install via npm (Recommended)</h2>
               <div className="bg-gray-900/50 backdrop-blur-sm border border-gray-700/50 rounded-xl p-5 mb-6 font-mono text-base text-gray-200 overflow-x-auto">
                 <pre><code>{`# Install globally
-npm install -g @0xpingpong/cli
+npm install -g pingpong-cli
 
 # Verify installation
 pingpong --version

@@ -1,5 +1,5 @@
 /**
- * @0xpingpong/fetch
+ * pingpong-fetch
  * Universal HTTP client for Node.js and browsers
  */
 

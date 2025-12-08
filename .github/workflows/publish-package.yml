@@ -40,13 +40,13 @@ jobs:
         run: |
           # Build fetch first (needed by core and cli)
           if [ "${{ inputs.package-name }}" = "core" ] || [ "${{ inputs.package-name }}" = "cli" ]; then
-            echo "Building @0xpingpong/fetch (dependency)..."
+            echo "Building pingpong-fetch (dependency)..."
             npm run build:fetch
           fi
           
           # Build core (needed by cli)
           if [ "${{ inputs.package-name }}" = "cli" ]; then
-            echo "Building @0xpingpong/core (dependency)..."
+            echo "Building pingpong-core (dependency)..."
             npm run build:core
           fi
 

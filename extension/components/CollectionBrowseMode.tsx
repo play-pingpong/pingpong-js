@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Collection, SavedRequest } from '@0xpingpong/core';
+import { Collection, SavedRequest } from 'pingpong-core';
 import { Plus, ChevronRight } from 'lucide-react';
 
 interface CollectionBrowseModeProps {

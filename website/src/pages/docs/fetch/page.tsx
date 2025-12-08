@@ -96,7 +96,7 @@ export default function FetchDocs() {
       <section id="getting-started" className="mb-16 scroll-mt-20">
         <h2 className="text-3xl font-bold text-white mb-4">Getting Started</h2>
         <p className="text-gray-300 mb-6">
-          @0xpingpong/fetch is a lightweight, universal HTTP client that automatically detects your environment 
+          pingpong-fetch is a lightweight, universal HTTP client that automatically detects your environment 
           and uses the optimal implementation. Works seamlessly in both Node.js and browsers with a simple, chainable API.
         </p>
         
@@ -137,7 +137,7 @@ export default function FetchDocs() {
         
         <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
           <pre className="text-sm text-gray-300">
-            <code>{`npm install @0xpingpong/fetch`}</code>
+            <code>{`npm install pingpong-fetch`}</code>
           </pre>
         </div>
 
@@ -156,7 +156,7 @@ export default function FetchDocs() {
             <h3 className="text-2xl font-semibold text-white mb-3">Basic Usage</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300 overflow-x-auto">
-                <code>{`import { HttpClient } from '@0xpingpong/fetch';
+                <code>{`import { HttpClient } from 'pingpong-fetch';
 
 const client = new HttpClient({ timeout: 5000 });
 
@@ -594,7 +594,7 @@ const response2 = await client.get('https://api.mockly.codes/redirect', {
         
         <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
           <pre className="text-sm text-gray-300">
-            <code>{`import { HttpClient, HttpResponse } from '@0xpingpong/fetch';
+            <code>{`import { HttpClient, HttpResponse } from 'pingpong-fetch';
 
 interface User {
   id: number;
@@ -642,10 +642,10 @@ if (response.ok()) {
           <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
             <pre className="text-sm text-gray-300">
               <code>{`// Browser-only (smaller bundle)
-import { HttpClient } from '@0xpingpong/fetch/browser';
+import { HttpClient } from 'pingpong-fetch/browser';
 
 // Node.js-only (includes undici)
-import { HttpClient } from '@0xpingpong/fetch/node';`}</code>
+import { HttpClient } from 'pingpong-fetch/node';`}</code>
             </pre>
           </div>
         </div>
@@ -657,7 +657,7 @@ import { HttpClient } from '@0xpingpong/fetch/node';`}</code>
         
         <div className="pl-6 border-l-4 border-accent-cyan">
           <p className="text-gray-300 mb-4">
-            @0xpingpong/fetch is designed to be:
+            pingpong-fetch is designed to be:
           </p>
           <ul className="list-disc list-inside space-y-2 text-gray-300">
             <li><strong className="text-white">Universal</strong> - Works in both Node.js and browsers (unlike axios, got, node-fetch)</li>
@@ -682,7 +682,7 @@ import { HttpClient } from '@0xpingpong/fetch/node';`}</code>
 const response = await axios.get('https://api.mockly.codes/data');
 const data = response.data;
 
-// @0xpingpong/fetch
+// pingpong-fetch
 const client = new HttpClient();
 const data = await client.get('https://api.mockly.codes/data')
   .then(r => r.json());`}</code>
@@ -698,7 +698,7 @@ const data = await client.get('https://api.mockly.codes/data')
 const response = await fetch('https://api.mockly.codes/data');
 const data = await response.json();
 
-// @0xpingpong/fetch (works everywhere)
+// pingpong-fetch (works everywhere)
 const client = new HttpClient();
 const data = await client.get('https://api.mockly.codes/data')
   .then(r => r.json());`}</code>
@@ -715,7 +715,7 @@ import fetch from 'node-fetch';
 const response = await fetch('https://api.mockly.codes/data');
 const data = await response.json();
 
-// @0xpingpong/fetch (works everywhere)
+// pingpong-fetch (works everywhere)
 const client = new HttpClient();
 const data = await client.get('https://api.mockly.codes/data')
   .then(r => r.json());`}</code>

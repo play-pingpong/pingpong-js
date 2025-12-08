@@ -33,7 +33,7 @@ export default function CoreDocs() {
         
         <div className="border-l-4 border-accent-cyan rounded-lg p-4 mb-6">
           <p className="text-gray-300 text-sm">
-            <strong>Note:</strong> For HTTP requests, use <Link href="/docs/fetch" className="text-primary-400 hover:text-primary-300 underline">@0xpingpong/fetch</Link> instead. 
+            <strong>Note:</strong> For HTTP requests, use <Link href="/docs/fetch" className="text-primary-400 hover:text-primary-300 underline">pingpong-fetch</Link> instead. 
             Core focuses on testing utilities and is used internally by the CLI.
           </p>
         </div>
@@ -75,7 +75,7 @@ export default function CoreDocs() {
         
         <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
           <pre className="text-sm text-gray-300">
-            <code>{`npm install @0xpingpong/core`}</code>
+            <code>{`npm install pingpong-core`}</code>
           </pre>
         </div>
 
@@ -87,7 +87,7 @@ export default function CoreDocs() {
   AssertionEngine,
   CookieJar,
   LoadTester 
-} from '@0xpingpong/core';`}</code>
+} from 'pingpong-core';`}</code>
           </pre>
         </div>
       </section>
@@ -373,7 +373,7 @@ const results = await tester.run({
             <h3 className="text-xl font-semibold text-white mb-3">API Testing Framework</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
-                <code>{`import { AssertionEngine, CookieJar } from '@0xpingpong/core';
+                <code>{`import { AssertionEngine, CookieJar } from 'pingpong-core';
 
 async function testAPI() {
   const jar = new CookieJar();
@@ -402,7 +402,7 @@ async function testAPI() {
             <h3 className="text-xl font-semibold text-white mb-3">Environment Configuration</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
-                <code>{`import { VariableResolver } from '@0xpingpong/core';
+                <code>{`import { VariableResolver } from 'pingpong-core';
 
 const envs = {
   dev: { BASE_URL: 'https://dev-api.example.com', API_KEY: 'dev_key' },
@@ -423,7 +423,7 @@ const config = {
             <h3 className="text-xl font-semibold text-white mb-3">Response Processing</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
-                <code>{`import { JSONPath } from '@0xpingpong/core';
+                <code>{`import { JSONPath } from 'pingpong-core';
 
 async function processResponse(response: Response) {
   const data = await response.json();
@@ -459,7 +459,7 @@ async function processResponse(response: Response) {
   LoadTestMetrics,
   AssertionResult,
   HttpResponse
-} from '@0xpingpong/core';`}</code>
+} from 'pingpong-core';`}</code>
           </pre>
         </div>
 

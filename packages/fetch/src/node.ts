@@ -1,5 +1,5 @@
 /**
- * @0xpingpong/fetch/node
+ * pingpong-fetch/node
  * Node.js-only entry point - includes undici for optimal Node.js performance
  */
 

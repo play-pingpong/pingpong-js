@@ -339,7 +339,7 @@ export default function Home() {
                 <div className="text-gray-500 mb-4">// Install via npm</div>
                 <div className="flex items-center gap-2 mb-6">
                   <span className="text-accent-purple">$</span>
-                  <span className="text-gray-300">npm install -g @0xpingpong/cli</span>
+                  <span className="text-gray-300">npm install -g pingpong-cli</span>
                 </div>
                 <div className="text-gray-500 mb-4">// Make your first request</div>
                 <div className="flex items-center gap-2 mb-4">

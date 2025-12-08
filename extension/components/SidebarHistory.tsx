@@ -4,7 +4,7 @@ import { RequestData } from '../pages/App';
 import ContextMenu, { ContextMenuItem } from './ContextMenu';
 import { usePassphrase } from '../contexts/PassphraseContext';
 import { decryptData } from '../utils/encryption';
-import { SavedRequest, Collection } from '@0xpingpong/core';
+import { SavedRequest, Collection } from 'pingpong-core';
 import CollectionsPanel from './CollectionsPanel';
 import CollectionRunnerPanel from './CollectionRunnerPanel';
 import platformAPI from '../utils/platformAPI';

@@ -1,6 +1,6 @@
-# @0xpingpong/fetch Examples
+# pingpong-fetch Examples
 
-This directory contains practical examples for all @0xpingpong/fetch features. Each file demonstrates a specific use case and feature.
+This directory contains practical examples for all pingpong-fetch features. Each file demonstrates a specific use case and feature.
 
 ## 📚 Example Files
 
@@ -44,7 +44,7 @@ This directory contains practical examples for all @0xpingpong/fetch features. E
 
 ```bash
 # Install dependency
-npm install @0xpingpong/fetch
+npm install pingpong-fetch
 
 # Run example
 node examples/basic-get.js
@@ -54,7 +54,7 @@ node examples/basic-get.js
 
 ```html
 <script type="module">
-  import { HttpClient } from '@0xpingpong/fetch';
+  import { HttpClient } from 'pingpong-fetch';
   const client = new HttpClient();
   const response = await client.get('https://api.mockly.codes/users/1');
   console.log(response.json());
@@ -66,7 +66,7 @@ node examples/basic-get.js
 All examples follow a consistent pattern:
 
 ```javascript
-import { HttpClient } from '@0xpingpong/fetch';
+import { HttpClient } from 'pingpong-fetch';
 
 // Create client
 const client = new HttpClient({ timeout: 5000 });
@@ -107,7 +107,7 @@ console.log(response.json());
 
 - Node.js 14+ (for Node.js examples)
 - Modern browser (for browser examples)
-- `@0xpingpong/fetch` installed
+- `pingpong-fetch` installed
 
 ## 🔗 See Also
 

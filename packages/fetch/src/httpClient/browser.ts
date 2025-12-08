@@ -25,7 +25,7 @@ export class BrowserHttpClient implements IHttpClient {
     
     // Warn about unsupported options
     if (mergedOptions.proxy) {
-      console.warn('[@0xpingpong/fetch] Proxy not supported in browser. Using system proxy settings.');
+      console.warn('[pingpong-fetch] Proxy not supported in browser. Using system proxy settings.');
     }
     
     const fetchOptions: RequestInit = {
@@ -136,7 +136,7 @@ export class BrowserHttpClient implements IHttpClient {
     
     // Warn about unsupported options
     if (mergedOptions.proxy) {
-      console.warn('[@0xpingpong/fetch] Proxy not supported in browser. Using system proxy settings.');
+      console.warn('[pingpong-fetch] Proxy not supported in browser. Using system proxy settings.');
     }
     
     const fetchOptions: RequestInit = {

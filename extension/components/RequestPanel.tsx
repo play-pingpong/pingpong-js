@@ -11,7 +11,7 @@ import CurlImportModal from './CurlImportModal';
 import { ParsedCurl } from '../utils/curlParser';
 import { detectBodyType, detectRawFormat } from '../utils/bodyTypeDetector';
 import { useState } from 'react';
-import { Assertion } from '@0xpingpong/core';
+import { Assertion } from 'pingpong-core';
 import AssertionsPanel from './AssertionsPanel';
 import KeyValueInput from './KeyValueInput';
 

@@ -1,8 +1,8 @@
-# 🏓 @0xpingpong/fetch
+# 🏓 pingpong-fetch
 
 > Universal HTTP client for Node.js and browsers with automatic environment detection
 
-[![npm version](https://img.shields.io/npm/v/@0xpingpong/fetch)](https://www.npmjs.com/package/@0xpingpong/fetch)
+[![npm version](https://img.shields.io/npm/v/pingpong-fetch)](https://www.npmjs.com/package/pingpong-fetch)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 A lightweight, universal HTTP client that automatically detects your environment and uses the optimal implementation:
@@ -28,13 +28,13 @@ A lightweight, universal HTTP client that automatically detects your environment
 ## 📦 Installation
 
 ```bash
-npm install @0xpingpong/fetch
+npm install pingpong-fetch
 ```
 
 ## 🚀 Quick Start
 
 ```typescript
-import { HttpClient } from '@0xpingpong/fetch';
+import { HttpClient } from 'pingpong-fetch';
 
 // Create a client with default options
 const client = new HttpClient({ timeout: 5000 });
@@ -356,7 +356,7 @@ interface RequestOptions {
 ### Basic Usage
 
 ```typescript
-import { HttpClient } from '@0xpingpong/fetch';
+import { HttpClient } from 'pingpong-fetch';
 
 const client = new HttpClient();
 
@@ -373,7 +373,7 @@ console.log(response.getHeaders());  // Response headers
 ### JSON Parsing
 
 ```typescript
-import { HttpClient } from '@0xpingpong/fetch';
+import { HttpClient } from 'pingpong-fetch';
 
 const client = new HttpClient();
 
@@ -403,7 +403,7 @@ console.log(userData.name);
 ### Retry Logic
 
 ```typescript
-import { HttpClient } from '@0xpingpong/fetch';
+import { HttpClient } from 'pingpong-fetch';
 
 // Configure retry at client level
 const client = new HttpClient({
@@ -439,7 +439,7 @@ const response3 = await client.get('https://api.mockly.codes/data', {
 ### Streaming
 
 ```typescript
-import { HttpClient } from '@0xpingpong/fetch';
+import { HttpClient } from 'pingpong-fetch';
 
 const client = new HttpClient();
 
@@ -476,7 +476,7 @@ const streamResponse3 = await client.sendStream({
 ### Request Cancellation
 
 ```typescript
-import { HttpClient } from '@0xpingpong/fetch';
+import { HttpClient } from 'pingpong-fetch';
 
 const client = new HttpClient();
 const controller = new AbortController();
@@ -533,7 +533,7 @@ function DataComponent() {
 ### Base URL and Headers
 
 ```typescript
-import { HttpClient } from '@0xpingpong/fetch';
+import { HttpClient } from 'pingpong-fetch';
 
 // Create client with base URL and default headers
 const client = new HttpClient({
@@ -562,7 +562,7 @@ const response = await client.get('/users', {
 ### Proxy Support (Node.js)
 
 ```typescript
-import { HttpClient } from '@0xpingpong/fetch';
+import { HttpClient } from 'pingpong-fetch';
 
 const client = new HttpClient({
   proxy: 'http://proxy.example.com:8080'
@@ -580,7 +580,7 @@ const response2 = await client.get('https://api.mockly.codes/data', {
 ### Redirect Handling
 
 ```typescript
-import { HttpClient } from '@0xpingpong/fetch';
+import { HttpClient } from 'pingpong-fetch';
 
 const client = new HttpClient({
   followRedirects: true,   // Default: true
@@ -604,7 +604,7 @@ const response3 = await client.get('https://api.mockly.codes/redirect', {
 ### TypeScript Support
 
 ```typescript
-import { HttpClient, HttpResponse } from '@0xpingpong/fetch';
+import { HttpClient, HttpResponse } from 'pingpong-fetch';
 
 interface User {
   id: number;
@@ -641,7 +641,7 @@ if (response.ok()) {
 ### Error Handling
 
 ```typescript
-import { HttpClient } from '@0xpingpong/fetch';
+import { HttpClient } from 'pingpong-fetch';
 
 const client = new HttpClient();
 
@@ -683,7 +683,7 @@ The library automatically detects the runtime environment and uses the optimal i
 ### Automatic Detection (Default)
 
 ```typescript
-import { HttpClient } from '@0xpingpong/fetch';
+import { HttpClient } from 'pingpong-fetch';
 // Automatically uses the right implementation
 ```
 
@@ -693,13 +693,13 @@ For bundlers like webpack, you can use specific entry points:
 
 **Browser-only** (recommended for browser bundles):
 ```typescript
-import { HttpClient } from '@0xpingpong/fetch/browser';
+import { HttpClient } from 'pingpong-fetch/browser';
 // Only includes browser code, no Node.js dependencies
 ```
 
 **Node.js-only**:
 ```typescript
-import { HttpClient } from '@0xpingpong/fetch/node';
+import { HttpClient } from 'pingpong-fetch/node';
 // Only includes Node.js code with undici
 ```
 
@@ -709,7 +709,7 @@ For browser builds, the library automatically uses the browser entry point via t
 
 **Vite** (automatic, no config needed):
 ```typescript
-import { HttpClient } from '@0xpingpong/fetch';
+import { HttpClient } from 'pingpong-fetch';
 // Automatically uses browser entry point
 ```
 
@@ -717,7 +717,7 @@ import { HttpClient } from '@0xpingpong/fetch';
 ```javascript
 resolve: {
   alias: {
-    '@0xpingpong/fetch': '@0xpingpong/fetch/browser'
+    'pingpong-fetch': 'pingpong-fetch/browser'
   }
 }
 ```
@@ -748,8 +748,8 @@ MIT © [0xdps](https://github.com/0xdps)
 
 ## 🔗 Related Packages
 
-- [`@0xpingpong/cli`](../cli) - Command-line HTTP client
-- [`@0xpingpong/core`](../core) - Core utilities and types
+- [`pingpong-cli`](../cli) - Command-line HTTP client
+- [`pingpong-core`](../core) - Core utilities and types
 - [PingPong Extension](https://github.com/0xdps/pingpong-extension) - Browser extension
 
 ## 💬 Support

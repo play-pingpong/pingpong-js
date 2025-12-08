@@ -59,11 +59,11 @@ pingpong-extension/
 │   ├── pages/              # Main pages
 │   └── utils/              # Utilities
 ├── packages/
-│   ├── fetch/              # Fetch library (@0xpingpong/fetch)
+│   ├── fetch/              # Fetch library (pingpong-fetch)
 │   │   └── src/
-│   ├── cli/                # CLI tool (@0xpingpong/cli)
+│   ├── cli/                # CLI tool (pingpong-cli)
 │   │   └── src/
-│   └── core/               # Core library (@0xpingpong/core)
+│   └── core/               # Core library (pingpong-core)
 │       └── src/
 ├── builds/                 # Built extensions
 ├── assets/                 # Static assets
@@ -121,9 +121,9 @@ We follow [Conventional Commits](https://www.conventionalcommits.org/):
 
 **Scopes:**
 - `extension`: Browser extension
-- `cli`: CLI tool (@0xpingpong/cli)
-- `fetch`: Fetch library (@0xpingpong/fetch)
-- `core`: Core library (@0xpingpong/core)
+- `cli`: CLI tool (pingpong-cli)
+- `fetch`: Fetch library (pingpong-fetch)
+- `core`: Core library (pingpong-core)
 - `build`: Build system
 - `deps`: Dependencies
 

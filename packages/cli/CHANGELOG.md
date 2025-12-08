@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to @0xpingpong/cli will be documented in this file.
+All notable changes to pingpong-cli will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
@@ -93,7 +93,7 @@ All data stored in `~/.config/pingpong/`:
 
 ## Links
 
-- [npm Package](https://www.npmjs.com/package/@0xpingpong/cli)
+- [npm Package](https://www.npmjs.com/package/pingpong-cli)
 - [GitHub Repository](https://github.com/0xdps/pingpong-extension)
 - [Issues](https://github.com/0xdps/pingpong-extension/issues)
 - [Discussions](https://github.com/0xdps/pingpong-extension/discussions)

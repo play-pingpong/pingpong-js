@@ -6,8 +6,8 @@ import {
   CollectionRunnerResult,
   RequestRunResult,
   HttpHeaders,
-} from '@0xpingpong/core';
-import { HttpClient } from '@0xpingpong/fetch';
+} from 'pingpong-core';
+import { HttpClient } from 'pingpong-fetch';
 import { VariableExtractor } from './extractVariables';
 import { AssertionValidator } from './assertions';
 import { v4 as uuidv4 } from 'uuid';

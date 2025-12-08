@@ -1,7 +1,7 @@
 import React from 'react';
 import { ResponseData } from '../pages/App';
 import { FileText, Filter, X, RotateCcw, CheckCircle, AlertCircle, Columns, Folder } from 'lucide-react';
-import { JSONPath } from '@0xpingpong/core';
+import { JSONPath } from 'pingpong-core';
 import platformAPI from '../utils/platformAPI';
 import CodeMirror from '@uiw/react-codemirror';
 import { json } from '@codemirror/lang-json';

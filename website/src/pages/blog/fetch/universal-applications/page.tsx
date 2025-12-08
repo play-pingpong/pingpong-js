@@ -18,7 +18,7 @@ export default function BlogPost() {
                 <Code2 className="text-accent-emerald" size={18} />
                 <span className="text-sm font-semibold text-gray-200">Fetch Library</span>
               </div>
-              <h1 className="text-5xl lg:text-6xl font-bold text-white mb-6 leading-tight">Building Universal Applications with @0xpingpong/fetch</h1>
+              <h1 className="text-5xl lg:text-6xl font-bold text-white mb-6 leading-tight">Building Universal Applications with pingpong-fetch</h1>
               <div className="flex items-center gap-6 text-gray-400 text-sm">
                 <span className="flex items-center gap-2">
                   <Calendar size={18} />
@@ -33,7 +33,7 @@ export default function BlogPost() {
 
             <div className="space-y-6 text-gray-300 text-lg leading-relaxed">
               <p className="text-xl lg:text-2xl leading-relaxed text-gray-200">
-                Universal (isomorphic) applications run the same code on both client and server. They're powerful but complex. @0xpingpong/fetch simplifies the HTTP layer. Let's see how.
+                Universal (isomorphic) applications run the same code on both client and server. They're powerful but complex. pingpong-fetch simplifies the HTTP layer. Let's see how.
               </p>
 
               <h2 className="text-3xl lg:text-4xl font-bold text-white mt-12 mb-6">What Are Universal Applications?</h2>
@@ -58,11 +58,11 @@ export default function BlogPost() {
                 <li>Configuration management complexity</li>
               </ul>
 
-              <h2 className="text-3xl lg:text-4xl font-bold text-white mt-12 mb-6">The @0xpingpong/fetch Solution</h2>
+              <h2 className="text-3xl lg:text-4xl font-bold text-white mt-12 mb-6">The pingpong-fetch Solution</h2>
               <p>One HTTP client. One API. Automatic environment detection. No configuration needed.</p>
               <div className="bg-gray-900/50 backdrop-blur-sm border border-gray-700/50 rounded-xl p-5 font-mono text-base text-gray-200 overflow-x-auto">
                 <div>// Shared code – works on server AND browser</div>
-                <div>import {'{ HttpClient }'} from &apos;@0xpingpong/fetch&apos;</div>
+                <div>import {'{ HttpClient }'} from &apos;pingpong-fetch&apos;</div>
                 <div></div>
                 <div>export async function getUser(id: string) {'{'}</div>
                 <div>  const client = new HttpClient({'{'}</div>
@@ -102,19 +102,19 @@ export default function BlogPost() {
 
               <h2 className="text-3xl lg:text-4xl font-bold text-white mt-12 mb-6">Real-World Benefits</h2>
               <p>
-                Imagine building a dashboard. You fetch user data on the server for the initial HTML, then refetch on the client for real-time updates. With @0xpingpong/fetch, it's the same function everywhere. No special cases. No environment checks.
+                Imagine building a dashboard. You fetch user data on the server for the initial HTML, then refetch on the client for real-time updates. With pingpong-fetch, it's the same function everywhere. No special cases. No environment checks.
               </p>
 
               <h2 className="text-3xl lg:text-4xl font-bold text-white mt-12 mb-6">Getting Started</h2>
               <p>Build universal applications with confidence:</p>
               <div className="bg-gray-900/50 backdrop-blur-sm border border-gray-700/50 rounded-xl p-5 font-mono text-base text-gray-200">
-                <div>npm install @0xpingpong/fetch</div>
+                <div>npm install pingpong-fetch</div>
               </div>
 
               <div className="bg-gradient-to-br from-accent-emerald/10 to-accent-cyan/10 border border-accent-emerald/30 rounded-xl p-8 mt-12 backdrop-blur-sm">
                 <p className="font-bold text-white text-xl mb-3">🚀 Next Step</p>
                 <p className="mb-4">
-                  Start building universal applications. Use @0xpingpong/fetch as your HTTP layer.
+                  Start building universal applications. Use pingpong-fetch as your HTTP layer.
                 </p>
                 <Link to="/docs/fetch" className="text-accent-emerald hover:text-accent-emerald/80 font-semibold inline-flex items-center gap-2 transition-all hover:gap-3 text-lg">
                   Read Fetch documentation →

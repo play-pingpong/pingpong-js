@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import { ExternalLink, Github, Coffee, Settings, Globe, HelpCircle } from 'lucide-react';
 import { Toaster } from 'react-hot-toast';
 import toast from 'react-hot-toast';
-import { HttpClient } from '@0xpingpong/fetch';
-import { VariableResolver, CookieJar, AssertionResult, Assertion } from '@0xpingpong/core';
+import { HttpClient } from 'pingpong-fetch';
+import { VariableResolver, CookieJar, AssertionResult, Assertion } from 'pingpong-core';
 import { AssertionValidator } from '../utils/assertions';
 import TabManager, { TabManagerRef } from '../components/TabManager';
 import SidebarHistory from '../components/SidebarHistory';
@@ -348,7 +348,7 @@ function AppContent() {
       const userAgent = requestData.requestSettings?.userAgent ?? defaultUserAgent;
       const shouldSaveHistory = requestData.requestSettings?.autoSaveHistory ?? autoSaveHistory;
       
-      // Use HttpClient from @0xpingpong/fetch
+      // Use HttpClient from pingpong-fetch
       const client = new HttpClient({
         timeout: timeout,
         followRedirects: followRedirects

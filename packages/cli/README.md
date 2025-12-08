@@ -2,7 +2,7 @@
 
 Fast, beautiful, and powerful command-line API testing tool.
 
-[![npm version](https://img.shields.io/npm/v/@0xpingpong/cli.svg)](https://www.npmjs.com/package/@0xpingpong/cli)
+[![npm version](https://img.shields.io/npm/v/pingpong-cli.svg)](https://www.npmjs.com/package/pingpong-cli)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 ## ✨ Features
@@ -23,10 +23,10 @@ Fast, beautiful, and powerful command-line API testing tool.
 
 ```bash
 # Install globally
-npm install -g @0xpingpong/cli
+npm install -g pingpong-cli
 
 # Or use with npx (no install needed)
-npx @0xpingpong/cli send GET https://api.mockly.codes/users
+npx pingpong-cli send GET https://api.mockly.codes/users
 ```
 
 ## ⚡ Performance
@@ -258,7 +258,7 @@ jobs:
       - uses: actions/checkout@v2
       
       - name: Install PingPong CLI
-        run: npm install -g @0xpingpong/cli
+        run: npm install -g pingpong-cli
       
       - name: Run API tests
         run: |
@@ -327,7 +327,7 @@ All data is stored in `~/.config/pingpong/`:
 
 - **[Full Documentation](https://github.com/0xdps/pingpong-extension#-cli-tool)** - Complete CLI guide
 - **[Browser Extension](https://github.com/0xdps/pingpong-extension)** - API testing in your browser
-- **[Core Library](https://www.npmjs.com/package/@0xpingpong/core)** - Reusable utilities
+- **[Core Library](https://www.npmjs.com/package/pingpong-core)** - Reusable utilities
 - **[Changelog](https://github.com/0xdps/pingpong-extension/blob/trunk/CHANGELOG.md)** - Version history
 - **[Contributing](https://github.com/0xdps/pingpong-extension/blob/trunk/CONTRIBUTING.md)** - Development guide
 
