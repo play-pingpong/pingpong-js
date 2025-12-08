@@ -44,7 +44,7 @@
   "author": "Devendra Pratap <dps.manit@gmail.com>",
   "license": "MIT",
   "dependencies": {
-    "pingpong-fetch": "file:../fetch"
+    "pingpong-fetch": "^1.0.0"
   },
   "devDependencies": {
     "typescript": "^5.4.5"
