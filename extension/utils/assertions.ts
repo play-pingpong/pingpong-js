@@ -1,4 +1,4 @@
-import { Assertion, AssertionResult, HttpHeaders } from '@pingpong/core';
+import { Assertion, AssertionResult, HttpHeaders } from '@0xpingpong/core';
 
 // Type definition for AssertionResult if not exported
 type AssertionRes = {

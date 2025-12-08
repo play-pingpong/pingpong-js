@@ -24,7 +24,7 @@ Found a bug? We want to fix it!
    - [Search issues](https://github.com/0xdps/pingpong-extension/issues)
 2. **Update to latest version**: Bug might be fixed
 - Extension: Reload extension in browser
-- CLI: `npm update -g @pingpong/cli`
+- CLI: `npm update -g @0xpingpong/cli`
 3. **Reproduce consistently**: Ensure the bug happens reliably
 
 ### How to Report
@@ -141,7 +141,7 @@ A: Right-click extension icon → Manage Extension → Remove. Or use browser's 
 #### CLI
 
 **Q: `command not found: pingpong`**
-A: Install globally with `npm install -g @pingpong/cli` or use `npx @pingpong/cli`.
+A: Install globally with `npm install -g @0xpingpong/cli` or use `npx @0xpingpong/cli`.
 
 **Q: How to use variables in requests?**
 A: Create an environment with `pingpong env:create dev`, set variables with `pingpong env:set dev API_KEY xxx`, use `{{API_KEY}}` in requests.
@@ -168,14 +168,14 @@ if [ $? -eq 0 ]; then echo "✓ Passed"; else echo "✗ Failed"; exit 1; fi
 #### Core Library
 
 **Q: How to use in my project?**
-A: Install with `npm install @pingpong/core`, then:
+A: Install with `npm install @0xpingpong/core`, then:
 ```typescript
-import { JSONPath } from '@pingpong/core';
+import { JSONPath } from '@0xpingpong/core';
 const value = JSONPath.extract(data, '$.path.to.value');
 ```
 
 **Q: TypeScript types not working?**
-A: Ensure `@pingpong/core` is in `dependencies` and rebuild your project.
+A: Ensure `@0xpingpong/core` is in `dependencies` and rebuild your project.
 
 ---
 
@@ -258,7 +258,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
 ### Video Tutorials
 
 Coming soon! Subscribe to stay updated:
-- YouTube: [PingPong Channel](https://youtube.com/@pingpong) (planned)
+- YouTube: [PingPong Channel](https://youtube.com/@0xpingpong) (planned)
 
 ### Blog Posts
 
@@ -272,7 +272,7 @@ Coming soon! Subscribe to stay updated:
 Stay informed about updates:
 
 - **GitHub Releases**: [Watch releases](https://github.com/0xdps/pingpong-extension/releases)
-- **npm**: [CLI releases](https://www.npmjs.com/package/@pingpong/cli)
+- **npm**: [CLI releases](https://www.npmjs.com/package/@0xpingpong/cli)
 - **CHANGELOG**: [CHANGELOG.md](CHANGELOG.md)
 
 ---

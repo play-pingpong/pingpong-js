@@ -1,4 +1,4 @@
-import { Collection, SavedRequest, PostmanCollection, PostmanItem } from '@pingpong/core';
+import { Collection, SavedRequest, PostmanCollection, PostmanItem } from '@0xpingpong/core';
 import { v4 as uuidv4 } from 'uuid';
 
 export class CollectionImportExport {

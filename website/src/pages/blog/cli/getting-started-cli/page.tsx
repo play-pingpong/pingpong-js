@@ -39,7 +39,7 @@ export default function BlogPost() {
               <h2 className="text-3xl lg:text-4xl font-bold text-white mt-12 mb-6">Installation</h2>
               <p>Install globally via npm:</p>
               <div className="bg-gray-900/50 backdrop-blur-sm border border-gray-700/50 rounded-xl p-5 font-mono text-base text-gray-200">
-                <div>npm install -g @pingpong/cli</div>
+                <div>npm install -g @0xpingpong/cli</div>
               </div>
               <p>Verify installation:</p>
               <div className="bg-gray-900/50 backdrop-blur-sm border border-gray-700/50 rounded-xl p-5 font-mono text-base text-gray-200">

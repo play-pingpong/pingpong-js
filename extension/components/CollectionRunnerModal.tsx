@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, Play, CheckCircle, XCircle, Clock, AlertCircle, ChevronRight, ChevronDown, Folder, FolderOpen } from 'lucide-react';
-import { Collection, SavedRequest } from '@pingpong/core';
+import { Collection, SavedRequest } from '@0xpingpong/core';
 import CustomSelect from './CustomSelect';
 
 

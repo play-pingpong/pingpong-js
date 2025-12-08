@@ -4,14 +4,14 @@ import { Calendar, User, ArrowRight, Code2, BookOpen } from 'lucide-react'
 export default function FetchBlog() {
   const posts = [
     {
-      title: "Introducing @pingpong/fetch Library",
+      title: "Introducing @0xpingpong/fetch Library",
       excerpt: "A universal HTTP client for Node.js and browsers with chainable methods and powerful features.",
       date: "November 18, 2025",
       author: "PingPong Team",
       slug: "introducing-fetch-library"
     },
     {
-      title: "@pingpong/fetch vs Axios: A Comparison",
+      title: "@0xpingpong/fetch vs Axios: A Comparison",
       excerpt: "See how our fetch library compares to popular HTTP clients and why you might prefer it.",
       date: "November 14, 2025",
       author: "Dev Team",
@@ -19,7 +19,7 @@ export default function FetchBlog() {
     },
     {
       title: "Building Universal Applications with Fetch",
-      excerpt: "Leverage @pingpong/fetch to build applications that work seamlessly on both client and server.",
+      excerpt: "Leverage @0xpingpong/fetch to build applications that work seamlessly on both client and server.",
       date: "November 6, 2025",
       author: "PingPong Team",
       slug: "universal-applications"
@@ -38,7 +38,7 @@ export default function FetchBlog() {
             </div>
             <h1 className="text-5xl lg:text-6xl font-bold mb-6 text-white">Fetch Blog</h1>
             <p className="text-xl text-gray-300 leading-relaxed">
-              Articles and insights about the @pingpong/fetch HTTP client
+              Articles and insights about the @0xpingpong/fetch HTTP client
             </p>
           </div>
 

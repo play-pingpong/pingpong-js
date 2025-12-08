@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Play, Settings, Globe, CheckCircle, FileText, Save, X, Plus as PlusIcon } from 'lucide-react';
-import { Collection, Assertion } from '@pingpong/core';
+import { Collection, Assertion } from '@0xpingpong/core';
 import platformAPI from '../utils/platformAPI';
 import toast from 'react-hot-toast';
 import { CollectionImportExport } from '../utils/collectionImportExport';

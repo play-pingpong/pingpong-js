@@ -17,7 +17,7 @@
     "stripInternal": true,
     "removeComments": true,
     "paths": {
-      "@pingpong/fetch": ["../fetch/dist/index.d.ts"]
+      "@0xpingpong/fetch": ["../fetch/dist/index.d.ts"]
     }
   },
   "include": ["src/**/*"],

@@ -76,7 +76,7 @@ export default function Support() {
 
           <div className="bg-dark-surface/50 border border-dark-border rounded-lg p-4 my-6">
             <p className="text-gray-300 mb-2"><strong className="text-white">Q: command not found: pingpong</strong></p>
-            <p className="text-gray-300">A: Install globally with <code className="border border-dark-border px-2 py-1 rounded">npm install -g @pingpong/cli</code></p>
+            <p className="text-gray-300">A: Install globally with <code className="border border-dark-border px-2 py-1 rounded">npm install -g @0xpingpong/cli</code></p>
           </div>
 
           <div className="bg-dark-surface/50 border border-dark-border rounded-lg p-4 my-6">

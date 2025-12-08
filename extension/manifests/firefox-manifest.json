@@ -29,7 +29,7 @@
   "content_security_policy": "script-src 'self'; object-src 'self'",
   "applications": {
     "gecko": {
-      "id": "pingpong@0xlabs.dev",
+      "id": "0xpingpong@0xlabs.dev",
       "strict_min_version": "91.0"
     }
   }

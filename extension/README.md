@@ -248,8 +248,8 @@ extension/
 ## 📚 More Resources
 
 - **[Full Documentation](https://pingpong.codes/docs/extension)** - Complete guide
-- **[CLI Tool](https://www.npmjs.com/package/@pingpong/cli)** - Command-line version
-- **[Fetch Library](https://www.npmjs.com/package/@pingpong/fetch)** - Universal HTTP client
+- **[CLI Tool](https://www.npmjs.com/package/@0xpingpong/cli)** - Command-line version
+- **[Fetch Library](https://www.npmjs.com/package/@0xpingpong/fetch)** - Universal HTTP client
 - **[Changelog](../CHANGELOG.md)** - Version history
 - **[Contributing](../CONTRIBUTING.md)** - Development guide
 

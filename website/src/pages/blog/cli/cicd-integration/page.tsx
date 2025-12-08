@@ -57,7 +57,7 @@ export default function BlogPost() {
                 <div>    steps:</div>
                 <div>      - uses: actions/checkout@v2</div>
                 <div>      - name: Install PingPong</div>
-                <div>        run: npm install -g @pingpong/cli</div>
+                <div>        run: npm install -g @0xpingpong/cli</div>
               <div>      - name: Health Check</div>
               <div>        run: |</div>
               <div>          pingpong send GET {'${{ secrets.API_URL }}'}/health \</div>

@@ -1,5 +1,5 @@
-import { Extract } from '@pingpong/core';
-import { HttpHeaders } from '@pingpong/core';
+import { Extract } from '@0xpingpong/core';
+import { HttpHeaders } from '@0xpingpong/core';
 
 /**
  * Extract variables from HTTP response using JSONPath or regex

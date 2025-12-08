@@ -59,8 +59,8 @@ npm link              # Test CLI globally`}</code></pre>
 │   ├── pages/              # Main pages
 │   └── utils/              # Utilities
 ├── packages/
-│   ├── fetch/              # Fetch library (@pingpong/fetch)
-│   ├── cli/                # CLI tool (@pingpong/cli)
+│   ├── fetch/              # Fetch library (@0xpingpong/fetch)
+│   ├── cli/                # CLI tool (@0xpingpong/cli)
 │   └── core/               # Core library (internal)
 ├── website/                # Website (Next.js)
 ├── builds/                 # Built extensions

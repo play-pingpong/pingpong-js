@@ -123,7 +123,7 @@ export default function CLIDocs() {
             <h3 className="text-xl font-semibold text-white mb-3">Global Installation</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
-                <code>{`npm install -g @pingpong/cli`}</code>
+                <code>{`npm install -g @0xpingpong/cli`}</code>
               </pre>
             </div>
             <p className="text-gray-300 text-sm mb-4">
@@ -135,7 +135,7 @@ export default function CLIDocs() {
             <h3 className="text-xl font-semibold text-white mb-3">Using npx (No Installation)</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
-                <code>{`npx @pingpong/cli send GET https://api.mockly.codes/users`}</code>
+                <code>{`npx @0xpingpong/cli send GET https://api.mockly.codes/users`}</code>
               </pre>
             </div>
             <p className="text-gray-300 text-sm">
@@ -782,7 +782,7 @@ jobs:
       - uses: actions/checkout@v2
       
       - name: Install PingPong CLI
-        run: npm install -g @pingpong/cli
+        run: npm install -g @0xpingpong/cli
       
       - name: Run API tests
         run: |

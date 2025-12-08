@@ -140,7 +140,7 @@ export default function FetchProduct() {
                 <div className="flex-1">
                   <h3 className="text-2xl font-bold text-white mb-3">Install the Package</h3>
                   <div className="bg-dark-bg/80 border border-gray-700 rounded-xl p-4 mb-4 font-mono">
-                    <code className="text-accent-emerald text-lg">npm install @pingpong/fetch</code>
+                    <code className="text-accent-emerald text-lg">npm install @0xpingpong/fetch</code>
                   </div>
                   <Link 
                     to="/docs/fetch"
@@ -160,7 +160,7 @@ export default function FetchProduct() {
                   <h3 className="text-2xl font-bold text-white mb-3">Create a Client</h3>
                   <div className="bg-dark-bg/80 border border-gray-700 rounded-xl p-4 font-mono">
                     <code className="text-accent-cyan text-lg">
-                      <div>import {'{ HttpClient }'} from '@pingpong/fetch';</div>
+                      <div>import {'{ HttpClient }'} from '@0xpingpong/fetch';</div>
                       <div className="mt-2">const client = new HttpClient();</div>
                     </code>
                   </div>
@@ -226,7 +226,7 @@ export default function FetchProduct() {
                 <h3 className="text-2xl font-bold text-white mb-4">Node.js</h3>
                 <p className="text-gray-300 text-lg mb-6 leading-relaxed">Uses undici for fast, optimized performance</p>
                 <code className="text-accent-emerald text-lg bg-dark-bg/80 p-4 rounded-xl block border border-gray-700 font-mono">
-                  npm install @pingpong/fetch
+                  npm install @0xpingpong/fetch
                 </code>
               </div>
             </div>
@@ -241,7 +241,7 @@ export default function FetchProduct() {
                 <h3 className="text-2xl font-bold text-white mb-4">Browser</h3>
                 <p className="text-gray-300 text-lg mb-6 leading-relaxed">Uses native fetch API with polyfills</p>
                 <code className="text-accent-cyan text-lg bg-dark-bg/80 p-4 rounded-xl block border border-gray-700 font-mono">
-                  import from '@pingpong/fetch'
+                  import from '@0xpingpong/fetch'
                 </code>
               </div>
             </div>
