@@ -199,33 +199,34 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
       </CardHeader>
       <CardContent className="flex-1 overflow-y-auto px-6 py-4 space-y-6">
         {/* Collection Name */}
-        <div>
-          <Label className="mb-2 block">Collection Name</Label>
+        <div className="pb-4 border-b border-slate-700/40">
+          <Label className="mb-2 block font-semibold text-sm">Collection Name</Label>
           <Input
             type="text"
             value={collectionName}
             onChange={(e) => setCollectionName(e.target.value)}
             placeholder="Collection name"
+            className="bg-slate-800/40 border-slate-700/40 focus:border-blue-500"
           />
-          <p className="text-xs mt-1 text-muted-foreground">
+          <p className="text-xs mt-2 text-slate-400">
             {flattenRequests(collection).length} request{flattenRequests(collection).length !== 1 ? 's' : ''}
           </p>
         </div>
         {/* Description */}
-        <div>
-          <Label className="mb-2 flex items-center gap-2"><FileText className="w-4 h-4" />Description</Label>
+        <div className="pb-4 border-b border-slate-700/40">
+          <Label className="mb-2 flex items-center gap-2 font-semibold text-sm"><FileText className="w-4 h-4" />Description</Label>
           <Textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Add a description for this collection..."
-            className="min-h-[80px] resize-none"
+            className="min-h-[80px] resize-none bg-slate-800/40 border-slate-700/40 focus:border-blue-500"
           />
         </div>
         {/* Environment Binding */}
-        <div>
-          <Label className="mb-2 flex items-center gap-2"><Globe className="w-4 h-4" />Environment Binding</Label>
+        <div className="pb-4 border-b border-slate-700/40">
+          <Label className="mb-3 flex items-center gap-2 font-semibold text-sm"><Globe className="w-4 h-4" />Environment Binding</Label>
           <Select value={boundEnvironment} onValueChange={setBoundEnvironment}>
-            <SelectTrigger>
+            <SelectTrigger className="bg-slate-800/40 border-slate-700/40 focus:border-blue-500">
               <SelectValue placeholder="Select environment" />
             </SelectTrigger>
             <SelectContent>
@@ -236,16 +237,16 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
               ))}
             </SelectContent>
           </Select>
-          <p className="text-xs mt-1 text-muted-foreground">
+          <p className="text-xs mt-2 text-slate-400">
             Requests in this collection will use variables from this environment
           </p>
         </div>
         {/* Collection Variables */}
-        <div>
-          <div className="flex items-center justify-between mb-2">
-            <Label>Collection Variables</Label>
+        <div className="pb-4 border-b border-slate-700/40">
+          <div className="flex items-center justify-between mb-3">
+            <Label className="font-semibold text-sm">Collection Variables</Label>
           </div>
-          <div className="space-y-2">
+          <div className="bg-slate-800/20 rounded-lg p-3 space-y-2">
             {variables.map((variable, index) => (
               <KeyValueInput
                 key={index}
@@ -294,7 +295,7 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
               keyInputRef={newVariableKeyRef}
             />
             {variables.length === 0 && !newVariableKey && !newVariableValue && (
-              <p className="text-xs text-center py-4 text-muted-foreground">
+              <p className="text-xs text-center py-4 text-slate-500">
                 No collection variables defined
               </p>
             )}
@@ -302,20 +303,22 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
         </div>
         {/* Collection-Level Assertions */}
         <div>
-          <div className="flex items-center justify-between mb-2">
-            <Label className="flex items-center gap-2"><CheckCircle className="w-4 h-4" />Collection Assertions</Label>
+          <div className="flex items-center justify-between mb-3">
+            <Label className="flex items-center gap-2 font-semibold text-sm"><CheckCircle className="w-4 h-4" />Collection Assertions</Label>
           </div>
-          <p className="text-xs mb-3 text-muted-foreground">
+          <p className="text-xs mb-3 text-slate-400">
             Global assertions that apply to all requests in this collection when running the collection runner
           </p>
-          <AssertionsPanel
-            assertions={assertions}
-            onChange={(newAssertions) => {
-              setAssertions(newAssertions);
-              setHasUnsavedChanges(true);
-            }}
-            isCompact={true}
-          />
+          <div className="bg-slate-800/20 rounded-lg p-3">
+            <AssertionsPanel
+              assertions={assertions}
+              onChange={(newAssertions) => {
+                setAssertions(newAssertions);
+                setHasUnsavedChanges(true);
+              }}
+              isCompact={true}
+            />
+          </div>
         </div>
       </CardContent>
       <CardFooter className="flex-shrink-0 px-6 py-3 border-t bg-background shadow-sm flex items-center gap-3">

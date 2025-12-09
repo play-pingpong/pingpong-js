@@ -679,7 +679,7 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
             }}
             onDragEnd={handleDragEnd}
             className={cn(
-              "group transition-all relative border-b border-border cursor-pointer hover:bg-accent/30",
+              "group transition-all relative border-b border-slate-700/20 cursor-pointer hover:bg-slate-800/30 rounded-md mx-1",
               paddingClass,
               isDragging && "opacity-50"
             )}
@@ -895,7 +895,7 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
             <p className="text-xs mt-2">{searchTerm || methodFilter !== 'all' ? 'Try adjusting your filters' : 'Create one to get started'}</p>
           </div>
         ) : (
-          <div className="space-y-2 border-b border-border">
+          <div className="space-y-1 px-2">
             {visibleCollections.map((collection) => {
               const isExpanded = expandedCollections.has(collection.id);
               const requestCount = flattenRequests(collection).length;
@@ -926,14 +926,14 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
                       handleCollectionDrop(e, collection.id, position);
                     }}
                     onDragEnd={handleDragEnd}
-                    className="rounded-md overflow-hidden transition-opacity" 
+                    className="rounded-lg overflow-hidden transition-all" 
                     style={{ 
                       opacity: isDragging ? 0.5 : 1
                     }}>
                   {/* Collection Header */}
                   <div
                     className={cn(
-                      "flex items-center justify-between cursor-pointer transition-colors bg-card hover:bg-accent/50",
+                      "flex items-center justify-between cursor-pointer transition-all bg-slate-800/40 hover:bg-slate-700/60 border border-slate-700/40 hover:border-slate-600/60",
                       viewDensity === 'compact' ? 'px-3 py-2' : 'px-4 py-3'
                     )}
                     onClick={(e) => {

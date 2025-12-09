@@ -522,7 +522,7 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
                 <div key={group.key}>
                   {/* Group Header */}
                   <div
-                    className={`group px-2 py-2 transition-colors cursor-pointer relative ${
+                    className={`group px-1.5 py-1 transition-colors cursor-pointer relative ${
                       selectedId === group.mostRecent.id && !isExpanded
                         ? 'bg-muted' 
                         : 'hover:bg-muted'
@@ -560,7 +560,7 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
                       </span>
                     </div>
                     
-                    <div className="text-xs truncate mb-1 pr-6 text-foreground">
+                    <div className="text-xs truncate mb-1 text-foreground">
                       {group.mostRecent.request.url}
                     </div>
                     
@@ -605,7 +605,7 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
                       {group.items.map((item, itemIndex) => (
                         <div
                           key={item.id}
-                          className={`group px-4 py-2 pl-4 transition-colors cursor-pointer border-l-2 ${
+                          className={`group px-2 py-1 pl-3 transition-colors cursor-pointer border-l-2 ${
                             selectedId === item.id
                               ? 'bg-muted border-primary-500'
                               : 'hover:bg-muted border-transparent'

@@ -60,25 +60,26 @@
   }
 
   .dark {
-    /* shadcn/ui dark mode tokens - HSL values WITHOUT hsl() wrapper */
-    --background: 222.2 84% 4.9%;
+    /* shadcn/ui dark mode tokens - HSL values WITHOUT hsl() wrapper - HISTORY PANEL BASE WITH LIGHTER SECONDARIES */
+    /* Main color from History panel kept, but secondary/input colors lightened for better visibility */
+    --background: 222 20% 18%;
     --foreground: 210 40% 98%;
-    --card: 217.2 32.6% 17.5%;
+    --card: 222 20% 22%;
     --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 4.9%;
+    --popover: 222 20% 18%;
     --popover-foreground: 210 40% 98%;
     --primary: 217.2 91.2% 59.8%;
     --primary-foreground: 222.2 47.4% 11.2%;
-    --secondary: 217.2 32.6% 17.5%;
+    --secondary: 222 20% 26%;
     --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
+    --muted: 222 20% 30%;
+    --muted-foreground: 215 25% 70%;
+    --accent: 222 20% 22%;
     --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 30.6%;
+    --destructive: 0 72% 51%;
     --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
+    --border: 222 20% 32%;
+    --input: 222 20% 24%;
     --ring: 224.3 76.3% 48%;
     --chart-1: 220 70% 50%;
     --chart-2: 160 60% 45%;
@@ -87,30 +88,31 @@
     --chart-5: 340 75% 55%;
     
     /* Legacy variables for dark mode compatibility - FULL HSL() wrapped for inline styles */
-    --bg-primary: hsl(222.2 84% 4.9%);
-    --bg-secondary: hsl(217.2 32.6% 17.5%);
-    --bg-tertiary: hsl(217.2 32.6% 22%);
-    --bg-hover: hsl(217.2 32.6% 27%);
+    --bg-primary: hsl(222 20% 18%);
+    --bg-secondary: hsl(222 20% 22%);
+    --bg-tertiary: hsl(222 20% 26%);
+    --bg-hover: hsl(222 20% 32%);
     
     --text-primary: hsl(210 40% 98%);
-    --text-secondary: hsl(215 20.2% 65.1%);
-    --text-tertiary: hsl(215.4 16.3% 56.9%);
-    --text-muted: hsl(215 20.2% 65.1%);
+    --text-secondary: hsl(215 25% 70%);
+    --text-tertiary: hsl(215 20% 60%);
+    --text-muted: hsl(215 20% 55%);
     
-    --border-color: hsl(217.2 32.6% 17.5%);
-    --input-bg: hsl(217.2 32.6% 17.5%);
-    --input-border: hsl(217.2 32.6% 17.5%);
+    --border-color: hsl(222 20% 32%);
+    --input-bg: hsl(222 20% 24%);
+    --input-border: hsl(222 20% 32%);
     
-    --scrollbar-track: hsl(217.2 32.6% 17.5%);
-    --scrollbar-thumb: hsl(217.2 32.6% 27%);
-    --scrollbar-thumb-hover: hsl(215 20.2% 65.1%);
+    --scrollbar-track: hsl(222 20% 20%);
+    --scrollbar-thumb: hsl(222 20% 32%);
+    --scrollbar-thumb-hover: hsl(215 25% 70%);
     
-    /* Depth system for dark mode */
-    --depth-0: hsl(222.2 84% 3%);
-    --depth-1: hsl(222.2 84% 4.9%);
-    --depth-2: hsl(217.2 32.6% 17.5%);
-    --depth-3: hsl(217.2 32.6% 22%);
-    --panel-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.1);
+    /* Depth system for dark mode - HISTORY PANEL BASE */
+    /* All colors derived from History panel but with proper separation */
+    --depth-0: hsl(222 20% 18%);
+    --depth-1: hsl(222 20% 22%);
+    --depth-2: hsl(222 20% 26%);
+    --depth-3: hsl(222 20% 32%);
+    --panel-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.2);
   }
 
   * {
@@ -320,16 +322,18 @@
   }
 
   .scrollbar-thin::-webkit-scrollbar {
-    width: 6px;
+    width: 8px;
   }
 
   .scrollbar-thin::-webkit-scrollbar-track {
     background: var(--scrollbar-track);
+    border-radius: 4px;
   }
 
   .scrollbar-thin::-webkit-scrollbar-thumb {
     background: var(--scrollbar-thumb);
-    border-radius: 3px;
+    border-radius: 4px;
+    border: 2px solid var(--scrollbar-track);
   }
 
   .scrollbar-thin::-webkit-scrollbar-thumb:hover {
@@ -504,13 +508,14 @@ html.light .text-yellow-400 {
 }
 
 /* ==================== INPUT PLACEHOLDER & LABEL VISIBILITY ==================== */
-/* Dark mode placeholder styling (default) */
+/* Dark mode placeholder styling (default) - ENHANCED VISIBILITY */
 .input::placeholder,
 .select::placeholder,
 .select-field::placeholder,
 .textarea-field::placeholder {
-  color: #9ca3af;
+  color: #8b95a8;
   opacity: 1;
+  font-weight: 400;
 }
 
 input::placeholder,
@@ -632,5 +637,71 @@ html.light .text-gray-600 {
 html.dark .unsaved-indicator {
   box-shadow: 0 0 4px rgba(245, 158, 11, 0.6);
 }
+
+/* ==================== THEME COLOR OVERRIDES - HISTORY PANEL BASE ==================== */
+/* Map hardcoded slate colors to new theme colors for consistency */
+
+/* Dark mode - Map old colors to new theme */
+.dark {
+  /* bg-slate-800/30 → bg-secondary (22%) */
+  --old-slate-800-30: rgba(30, 41, 59, 0.3);
+  /* bg-slate-800/50 → bg-muted (28-30%) */
+  --old-slate-800-50: rgba(30, 41, 59, 0.5);
+  /* border-slate-700/40 → border-border (32%) */
+  --old-slate-700-40: rgba(51, 65, 85, 0.4);
+  /* bg-slate-800/40 → bg-muted or depth-3 */
+  --old-slate-800-40: rgba(30, 41, 59, 0.4);
+  /* bg-slate-700/50 → bg-secondary (22%) with slight variation */
+  --old-slate-700-50: rgba(51, 65, 85, 0.5);
+}
+
+/* Override hardcoded slate colors with theme colors */
+.dark .bg-slate-800\/30 {
+  background-color: hsl(var(--secondary) / 1);
+}
+
+.dark .bg-slate-800\/50 {
+  background-color: hsl(var(--muted) / 1);
+}
+
+.dark .hover\:bg-slate-800\/50:hover {
+  background-color: hsl(var(--muted) / 1);
+}
+
+.dark .hover\:bg-slate-800\/20:hover {
+  background-color: hsl(var(--secondary) / 1);
+}
+
+.dark .border-slate-700\/40 {
+  border-color: hsl(var(--border) / 1);
+}
+
+.dark .border-slate-700\/50 {
+  border-color: hsl(var(--border) / 1);
+}
+
+.dark .bg-slate-800\/40 {
+  background-color: hsl(var(--muted) / 1);
+}
+
+.dark .bg-slate-700\/50 {
+  background-color: hsl(var(--secondary) / 1);
+}
+
+.dark .bg-slate-700\/40 {
+  background-color: hsl(var(--secondary) / 0.8);
+}
+
+/* Input styling override */
+.dark .bg-slate-800\/30 input {
+  background-color: hsl(var(--input) / 1);
+  border-color: hsl(var(--border) / 1);
+}
+
+/* Section header and container overrides */
+.dark .rounded-lg {
+  border-radius: 0.375rem;
+}
+
 
 /* ==================== END CODEMIRROR LIGHT THEME ==================== */

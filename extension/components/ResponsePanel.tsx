@@ -13,6 +13,7 @@ import { Card, CardHeader, CardTitle, CardContent } from './ui/card';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
+import { Badge } from './ui/badge';
 import { cn } from '@/lib/utils';
 
 interface ResponsePanelProps {
@@ -302,38 +303,50 @@ const ResponsePanel: React.FC<ResponsePanelProps> = React.memo(({ responseData, 
     <div className="h-full flex flex-col transition-colors bg-background">
       {/* Response Status */}
       <div className="px-4 pt-4 pb-0 border-b">
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-lg font-semibold text-foreground">Response</h2>
+        <div className="flex items-center justify-between mb-4 pb-4 border-b border-slate-700/40">
+          <h2 className="text-base font-bold text-foreground uppercase tracking-wide">Response</h2>
           {responseData.timestamp && (
-            <div className="text-xs text-muted-foreground">
+            <div className="text-xs text-muted-foreground bg-slate-800/40 px-2.5 py-1.5 rounded">
               {new Date(responseData.timestamp).toLocaleString()}
             </div>
           )}
         </div>
         
-        <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center justify-between mb-4 p-3 bg-slate-800/30 rounded border border-slate-700/40">
           <div className="flex items-center gap-4">
-            <span className={`text-xl font-bold ${getStatusColor(responseData.status || 0)}`}>
-              {responseData.status ?? 0}
-            </span>
-            <span className="text-muted-foreground">{responseData.statusText || 'Unknown'}</span>
+            <div>
+              <div className="text-xs text-muted-foreground font-semibold uppercase tracking-wide mb-1">Status</div>
+              <div className="flex items-center gap-3">
+                <span className={`text-2xl font-bold ${getStatusColor(responseData.status || 0)}`}>
+                  {responseData.status ?? 0}
+                </span>
+                <span className="text-foreground font-medium text-sm">{responseData.statusText || 'Unknown'}</span>
+              </div>
+            </div>
           </div>
-          <div className="flex items-center gap-4 text-sm text-muted-foreground">
-            <span>{responseData.time ?? 0}ms</span>
-            <span>{formatSize(responseData.size ?? 0)}</span>
+          <div className="flex items-center gap-6 text-sm font-medium">
+            <div className="text-center">
+              <div className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Time</div>
+              <div className="text-foreground font-bold text-base">{responseData.time ?? 0}ms</div>
+            </div>
+            <div className="text-center">
+              <div className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Size</div>
+              <div className="text-foreground font-bold text-base">{formatSize(responseData.size ?? 0)}</div>
+            </div>
           </div>
         </div>
 
-        {/* Tabs */}
-        <div className="flex">
+      </div>
+        {/* Tabs - Consistent with Request Panel */}
+        <div className="flex items-center border-b border-slate-700/40 bg-slate-800/20">
           <Button
             onClick={() => setActiveTab('body')}
             variant="ghost"
             className={cn(
-              "flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-none border-b-2",
+              "flex items-center gap-2 px-4 py-3 text-sm font-medium rounded-none border-b-2 border-transparent transition-colors hover:bg-slate-800/20",
               activeTab === 'body'
-                ? "text-primary border-primary"
-                : "text-muted-foreground border-transparent hover:text-foreground hover:border-border"
+                ? "border-blue-500 text-blue-400 bg-slate-800/40"
+                : "text-muted-foreground hover:text-foreground"
             )}
           >
             <FileText className="w-4 h-4" />
@@ -343,28 +356,36 @@ const ResponsePanel: React.FC<ResponsePanelProps> = React.memo(({ responseData, 
             onClick={() => setActiveTab('headers')}
             variant="ghost"
             className={cn(
-              "flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-none border-b-2",
+              "flex items-center gap-2 px-4 py-3 text-sm font-medium rounded-none border-b-2 border-transparent transition-colors hover:bg-slate-800/20",
               activeTab === 'headers'
-                ? "text-primary border-primary"
-                : "text-muted-foreground border-transparent hover:text-foreground hover:border-border"
+                ? "border-blue-500 text-blue-400 bg-slate-800/40"
+                : "text-muted-foreground hover:text-foreground"
             )}
           >
             <Columns className="w-4 h-4" />
-            Headers ({responseData.headers ? Object.keys(responseData.headers).length : 0})
+            Headers
+            {responseData.headers && Object.keys(responseData.headers).length > 0 && (
+              <Badge variant="secondary" className="text-xs px-1.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300">
+                {Object.keys(responseData.headers).length}
+              </Badge>
+            )}
           </Button>
           {responseData.assertions && responseData.assertions.length > 0 && (
             <Button
               onClick={() => setActiveTab('assertions')}
               variant="ghost"
               className={cn(
-                "flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-none border-b-2",
+                "flex items-center gap-2 px-4 py-3 text-sm font-medium rounded-none border-b-2 border-transparent transition-colors hover:bg-slate-800/20",
                 activeTab === 'assertions'
-                  ? "text-primary border-primary"
-                  : "text-muted-foreground border-transparent hover:text-foreground hover:border-border"
+                  ? "border-blue-500 text-blue-400 bg-slate-800/40"
+                  : "text-muted-foreground hover:text-foreground"
               )}
             >
               <CheckCircle className="w-4 h-4" />
-              Assertions ({responseData.assertions.length})
+              Assertions
+              <Badge variant="secondary" className="text-xs px-1.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300">
+                {responseData.assertions.length}
+              </Badge>
             </Button>
           )}
           {showCollectionTab && (
@@ -375,10 +396,10 @@ const ResponsePanel: React.FC<ResponsePanelProps> = React.memo(({ responseData, 
               }}
               variant="ghost"
               className={cn(
-                "flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-none border-b-2",
+                "flex items-center gap-2 px-4 py-3 text-sm font-medium rounded-none border-b-2 border-transparent transition-colors hover:bg-slate-800/20",
                 activeTab === 'collection'
-                  ? "text-primary border-primary"
-                  : "text-muted-foreground border-transparent hover:text-foreground hover:border-border"
+                  ? "border-blue-500 text-blue-400 bg-slate-800/40"
+                  : "text-muted-foreground hover:text-foreground"
               )}
             >
               <Folder className="w-4 h-4" />
@@ -386,86 +407,93 @@ const ResponsePanel: React.FC<ResponsePanelProps> = React.memo(({ responseData, 
             </Button>
           )}
         </div>
-      </div>
-
       {/* Content */}
       <div className="flex-1 overflow-hidden">
         {activeTab === 'body' && (
           <div className="h-full flex flex-col">
             {/* Format controls */}
-            <div className="p-4 bg-muted border-b">
-              <div className="flex items-center justify-between">
-                <div className="flex gap-2">
+            <div className="px-4 py-2 bg-slate-800/50 border-b border-slate-700/50 flex items-center gap-3">
+                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Format:</span>
+                <div className="flex gap-0 bg-slate-800/30 rounded p-0 border border-slate-700/30">
                   <Button
                     onClick={() => setBodyFormat('formatted')}
-                    variant={bodyFormat === 'formatted' ? 'default' : 'secondary'}
+                    variant={bodyFormat === 'formatted' ? 'default' : 'ghost'}
                     size="sm"
-                    className="text-xs"
+                    className={cn(
+                      "text-xs font-medium px-2.5 py-1 rounded-sm transition-all h-7",
+                      bodyFormat === 'formatted'
+                        ? "bg-primary text-primary-foreground shadow-sm"
+                        : "text-muted-foreground hover:text-foreground hover:bg-slate-700/40"
+                    )}
                   >
                     Formatted
                   </Button>
                   <Button
                     onClick={() => setBodyFormat('raw')}
-                    variant={bodyFormat === 'raw' ? 'default' : 'secondary'}
+                    variant={bodyFormat === 'raw' ? 'default' : 'ghost'}
                     size="sm"
-                    className="text-xs"
+                    className={cn(
+                      "text-xs font-medium px-2.5 py-1 rounded-sm transition-all h-7",
+                      bodyFormat === 'raw'
+                        ? "bg-primary text-primary-foreground shadow-sm"
+                        : "text-muted-foreground hover:text-foreground hover:bg-slate-700/40"
+                    )}
                   >
                     Raw
                   </Button>
-                  <Button
-                    onClick={() => {
-                      setShowFilter(!showFilter);
-                      if (showFilter) {
-                        setJsonPathFilter('');
-                        setJsonPathError('');
-                      }
-                    }}
-                    variant={(showFilter || jsonPathFilter) ? 'default' : 'secondary'}
-                    size="sm"
-                    className="text-xs flex items-center gap-1"
-                    title="Filter response with JSONPath"
-                  >
-                    <Filter className="w-3 h-3" />
-                    Filter
-                  </Button>
                 </div>
+                <Button
+                  onClick={() => {
+                    setShowFilter(!showFilter);
+                    if (showFilter) {
+                      setJsonPathFilter('');
+                      setJsonPathError('');
+                    }
+                  }}
+                  variant={(showFilter || jsonPathFilter) ? 'default' : 'outline'}
+                  size="sm"
+                  className={cn(
+                    "text-xs flex items-center gap-1.5 px-2.5 py-1 rounded-sm font-medium transition-all h-7",
+                    (showFilter || jsonPathFilter) 
+                      ? "bg-primary text-primary-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground border border-slate-700/50"
+                  )}
+                  title="Filter response with JSONPath"
+                >
+                  <Filter className="w-3.5 h-3.5" />
+                  Filter
+                </Button>
               </div>
               
-              {/* JSONPath Filter Input */}
+              {/* JSONPath Filter Input - Same line as buttons */}
               {showFilter && (
-                <div className="mt-2">
-                  <div className="flex items-center gap-2">
-                    <Input
-                      type="text"
-                      value={jsonPathFilter}
-                      onChange={(e) => setJsonPathFilter(e.target.value)}
-                      placeholder="e.g., $.users[*].name or $.data"
-                      className="flex-1 text-xs font-mono"
-                    />
-                    {jsonPathFilter && (
-                      <Button
-                        onClick={() => {
-                          setJsonPathFilter('');
-                          setJsonPathError('');
-                        }}
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 hover:bg-destructive/20 text-destructive"
-                        title="Clear filter"
-                      >
-                        <X className="w-4 h-4" />
-                      </Button>
-                    )}
-                  </div>
-                  {jsonPathError && (
-                    <p className="text-xs text-destructive mt-1">{jsonPathError}</p>
+                <div className="px-4 py-2 bg-slate-800/30 border-b border-slate-700/40 flex items-center gap-2">
+                  <Input
+                    type="text"
+                    value={jsonPathFilter}
+                    onChange={(e) => setJsonPathFilter(e.target.value)}
+                    placeholder="e.g., $.users[*].name or $.data"
+                    className="w-64 text-xs font-mono h-7 bg-slate-800/50 border-slate-700/50 focus:border-primary"
+                  />
+                  {jsonPathFilter && (
+                    <Button
+                      onClick={() => {
+                        setJsonPathFilter('');
+                        setJsonPathError('');
+                      }}
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7 hover:bg-destructive/30 text-destructive hover:text-destructive/80 transition-colors"
+                      title="Clear filter"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </Button>
                   )}
-                  <p className="text-xs mt-1 text-muted-foreground">
-                    Use JSONPath to filter response (e.g., $.users[0] or $.data.items[*].name)
-                  </p>
+                  {jsonPathError && (
+                    <p className="text-xs text-red-400 font-medium ml-auto">{jsonPathError}</p>
+                  )}
                 </div>
               )}
-            </div>
             
             <div className="flex-1 overflow-auto bg-background">
               {responseData.body ? (
@@ -489,53 +517,60 @@ const ResponsePanel: React.FC<ResponsePanelProps> = React.memo(({ responseData, 
         {activeTab === 'headers' && (
           <div className="h-full overflow-auto scrollbar-thin">
             <div className="p-0">
-              <div className="p-4 bg-muted border-b">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                  <div className="flex gap-2">
+              <div className="px-4 py-2 bg-slate-800/50 border-b border-slate-700/50 flex items-center gap-3">
+              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">View:</span>
+                <div className="flex gap-0 bg-slate-800/30 rounded p-0 border border-slate-700/30">
                     <Button
                       onClick={() => setHeadersViewFormat('table')}
-                      variant={headersViewFormat === 'table' ? 'default' : 'secondary'}
+                      variant={headersViewFormat === 'table' ? 'default' : 'ghost'}
                       size="sm"
-                      className="text-xs"
+                      className={cn(
+                        "text-xs font-medium px-2.5 py-1 rounded-sm transition-all h-7",
+                        headersViewFormat === 'table'
+                          ? "bg-primary text-primary-foreground shadow-sm"
+                          : "text-muted-foreground hover:text-foreground hover:bg-slate-700/40"
+                      )}
                     >
                       Table
                     </Button>
                     <Button
                       onClick={() => setHeadersViewFormat('list')}
-                      variant={headersViewFormat === 'list' ? 'default' : 'secondary'}
+                      variant={headersViewFormat === 'list' ? 'default' : 'ghost'}
                       size="sm"
-                      className="text-xs"
+                      className={cn(
+                        "text-xs font-medium px-2.5 py-1 rounded-sm transition-all h-7",
+                        headersViewFormat === 'list'
+                          ? "bg-primary text-primary-foreground shadow-sm"
+                          : "text-muted-foreground hover:text-foreground hover:bg-slate-700/40"
+                      )}
                     >
                       List
                     </Button>
                   </div>
-                </div>
-              </div>
               </div>
               {!responseData.headers || Object.entries(responseData.headers).length === 0 ? (
                 <p className="text-muted-foreground italic p-4">No headers</p>
               ) : headersViewFormat === 'list' ? (
                 // List View
-                <div className="space-y-3 p-2">
+                <div className="space-y-2 p-3">
                   {(responseData.headers ? Object.entries(responseData.headers) : []).map(([key, value]) => (
-                    <div key={key} className="pb-2 border-b">
-                      <div className="text-sm font-medium text-primary">{key}</div>
-                      <div className="text-sm break-all text-muted-foreground">{value}</div>
+                    <div key={key} className="pb-3 border-b border-slate-700/40 last:border-b-0">
+                      <div className="text-sm font-semibold text-blue-300 mb-1">{key}</div>
+                      <div className="break-all text-muted-foreground font-mono text-xs bg-slate-800/40 p-2 rounded border border-slate-700/20">{value}</div>
                     </div>
                   ))}
                 </div>
               ) : (
                 // Table View
-                <div className="space-y-1">
-                  <div className="grid grid-cols-2 gap-3 p-3 bg-muted rounded-t font-semibold text-sm">
-                    <div className="text-foreground">Header</div>
-                    <div className="text-foreground">Value</div>
+                <div className="space-y-1 p-0">
+                  <div className="grid grid-cols-2 gap-0 p-4 bg-slate-800/60 border-b border-slate-700/50 font-bold text-sm sticky top-0 z-10">
+                    <div className="text-blue-300">Header</div>
+                    <div className="text-blue-300">Value</div>
                   </div>
                   {(responseData.headers ? Object.entries(responseData.headers) : []).map(([key, value], index, arr) => (
-                    <div key={key} className={cn("grid grid-cols-2 gap-3 p-3 text-sm", index < arr.length - 1 && "border-b")}>
-                      <div className="text-primary font-medium">{key}</div>
-                      <div className="text-muted-foreground break-all">{value}</div>
+                    <div key={key} className={cn("grid grid-cols-2 gap-0 p-4 text-sm", index < arr.length - 1 && "border-b border-slate-700/30")}>
+                      <div className="text-blue-300 font-semibold truncate">{key}</div>
+                      <div className="text-muted-foreground break-all font-mono text-xs">{value}</div>
                     </div>
                   ))}
                 </div>
@@ -547,15 +582,14 @@ const ResponsePanel: React.FC<ResponsePanelProps> = React.memo(({ responseData, 
         {activeTab === 'assertions' && (
           <div className="h-full overflow-auto scrollbar-thin">
             <div className="p-4">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-sm font-medium text-muted-foreground">Assertion Results</h3>
+              <div className="flex items-center justify-between mb-4 pb-4 border-b border-slate-700/40">
+                <h3 className="text-sm font-bold text-foreground">Assertion Results</h3>
                 {responseData.assertions && (
-                  <div className="flex items-center gap-2 text-xs">
-                    <span className="text-green-500 dark:text-green-400">
+                  <div className="flex items-center gap-3 text-xs font-medium">
+                    <span className="text-green-400 bg-green-500/10 px-2.5 py-1 rounded-full border border-green-500/20">
                       {responseData.assertions.filter(a => a.passed).length} passed
                     </span>
-                    <span className="text-muted-foreground">•</span>
-                    <span className="text-red-500 dark:text-red-400">
+                    <span className="text-red-400 bg-red-500/10 px-2.5 py-1 rounded-full border border-red-500/20">
                       {responseData.assertions.filter(a => !a.passed).length} failed
                     </span>
                   </div>

@@ -137,10 +137,10 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
     }, 0);
   };
   
-  // Collapse states for request tab sections
+  // Collapse states for request tab sections - start with params visible
   const [expandedSections, setExpandedSections] = useState({
-    params: false,
-    headers: false,
+    params: true,
+    headers: true,
     auth: false,
     settings: false,
   });
@@ -539,10 +539,10 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
       className="h-full flex flex-col transition-colors bg-background"
       style={{ boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.05)' }}
     >
-      <div className="px-4 pt-4 pb-0 border-b">
+      <div className="px-3 pt-2 pb-0 border-b border-border">
         {/* Collection Context Breadcrumb */}
         {collectionId && requestId && (
-          <div className="mb-2 px-2.5 py-1.5 rounded flex items-center gap-2 text-xs bg-muted border">
+          <div className="mb-1 px-2 py-1 rounded text-xs bg-secondary border border-border flex items-center gap-2">
             <span className="text-muted-foreground">Collection Mode</span>
             <span className="text-muted-foreground">•</span>
             <span className="text-muted-foreground">Editing collection request</span>
@@ -557,21 +557,21 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
         
         {/* Request Name Input - Only in Collection Mode */}
         {collectionId && (
-          <div className="mb-2.5">
+          <div className="mb-1">
             <Input
               type="text"
               placeholder="Request Name"
               value={requestName}
               onChange={(e) => onRequestNameChange?.(e.target.value)}
-              className="w-full font-medium text-[15px]"
+              className="w-full font-medium text-[14px] h-8 bg-input"
             />
           </div>
         )}
         
         {/* Method and URL */}
-        <div className="flex gap-2 mb-3">
+        <div className="flex gap-2 mb-2">
           <Select value={requestData.method} onValueChange={(value) => setRequestData({ ...requestData, method: value })}>
-            <SelectTrigger className="w-32">
+            <SelectTrigger className="w-28 h-8 bg-input border-border">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -586,17 +586,17 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
             placeholder="https://api.mockly.codes"
             value={requestData.url}
             onChange={(e) => handleUrlChange(e.target.value)}
-            className="flex-1"
+            className="flex-1 h-8 bg-input border-border"
             title="Focus with ⌘/Ctrl+K"
           />
         </div>
 
         {/* Send Button */}
-        <div className="flex gap-2 mb-3">
+        <div className="flex gap-2 mb-2">
         <Button
           onClick={handleSendRequest}
           disabled={!requestData.url || isLoading}
-            className="flex-1"
+            className="flex-1 h-8"
           title={isLoading ? '' : 'Send Request (⌘/Ctrl+Enter)'}
         >
           {isLoading ? 'Sending...' : 'Send Request'}
@@ -626,19 +626,19 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col overflow-hidden">
-        <TabsList className="w-full justify-start rounded-none border-b bg-transparent h-auto p-0">
+        <TabsList className="w-full justify-start rounded-none border-b border-slate-700/40 bg-slate-800/20 h-auto p-0">
           {mainTabs.map((tab) => {
             const IconComponent = tab.icon;
             return (
               <TabsTrigger
                 key={tab.id}
                 value={tab.id}
-                className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none"
+                className="flex items-center gap-2 px-4 py-3 text-sm font-medium rounded-none border-b-2 border-transparent data-[state=active]:border-blue-500 data-[state=active]:text-blue-400 data-[state=active]:bg-slate-800/40 data-[state=active]:shadow-none hover:bg-slate-800/20 transition-colors"
               >
                 <IconComponent className="w-4 h-4" />
                 {tab.label}
                 {tab.count > 0 && (
-                  <Badge variant="secondary" className="text-xs px-1.5 py-0.5 rounded-full">
+                  <Badge variant="secondary" className="text-xs px-1.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300">
                     {tab.count}
                   </Badge>
                 )}
@@ -649,22 +649,22 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
 
         {/* Tab Content */}
         <TabsContent value="request" className="flex-1 overflow-auto scrollbar-thin mt-0 p-4">
-          <div className="space-y-2.5">
+          <div className="space-y-3">
             {/* Params Section */}
               <div 
                 onClick={() => setExpandedSections(prev => ({ ...prev, params: !prev.params }))}
-                className="flex items-center justify-between cursor-pointer px-2 py-1.5 rounded transition-colors hover:bg-muted"
+                className="flex items-center justify-between cursor-pointer px-3 py-2 rounded-lg bg-slate-800/30 hover:bg-slate-800/50 border border-slate-700/40 transition-all"
               >
                 <div className="flex items-center gap-2">
                   <ChevronDown className={cn(
-                    "w-4 h-4 transition-transform text-muted-foreground",
+                    "w-4 h-4 transition-transform text-slate-400",
                     expandedSections.params ? "rotate-0" : "-rotate-90"
                   )} />
-                  <Hash className="w-4 h-4 text-muted-foreground" />
-                  <span className="text-foreground text-sm font-medium">
+                  <Hash className="w-4 h-4 text-blue-400" />
+                  <span className="text-foreground text-sm font-semibold">
                     Parameters
                     {Object.keys(requestData.params).length > 0 && (
-                      <Badge variant="secondary" className="ml-2 text-xs px-1.5 py-0.5 rounded-full">
+                      <Badge variant="secondary" className="ml-2 text-xs px-1.5 py-0.5 rounded-full bg-slate-700/50 text-slate-200">
                         {Object.values(enabledParams).filter(Boolean).length}/{Object.keys(requestData.params).length}
                       </Badge>
                     )}
@@ -672,7 +672,7 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
                 </div>
               </div>
               {expandedSections.params && (
-            <div className="space-y-2">
+            <div className="space-y-2 ml-2">
               {Object.entries(requestData.params).map(([key, value]) => (
                 <KeyValueInput
                   key={key}
@@ -708,18 +708,18 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
               {/* Headers Section */}
               <div 
                 onClick={() => setExpandedSections(prev => ({ ...prev, headers: !prev.headers }))}
-                className="flex items-center justify-between cursor-pointer px-2 py-1.5 rounded transition-colors hover:bg-gray-800/50"
+                className="flex items-center justify-between cursor-pointer px-3 py-1 rounded bg-secondary hover:bg-muted border border-border transition-all"
               >
                 <div className="flex items-center gap-2">
                   <ChevronDown className={cn(
-                    "w-4 h-4 transition-transform text-muted-foreground",
+                    "w-4 h-4 transition-transform text-slate-400",
                     expandedSections.headers ? "rotate-0" : "-rotate-90"
                   )} />
-                  <Columns className="w-4 h-4 text-muted-foreground" />
-                  <span className="text-foreground text-sm font-medium">
+                  <Columns className="w-4 h-4 text-amber-400" />
+                  <span className="text-foreground text-sm font-semibold">
                     Headers
                     {Object.keys(requestData.headers).length > 0 && (
-                      <Badge variant="secondary" className="ml-2 text-xs px-1.5 py-0.5 rounded-full">
+                      <Badge variant="secondary" className="ml-2 text-xs px-1.5 py-0.5 rounded-full bg-slate-700/50 text-slate-200">
                         {Object.values(enabledHeaders).filter(Boolean).length}/{Object.keys(requestData.headers).length}
                       </Badge>
                     )}
@@ -727,7 +727,7 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
                 </div>
               </div>
               {expandedSections.headers && (
-            <div className="space-y-2">
+            <div className="space-y-2 ml-2">
               {Object.entries(requestData.headers).map(([key, value]) => (
                 <KeyValueInput
                   key={key}
@@ -773,24 +773,24 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
               {/* Authorization Section */}
               <div 
                 onClick={() => setExpandedSections(prev => ({ ...prev, auth: !prev.auth }))}
-                className="flex items-center justify-between cursor-pointer px-2 py-1.5 rounded transition-colors hover:bg-muted"
+                className="flex items-center justify-between cursor-pointer px-3 py-1 rounded bg-secondary hover:bg-muted border border-border transition-all"
               >
                 <div className="flex items-center gap-2">
                   <ChevronDown className={cn(
-                    "w-4 h-4 transition-transform text-muted-foreground",
+                    "w-4 h-4 transition-transform text-slate-400",
                     expandedSections.auth ? "rotate-0" : "-rotate-90"
                   )} />
-                  <Key className="w-4 h-4 text-muted-foreground" />
-                  <span className="text-foreground text-sm font-medium">
+                  <Key className="w-4 h-4 text-purple-400" />
+                  <span className="text-foreground text-sm font-semibold">
                     Authorization
                     {requestData.auth.type !== 'none' && (
-                      <Badge variant="secondary" className="ml-2 text-xs px-1.5 py-0.5 rounded-full">{requestData.auth.type}</Badge>
+                      <Badge variant="secondary" className="ml-2 text-xs px-1.5 py-0.5 rounded-full bg-purple-500/20 text-purple-300">{requestData.auth.type}</Badge>
                     )}
                   </span>
                 </div>
               </div>
               {expandedSections.auth && (
-            <div className="space-y-4">
+            <div className="space-y-4 ml-2">
                   <div className="flex items-center gap-4">
                     <Label className="text-sm font-medium text-foreground min-w-[60px]">Type</Label>
                     <Select value={requestData.auth.type} onValueChange={(value) => handleAuthChange({ type: value as 'none' | 'basic' | 'bearer' })}>
@@ -847,21 +847,21 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
               {/* Settings Section */}
               <div 
                 onClick={() => setExpandedSections(prev => ({ ...prev, settings: !prev.settings }))}
-                className="flex items-center justify-between cursor-pointer px-2 py-1.5 rounded transition-colors hover:bg-muted"
+                className="flex items-center justify-between cursor-pointer px-3 py-1 rounded bg-secondary hover:bg-muted border border-border transition-all"
               >
                 <div className="flex items-center gap-2">
                   <ChevronDown className={cn(
-                    "w-4 h-4 transition-transform text-muted-foreground",
+                    "w-4 h-4 transition-transform text-slate-400",
                     expandedSections.settings ? "rotate-0" : "-rotate-90"
                   )} />
-                  <Shield className="w-4 h-4 text-muted-foreground" />
-                  <span className="text-foreground text-sm font-medium">
+                  <Shield className="w-4 h-4 text-teal-400" />
+                  <span className="text-foreground text-sm font-semibold">
                     Settings
                   </span>
                 </div>
               </div>
               {expandedSections.settings && (
-                <div className="space-y-6 pl-6">
+                <div className="space-y-6 pl-2 ml-2 border-l border-slate-700/30 py-2">
                   {/* User-Agent */}
                   <div>
                     <Label className="block text-sm font-medium mb-2 text-muted-foreground">

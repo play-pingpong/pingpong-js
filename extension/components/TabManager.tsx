@@ -819,7 +819,7 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
   return (
     <div className="flex flex-col h-full">
       {/* Tab Bar - Enhanced VS Code style */}
-      <div className="flex items-center px-2 select-none bg-secondary border-b h-[40px] shadow-[0_1px_0_rgba(0,0,0,0.05)]">
+      <div className="flex items-center px-2 select-none bg-slate-800/40 border-b border-slate-700/50 h-[40px] shadow-[0_2px_8px_rgba(0,0,0,0.15)]">
         <div className="flex items-center gap-0.5 overflow-x-auto scrollbar-thin">
           {tabs.map(tab => {
             const fullTitle = tab.requestData.url 
@@ -842,12 +842,12 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
                 onDragEnd={handleTabDragEnd}
                 className={cn(
                   "flex items-center gap-2 cursor-pointer group relative transition-all duration-150",
-                  "w-[180px] h-[32px] px-3 rounded-t-md -mb-px",
+                  "w-[180px] h-[32px] px-3 rounded-t-md -mb-px font-medium",
                   isActive
-                    ? "bg-background text-foreground border border-border border-b-background shadow-[0_-2px_4px_rgba(0,0,0,0.05)]"
-                    : "border border-transparent border-b-transparent hover:bg-muted hover:text-foreground",
+                    ? "bg-slate-800/80 text-foreground border border-slate-700/60 border-b-slate-800/80 shadow-[0_-3px_8px_rgba(0,0,0,0.2)]"
+                    : "border border-transparent border-b-transparent text-muted-foreground hover:bg-slate-800/40 hover:text-foreground hover:border-b-slate-700/30 transition-colors",
                   isDragging && "opacity-50 scale-95",
-                  isDragOver && "border-l-2 border-l-blue-400"
+                  isDragOver && "border-l-2 border-l-blue-500"
                 )}
                 onClick={() => setActiveTabId(tab.id)}
                 onContextMenu={(e) => {

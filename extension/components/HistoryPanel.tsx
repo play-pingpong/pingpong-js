@@ -254,30 +254,36 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({ onLoadRequest }) => {
               </div>
             </div>
           ) : (
-            <div className="p-3">
-              <div className="space-y-2">
+            <div className="p-3 space-y-1">
+              <div className="space-y-1">
                 {filteredHistory.map((item) => (
                   <Card
                     key={item.id}
                     className={cn(
-                      "p-3 transition-colors cursor-pointer hover:bg-accent/50",
-                      selectedHistory?.id === item.id && "border-primary border-2"
+                      "p-3 transition-all cursor-pointer hover:bg-slate-800/30 border border-slate-700/40 rounded-lg",
+                      selectedHistory?.id === item.id && "bg-slate-800/50 border-blue-500 border-2"
                     )}
                     onClick={() => setSelectedHistory(item)}
                   >
                     <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center gap-3">
-                        <Badge variant="outline" className={cn("text-sm font-medium", getMethodColor(item.request.method))}>
+                      <div className="flex items-center gap-2">
+                        <Badge variant="outline" className={cn("text-xs font-semibold", getMethodColor(item.request.method))}>
                           {item.request.method}
                         </Badge>
-                        <Badge variant="secondary" className={cn("text-sm", getStatusColor(item.response.status))}>
+                        <Badge 
+                          variant="secondary" 
+                          className={cn(
+                            "text-xs font-bold px-2 py-0.5",
+                            getStatusColor(item.response.status)
+                          )}
+                        >
                           {item.response.status}
                         </Badge>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="text-xs flex items-center gap-1 text-muted-foreground">
-                          <Calendar className="w-3 h-3" />
-                          {formatDate(item.timestamp)}
+                        <span className="text-xs flex items-center gap-1 text-slate-500">
+                          <Clock className="w-3 h-3" />
+                          {item.response.time}ms
                         </span>
                         <Button
                           variant="ghost"
@@ -286,20 +292,20 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({ onLoadRequest }) => {
                             e.stopPropagation();
                             deleteItem(item.id);
                           }}
-                          className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                          className="h-7 w-7 text-slate-400 hover:text-red-500"
                         >
-                          <Trash2 className="w-4 h-4" />
+                          <Trash2 className="w-3 h-3" />
                         </Button>
                       </div>
                     </div>
                     
-                    <div className="flex items-center gap-2 text-sm text-foreground">
-                      <ExternalLink className="w-3 h-3 text-muted-foreground" />
+                    <div className="flex items-center gap-2 text-xs text-slate-300">
+                      <ExternalLink className="w-3 h-3 text-slate-500" />
                       <span className="truncate">{item.request.url}</span>
                     </div>
                     
                     {item.request.body && (
-                      <div className="mt-2 text-xs rounded p-2 max-h-12 overflow-hidden bg-muted text-muted-foreground">
+                      <div className="mt-2 text-xs rounded p-2 max-h-10 overflow-hidden bg-slate-800/30 text-slate-500 border border-slate-700/20">
                         <span className="line-clamp-1">{item.request.body}</span>
                       </div>
                     )}
