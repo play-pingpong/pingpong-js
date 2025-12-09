@@ -859,7 +859,7 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
                 {/* Unsaved changes indicator - positioned better */}
                 {tabHasUnsavedChanges && (
                   <div 
-                    className="w-2 h-2 rounded-full flex-shrink-0 bg-amber-500 dark:bg-amber-400 shadow-[0_0_4px_rgba(245,158,11,0.4)]" 
+                    className="unsaved-indicator"
                     title="Unsaved changes"
                   />
                 )}

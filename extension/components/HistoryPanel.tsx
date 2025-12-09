@@ -364,8 +364,8 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({ onLoadRequest }) => {
                     <Card className="p-2 text-xs">
                       {Object.entries(selectedHistory.request.params).map(([key, value]) => (
                         <div key={key} className="flex">
-                          <span className="text-blue-400 mr-2">{key}:</span>
-                          <span className="text-green-400">{value}</span>
+                          <span className="text-primary/70 mr-2">{key}:</span>
+                          <span className="text-accent-foreground">{value}</span>
                         </div>
                       ))}
                     </Card>
@@ -389,8 +389,8 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({ onLoadRequest }) => {
                     <Card className="p-2 text-xs">
                       {Object.entries(selectedHistory.request.headers).map(([key, value]) => (
                         <div key={key} className="flex">
-                          <span className="text-blue-400 mr-2">{key}:</span>
-                          <span className="text-green-400">{value}</span>
+                          <span className="text-primary/70 mr-2">{key}:</span>
+                          <span className="text-accent-foreground">{value}</span>
                         </div>
                       ))}
                     </Card>
@@ -423,9 +423,9 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({ onLoadRequest }) => {
                     </div>
                     <Card className="p-2 text-xs font-mono max-h-40 overflow-auto">
                       {showReqRaw ? (
-                        <pre className="text-green-400 whitespace-pre-wrap">{selectedHistory.request.body}</pre>
+                        <pre className="text-accent-foreground whitespace-pre-wrap">{selectedHistory.request.body}</pre>
                       ) : (
-                        <pre className="text-green-400 whitespace-pre-wrap">{
+                        <pre className="text-accent-foreground whitespace-pre-wrap">{
                           (() => {
                             try {
                               return JSON.stringify(JSON.parse(selectedHistory.request.body), null, 2);
@@ -461,8 +461,8 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({ onLoadRequest }) => {
                     <Card className="p-2 text-xs max-h-32 overflow-auto">
                       {Object.entries(selectedHistory.response.headers).map(([key, value]) => (
                         <div key={key} className="flex">
-                          <span className="text-blue-400 mr-2">{key}:</span>
-                          <span className="text-green-400">{value}</span>
+                          <span className="text-primary/70 mr-2">{key}:</span>
+                          <span className="text-accent-foreground">{value}</span>
                         </div>
                       ))}
                     </Card>
@@ -494,9 +494,9 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({ onLoadRequest }) => {
                   </div>
                   <Card className="p-2 text-xs font-mono max-h-64 overflow-auto">
                     {showResRaw ? (
-                      <pre className="text-green-400 whitespace-pre-wrap">{selectedHistory.response.body}</pre>
+                      <pre className="text-accent-foreground whitespace-pre-wrap">{selectedHistory.response.body}</pre>
                     ) : (
-                      <pre className="text-green-400 whitespace-pre-wrap">{
+                      <pre className="text-accent-foreground whitespace-pre-wrap">{
                         (() => {
                           try {
                             return JSON.stringify(JSON.parse(selectedHistory.response.body), null, 2);

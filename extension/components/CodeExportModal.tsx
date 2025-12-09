@@ -146,7 +146,7 @@ const CodeExportModal: React.FC<CodeExportModalProps> = ({
                 onClick={handleCopy}
                 variant={copied ? "secondary" : "default"}
                 size="sm"
-                className={cn(copied && "text-green-500 dark:text-green-400")}
+                className={cn(copied && "text-status-2xx")}
               >
                 {copied ? (
                   <>
@@ -162,7 +162,7 @@ const CodeExportModal: React.FC<CodeExportModalProps> = ({
               </Button>
             </CardHeader>
             <CardContent className="flex-1 p-4 overflow-auto min-h-[200px]">
-              <pre className="text-green-500 dark:text-green-400 font-mono text-sm whitespace-pre-wrap break-all">
+              <pre className="text-status-2xx font-mono text-sm whitespace-pre-wrap break-all">
                 {code}
               </pre>
             </CardContent>

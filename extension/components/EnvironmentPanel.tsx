@@ -489,7 +489,7 @@ const EnvironmentPanel: React.FC = () => {
         {/* Info Section */}
         <div className="pt-6 mt-6 border-t">
           <div className="flex items-start gap-3">
-            <AlertCircle className="w-5 h-5 text-primary-500 mt-0.5" />
+            <AlertCircle className="w-5 h-5 text-primary mt-0.5" />
             <div>
               <h4 className="font-medium text-foreground">About Environment Variables</h4>
               <p className="text-sm mt-1 text-muted-foreground">

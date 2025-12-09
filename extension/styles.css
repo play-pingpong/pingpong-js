@@ -268,100 +268,6 @@
 }
 
 @layer components {
-  /* ==================== INPUT STYLES ==================== */
-  .input {
-    @apply w-full rounded-md placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent;
-    padding: 10px 16px;
-    height: 40px;
-    transition: all 0.15s ease;
-    background-color: var(--input-bg);
-    border: 1px solid var(--input-border);
-    color: var(--text-primary);
-  }
-
-  .input::placeholder {
-    color: var(--text-muted);
-  }
-
-  html.dark .input {
-    @apply placeholder-gray-400;
-  }
-
-  html.light .input {
-    @apply placeholder-gray-500;
-  }
-
-  /* ==================== SELECT STYLES ==================== */
-  .select,
-  .select-field {
-    @apply pr-10 rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent appearance-none cursor-pointer relative;
-    padding: 10px 16px;
-    height: 40px;
-    transition: all 0.15s ease;
-    background-color: var(--input-bg);
-    border: 1px solid var(--input-border);
-    color: var(--text-primary);
-  }
-
-
-
-  /* ==================== TEXTAREA STYLES ==================== */
-  .textarea-field {
-    @apply w-full rounded-md placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent resize-none;
-    padding: 8px 12px;
-    transition: all 0.08s linear;
-    background-color: var(--input-bg);
-    border: 1px solid var(--input-border);
-    color: var(--text-primary);
-  }
-
-  /* ==================== BUTTON STYLES ==================== */
-  .btn-primary {
-    @apply bg-primary hover:bg-primary/90 text-primary-foreground rounded-md font-medium cursor-pointer;
-    padding: 10px 20px;
-    height: 40px;
-    transition: all 0.15s ease;
-  }
-
-  .btn-secondary {
-    @apply rounded-md font-medium cursor-pointer;
-    padding: 10px 20px;
-    height: 40px;
-    transition: all 0.15s ease;
-    background-color: var(--bg-tertiary);
-    color: var(--text-primary);
-  }
-
-  .btn-secondary:hover {
-    background-color: var(--bg-hover);
-  }
-
-  .btn-danger {
-    @apply bg-red-600 hover:bg-red-700 text-white rounded-md font-medium cursor-pointer;
-    padding: 10px 20px;
-    height: 40px;
-    transition: all 0.15s ease;
-  }
-
-  /* ==================== TAB STYLES ==================== */
-  .tab-active {
-    @apply text-primary cursor-pointer;
-    border-bottom: 2px solid hsl(var(--primary));
-    transition: all 0.15s ease;
-  }
-
-  .tab-inactive {
-    @apply cursor-pointer;
-    color: var(--text-tertiary);
-    border-bottom: 2px solid transparent;
-    transition: all 0.15s ease;
-  }
-
-  .tab-inactive:hover {
-    color: var(--text-secondary);
-    border-bottom-color: var(--border-color);
-  }
-
   /* ==================== STATUS COLORS ==================== */
   .status-success {
     @apply text-green-400;
@@ -715,6 +621,16 @@ html.light .text-secondary {
 
 html.light .text-gray-600 {
   color: #4b5563 !important;
+}
+
+/* ==================== UNSAVED CHANGES INDICATOR ==================== */
+.unsaved-indicator {
+  @apply w-2 h-2 rounded-full flex-shrink-0 bg-amber-500 dark:bg-amber-400;
+  box-shadow: 0 0 4px rgba(245, 158, 11, 0.4);
+}
+
+html.dark .unsaved-indicator {
+  box-shadow: 0 0 4px rgba(245, 158, 11, 0.6);
 }
 
 /* ==================== END CODEMIRROR LIGHT THEME ==================== */
