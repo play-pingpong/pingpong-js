@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { Badge } from './ui/badge';
 
 export interface ContextMenuItem {
   id: string;
@@ -122,11 +123,9 @@ const ContextMenu: React.FC<ContextMenuProps> = ({ x, y, items, onClose }) => {
               <span className="text-sm truncate">{item.label}</span>
             </div>
             {item.shortcut && (
-              <kbd
-                className="text-xs px-1.5 py-0.5 rounded flex-shrink-0 bg-background text-muted-foreground border"
-              >
+              <Badge variant="outline" className="text-xs px-1.5 py-0.5 flex-shrink-0">
                 {item.shortcut}
-              </kbd>
+              </Badge>
             )}
           </div>
         );

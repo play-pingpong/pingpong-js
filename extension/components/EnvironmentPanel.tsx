@@ -255,7 +255,7 @@ const EnvironmentPanel: React.FC = () => {
                 <span className="capitalize">{env.name}</span>
                 {env.name !== 'default' && (
                   <X
-                    className="w-4 h-4 ml-1 hover:text-red-400"
+                    className="w-4 h-4 ml-1 hover:text-destructive"
                     onClick={(e) => {
                       e.stopPropagation();
                       showConfirmation(
@@ -274,7 +274,7 @@ const EnvironmentPanel: React.FC = () => {
             ))}
             {showNewEnvInput ? (
               <div className="flex gap-2">
-                <input
+                <Input
                   type="text"
                   value={newEnvName}
                   onChange={(e) => setNewEnvName(e.target.value)}
@@ -352,14 +352,14 @@ const EnvironmentPanel: React.FC = () => {
               <p className="text-sm mb-4 text-muted-foreground">
                 Add variables to reuse values across your requests
               </p>
-              <div className="text-left max-w-md mx-auto text-xs p-4 rounded bg-background text-muted-foreground">
+              <div className="text-left max-w-md mx-auto text-xs p-4 rounded bg-secondary text-muted-foreground">
                 <p className="font-semibold mb-2">💡 Example Variables:</p>
                 <ul className="space-y-1 ml-4">
                   <li><code className="text-primary">BASE_URL</code> → https://api.mockly.codes</li>
                   <li><code className="text-primary">API_KEY</code> → your-secret-key (mark as secret)</li>
                   <li><code className="text-primary">USER_ID</code> → 12345</li>
                 </ul>
-                <p className="mt-3 text-xs opacity-75">
+                <p className="mt-3 text-xs text-muted-foreground/75">
                   Use variables in requests: <code className="text-primary">{`{{BASE_URL}}`}/users/{`{{USER_ID}}`}</code>
                 </p>
               </div>

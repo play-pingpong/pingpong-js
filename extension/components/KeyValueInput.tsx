@@ -98,7 +98,7 @@ const KeyValueInput: React.FC<KeyValueInputProps> = ({
           onClick={onDelete}
           variant="ghost"
           size="icon"
-          className="text-red-500 hover:text-red-400 hover:bg-red-500/10"
+          className="text-destructive hover:text-destructive/80 hover:bg-destructive/10"
           title="Delete"
         >
           <X className="w-4 h-4" />

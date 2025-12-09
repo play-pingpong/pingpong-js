@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Play, Settings, Globe, CheckCircle, FileText, Save, X, Plus as PlusIcon } from 'lucide-react';
 import { Button } from './ui/button';
+import { Input } from './ui/input';
+import { Textarea } from './ui/textarea';
 import { Collection, Assertion } from 'pingpong-core';
 import platformAPI from '../utils/platformAPI';
 import toast from 'react-hot-toast';
@@ -190,7 +192,7 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
           Collection Properties
         </h2>
         {hasUnsavedChanges && (
-          <span className="px-2 py-0.5 text-xs rounded bg-yellow-500 text-white">
+          <span className="px-2 py-0.5 text-xs rounded bg-amber-500 dark:bg-amber-600 text-white">
             Unsaved
           </span>
         )}
@@ -203,12 +205,11 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
           <label className="text-sm font-medium mb-2 block text-foreground">
             Collection Name
           </label>
-          <input
+          <Input
             type="text"
             value={collectionName}
             onChange={(e) => setCollectionName(e.target.value)}
             placeholder="Collection name"
-            className="w-full px-3 py-2 text-sm rounded-md border bg-secondary text-foreground"
           />
           <p className="text-xs mt-1 text-muted-foreground">
             {flattenRequests(collection).length} request{flattenRequests(collection).length !== 1 ? 's' : ''}
@@ -221,11 +222,11 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
             <FileText className="w-4 h-4" />
             Description
           </label>
-          <textarea
+          <Textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Add a description for this collection..."
-            className="w-full px-3 py-2 text-sm rounded-md border resize-none bg-secondary text-foreground min-h-[80px]"
+            className="min-h-[80px] resize-none"
           />
         </div>
 
@@ -235,17 +236,18 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
             <Globe className="w-4 h-4" />
             Environment Binding
           </label>
-          <select
-            value={boundEnvironment}
-            onChange={(e) => setBoundEnvironment(e.target.value)}
-            className="w-full px-3 py-2 text-sm rounded-md border bg-secondary text-foreground"
-          >
-            {environments.map((env) => (
-              <option key={env.name} value={env.name}>
-                {env.name}
-              </option>
-            ))}
-          </select>
+          <Select value={boundEnvironment} onValueChange={setBoundEnvironment}>
+            <SelectTrigger>
+              <SelectValue placeholder="Select environment" />
+            </SelectTrigger>
+            <SelectContent>
+              {environments.map((env) => (
+                <SelectItem key={env.name} value={env.name}>
+                  {env.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <p className="text-xs mt-1 text-muted-foreground">
             Requests in this collection will use variables from this environment
           </p>
@@ -369,7 +371,7 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
             )}
             <Button
               onClick={() => onRunCollection?.(collection)}
-              className="bg-green-500 hover:bg-green-600 text-white"
+              className="bg-green-500 hover:bg-green-600 dark:bg-green-600 dark:hover:bg-green-700 text-white"
               title="Run collection"
             >
               <Play className="w-4 h-4" />

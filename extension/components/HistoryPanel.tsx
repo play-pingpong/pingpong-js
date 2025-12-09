@@ -176,22 +176,22 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({ onLoadRequest }) => {
 
   const getMethodColor = (method: string) => {
     switch (method) {
-      case 'GET': return 'text-green-400';
-      case 'POST': return 'text-blue-400';
-      case 'PUT': return 'text-yellow-400';
-      case 'PATCH': return 'text-orange-400';
-      case 'DELETE': return 'text-red-400';
-      default: return 'text-gray-400';
+      case 'GET': return 'text-green-500 dark:text-green-400';
+      case 'POST': return 'text-blue-500 dark:text-blue-400';
+      case 'PUT': return 'text-amber-500 dark:text-amber-400';
+      case 'PATCH': return 'text-orange-500 dark:text-orange-400';
+      case 'DELETE': return 'text-red-500 dark:text-red-400';
+      default: return 'text-muted-foreground';
     }
   };
 
   const getStatusColor = (status?: number) => {
-    if (!status) return 'text-gray-400';
-    if (status >= 200 && status < 300) return 'text-green-400';
-    if (status >= 300 && status < 400) return 'text-yellow-400';
-    if (status >= 400 && status < 500) return 'text-orange-400';
-    if (status >= 500) return 'text-red-400';
-    return 'text-gray-400';
+    if (!status) return 'text-muted-foreground';
+    if (status >= 200 && status < 300) return 'text-green-500 dark:text-green-400';
+    if (status >= 300 && status < 400) return 'text-amber-500 dark:text-amber-400';
+    if (status >= 400 && status < 500) return 'text-orange-500 dark:text-orange-400';
+    if (status >= 500) return 'text-red-500 dark:text-red-400';
+    return 'text-muted-foreground';
   };
 
   const copyToClipboard = async (text: string, type: string) => {

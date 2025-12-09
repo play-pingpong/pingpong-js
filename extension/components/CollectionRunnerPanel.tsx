@@ -756,15 +756,15 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
   // Helper to get method color
   const getMethodColor = (method: string) => {
     const colors: Record<string, string> = {
-      GET: '#10b981',
-      POST: '#3b82f6',
-      PUT: '#f59e0b',
-      PATCH: '#8b5cf6',
-      DELETE: '#ef4444',
-      HEAD: '#6b7280',
-      OPTIONS: '#06b6d4'
+      GET: 'rgb(16, 185, 129)', // green-500
+      POST: 'rgb(59, 130, 246)', // blue-500
+      PUT: 'rgb(245, 158, 11)', // amber-500
+      PATCH: 'rgb(139, 92, 246)', // purple-500
+      DELETE: 'rgb(239, 68, 68)', // red-500
+      HEAD: 'rgb(107, 114, 128)', // gray-500
+      OPTIONS: 'rgb(6, 182, 212)' // cyan-500
     };
-    return colors[method] || '#6b7280';
+    return colors[method] || 'rgb(107, 114, 128)';
   };
 
   // Render folder tree with checkboxes
@@ -797,17 +797,15 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
               }
             }}
           >
-            <input
-              type="checkbox"
+            <Checkbox
               checked={isFullySelected}
-              ref={(el) => {
+              ref={(el: any) => {
                 if (el) el.indeterminate = isPartiallySelected && !isFullySelected;
               }}
-              onChange={(e) => {
-                e.stopPropagation();
+              onCheckedChange={() => {
                 toggleFolderSelection(folder);
               }}
-              className="rounded cursor-pointer flex-shrink-0"
+              className="flex-shrink-0"
             />
             <Button
               variant="ghost"
@@ -867,16 +865,16 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
                   <input
                     type="checkbox"
                     checked={selectedRequests.has(request.id)}
-                    onChange={(e) => {
+                    onCheckedChange={(checked) => {
                       const newSelected = new Set(selectedRequests);
-                      if (e.target.checked) {
+                      if (checked) {
                         newSelected.add(request.id);
                       } else {
                         newSelected.delete(request.id);
                       }
                       setSelectedRequests(newSelected);
                     }}
-                    className="rounded cursor-pointer flex-shrink-0"
+                    className="flex-shrink-0"
                   />
                   <span 
                     className="text-xs font-medium flex-shrink-0" 
@@ -1155,13 +1153,11 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
                   <label className="text-xs flex-shrink-0 text-muted-foreground" style={{ width: '100px' }}>
                     Stop on error:
                   </label>
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     id="stop-on-error"
                     checked={stopOnError}
-                    onChange={(e) => setStopOnError(e.target.checked)}
+                    onCheckedChange={(checked) => setStopOnError(checked as boolean)}
                     disabled={isParallel}
-                    className="rounded cursor-pointer disabled:opacity-50"
                   />
                   {isParallel && (
                     <span className="text-xs text-muted-foreground">
@@ -1457,7 +1453,7 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
         {!isRunning && !result && (
           <Button
             onClick={runCollection}
-            className="w-full bg-green-500 hover:bg-green-600 text-white gap-2"
+            className="w-full bg-green-500 hover:bg-green-600 dark:bg-green-600 dark:hover:bg-green-700 text-white gap-2"
           >
             <Play className="w-4 h-4" />
             Run Collection
@@ -1469,7 +1465,7 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
           <div className="flex gap-3">
             <Button
               onClick={handlePause}
-              className="flex-1 bg-yellow-500 hover:bg-yellow-600 text-white gap-2"
+              className="flex-1 bg-amber-500 hover:bg-amber-600 dark:bg-amber-600 dark:hover:bg-amber-700 text-white gap-2"
             >
               <Pause className="w-4 h-4" />
               Pause
@@ -1490,7 +1486,7 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
           <div className="flex gap-3">
             <Button
               onClick={handleResume}
-              className="flex-1 bg-green-500 hover:bg-green-600 text-white gap-2"
+              className="flex-1 bg-green-500 hover:bg-green-600 dark:bg-green-600 dark:hover:bg-green-700 text-white gap-2"
             >
               <Play className="w-4 h-4" />
               Resume
@@ -1511,7 +1507,7 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
           <div className="flex gap-3">
             <Button
               onClick={exportResults}
-              className="flex-1 bg-blue-400 hover:bg-blue-500 text-white gap-2"
+              className="flex-1 bg-primary hover:bg-primary/90 text-primary-foreground gap-2"
             >
               <Download className="w-4 h-4" />
               Export Results

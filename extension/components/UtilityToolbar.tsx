@@ -264,7 +264,7 @@ const UtilityToolbar: React.FC<UtilityToolbarProps> = ({
   return (
     <div
       ref={toolbarRef}
-      className="flex flex-col items-center border-l flex-shrink-0 w-12 bg-[#0E1117] h-full relative z-10"
+      className="flex flex-col items-center border-l flex-shrink-0 w-12 bg-secondary/50 h-full relative z-10"
       style={{
         boxShadow: '-2px 0 8px rgba(0, 0, 0, 0.3)'
       }}
@@ -377,7 +377,7 @@ const UtilityToolbar: React.FC<UtilityToolbarProps> = ({
         {/* Support */}
         <ToolbarButton
           id="support"
-          icon={<Coffee className="w-[18px] h-[18px] text-yellow-400" />}
+          icon={<Coffee className="w-[18px] h-[18px] text-amber-500 dark:text-amber-400" />}
           tooltip="Support"
           onClick={() => {
             if (onOpenSupport) {

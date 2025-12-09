@@ -1,6 +1,7 @@
 import React, { useState, forwardRef, useImperativeHandle, useRef, useEffect } from 'react';
 import { Plus, X, GripVertical, Copy, Trash2, FileText, Pencil } from 'lucide-react';
 import { Button } from './ui/button';
+import { Input } from './ui/input';
 import RequestPanel from './RequestPanel';
 import ContextMenu, { ContextMenuItem } from './ContextMenu';
 import ResponsePanel from './ResponsePanel';
@@ -857,7 +858,7 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
                 {/* Unsaved changes indicator - positioned better */}
                 {tabHasUnsavedChanges && (
                   <div 
-                    className="w-2 h-2 rounded-full flex-shrink-0 bg-yellow-500 shadow-[0_0_4px_rgba(245,158,11,0.4)]" 
+                    className="w-2 h-2 rounded-full flex-shrink-0 bg-amber-500 dark:bg-amber-400 shadow-[0_0_4px_rgba(245,158,11,0.4)]" 
                     title="Unsaved changes"
                   />
                 )}
@@ -981,7 +982,7 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
               <h3 className="text-lg font-semibold mb-4 text-foreground">
                 Rename Tab
               </h3>
-              <input
+              <Input
                 ref={renameInputRef}
                 type="text"
                 value={renameValue}
@@ -995,7 +996,6 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
                     handleRenameCancel();
                   }
                 }}
-                className="w-full px-3 py-2 rounded text-sm bg-background text-foreground border outline-none"
                 onFocus={(e) => e.target.select()}
               />
               <div className="flex justify-end gap-2 mt-4">
@@ -1070,12 +1070,12 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
                 className={cn(
                   "absolute inset-y-0 left-1/2 -translate-x-1/2 w-px",
                   isResizing
-                    ? "bg-blue-400 shadow-[0_0_4px_rgba(96,165,250,0.5)]"
+                    ? "bg-primary shadow-[0_0_4px_rgba(96,165,250,0.5)]"
                     : "bg-border transition-all duration-150 ease-out"
                 )}
               />
               {/* Hover glow effect */}
-              <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 w-[3px] bg-blue-400/20 transition-opacity duration-150 ease-out pointer-events-none" />
+              <div className="absolute inset-y-0 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 w-[3px] bg-primary/20 transition-opacity duration-150 ease-out pointer-events-none" />
             </div>
           )}
 

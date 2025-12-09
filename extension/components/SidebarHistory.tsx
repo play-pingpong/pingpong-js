@@ -309,22 +309,22 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
 
   const getMethodColor = (method: string) => {
     switch (method) {
-      case 'GET': return 'text-green-400';
-      case 'POST': return 'text-blue-400';
-      case 'PUT': return 'text-yellow-400';
-      case 'PATCH': return 'text-orange-400';
-      case 'DELETE': return 'text-red-400';
-      default: return 'text-gray-400';
+      case 'GET': return 'text-green-500 dark:text-green-400';
+      case 'POST': return 'text-blue-500 dark:text-blue-400';
+      case 'PUT': return 'text-amber-500 dark:text-amber-400';
+      case 'PATCH': return 'text-orange-500 dark:text-orange-400';
+      case 'DELETE': return 'text-red-500 dark:text-red-400';
+      default: return 'text-muted-foreground';
     }
   };
 
   const getStatusColor = (status?: number) => {
-    if (!status) return 'text-gray-400';
-    if (status >= 200 && status < 300) return 'text-green-400';
-    if (status >= 300 && status < 400) return 'text-yellow-400';
-    if (status >= 400 && status < 500) return 'text-orange-400';
-    if (status >= 500) return 'text-red-400';
-    return 'text-gray-400';
+    if (!status) return 'text-muted-foreground';
+    if (status >= 200 && status < 300) return 'text-green-500 dark:text-green-400';
+    if (status >= 300 && status < 400) return 'text-amber-500 dark:text-amber-400';
+    if (status >= 400 && status < 500) return 'text-orange-500 dark:text-orange-400';
+    if (status >= 500) return 'text-red-500 dark:text-red-400';
+    return 'text-muted-foreground';
   };
 
   const getAverage = (items: RequestHistory[], key: 'time' | 'size') => {
@@ -360,7 +360,7 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
           className={cn(
             "flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-none border-b-2",
             sidebarMode === 'history'
-              ? "text-blue-400 border-blue-400"
+              ? "text-primary border-primary"
               : "text-muted-foreground border-transparent hover:text-foreground hover:border-border"
           )}
         >
@@ -377,7 +377,7 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
           className={cn(
             "flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-none border-b-2",
             sidebarMode === 'collections'
-              ? "text-blue-400 border-blue-400"
+              ? "text-primary border-primary"
               : "text-muted-foreground border-transparent hover:text-foreground hover:border-border"
           )}
         >
@@ -572,7 +572,7 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
                           onClick={(e) => deleteGroup(group.items, e)}
                           variant="ghost"
                           size="icon"
-                          className="h-6 w-6 hover:text-red-400 opacity-0 group-hover:opacity-100 text-muted-foreground"
+                          className="h-6 w-6 hover:text-destructive opacity-0 group-hover:opacity-100 text-muted-foreground"
                           title={showCount ? `Delete all ${group.items.length} requests` : 'Delete request'}
                         >
                           <Trash2 className="w-3 h-3" />
@@ -588,7 +588,7 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
                         onClick={(e) => deleteGroup(group.items, e)}
                         variant="ghost"
                         size="icon"
-                        className="absolute bottom-2 right-3 h-6 w-6 hover:text-red-400 opacity-0 group-hover:opacity-100 text-muted-foreground"
+                        className="absolute bottom-2 right-3 h-6 w-6 hover:text-destructive opacity-0 group-hover:opacity-100 text-muted-foreground"
                         title={`Delete all ${group.items.length} requests`}
                       >
                         <Trash2 className="w-3 h-3" />

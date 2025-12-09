@@ -282,7 +282,7 @@ const HelpPanel: React.FC = () => {
                       </svg>
                     </div>
                     <div>
-                      <h4 className="font-semibold mb-1 text-green-500">Local-Only Storage</h4>
+                      <h4 className="font-semibold mb-1 text-green-500 dark:text-green-400">Local-Only Storage</h4>
                       <p className="text-sm text-muted-foreground">
                         All your data stays in your browser's local storage. Nothing is sent to external servers or cloud services.
                       </p>
@@ -290,15 +290,15 @@ const HelpPanel: React.FC = () => {
                   </div>
                 </Card>
 
-                <Card className="p-4 border-green-500/30">
+                <Card className="p-4 border-green-500/30 dark:border-green-400/30">
                   <div className="flex items-start gap-3">
                     <div className="mt-0.5">
-                      <svg className="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <svg className="w-5 h-5 text-green-500 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                       </svg>
                     </div>
                     <div>
-                      <h4 className="font-semibold mb-1 text-green-500">AES-256-GCM Encryption</h4>
+                      <h4 className="font-semibold mb-1 text-green-500 dark:text-green-400">AES-256-GCM Encryption</h4>
                       <p className="text-sm text-muted-foreground">
                         Enable passphrase protection to encrypt your request history with military-grade encryption. Your data is as secure as your browser itself.
                       </p>
@@ -306,15 +306,15 @@ const HelpPanel: React.FC = () => {
                   </div>
                 </Card>
 
-                <Card className="p-4 border-green-500/30">
+                <Card className="p-4 border-green-500/30 dark:border-green-400/30">
                   <div className="flex items-start gap-3">
                     <div className="mt-0.5">
-                      <svg className="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <svg className="w-5 h-5 text-green-500 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                       </svg>
                     </div>
                     <div>
-                      <h4 className="font-semibold mb-1 text-green-500">Export Protection</h4>
+                      <h4 className="font-semibold mb-1 text-green-500 dark:text-green-400">Export Protection</h4>
                       <p className="text-sm text-muted-foreground">
                         When exporting data, all sensitive information (API keys, tokens, passwords) is automatically masked to prevent accidental exposure.
                       </p>
@@ -322,15 +322,15 @@ const HelpPanel: React.FC = () => {
                   </div>
                 </Card>
 
-                <Card className="p-4 border-green-500/30">
+                <Card className="p-4 border-green-500/30 dark:border-green-400/30">
                   <div className="flex items-start gap-3">
                     <div className="mt-0.5">
-                      <svg className="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <svg className="w-5 h-5 text-green-500 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                       </svg>
                     </div>
                     <div>
-                      <h4 className="font-semibold mb-1 text-green-500">Open Source</h4>
+                      <h4 className="font-semibold mb-1 text-green-500 dark:text-green-400">Open Source</h4>
                       <p className="text-sm text-muted-foreground">
                         PingPong is fully open source. You can inspect the code, verify security claims, and contribute improvements.
                       </p>
@@ -341,10 +341,10 @@ const HelpPanel: React.FC = () => {
                 <Card className="p-4 border-blue-500/30">
                   <div className="flex items-start gap-3">
                     <div className="mt-0.5">
-                      <Shield className="w-5 h-5 text-blue-500" />
+                      <Shield className="w-5 h-5 text-primary" />
                     </div>
                     <div>
-                      <h4 className="font-semibold mb-2 text-blue-500">Best Practices</h4>
+                      <h4 className="font-semibold mb-2 text-primary">Best Practices</h4>
                       <ul className="space-y-1 text-sm text-muted-foreground">
                         <li>• Enable passphrase encryption if testing with production API keys</li>
                         <li>• Use environment variables for sensitive data instead of hardcoding</li>

@@ -171,17 +171,15 @@ const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
             className="flex items-center gap-2 py-2 px-3 rounded hover:bg-muted transition-colors cursor-pointer"
             style={{ paddingLeft: `${paddingLeft}px` }}
           >
-            <input
-              type="checkbox"
+            <Checkbox
               checked={isFullySelected}
-              ref={(el) => {
+              ref={(el: any) => {
                 if (el) el.indeterminate = isPartiallySelected && !isFullySelected;
               }}
-              onChange={(e) => {
-                e.stopPropagation();
+              onCheckedChange={(checked) => {
                 toggleFolderSelection(folder);
               }}
-              className="w-4 h-4 cursor-pointer"
+              className="cursor-pointer"
             />
             <Button
               onClick={(e) => {
@@ -199,9 +197,9 @@ const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
               )}
             </Button>
             {isExpanded ? (
-              <FolderOpen className="w-4 h-4 text-yellow-500" />
+              <FolderOpen className="w-4 h-4 text-amber-500 dark:text-amber-400" />
             ) : (
-              <Folder className="w-4 h-4 text-yellow-500" />
+              <Folder className="w-4 h-4 text-amber-500 dark:text-amber-400" />
             )}
             <span className="text-sm font-medium flex-1 text-foreground">
               {folder.name}
@@ -222,11 +220,10 @@ const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                   style={{ paddingLeft: `${paddingLeft + 32}px` }}
                   onClick={() => toggleRequestSelection(request.id)}
                 >
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={selectedRequests.has(request.id)}
-                    onChange={() => toggleRequestSelection(request.id)}
-                    className="w-4 h-4 cursor-pointer"
+                    onCheckedChange={() => toggleRequestSelection(request.id)}
+                    className="cursor-pointer"
                   />
                   <span
                     className="px-1.5 py-0.5 rounded text-xs font-medium text-white"
@@ -351,12 +348,10 @@ const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
               </div>
 
               <div className="flex items-center gap-3">
-                <input
-                  type="checkbox"
+                <Checkbox
                   id="stopOnError"
                   checked={stopOnError}
-                  onChange={(e) => setStopOnError(e.target.checked)}
-                  className="w-4 h-4 cursor-pointer"
+                  onCheckedChange={(checked) => setStopOnError(checked as boolean)}
                 />
                 <label htmlFor="stopOnError" className="text-sm cursor-pointer text-foreground">
                   Stop on first error
@@ -397,7 +392,7 @@ const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                       }}
                       variant="outline"
                       size="sm"
-                      className="text-blue-400 border-blue-400 hover:bg-blue-400/10"
+                      className="text-primary border-primary hover:bg-primary/10"
                     >
                       Select All
                     </Button>
@@ -422,11 +417,10 @@ const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                       className="flex items-center gap-2 py-2 px-3 rounded hover:bg-muted transition-colors cursor-pointer"
                       onClick={() => toggleRequestSelection(request.id)}
                     >
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         checked={selectedRequests.has(request.id)}
-                        onChange={() => toggleRequestSelection(request.id)}
-                        className="w-4 h-4 cursor-pointer"
+                        onCheckedChange={() => toggleRequestSelection(request.id)}
+                        className="cursor-pointer"
                       />
                       <span
                         className="px-1.5 py-0.5 rounded text-xs font-medium text-white"
@@ -525,11 +519,11 @@ const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                   <div className="text-xs text-muted-foreground">Total</div>
                 </div>
                 <div className="text-center">
-                  <div className="text-2xl font-bold text-green-500">{successRequests}</div>
+                  <div className="text-2xl font-bold text-green-500 dark:text-green-400">{successRequests}</div>
                   <div className="text-xs text-muted-foreground">Passed</div>
                 </div>
                 <div className="text-center">
-                  <div className="text-2xl font-bold text-red-500">{failedRequests}</div>
+                  <div className="text-2xl font-bold text-red-500 dark:text-red-400">{failedRequests}</div>
                   <div className="text-xs text-muted-foreground">Failed</div>
                 </div>
               </div>
@@ -546,9 +540,9 @@ const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                     <div className="flex items-start justify-between mb-2">
                       <div className="flex items-center gap-2">
                         {result.status === 'success' ? (
-                          <CheckCircle className="w-5 h-5 text-green-500" />
+                          <CheckCircle className="w-5 h-5 text-green-500 dark:text-green-400" />
                         ) : (
-                          <XCircle className="w-5 h-5 text-red-500" />
+                          <XCircle className="w-5 h-5 text-red-500 dark:text-red-400" />
                         )}
                         <span className="font-medium text-foreground">
                           {result.requestName}
@@ -562,8 +556,8 @@ const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                     
                     {result.error && (
                       <div className="flex items-start gap-2 mt-2 p-2 rounded bg-secondary">
-                        <AlertCircle className="w-4 h-4 text-red-500 flex-shrink-0 mt-0.5" />
-                        <span className="text-sm text-red-500">{result.error}</span>
+                        <AlertCircle className="w-4 h-4 text-red-500 dark:text-red-400 flex-shrink-0 mt-0.5" />
+                        <span className="text-sm text-red-500 dark:text-red-400">{result.error}</span>
                       </div>
                     )}
                     

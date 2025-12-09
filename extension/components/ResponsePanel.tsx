@@ -64,7 +64,7 @@ const ResponsePanel: React.FC<ResponsePanelProps> = React.memo(({ responseData, 
     if (status >= 300 && status < 400) return 'status-redirect';
     if (status >= 400 && status < 500) return 'status-client-error';
     if (status >= 500) return 'status-server-error';
-    return 'text-gray-400';
+    return 'text-muted-foreground';
   };
 
   const applyJsonPathFilter = (body: string, filter: string) => {
@@ -331,7 +331,7 @@ const ResponsePanel: React.FC<ResponsePanelProps> = React.memo(({ responseData, 
             className={cn(
               "flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-none border-b-2",
               activeTab === 'body'
-                ? "text-blue-400 border-blue-400"
+                ? "text-primary border-primary"
                 : "text-muted-foreground border-transparent hover:text-foreground hover:border-border"
             )}
           >
@@ -344,7 +344,7 @@ const ResponsePanel: React.FC<ResponsePanelProps> = React.memo(({ responseData, 
             className={cn(
               "flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-none border-b-2",
               activeTab === 'headers'
-                ? "text-blue-400 border-blue-400"
+                ? "text-primary border-primary"
                 : "text-muted-foreground border-transparent hover:text-foreground hover:border-border"
             )}
           >
@@ -358,7 +358,7 @@ const ResponsePanel: React.FC<ResponsePanelProps> = React.memo(({ responseData, 
               className={cn(
                 "flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-none border-b-2",
                 activeTab === 'assertions'
-                  ? "text-blue-400 border-blue-400"
+                  ? "text-primary border-primary"
                   : "text-muted-foreground border-transparent hover:text-foreground hover:border-border"
               )}
             >
@@ -376,7 +376,7 @@ const ResponsePanel: React.FC<ResponsePanelProps> = React.memo(({ responseData, 
               className={cn(
                 "flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-none border-b-2",
                 activeTab === 'collection'
-                  ? "text-blue-400 border-blue-400"
+                  ? "text-primary border-primary"
                   : "text-muted-foreground border-transparent hover:text-foreground hover:border-border"
               )}
             >
@@ -449,7 +449,7 @@ const ResponsePanel: React.FC<ResponsePanelProps> = React.memo(({ responseData, 
                         }}
                         variant="ghost"
                         size="icon"
-                        className="h-8 w-8 hover:bg-red-500/20 text-red-400"
+                        className="h-8 w-8 hover:bg-destructive/20 text-destructive"
                         title="Clear filter"
                       >
                         <X className="w-4 h-4" />
@@ -457,7 +457,7 @@ const ResponsePanel: React.FC<ResponsePanelProps> = React.memo(({ responseData, 
                     )}
                   </div>
                   {jsonPathError && (
-                    <p className="text-xs text-red-400 mt-1">{jsonPathError}</p>
+                    <p className="text-xs text-destructive mt-1">{jsonPathError}</p>
                   )}
                   <p className="text-xs mt-1 text-muted-foreground">
                     Use JSONPath to filter response (e.g., $.users[0] or $.data.items[*].name)
@@ -558,11 +558,11 @@ const ResponsePanel: React.FC<ResponsePanelProps> = React.memo(({ responseData, 
                 <h3 className="text-sm font-medium text-muted-foreground">Assertion Results</h3>
                 {responseData.assertions && (
                   <div className="flex items-center gap-2 text-xs">
-                    <span className="text-green-500">
+                    <span className="text-green-500 dark:text-green-400">
                       {responseData.assertions.filter(a => a.passed).length} passed
                     </span>
                     <span className="text-muted-foreground">•</span>
-                    <span className="text-red-500">
+                    <span className="text-red-500 dark:text-red-400">
                       {responseData.assertions.filter(a => !a.passed).length} failed
                     </span>
                   </div>
@@ -579,22 +579,22 @@ const ResponsePanel: React.FC<ResponsePanelProps> = React.memo(({ responseData, 
                       className={cn(
                         "p-3 rounded-lg border",
                         assertion.passed
-                          ? "bg-green-500/10 border-green-500/30"
-                          : "bg-red-500/10 border-red-500/30"
+                          ? "bg-green-500/10 dark:bg-green-400/10 border-green-500/30 dark:border-green-400/30"
+                          : "bg-red-500/10 dark:bg-red-400/10 border-red-500/30 dark:border-red-400/30"
                       )}
                     >
                       <div className="flex items-start gap-3">
                         {assertion.passed ? (
-                          <CheckCircle className="w-5 h-5 mt-0.5 flex-shrink-0 text-green-500" />
+                          <CheckCircle className="w-5 h-5 mt-0.5 flex-shrink-0 text-green-500 dark:text-green-400" />
                         ) : (
-                          <AlertCircle className="w-5 h-5 mt-0.5 flex-shrink-0 text-red-500" />
+                          <AlertCircle className="w-5 h-5 mt-0.5 flex-shrink-0 text-red-500 dark:text-red-400" />
                         )}
                         <div className="flex-1">
                           <div className="flex items-center gap-2 mb-1">
                             <span
                               className={cn(
                                 "text-xs font-semibold px-2 py-0.5 rounded text-white",
-                                assertion.passed ? "bg-green-500" : "bg-red-500"
+                                assertion.passed ? "bg-green-500 dark:bg-green-600" : "bg-red-500 dark:bg-red-600"
                               )}
                             >
                               {assertion.type}
@@ -611,7 +611,7 @@ const ResponsePanel: React.FC<ResponsePanelProps> = React.memo(({ responseData, 
                               {assertion.expected !== undefined && (
                                 <div>
                                   <span className="text-muted-foreground">Expected: </span>
-                                  <span className="text-blue-400">
+                                  <span className="text-primary">
                                     {typeof assertion.expected === 'object'
                                       ? JSON.stringify(assertion.expected)
                                       : String(assertion.expected)}
@@ -621,7 +621,7 @@ const ResponsePanel: React.FC<ResponsePanelProps> = React.memo(({ responseData, 
                               {assertion.actual !== undefined && (
                                 <div>
                                   <span className="text-muted-foreground">Actual: </span>
-                                  <span className={assertion.passed ? "text-green-500" : "text-red-500"}>
+                                  <span className={assertion.passed ? "text-green-500 dark:text-green-400" : "text-red-500 dark:text-red-400"}>
                                     {typeof assertion.actual === 'object'
                                       ? JSON.stringify(assertion.actual)
                                       : String(assertion.actual)}

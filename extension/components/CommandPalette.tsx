@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Search, Command } from 'lucide-react';
+import { Input } from './ui/input';
+import { Badge } from './ui/badge';
 
 export interface CommandItem {
   id: string;
@@ -125,19 +127,17 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose, comman
           className="flex items-center gap-3 border-b p-3 bg-background"
         >
           <Search className="w-5 h-5 text-muted-foreground" />
-          <input
+          <Input
             ref={inputRef}
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Type a command or search..."
-            className="flex-1 bg-transparent border-0 outline-none text-base text-foreground"
+            className="flex-1 border-0 shadow-none focus-visible:ring-0 px-0 h-auto"
           />
-          <kbd 
-            className="text-xs px-2 py-1 rounded bg-secondary text-muted-foreground border"
-          >
+          <Badge variant="outline" className="text-xs">
             ESC
-          </kbd>
+          </Badge>
         </div>
 
         {/* Commands List */}
@@ -182,11 +182,9 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose, comman
                   )}
                 </div>
                 {cmd.shortcut && (
-                  <kbd 
-                    className="text-xs px-2 py-1 rounded flex-shrink-0 bg-secondary text-muted-foreground border"
-                  >
+                  <Badge variant="outline" className="text-xs flex-shrink-0">
                     {cmd.shortcut}
-                  </kbd>
+                  </Badge>
                 )}
               </div>
             ))
@@ -199,11 +197,11 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose, comman
         >
           <div className="flex items-center gap-4">
             <span className="flex items-center gap-1">
-              <kbd className="px-1.5 py-0.5 rounded bg-secondary border">↑↓</kbd>
+              <Badge variant="outline" className="px-1.5 py-0.5 text-xs">↑↓</Badge>
               Navigate
             </span>
             <span className="flex items-center gap-1">
-              <kbd className="px-1.5 py-0.5 rounded bg-secondary border">↵</kbd>
+              <Badge variant="outline" className="px-1.5 py-0.5 text-xs">↵</Badge>
               Select
             </span>
           </div>

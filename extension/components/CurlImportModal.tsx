@@ -80,21 +80,21 @@ const CurlImportModal: React.FC<CurlImportModalProps> = ({ isOpen, onClose, onIm
                     const parsed = parseCurl(curlText);
                     return (
                       <>
-                        <div><span className="text-yellow-400">Method:</span> {parsed.method}</div>
-                        <div><span className="text-yellow-400">URL:</span> {parsed.url || 'Not found'}</div>
+                        <div><span className="text-amber-500 dark:text-amber-400">Method:</span> {parsed.method}</div>
+                        <div><span className="text-amber-500 dark:text-amber-400">URL:</span> {parsed.url || 'Not found'}</div>
                         {Object.keys(parsed.headers).length > 0 && (
-                          <div><span className="text-yellow-400">Headers:</span> {Object.keys(parsed.headers).length} header(s)</div>
+                          <div><span className="text-amber-500 dark:text-amber-400">Headers:</span> {Object.keys(parsed.headers).length} header(s)</div>
                         )}
                         {Object.keys(parsed.params).length > 0 && (
-                          <div><span className="text-yellow-400">Params:</span> {Object.keys(parsed.params).length} param(s)</div>
+                          <div><span className="text-amber-500 dark:text-amber-400">Params:</span> {Object.keys(parsed.params).length} param(s)</div>
                         )}
                         {parsed.body && (
-                          <div><span className="text-yellow-400">Body:</span> Present</div>
+                          <div><span className="text-amber-500 dark:text-amber-400">Body:</span> Present</div>
                         )}
                       </>
                     );
                   } catch {
-                    return <div className="text-red-400">Invalid curl format</div>;
+                    return <div className="text-destructive">Invalid curl format</div>;
                   }
                 })()}
               </div>

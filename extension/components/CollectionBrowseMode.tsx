@@ -41,12 +41,12 @@ export const CollectionBrowseMode: React.FC<CollectionBrowseModeProps> = ({
 
   const getMethodColor = (method: string) => {
     switch (method) {
-      case 'GET': return '#10b981';
-      case 'POST': return '#3b82f6';
-      case 'PUT': return '#f59e0b';
-      case 'PATCH': return '#f97316';
-      case 'DELETE': return '#ef4444';
-      default: return '#6b7280';
+      case 'GET': return 'rgb(16, 185, 129)'; // green-500
+      case 'POST': return 'rgb(59, 130, 246)'; // blue-500
+      case 'PUT': return 'rgb(245, 158, 11)'; // amber-500
+      case 'PATCH': return 'rgb(249, 115, 22)'; // orange-500
+      case 'DELETE': return 'rgb(239, 68, 68)'; // red-500
+      default: return 'rgb(107, 114, 128)'; // gray-500
     }
   };
 

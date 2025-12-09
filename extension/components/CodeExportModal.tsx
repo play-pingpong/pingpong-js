@@ -152,7 +152,7 @@ const CodeExportModal: React.FC<CodeExportModalProps> = ({
                 onClick={handleCopy}
                 variant={copied ? "secondary" : "default"}
                 size="sm"
-                className={cn(copied && "text-green-500")}
+                className={cn(copied && "text-green-500 dark:text-green-400")}
               >
                 {copied ? (
                   <>
@@ -169,7 +169,7 @@ const CodeExportModal: React.FC<CodeExportModalProps> = ({
             </div>
             
             <div className="flex-1 rounded-md p-4 overflow-auto scrollbar-thin bg-background border min-h-[200px]">
-              <pre className="text-green-400 font-mono text-sm whitespace-pre-wrap break-all">
+              <pre className="text-green-500 dark:text-green-400 font-mono text-sm whitespace-pre-wrap break-all">
                 {code}
               </pre>
             </div>

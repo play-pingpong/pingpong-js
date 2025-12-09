@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Globe, Trash2, RefreshCw } from 'lucide-react';
+import { Button } from './ui/button';
 import toast from 'react-hot-toast';
 import platformAPI from '../utils/platformAPI';
 
@@ -93,9 +94,11 @@ const PermissionsManager: React.FC<PermissionsManagerProps> = () => {
               {extractDomain(origin)}
             </span>
           </div>
-          <button
+          <Button
             onClick={() => removePermission(origin)}
-            className="p-2 rounded hover:bg-red-500/10 text-red-500 transition-colors"
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
             title="Remove permission"
           >
             <Trash2 className="w-4 h-4" />

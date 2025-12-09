@@ -7,6 +7,8 @@ import { Badge } from './ui/badge';
 import { Label } from './ui/label';
 import { Input } from './ui/input';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from './ui/tabs';
+import { Checkbox } from './ui/checkbox';
+import { Switch } from './ui/switch';
 import { cn } from '@/lib/utils';
 import { useTheme } from '../contexts/ThemeContext';
 import CodeMirror from '@uiw/react-codemirror';
@@ -546,7 +548,7 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
             {hasUnsavedChanges && (
               <>
                 <span className="text-muted-foreground">•</span>
-                <span className="font-medium text-yellow-500">Unsaved changes</span>
+                <span className="font-medium text-amber-500 dark:text-amber-400">Unsaved changes</span>
               </>
             )}
           </div>
@@ -630,7 +632,7 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
               <TabsTrigger
                 key={tab.id}
                 value={tab.id}
-                className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-none border-b-2 border-transparent data-[state=active]:border-blue-400 data-[state=active]:text-blue-400 data-[state=active]:bg-transparent data-[state=active]:shadow-none"
+                className="flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:text-primary data-[state=active]:bg-transparent data-[state=active]:shadow-none"
               >
                 <IconComponent className="w-4 h-4" />
                 {tab.label}
@@ -894,15 +896,10 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
                         Automatically follow HTTP 3xx redirects
                       </p>
                     </div>
-                    <label className="relative inline-flex items-center cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={followRedirects}
-                        onChange={(e) => setFollowRedirects(e.target.checked)}
-                        className="sr-only peer"
-                      />
-                      <div className="w-11 h-6 bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-500"></div>
-                    </label>
+                    <Switch
+                      checked={followRedirects}
+                      onCheckedChange={setFollowRedirects}
+                    />
                   </div>
 
                   {/* HTTP Version */}
@@ -952,15 +949,10 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
                         Automatically save this request to history
                       </p>
                     </div>
-                    <label className="relative inline-flex items-center cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={autoSaveHistory}
-                        onChange={(e) => setAutoSaveHistory(e.target.checked)}
-                        className="sr-only peer"
-                      />
-                      <div className="w-11 h-6 bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-500"></div>
-                    </label>
+                    <Switch
+                      checked={autoSaveHistory}
+                      onCheckedChange={setAutoSaveHistory}
+                    />
                   </div>
 
                   {/* Info Note */}
@@ -981,7 +973,7 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
               <div className="text-xs mb-2 text-muted-foreground">
                 Body Content Type
                 {shouldDisableBody && (
-                  <span className="ml-2 text-xs text-yellow-500">
+                  <span className="ml-2 text-xs text-amber-500 dark:text-amber-400">
                     ({requestData.method} requests cannot have a body)
                   </span>
                 )}

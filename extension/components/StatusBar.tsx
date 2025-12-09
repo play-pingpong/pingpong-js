@@ -46,7 +46,7 @@ const StatusBar: React.FC<StatusBarProps> = ({
 
   return (
     <div 
-      className="flex items-center justify-between px-4 select-none border-t bg-secondary h-7 text-[11px] text-muted-foreground"
+      className="flex items-center justify-between px-4 select-none border-t bg-secondary h-7 text-xs text-muted-foreground"
     >
       {/* Left section - Status items */}
       <div className="flex items-center gap-4">
@@ -99,7 +99,7 @@ const StatusBar: React.FC<StatusBarProps> = ({
                     >
                       <span className="capitalize">{env.name}</span>
                       {env.name === activeEnvironment && (
-                        <span className="text-blue-400">✓</span>
+                        <span className="text-primary">✓</span>
                       )}
                     </Button>
                   ))}
@@ -112,7 +112,7 @@ const StatusBar: React.FC<StatusBarProps> = ({
                       }
                     }}
                     variant="ghost"
-                    className="w-full justify-start text-left px-3 py-2 h-auto text-xs font-normal text-muted-foreground hover:text-blue-400"
+                    className="w-full justify-start text-left px-3 py-2 h-auto text-xs font-normal text-muted-foreground hover:text-primary"
                   >
                     <span>Manage Variables</span>
                     <span className="ml-auto">→</span>

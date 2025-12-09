@@ -493,12 +493,12 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
 
   const getMethodColor = (method: string) => {
     switch (method) {
-      case 'GET': return 'text-green-400';
-      case 'POST': return 'text-blue-400';
-      case 'PUT': return 'text-yellow-400';
-      case 'PATCH': return 'text-orange-400';
-      case 'DELETE': return 'text-red-400';
-      default: return 'text-gray-400';
+      case 'GET': return 'text-green-500 dark:text-green-400';
+      case 'POST': return 'text-blue-500 dark:text-blue-400';
+      case 'PUT': return 'text-amber-500 dark:text-amber-400';
+      case 'PATCH': return 'text-orange-500 dark:text-orange-400';
+      case 'DELETE': return 'text-red-500 dark:text-red-400';
+      default: return 'text-muted-foreground';
     }
   };
 
@@ -575,7 +575,7 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
           <div key={item.id} className="relative">
             {/* Drop indicator - before */}
             {isDropBefore && (
-              <div className="absolute -top-0.5 left-0 right-0 h-0.5 bg-blue-500 z-10 rounded-full" />
+              <div className="absolute -top-0.5 left-0 right-0 h-0.5 bg-primary z-10 rounded-full" />
             )}
             
             <div
@@ -605,7 +605,7 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
               className={cn(
                 "rounded-md cursor-pointer transition-all flex items-center gap-2 hover:bg-accent",
                 paddingClass,
-                isDropInside && "bg-blue-500/15 border-dashed border border-blue-400",
+                isDropInside && "bg-primary/15 border-dashed border border-primary",
                 !isDropInside && "border border-transparent",
                 isDragging && "opacity-50"
               )}
@@ -626,7 +626,7 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
                   isExpanded && "rotate-90"
                 )}
               />
-              <Folder className="w-3.5 h-3.5 text-yellow-500" />
+              <Folder className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" />
               <span className={cn("text-foreground", viewDensity === 'compact' ? 'text-xs' : 'text-sm')}>
                 {item.name}
               </span>
@@ -642,7 +642,7 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
             
             {/* Drop indicator - after */}
             {isDropAfter && (
-              <div className="absolute -bottom-0.5 left-0 right-0 h-0.5 bg-blue-500 z-10 rounded-full" />
+              <div className="absolute -bottom-0.5 left-0 right-0 h-0.5 bg-primary z-10 rounded-full" />
             )}
           </div>
         );
@@ -657,7 +657,7 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
         <div key={item.id} className="relative">
           {/* Drop indicator - before */}
           {isDropBefore && (
-            <div className="absolute -top-0.5 left-0 right-0 h-0.5 bg-blue-500 z-10 rounded-full" />
+            <div className="absolute -top-0.5 left-0 right-0 h-0.5 bg-primary z-10 rounded-full" />
           )}
           
           <div
@@ -714,28 +714,21 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
           {/* Action buttons on hover */}
           {hoveredRequestId === item.id && (
             <div className="absolute right-2 top-2 flex gap-1">
-              <button
+              <Button
                 onClick={(e) => {
                   e.stopPropagation();
                   if (collectionId) {
                     duplicateRequest(item, collectionId);
                   }
                 }}
-                className="transition-colors"
-                style={{ 
-                  color: 'var(--text-muted)'
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.color = '#60a5fa';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.color = 'var(--text-muted)';
-                }}
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 text-muted-foreground hover:text-primary"
                 title="Duplicate Request"
               >
                 <Copy className="w-3.5 h-3.5" />
-              </button>
-              <button
+              </Button>
+              <Button
                 onClick={(e) => {
                   e.stopPropagation();
                   showConfirmation(
@@ -778,27 +771,20 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
                     }
                   );
                 }}
-                className="transition-colors"
-                style={{ 
-                  color: 'var(--text-muted)'
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.color = '#ef4444';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.color = 'var(--text-muted)';
-                }}
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7 text-muted-foreground hover:text-destructive"
                 title="Delete"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-              </button>
+              </Button>
             </div>
           )}
           </div>
           
           {/* Drop indicator - after */}
           {isDropAfter && (
-            <div className="absolute -bottom-0.5 left-0 right-0 h-0.5 bg-blue-500 z-10 rounded-full" />
+            <div className="absolute -bottom-0.5 left-0 right-0 h-0.5 bg-primary z-10 rounded-full" />
           )}
         </div>
       );
@@ -890,7 +876,7 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
             <Button
               onClick={createCollection}
               size="icon"
-              className="flex-shrink-0 bg-green-500 hover:bg-green-600 text-white"
+              className="flex-shrink-0 bg-green-500 hover:bg-green-600 dark:bg-green-600 dark:hover:bg-green-700 text-white"
               title="Create Collection"
             >
               <Check className="w-4 h-4" strokeWidth={2.5} />
@@ -919,7 +905,7 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
                 <div key={collection.id} className="relative">
                   {/* Drop indicator - before */}
                   {isDropBefore && (
-                    <div className="absolute -top-1 left-0 right-0 h-0.5 bg-blue-500 z-10 rounded-full" />
+                    <div className="absolute -top-1 left-0 right-0 h-0.5 bg-primary z-10 rounded-full" />
                   )}
                   
                   <div 
@@ -987,7 +973,7 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
                               updateCollectionName(collection.id, editingName);
                             }}
                             size="icon"
-                            className="h-8 w-8 bg-green-500 hover:bg-green-600 text-white"
+                            className="h-8 w-8 bg-green-500 hover:bg-green-600 dark:bg-green-600 dark:hover:bg-green-700 text-white"
                             title="Save"
                           >
                             <Check className="w-3.5 h-3.5" strokeWidth={2.5} />
@@ -1016,7 +1002,7 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
                         }}
                         variant="ghost"
                         size="icon"
-                        className="h-7 w-7 hover:text-green-500"
+                        className="h-7 w-7 hover:text-green-500 dark:hover:text-green-400"
                         title="Run Collection"
                       >
                         <Play className="w-3.5 h-3.5" />
@@ -1025,7 +1011,7 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
                         onClick={() => duplicateCollection(collection)}
                         variant="ghost"
                         size="icon"
-                        className="h-7 w-7 hover:text-blue-400"
+                        className="h-7 w-7 hover:text-primary"
                         title="Duplicate"
                       >
                         <Copy className="w-3.5 h-3.5" />
@@ -1070,7 +1056,7 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
                               onClick={() => createFolder(collection.id)}
                               size="icon"
                               className={cn(
-                                "bg-blue-400 hover:bg-blue-500 text-white",
+                                "bg-primary hover:bg-primary/90 text-primary-foreground",
                                 viewDensity === 'compact' ? 'h-7 w-7' : 'h-9 w-9'
                               )}
                             >
@@ -1093,7 +1079,7 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
                             onClick={() => setShowNewFolder(collection.id)}
                             variant="outline"
                             className={cn(
-                              "w-full border-dashed hover:border-yellow-500 hover:bg-yellow-500/5 hover:text-yellow-500 gap-2",
+                              "w-full border-dashed hover:border-amber-500 hover:bg-amber-500/5 hover:text-amber-500 dark:hover:border-amber-400 dark:hover:text-amber-400 gap-2",
                               viewDensity === 'compact' ? 'h-8 text-xs' : 'h-10 text-sm'
                             )}
                           >
@@ -1123,7 +1109,7 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
                           }}
                           variant="outline"
                           className={cn(
-                            "w-full border-dashed hover:border-blue-400 hover:bg-blue-400/5 hover:text-blue-400 gap-2",
+                            "w-full border-dashed hover:border-primary hover:bg-primary/5 hover:text-primary gap-2",
                             viewDensity === 'compact' ? 'h-8 text-xs' : 'h-10 text-sm'
                           )}
                         >
@@ -1151,7 +1137,7 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
                   
                   {/* Drop indicator - after */}
                   {isDropAfter && (
-                    <div className="absolute -bottom-1 left-0 right-0 h-0.5 bg-blue-500 z-10 rounded-full" />
+                    <div className="absolute -bottom-1 left-0 right-0 h-0.5 bg-primary z-10 rounded-full" />
                   )}
                 </div>
               );
@@ -1184,7 +1170,7 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
                       onClick={() => restoreCollection(collection.id)}
                       variant="ghost"
                       size="icon"
-                      className="h-8 w-8 hover:text-green-500 flex-shrink-0"
+                      className="h-8 w-8 hover:text-green-500 dark:hover:text-green-400 flex-shrink-0"
                       title="Restore Collection"
                     >
                       <RotateCcw className="w-4 h-4" />

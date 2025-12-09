@@ -4,6 +4,7 @@ import { Assertion } from 'pingpong-core';
 import { v4 as uuidv4 } from 'uuid';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Button } from './ui/button';
+import { Input } from './ui/input';
 
 interface AssertionsPanelProps {
   assertions: Assertion[];
@@ -96,7 +97,7 @@ export const AssertionsPanel: React.FC<AssertionsPanelProps> = ({
           onClick={addAssertion}
           variant="ghost"
           size="icon"
-          className="h-8 w-8 text-green-500 hover:text-green-600"
+          className="h-8 w-8 text-green-600 hover:text-green-700 dark:text-green-400 dark:hover:text-green-300"
           title="Add assertion"
         >
           <Plus className="w-4 h-4" />
@@ -124,7 +125,7 @@ export const AssertionsPanel: React.FC<AssertionsPanelProps> = ({
                   }`}
                 />
                 <div className="flex-1">
-                  <p className="text-xs font-mono text-blue-400">
+                  <p className="text-xs font-mono text-primary">
                     {ASSERTION_TYPES.find((t) => t.value === assertion.type)?.label}
                   </p>
                   <p className="text-xs text-muted-foreground">
@@ -140,7 +141,7 @@ export const AssertionsPanel: React.FC<AssertionsPanelProps> = ({
                 }}
                 variant="ghost"
                 size="icon"
-                className="h-8 w-8 text-muted-foreground hover:text-red-500"
+                className="h-8 w-8 text-muted-foreground hover:text-destructive"
               >
                 <Trash2 className="w-4 h-4" />
               </Button>
@@ -208,14 +209,14 @@ export const AssertionsPanel: React.FC<AssertionsPanelProps> = ({
                     <label className="text-xs font-medium block mb-1 text-foreground">
                       Header Name
                     </label>
-                    <input
+                    <Input
                       type="text"
                       value={assertion.field || ''}
                       onChange={(e) =>
                         updateAssertion(assertion.id, { field: e.target.value })
                       }
                       placeholder="e.g., Content-Type"
-                      className="w-full text-sm rounded-md border transition-colors bg-secondary text-foreground h-10 px-4"
+                      className="h-10"
                     />
                   </div>
                 )}
@@ -226,14 +227,14 @@ export const AssertionsPanel: React.FC<AssertionsPanelProps> = ({
                     <label className="text-xs font-medium block mb-1 text-foreground">
                       JSONPath Expression
                     </label>
-                    <input
+                    <Input
                       type="text"
                       value={assertion.jsonPath || ''}
                       onChange={(e) =>
                         updateAssertion(assertion.id, { jsonPath: e.target.value })
                       }
                       placeholder="e.g., $.data.id or $.users[0].name"
-                      className="w-full text-sm rounded-md border font-mono transition-colors bg-secondary text-foreground h-10 px-4"
+                      className="h-10 font-mono"
                     />
                     <p className="text-xs mt-1 text-muted-foreground">
                       Leave empty to check entire response body
@@ -266,14 +267,14 @@ export const AssertionsPanel: React.FC<AssertionsPanelProps> = ({
                         </div>
                       </div>
                     </label>
-                    <input
+                    <Input
                       type="text"
                       value={assertion.expected || ''}
                       onChange={(e) =>
                         updateAssertion(assertion.id, { expected: e.target.value })
                       }
                       placeholder="e.g., response.status === 200 && response.time < 500"
-                      className="w-full text-sm rounded-md border font-mono transition-colors bg-secondary text-foreground h-10 px-4"
+                      className="h-10 font-mono"
                     />
                   </div>
                 ) : !['notExists', 'exists'].includes(assertion.condition) && (
@@ -281,14 +282,14 @@ export const AssertionsPanel: React.FC<AssertionsPanelProps> = ({
                     <label className="text-xs font-medium block mb-1 text-foreground">
                       Expected Value
                     </label>
-                    <input
+                    <Input
                       type="text"
                       value={assertion.expected || ''}
                       onChange={(e) =>
                         updateAssertion(assertion.id, { expected: e.target.value })
                       }
                       placeholder="Enter expected value"
-                      className="w-full text-sm rounded-md border transition-colors bg-secondary text-foreground h-10 px-4"
+                      className="h-10"
                     />
                   </div>
                 )}
@@ -298,14 +299,14 @@ export const AssertionsPanel: React.FC<AssertionsPanelProps> = ({
                   <label className="text-xs font-medium block mb-1 text-foreground">
                     Message (Optional)
                   </label>
-                  <input
+                  <Input
                     type="text"
                     value={assertion.message || ''}
                     onChange={(e) =>
                       updateAssertion(assertion.id, { message: e.target.value })
                     }
                     placeholder="Custom failure message"
-                    className="w-full text-sm rounded-md border transition-colors bg-secondary text-foreground h-10 px-4"
+                    className="h-10"
                   />
                 </div>
               </div>
