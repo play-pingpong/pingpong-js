@@ -2,6 +2,7 @@ import React, { useState, forwardRef, useImperativeHandle, useRef, useEffect } f
 import { Plus, X, GripVertical, Copy, Trash2, FileText, Pencil } from 'lucide-react';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
+import { Card, CardHeader, CardTitle, CardContent } from './ui/card';
 import RequestPanel from './RequestPanel';
 import ContextMenu, { ContextMenuItem } from './ContextMenu';
 import ResponsePanel from './ResponsePanel';

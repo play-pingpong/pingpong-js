@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Search, Command } from 'lucide-react';
 import { Input } from './ui/input';
 import { Badge } from './ui/badge';
+import { Card, CardHeader, CardContent } from './ui/card';
+import { Button } from './ui/button';
 
 export interface CommandItem {
   id: string;

@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from './ui/dialog';
 import { Button } from './ui/button';
 import { Textarea } from './ui/textarea';
+import { Label } from './ui/label';
 
 interface CurlImportModalProps {
   isOpen: boolean;

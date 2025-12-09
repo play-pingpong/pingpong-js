@@ -7,9 +7,11 @@ import { useConfirmation } from '../hooks/useConfirmation';
 import KeyValueInput from './KeyValueInput';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
-import { Card } from './ui/card';
+import { Card, CardHeader, CardTitle, CardContent } from './ui/card';
 import { Checkbox } from './ui/checkbox';
-import { cn } from '@lib/utils';
+import { Label } from './ui/label';
+import { Badge } from './ui/badge';
+import { cn } from '@/lib/utils';
 
 interface Variable {
   key: string;
@@ -310,9 +312,7 @@ const EnvironmentPanel: React.FC = () => {
             <h3 className="text-md font-medium mb-4 text-muted-foreground">Variables for {activeEnvironment}</h3>
             <p className="text-sm mb-6 text-muted-foreground">
               Define reusable variables for your API requests. Use them anywhere with{' '}
-              <code className="px-2 py-1 rounded bg-muted text-primary">
-                {'{{variableName}}'}
-              </code>
+              <Badge className="px-2 py-1 bg-muted text-primary"><code>{'{{variableName}}'}</code></Badge>
             </p>
           </div>
 
@@ -355,12 +355,12 @@ const EnvironmentPanel: React.FC = () => {
               <div className="text-left max-w-md mx-auto text-xs p-4 rounded bg-secondary text-muted-foreground">
                 <p className="font-semibold mb-2">💡 Example Variables:</p>
                 <ul className="space-y-1 ml-4">
-                  <li><code className="text-primary">BASE_URL</code> → https://api.mockly.codes</li>
-                  <li><code className="text-primary">API_KEY</code> → your-secret-key (mark as secret)</li>
-                  <li><code className="text-primary">USER_ID</code> → 12345</li>
+                  <li><Badge className="px-1.5 py-0.5 bg-muted text-primary"><code>BASE_URL</code></Badge> → https://api.mockly.codes</li>
+                  <li><Badge className="px-1.5 py-0.5 bg-muted text-primary"><code>API_KEY</code></Badge> → your-secret-key (mark as secret)</li>
+                  <li><Badge className="px-1.5 py-0.5 bg-muted text-primary"><code>USER_ID</code></Badge> → 12345</li>
                 </ul>
                 <p className="mt-3 text-xs text-muted-foreground/75">
-                  Use variables in requests: <code className="text-primary">{`{{BASE_URL}}`}/users/{`{{USER_ID}}`}</code>
+                  Use variables in requests: <Badge className="px-1.5 py-0.5 bg-muted text-primary"><code>{`{{BASE_URL}}`}/users/{`{{USER_ID}}`}</code></Badge>
                 </p>
               </div>
             </Card>
@@ -415,7 +415,7 @@ const EnvironmentPanel: React.FC = () => {
                 <div>
                   <p className="text-sm font-medium mb-2 text-foreground">How to use variables</p>
                   <ul className="space-y-2 text-sm text-muted-foreground">
-                    <li>• Wrap variable names in double curly braces: <code className="px-2 py-1 rounded bg-muted text-primary">{'{{VARIABLE_NAME}}'}</code></li>
+                    <li>• Wrap variable names in double curly braces: <Badge className="px-2 py-1 bg-muted text-primary"><code>{'{{VARIABLE_NAME}}'}</code></Badge></li>
                     <li>• Use them in URLs, headers, or request body</li>
                     <li>• Disabled variables won't be replaced in requests</li>
                   </ul>
@@ -425,21 +425,15 @@ const EnvironmentPanel: React.FC = () => {
                   <div className="space-y-2">
                     <div>
                       <p className="text-xs text-muted-foreground">URL:</p>
-                      <code className="text-xs px-3 py-2 rounded block mt-1 bg-muted text-primary">
-                        {'https://{{BASE_URL}}/api/users?key={{API_KEY}}'}
-                      </code>
+                      <Badge className="text-xs px-3 py-2 block mt-1 bg-muted text-primary"><code>{'https://{{BASE_URL}}/api/users?key={{API_KEY}}'}</code></Badge>
                     </div>
                     <div>
                       <p className="text-xs text-muted-foreground">Header:</p>
-                      <code className="text-xs px-3 py-2 rounded block mt-1 bg-muted text-primary">
-                        {'Authorization: Bearer {{TOKEN}}'}
-                      </code>
+                      <Badge className="text-xs px-3 py-2 block mt-1 bg-muted text-primary"><code>{'Authorization: Bearer {{TOKEN}}'}</code></Badge>
                     </div>
                     <div>
                       <p className="text-xs text-muted-foreground">Body:</p>
-                      <code className="text-xs px-3 py-2 rounded block mt-1 bg-muted text-primary">
-                        {`{"userId": "{{USER_ID}}", "apiKey": "{{API_KEY}}"}`}
-                      </code>
+                      <Badge className="text-xs px-3 py-2 block mt-1 bg-muted text-primary"><code>{`{"userId": "{{USER_ID}}", "apiKey": "{{API_KEY}}"}`}</code></Badge>
                     </div>
                   </div>
                 </div>

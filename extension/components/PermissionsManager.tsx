@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Globe, Trash2, RefreshCw } from 'lucide-react';
 import { Button } from './ui/button';
+import { Card, CardHeader, CardTitle, CardContent } from './ui/card';
 import toast from 'react-hot-toast';
 import platformAPI from '../utils/platformAPI';
 

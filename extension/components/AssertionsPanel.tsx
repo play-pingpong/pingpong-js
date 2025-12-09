@@ -5,6 +5,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
+import { Card, CardHeader, CardTitle, CardContent } from './ui/card';
 
 interface AssertionsPanelProps {
   assertions: Assertion[];
@@ -87,12 +88,9 @@ export const AssertionsPanel: React.FC<AssertionsPanelProps> = ({
   };
 
   return (
-    <div className="space-y-3">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <label className="text-sm font-medium text-foreground">
-          Assertions ({assertions.length})
-        </label>
+    <Card className="space-y-3">
+      <CardHeader className="flex flex-row items-center justify-between py-4">
+        <CardTitle className="text-base font-medium">Assertions ({assertions.length})</CardTitle>
         <Button
           onClick={addAssertion}
           variant="ghost"
@@ -102,18 +100,12 @@ export const AssertionsPanel: React.FC<AssertionsPanelProps> = ({
         >
           <Plus className="w-4 h-4" />
         </Button>
-      </div>
-
-      {/* Assertions List */}
-      <div className="space-y-2">
+      </CardHeader>
+      <CardContent className="space-y-2">
         {assertions.map((assertion) => (
-          <div
-            key={assertion.id}
-            className="rounded-md border bg-secondary"
-          >
-            {/* Assertion Header */}
-            <div
-              className="px-3 py-2 flex items-center justify-between cursor-pointer hover:opacity-75 transition-opacity"
+          <Card key={assertion.id} className="bg-secondary border-none shadow-none">
+            <CardHeader
+              className="px-3 py-2 flex flex-row items-center justify-between cursor-pointer hover:opacity-75 transition-opacity"
               onClick={() =>
                 setExpandedId(expandedId === assertion.id ? null : (assertion.id || null))
               }
@@ -133,7 +125,6 @@ export const AssertionsPanel: React.FC<AssertionsPanelProps> = ({
                   </p>
                 </div>
               </div>
-
               <Button
                 onClick={(e) => {
                   e.stopPropagation();
@@ -145,13 +136,9 @@ export const AssertionsPanel: React.FC<AssertionsPanelProps> = ({
               >
                 <Trash2 className="w-4 h-4" />
               </Button>
-            </div>
-
-            {/* Assertion Details */}
+            </CardHeader>
             {expandedId === assertion.id && (
-              <div
-                className="px-3 py-3 space-y-3 border-t"
-              >
+              <CardContent className="px-3 py-3 space-y-3 border-t">
                 {/* Type */}
                 <div>
                   <label className="text-xs font-medium block mb-1 text-foreground">
@@ -178,7 +165,6 @@ export const AssertionsPanel: React.FC<AssertionsPanelProps> = ({
                     </SelectContent>
                   </Select>
                 </div>
-
                 {/* Condition */}
                 <div>
                   <label className="text-xs font-medium block mb-1 text-foreground">
@@ -202,7 +188,6 @@ export const AssertionsPanel: React.FC<AssertionsPanelProps> = ({
                     </SelectContent>
                   </Select>
                 </div>
-
                 {/* Header Field Name */}
                 {assertion.type === 'header' && (
                   <div>
@@ -220,7 +205,6 @@ export const AssertionsPanel: React.FC<AssertionsPanelProps> = ({
                     />
                   </div>
                 )}
-
                 {/* JSONPath for Body assertions */}
                 {assertion.type === 'body' && ['jsonPath', 'equals', 'contains', 'notContains'].includes(assertion.condition) && (
                   <div>
@@ -241,7 +225,6 @@ export const AssertionsPanel: React.FC<AssertionsPanelProps> = ({
                     </p>
                   </div>
                 )}
-
                 {/* Expected Value or Expression */}
                 {assertion.condition === 'evaluate' ? (
                   <div>
@@ -293,7 +276,6 @@ export const AssertionsPanel: React.FC<AssertionsPanelProps> = ({
                     />
                   </div>
                 )}
-
                 {/* Message */}
                 <div>
                   <label className="text-xs font-medium block mb-1 text-foreground">
@@ -309,20 +291,17 @@ export const AssertionsPanel: React.FC<AssertionsPanelProps> = ({
                     className="h-10"
                   />
                 </div>
-              </div>
+              </CardContent>
             )}
-          </div>
+          </Card>
         ))}
-      </div>
-
-      {assertions.length === 0 && (
-        <div
-          className="p-3 text-xs text-center rounded-md bg-secondary text-muted-foreground"
-        >
-          No assertions yet. Click + to add one.
-        </div>
-      )}
-    </div>
+        {assertions.length === 0 && (
+          <Card className="p-3 text-xs text-center bg-secondary text-muted-foreground border-none shadow-none">
+            No assertions yet. Click + to add one.
+          </Card>
+        )}
+      </CardContent>
+    </Card>
   );
 };
 

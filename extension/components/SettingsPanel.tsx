@@ -3,7 +3,7 @@ import { Settings, Trash2, Download, Upload, Save, RotateCcw, Info, Moon, Sun, M
 import toast from 'react-hot-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Button } from './ui/button';
-import { Card } from './ui/card';
+import { Card, CardHeader, CardTitle, CardContent } from './ui/card';
 import { Label } from './ui/label';
 import { Input } from './ui/input';
 import { useTheme } from '../contexts/ThemeContext';

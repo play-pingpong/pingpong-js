@@ -8,11 +8,11 @@ import { v4 as uuidv4 } from 'uuid';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Badge } from './ui/badge';
-import { Card } from './ui/card';
+import { Card, CardHeader, CardTitle, CardContent } from './ui/card';
 import { ScrollArea } from './ui/scroll-area';
 import { Checkbox } from './ui/checkbox';
 import { Label } from './ui/label';
-import { cn } from '@lib/utils';
+import { cn } from '@/lib/utils';
 
 interface CollectionRunnerResult {
   id: string;

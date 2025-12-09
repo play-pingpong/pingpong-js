@@ -10,7 +10,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from './ui/alert-dialog';
-import { cn } from '@lib/utils';
+import { cn } from '@/lib/utils';
 
 interface ConfirmationPopupProps {
   isOpen: boolean;

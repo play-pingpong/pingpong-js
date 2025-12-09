@@ -5,6 +5,8 @@ import toast from 'react-hot-toast';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Button } from './ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
+import { Card, CardHeader, CardTitle, CardContent } from './ui/card';
+import { Label } from './ui/label';
 import { cn } from '@/lib/utils';
 
 interface CodeExportModalProps {
@@ -117,14 +119,10 @@ const CodeExportModal: React.FC<CodeExportModalProps> = ({
         <DialogHeader>
           <DialogTitle>Export Code</DialogTitle>
         </DialogHeader>
-
-        {/* Content */}
         <div className="flex-1 overflow-hidden flex flex-col space-y-4">
           {/* Language Selector */}
           <div>
-            <label className="block text-sm font-medium mb-2 text-foreground">
-              Language
-            </label>
+            <Label className="mb-2">Language</Label>
             <Select
               value={selectedLanguage}
               onValueChange={(value) => setSelectedLanguage(value as ExportLanguage)}
@@ -135,16 +133,12 @@ const CodeExportModal: React.FC<CodeExportModalProps> = ({
               <SelectContent>
                 <SelectItem value="curl">cURL</SelectItem>
                 {/* Future: Add more languages here */}
-                {/* <SelectItem value="javascript">JavaScript (fetch)</SelectItem> */}
-                {/* <SelectItem value="python">Python (requests)</SelectItem> */}
-                {/* <SelectItem value="node">Node.js (axios)</SelectItem> */}
               </SelectContent>
             </Select>
           </div>
-
           {/* Code Display */}
-          <div className="flex-1 flex flex-col min-h-0">
-            <div className="flex items-center justify-between mb-2">
+          <Card className="flex-1 flex flex-col min-h-0">
+            <CardHeader className="flex flex-row items-center justify-between mb-2 py-2 px-4">
               <span className="text-xs text-muted-foreground">
                 Generated {selectedLanguage === 'curl' ? 'cURL' : selectedLanguage} command
               </span>
@@ -166,14 +160,13 @@ const CodeExportModal: React.FC<CodeExportModalProps> = ({
                   </>
                 )}
               </Button>
-            </div>
-            
-            <div className="flex-1 rounded-md p-4 overflow-auto scrollbar-thin bg-background border min-h-[200px]">
+            </CardHeader>
+            <CardContent className="flex-1 p-4 overflow-auto min-h-[200px]">
               <pre className="text-green-500 dark:text-green-400 font-mono text-sm whitespace-pre-wrap break-all">
                 {code}
               </pre>
-            </div>
-          </div>
+            </CardContent>
+          </Card>
         </div>
       </DialogContent>
     </Dialog>

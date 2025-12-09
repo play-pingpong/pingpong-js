@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Download, X, ExternalLink, Smartphone } from 'lucide-react';
 import { Button } from './ui/button';
+import { Card, CardHeader, CardContent } from './ui/card';
 import platformAPI from '../utils/platformAPI';
 import FEATURES from '../config/features';
 

@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { HelpCircle, Keyboard, BookOpen, Zap, Shield, X } from 'lucide-react';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from './ui/tabs';
-import { Card } from './ui/card';
+import { Card, CardHeader, CardTitle, CardContent } from './ui/card';
 import { Button } from './ui/button';
+import { Badge } from './ui/badge';
 
 const HelpPanel: React.FC = () => {
   const [activeSection, setActiveSection] = useState<'getting-started' | 'shortcuts' | 'features' | 'security'>('getting-started');

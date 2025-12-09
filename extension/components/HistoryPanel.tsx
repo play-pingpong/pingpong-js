@@ -5,11 +5,11 @@ import { decryptData } from '../utils/encryption';
 import platformAPI from '../utils/platformAPI';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
-import { Card } from './ui/card';
+import { Card, CardHeader, CardTitle, CardContent } from './ui/card';
 import { Badge } from './ui/badge';
 import { ScrollArea } from './ui/scroll-area';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
-import { cn } from '@lib/utils';
+import { cn } from '@/lib/utils';
 
 interface RequestHistory {
   id: string;

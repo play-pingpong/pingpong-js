@@ -9,6 +9,7 @@ import { Input } from './ui/input';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from './ui/tabs';
 import { Checkbox } from './ui/checkbox';
 import { Switch } from './ui/switch';
+import { Card, CardHeader, CardTitle, CardContent } from './ui/card';
 import { cn } from '@/lib/utils';
 import { useTheme } from '../contexts/ThemeContext';
 import CodeMirror from '@uiw/react-codemirror';

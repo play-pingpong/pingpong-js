@@ -3,6 +3,8 @@ import { Play, Settings, Globe, CheckCircle, FileText, Save, X, Plus as PlusIcon
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Textarea } from './ui/textarea';
+import { Card, CardHeader, CardTitle, CardContent, CardFooter } from './ui/card';
+import { Label } from './ui/label';
 import { Collection, Assertion } from 'pingpong-core';
 import platformAPI from '../utils/platformAPI';
 import toast from 'react-hot-toast';
@@ -182,29 +184,22 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
   };
 
   return (
-    <div className="h-full flex flex-col overflow-hidden bg-background">
-      {/* Header */}
-      <div 
-        className="flex-shrink-0 px-6 py-4 border-b flex items-center gap-3"
-      >
+    <Card className="h-full flex flex-col overflow-hidden bg-background">
+      <CardHeader className="flex flex-row items-center gap-3 border-b px-6 py-4">
         <Settings className="w-5 h-5 text-foreground" />
-        <h2 className="text-lg font-semibold text-foreground">
+        <CardTitle className="text-lg font-semibold text-foreground">
           Collection Properties
-        </h2>
+        </CardTitle>
         {hasUnsavedChanges && (
           <span className="px-2 py-0.5 text-xs rounded bg-amber-500 dark:bg-amber-600 text-white">
             Unsaved
           </span>
         )}
-      </div>
-
-      {/* Content */}
-      <div className="flex-1 overflow-y-auto px-6 py-4 space-y-6">
+      </CardHeader>
+      <CardContent className="flex-1 overflow-y-auto px-6 py-4 space-y-6">
         {/* Collection Name */}
         <div>
-          <label className="text-sm font-medium mb-2 block text-foreground">
-            Collection Name
-          </label>
+          <Label className="mb-2 block">Collection Name</Label>
           <Input
             type="text"
             value={collectionName}
@@ -215,13 +210,9 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
             {flattenRequests(collection).length} request{flattenRequests(collection).length !== 1 ? 's' : ''}
           </p>
         </div>
-
         {/* Description */}
         <div>
-          <label className="text-sm font-medium mb-2 flex items-center gap-2 text-foreground">
-            <FileText className="w-4 h-4" />
-            Description
-          </label>
+          <Label className="mb-2 flex items-center gap-2"><FileText className="w-4 h-4" />Description</Label>
           <Textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
@@ -229,13 +220,9 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
             className="min-h-[80px] resize-none"
           />
         </div>
-
         {/* Environment Binding */}
         <div>
-          <label className="text-sm font-medium mb-2 flex items-center gap-2 text-foreground">
-            <Globe className="w-4 h-4" />
-            Environment Binding
-          </label>
+          <Label className="mb-2 flex items-center gap-2"><Globe className="w-4 h-4" />Environment Binding</Label>
           <Select value={boundEnvironment} onValueChange={setBoundEnvironment}>
             <SelectTrigger>
               <SelectValue placeholder="Select environment" />
@@ -252,13 +239,10 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
             Requests in this collection will use variables from this environment
           </p>
         </div>
-
         {/* Collection Variables */}
         <div>
           <div className="flex items-center justify-between mb-2">
-            <label className="text-sm font-medium text-foreground">
-              Collection Variables
-            </label>
+            <Label>Collection Variables</Label>
           </div>
           <div className="space-y-2">
             {variables.map((variable, index) => (
@@ -288,7 +272,6 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
                 showDeleteButton={true}
               />
             ))}
-            
             <KeyValueInput
               keyValue={newVariableKey}
               value={newVariableValue}
@@ -309,7 +292,6 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
               onEnabledChange={() => {}}
               keyInputRef={newVariableKeyRef}
             />
-            
             {variables.length === 0 && !newVariableKey && !newVariableValue && (
               <p className="text-xs text-center py-4 text-muted-foreground">
                 No collection variables defined
@@ -317,14 +299,10 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
             )}
           </div>
         </div>
-
         {/* Collection-Level Assertions */}
         <div>
           <div className="flex items-center justify-between mb-2">
-            <label className="text-sm font-medium flex items-center gap-2 text-foreground">
-              <CheckCircle className="w-4 h-4" />
-              Collection Assertions
-            </label>
+            <Label className="flex items-center gap-2"><CheckCircle className="w-4 h-4" />Collection Assertions</Label>
           </div>
           <p className="text-xs mb-3 text-muted-foreground">
             Global assertions that apply to all requests in this collection when running the collection runner
@@ -338,101 +316,88 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
             isCompact={true}
           />
         </div>
-
-      </div>
-      
-      {/* Sticky Footer with Actions */}
-      <div 
-        className="flex-shrink-0 px-6 py-3 border-t bg-background shadow-sm"
-      >
-        <div className="flex items-center gap-3">
-          {/* Primary Actions */}
-          <div className="flex-1 flex gap-2">
-            {hasUnsavedChanges && (
-              <>
-                <Button
-                  variant="secondary"
-                  onClick={discardChanges}
-                  disabled={isSaving}
-                  title="Discard changes"
-                >
-                  <X className="w-4 h-4" />
-                  Discard
-                </Button>
-                <Button
-                  onClick={saveAll}
-                  disabled={isSaving}
-                  title="Save changes (Cmd+S)"
-                >
-                  <Save className="w-4 h-4" />
-                  {isSaving ? 'Saving...' : 'Save'}
-                </Button>
-              </>
-            )}
-            <Button
-              onClick={() => onRunCollection?.(collection)}
-              className="bg-green-500 hover:bg-green-600 dark:bg-green-600 dark:hover:bg-green-700 text-white"
-              title="Run collection"
-            >
-              <Play className="w-4 h-4" />
-              Run
-            </Button>
-          </div>
-          
-          {/* Secondary Actions */}
-          <div className="flex gap-2 border-l border-border pl-3">
-            <Button
-              variant="outline"
-              onClick={() => {
-                try {
-                  CollectionImportExport.exportCollection(collection);
-                  toast.success('Collection exported successfully');
-                } catch (error) {
-                  console.error('Failed to export collection:', error);
-                  toast.error('Failed to export collection');
-                }
-              }}
-              title="Export collection as JSON"
-            >
-              <FileText className="w-4 h-4" />
-              Export
-            </Button>
-            
-            <Button
-              variant="outline"
-              onClick={() => {
-                showConfirmation(
-                  {
-                    title: 'Delete Collection',
-                    message: `Delete "${collection.name}"? This cannot be undone.`,
-                    confirmText: 'Delete',
-                    type: 'danger'
-                  },
-                  async () => {
-                    try {
-                      const result = await platformAPI.storage.get('collections');
-                      const collections = result.collections || [];
-                      const updated = collections.filter((c: Collection) => c.id !== collection.id);
-                      await platformAPI.storage.set({ collections: updated });
-                      
-                      toast.success('Collection deleted');
-                      if (onUpdate) onUpdate();
-                    } catch (error) {
-                      console.error('Failed to delete collection:', error);
-                      toast.error('Failed to delete collection');
-                    }
-                  }
-                );
-              }}
-              title="Delete this collection"
-            >
-              <X className="w-4 h-4" />
-              Delete
-            </Button>
-          </div>
+      </CardContent>
+      <CardFooter className="flex-shrink-0 px-6 py-3 border-t bg-background shadow-sm flex items-center gap-3">
+        <div className="flex-1 flex gap-2">
+          {hasUnsavedChanges && (
+            <>
+              <Button
+                variant="secondary"
+                onClick={discardChanges}
+                disabled={isSaving}
+                title="Discard changes"
+              >
+                <X className="w-4 h-4" />
+                Discard
+              </Button>
+              <Button
+                onClick={saveAll}
+                disabled={isSaving}
+                title="Save changes (Cmd+S)"
+              >
+                <Save className="w-4 h-4" />
+                {isSaving ? 'Saving...' : 'Save'}
+              </Button>
+            </>
+          )}
+          <Button
+            onClick={() => onRunCollection?.(collection)}
+            className="bg-green-500 hover:bg-green-600 dark:bg-green-600 dark:hover:bg-green-700 text-white"
+            title="Run collection"
+          >
+            <Play className="w-4 h-4" />
+            Run
+          </Button>
         </div>
-      </div>
-      
+        <div className="flex gap-2 border-l border-border pl-3">
+          <Button
+            variant="outline"
+            onClick={() => {
+              try {
+                CollectionImportExport.exportCollection(collection);
+                toast.success('Collection exported successfully');
+              } catch (error) {
+                console.error('Failed to export collection:', error);
+                toast.error('Failed to export collection');
+              }
+            }}
+            title="Export collection as JSON"
+          >
+            <FileText className="w-4 h-4" />
+            Export
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => {
+              showConfirmation(
+                {
+                  title: 'Delete Collection',
+                  message: `Delete "${collection.name}"? This cannot be undone.`,
+                  confirmText: 'Delete',
+                  type: 'danger'
+                },
+                async () => {
+                  try {
+                    const result = await platformAPI.storage.get('collections');
+                    const collections = result.collections || [];
+                    const updated = collections.filter((c: Collection) => c.id !== collection.id);
+                    await platformAPI.storage.set({ collections: updated });
+                    toast.success('Collection deleted');
+                    if (onUpdate) onUpdate();
+                  } catch (error) {
+                    console.error('Failed to delete collection:', error);
+                    toast.error('Failed to delete collection');
+                  }
+                }
+              );
+            }}
+            title="Delete this collection"
+          >
+            <X className="w-4 h-4" />
+            Delete
+          </Button>
+        </div>
+      </CardFooter>
       <ConfirmationPopup
         isOpen={isOpen}
         onClose={hideConfirmation}
@@ -443,7 +408,7 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
         cancelText={options?.cancelText}
         type={options?.type}
       />
-    </div>
+    </Card>
   );
 };
 

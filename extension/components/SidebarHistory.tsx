@@ -11,6 +11,8 @@ import platformAPI from '../utils/platformAPI';
 import ConfirmationPopup from './ConfirmationPopup';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
+import { Card, CardHeader, CardTitle, CardContent } from './ui/card';
+import { Badge } from './ui/badge';
 import { cn } from '@/lib/utils';
 import { useConfirmation } from '../hooks/useConfirmation';
 
@@ -548,9 +550,9 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
                           {group.mostRecent.response.status}
                         </span>
                         {showCount && (
-                          <span className="text-xs px-1.5 py-0.5 rounded font-medium bg-background text-foreground">
+                          <Badge className="text-xs px-1.5 py-0.5 font-medium bg-background text-foreground">
                             ×{group.items.length}
-                          </span>
+                          </Badge>
                         )}
                       </div>
                       <span className="text-xs text-muted-foreground">

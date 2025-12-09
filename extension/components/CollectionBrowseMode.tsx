@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { Collection, SavedRequest } from 'pingpong-core';
 import { Plus, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Card, CardHeader, CardTitle, CardContent } from './ui/card';
+import { Button } from './ui/button';
 
 interface CollectionBrowseModeProps {
   collection: Collection;
@@ -51,13 +53,12 @@ export const CollectionBrowseMode: React.FC<CollectionBrowseModeProps> = ({
   };
 
   return (
-    <div className="h-full flex flex-col bg-background">
-      {/* Header */}
-      <div className="flex-shrink-0 px-4 py-3 border-b">
-        <div className="flex items-center justify-between mb-2">
-          <h2 className="text-lg font-semibold text-foreground">
+    <Card className="h-full flex flex-col bg-background">
+      <CardHeader className="flex flex-col gap-1 border-b px-4 py-3">
+        <div className="flex items-center justify-between mb-1">
+          <CardTitle className="text-lg font-semibold text-foreground">
             {collection.name}
-          </h2>
+          </CardTitle>
           <span className="text-xs px-2 py-1 rounded bg-muted text-muted-foreground">
             {requests.length} request{requests.length !== 1 ? 's' : ''}
           </span>
@@ -67,37 +68,29 @@ export const CollectionBrowseMode: React.FC<CollectionBrowseModeProps> = ({
             {collection.description}
           </p>
         )}
-      </div>
-
-      {/* Request List */}
-      <div className="flex-1 overflow-y-auto">
-        {/* Add Request Button */}
-        <div
-          className="mx-4 my-3 px-4 py-3 rounded-md border-2 border-dashed border-border cursor-pointer transition-all hover:border-blue-400 hover:bg-blue-400/5"
+      </CardHeader>
+      <CardContent className="flex-1 flex flex-col overflow-y-auto p-0">
+        <Button
+          variant="outline"
+          className="mx-4 my-3 px-4 py-3 rounded-md border-2 border-dashed border-border flex items-center justify-center gap-2 text-muted-foreground"
           onClick={onAddRequest}
         >
-          <div className="flex items-center justify-center gap-2">
-            <Plus className="w-4 h-4 text-muted-foreground" />
-            <span className="text-sm font-medium text-muted-foreground">
-              Add Request
-            </span>
-          </div>
-        </div>
-
-        {/* Requests */}
+          <Plus className="w-4 h-4" />
+          <span className="text-sm font-medium">Add Request</span>
+        </Button>
         {requests.length === 0 ? (
-          <div className="p-8 text-center">
+          <Card className="p-8 text-center bg-muted border-none shadow-none mx-4 my-3">
             <p className="text-sm text-muted-foreground">
               No requests in this collection yet
             </p>
             <p className="text-xs mt-2 text-muted-foreground">
               Click "Add Request" above to create your first request
             </p>
-          </div>
+          </Card>
         ) : (
           <div className="px-4 space-y-1">
             {requests.map((request) => (
-              <div
+              <Card
                 key={request.id}
                 className={cn(
                   "group px-4 py-3 rounded-md cursor-pointer transition-all border-l-[3px]",
@@ -131,12 +124,12 @@ export const CollectionBrowseMode: React.FC<CollectionBrowseModeProps> = ({
                     className="w-4 h-4 flex-shrink-0 ml-2 opacity-0 group-hover:opacity-100 transition-opacity text-muted-foreground" 
                   />
                 </div>
-              </div>
+              </Card>
             ))}
           </div>
         )}
-      </div>
-    </div>
+      </CardContent>
+    </Card>
   );
 };
 

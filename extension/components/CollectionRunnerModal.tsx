@@ -6,6 +6,8 @@ import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Checkbox } from './ui/checkbox';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
+import { Card, CardHeader, CardTitle, CardContent } from './ui/card';
+import { Label } from './ui/label';
 import { cn } from '@/lib/utils';
 
 
@@ -314,9 +316,7 @@ const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
           {step === 'configure' && (
             <div className="space-y-6">
               <div>
-                <label className="block text-sm font-medium mb-2 text-foreground">
-                  Environment
-                </label>
+                <Label className="mb-2">Environment</Label>
                 <Select value={environment} onValueChange={setEnvironment}>
                   <SelectTrigger>
                     <SelectValue placeholder="Select environment" />
@@ -331,9 +331,7 @@ const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-sm font-medium mb-2 text-foreground">
-                  Delay between requests (ms)
-                </label>
+                <Label className="mb-2">Delay between requests (ms)</Label>
                 <Input
                   type="number"
                   min="0"
@@ -361,9 +359,7 @@ const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
               {/* Request Selection */}
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <label className="block text-sm font-medium text-foreground">
-                    Select Requests to Run
-                  </label>
+                  <Label>Select Requests to Run</Label>
                   <div className="flex items-center gap-2">
                     <Button
                       onClick={() => {
@@ -447,16 +443,16 @@ const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                 </p>
               </div>
 
-              <div className="p-4 rounded bg-background border">
-                <p className="text-sm font-medium mb-2 text-foreground">
-                  Run Summary
-                </p>
-                <div className="space-y-1 text-sm text-foreground">
+              <Card className="bg-background border">
+                <CardHeader className="py-2 px-4">
+                  <CardTitle className="text-sm font-medium">Run Summary</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-1 text-sm text-foreground px-4 py-2">
                   <p>• Selected requests: {selectedRequests.size}</p>
                   <p>• Environment: {environment}</p>
                   <p>• Delay: {delay}ms</p>
-                </div>
-              </div>
+                </CardContent>
+              </Card>
             </div>
           )}
 

@@ -9,9 +9,10 @@ import { oneDark } from '@codemirror/theme-one-dark';
 import { EditorView } from '@codemirror/view';
 import { useTheme } from '../contexts/ThemeContext';
 import { generateTipSet, getCategoryIcon, getCategoryLabel, TipSet } from '../utils/tips';
-import { Card } from './ui/card';
+import { Card, CardHeader, CardTitle, CardContent } from './ui/card';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
+import { Label } from './ui/label';
 import { cn } from '@/lib/utils';
 
 interface ResponsePanelProps {
@@ -526,25 +527,17 @@ const ResponsePanel: React.FC<ResponsePanelProps> = React.memo(({ responseData, 
                 </div>
               ) : (
                 // Table View
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm text-muted-foreground">
-                    <thead className="border-b">
-                      <tr>
-                        <th className="text-left px-3 py-2 font-semibold text-foreground">Header</th>
-                        <th className="text-left px-3 py-2 font-semibold text-foreground">Value</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {(responseData.headers ? Object.entries(responseData.headers) : []).map(([key, value], index, arr) => (
-                        <tr key={key} className={cn(index < arr.length - 1 && "border-b")}>
-                          <td className="px-3 py-2">
-                            <span className="text-primary">{key}</span>
-                          </td>
-                          <td className="px-3 py-2 break-all">{value}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                <div className="space-y-1">
+                  <div className="grid grid-cols-2 gap-3 p-3 bg-muted rounded-t font-semibold text-sm">
+                    <div className="text-foreground">Header</div>
+                    <div className="text-foreground">Value</div>
+                  </div>
+                  {(responseData.headers ? Object.entries(responseData.headers) : []).map(([key, value], index, arr) => (
+                    <div key={key} className={cn("grid grid-cols-2 gap-3 p-3 text-sm", index < arr.length - 1 && "border-b")}>
+                      <div className="text-primary font-medium">{key}</div>
+                      <div className="text-muted-foreground break-all">{value}</div>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
