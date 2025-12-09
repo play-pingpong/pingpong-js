@@ -12,7 +12,7 @@ import ConfirmationPopup from './ConfirmationPopup';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Card, CardHeader, CardTitle, CardContent } from './ui/card';
-import { Badge } from './ui/badge';
+import { Badge, HistoryCounterBadge } from './ui/badge';
 import { cn } from '@/lib/utils';
 import { useConfirmation } from '../hooks/useConfirmation';
 
@@ -363,7 +363,7 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
             "flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-none border-b-2",
             sidebarMode === 'history'
               ? "text-primary border-primary"
-              : "text-muted-foreground border-transparent hover:text-foreground hover:border-border"
+              : "text-muted-foreground border-transparent hover:text-foreground hover:border-border hover:bg-transparent"
           )}
         >
           <Clock className="w-3.5 h-3.5" />
@@ -380,7 +380,7 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
             "flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-none border-b-2",
             sidebarMode === 'collections'
               ? "text-primary border-primary"
-              : "text-muted-foreground border-transparent hover:text-foreground hover:border-border"
+              : "text-muted-foreground border-transparent hover:text-foreground hover:border-border hover:bg-transparent"
           )}
         >
           <Folder className="w-3.5 h-3.5" />
@@ -458,7 +458,6 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
             // Pass collection context to indicate this is from a collection
             onLoadRequest(requestData, { status: 0, statusText: '', headers: {}, body: '', size: 0, time: 0 }, collection.id, request.id, request.name);
           }}
-          onRunCollection={setRunningCollection}
         />
       )}
 
@@ -525,7 +524,7 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
                     className={`group px-1.5 py-1 transition-colors cursor-pointer relative ${
                       selectedId === group.mostRecent.id && !isExpanded
                         ? 'bg-muted' 
-                        : 'hover:bg-muted'
+                        : ''
                     }`}
                     onClick={() => {
                       if (showCount) {
@@ -550,9 +549,9 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
                           {group.mostRecent.response.status}
                         </span>
                         {showCount && (
-                          <Badge className="text-xs px-1.5 py-0.5 font-medium bg-background text-foreground">
+                          <HistoryCounterBadge className="text-xs font-medium text-foreground">
                             ×{group.items.length}
-                          </Badge>
+                          </HistoryCounterBadge>
                         )}
                       </div>
                       <span className="text-xs text-muted-foreground">
@@ -590,7 +589,7 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
                         onClick={(e) => deleteGroup(group.items, e)}
                         variant="ghost"
                         size="icon"
-                        className="absolute bottom-2 right-3 h-6 w-6 hover:text-destructive opacity-0 group-hover:opacity-100 text-muted-foreground"
+                        className="h-6 w-6 hover:text-destructive opacity-0 group-hover:opacity-100 text-muted-foreground"
                         title={`Delete all ${group.items.length} requests`}
                       >
                         <Trash2 className="w-3 h-3" />
@@ -608,7 +607,7 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
                           className={`group px-2 py-1 pl-3 transition-colors cursor-pointer border-l-2 ${
                             selectedId === item.id
                               ? 'bg-muted border-primary-500'
-                              : 'hover:bg-muted border-transparent'
+                              : 'border-transparent'
                           }`}
                           onClick={(e) => {
                             e.stopPropagation();

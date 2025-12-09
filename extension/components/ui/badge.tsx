@@ -15,6 +15,8 @@ const badgeVariants = cva(
         destructive:
           "border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80",
         outline: "text-foreground",
+        simple:
+          "border-transparent bg-primary text-primary-foreground",
       },
     },
     defaultVariants: {
@@ -33,4 +35,13 @@ function Badge({ className, variant, ...props }: BadgeProps) {
   )
 }
 
-export { Badge, badgeVariants }
+function HistoryCounterBadge({ className, ...props }: BadgeProps) {
+  return (
+    <div
+      className={cn(className)}
+      {...props}
+    />
+  )
+}
+
+export { Badge, HistoryCounterBadge, badgeVariants }
