@@ -567,9 +567,9 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
       if (item.type === 'folder') {
         const isExpanded = expandedFolders.has(item.id);
         const isDragging = draggedItem?.id === item.id;
-        const isDropBefore = dragOverItem?.id === item.id && dragOverItem.position === 'before';
-        const isDropAfter = dragOverItem?.id === item.id && dragOverItem.position === 'after';
-        const isDropInside = dragOverItem?.id === item.id && dragOverItem.position === 'inside';
+        const isDropBefore = dragOverItem && dragOverItem.id === item.id && dragOverItem.position === 'before';
+        const isDropAfter = dragOverItem && dragOverItem.id === item.id && dragOverItem.position === 'after';
+        const isDropInside = dragOverItem && dragOverItem.id === item.id && dragOverItem.position === 'inside';
         
         return (
           <div key={item.id} className="relative">
@@ -650,8 +650,8 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
 
       // Render request
       const isDragging = draggedItem?.id === item.id;
-      const isDropBefore = dragOverItem?.id === item.id && dragOverItem.position === 'before';
-      const isDropAfter = dragOverItem?.id === item.id && dragOverItem.position === 'after';
+      const isDropBefore = dragOverItem && dragOverItem.id === item.id && dragOverItem.position === 'before';
+      const isDropAfter = dragOverItem && dragOverItem.id === item.id && dragOverItem.position === 'after';
       
       return (
         <div key={item.id} className="relative">
@@ -685,12 +685,14 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
             onMouseEnter={() => setHoveredRequestId(item.id)}
             onMouseLeave={() => setHoveredRequestId(null)}
           >
-          <div 
+          <div
             className="cursor-pointer flex items-start gap-2"
             onClick={(e) => {
               if (onSelectRequest) {
                 const collection = collections.find(c => c.id === collectionId);
-                onSelectRequest(item, collection);
+                if (collection) {
+                  onSelectRequest(item, collection);
+                }
               }
             }}
           >

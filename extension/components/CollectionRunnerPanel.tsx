@@ -1096,7 +1096,11 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
                   <Checkbox
                     id="run-parallel"
                     checked={isParallel}
-                    onCheckedChange={setIsParallel}
+                    onCheckedChange={(checked) => {
+                      if (typeof checked === 'boolean') {
+                        setIsParallel(checked);
+                      }
+                    }}
                   />
                 </div>
 
