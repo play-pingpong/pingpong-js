@@ -5,6 +5,7 @@ import { Input } from './ui/input';
 import { Textarea } from './ui/textarea';
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from './ui/card';
 import { Label } from './ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Collection, Assertion } from 'pingpong-core';
 import platformAPI from '../utils/platformAPI';
 import toast from 'react-hot-toast';
