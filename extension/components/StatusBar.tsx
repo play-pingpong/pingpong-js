@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Activity, Clock, Globe, ChevronDown } from 'lucide-react';
+import { Button } from './ui/button';
+import { cn } from '@/lib/utils';
 
 interface StatusBarProps {
   version: string;
@@ -50,14 +52,15 @@ const StatusBar: React.FC<StatusBarProps> = ({
       <div className="flex items-center gap-4">
         {/* Environment Selector - Compact Status Bar Variant */}
         <div className="relative">
-          <button
+          <Button
             onClick={() => setShowEnvDropdown(!showEnvDropdown)}
-            className={`flex items-center gap-1.5 transition-all duration-150 px-2 h-7 text-xs rounded ${
-              showEnvDropdown ? 'bg-muted' : 'hover:bg-muted/50'
-            }`}
-            style={{
-              animation: !hasPulsed && isFirstLoad ? 'pulse-glow 1s ease-in-out' : 'none',
-            }}
+            variant="ghost"
+            size="sm"
+            className={cn(
+              "flex items-center gap-1.5 h-7 text-xs px-2",
+              showEnvDropdown && 'bg-muted',
+              !hasPulsed && isFirstLoad && 'animate-pulse'
+            )}
             title="Switch Environment (⌘E)"
           >
             <Globe className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
@@ -66,11 +69,12 @@ const StatusBar: React.FC<StatusBarProps> = ({
               {activeEnvironment.charAt(0).toUpperCase() + activeEnvironment.slice(1)}
             </span>
             <ChevronDown 
-              className={`w-2.5 h-2.5 transition-transform duration-150 text-muted-foreground ${
-                showEnvDropdown ? 'rotate-180' : ''
-              }`}
+              className={cn(
+                "w-2.5 h-2.5 transition-transform duration-150 text-muted-foreground",
+                showEnvDropdown && 'rotate-180'
+              )}
             />
-          </button>
+          </Button>
           
           {/* Dropdown Menu - Same as before, anchored above */}
           {showEnvDropdown && (
@@ -79,42 +83,40 @@ const StatusBar: React.FC<StatusBarProps> = ({
                 className="fixed inset-0 z-40"
                 onClick={() => setShowEnvDropdown(false)}
               />
-              <div 
-                className="absolute bottom-full left-0 mb-1 rounded-md shadow-lg z-50 bg-secondary border max-h-[200px] overflow-y-auto min-w-[160px]"
-                style={{ 
-                  boxShadow: '0 4px 12px rgba(0, 0, 0, 0.3)'
-                }}
-              >
+              <div className="absolute bottom-full left-0 mb-1 rounded-md shadow-lg z-50 bg-secondary border max-h-[200px] overflow-y-auto min-w-[160px]">
                 <div className="py-1">
                   {environments.map((env) => (
-                    <button
+                    <Button
                       key={env.name}
                       onClick={() => handleEnvironmentSwitch(env.name)}
-                      className={`w-full text-left px-3 py-2 text-xs transition-colors flex items-center justify-between ${
+                      variant="ghost"
+                      className={cn(
+                        "w-full justify-between text-left px-3 py-2 h-auto text-xs font-normal",
                         env.name === activeEnvironment 
                           ? 'text-foreground bg-background' 
-                          : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-                      }`}
+                          : 'text-muted-foreground'
+                      )}
                     >
                       <span className="capitalize">{env.name}</span>
                       {env.name === activeEnvironment && (
                         <span className="text-blue-400">✓</span>
                       )}
-                    </button>
+                    </Button>
                   ))}
                   <div className="border-t" />
-                  <button
+                  <Button
                     onClick={() => {
                       setShowEnvDropdown(false);
                       if (onOpenEnvironmentManager) {
                         onOpenEnvironmentManager();
                       }
                     }}
-                    className="w-full text-left px-3 py-2 text-xs transition-colors flex items-center gap-1 text-muted-foreground hover:bg-muted hover:text-blue-400"
+                    variant="ghost"
+                    className="w-full justify-start text-left px-3 py-2 h-auto text-xs font-normal text-muted-foreground hover:text-blue-400"
                   >
                     <span>Manage Variables</span>
-                    <span>→</span>
-                  </button>
+                    <span className="ml-auto">→</span>
+                  </Button>
                 </div>
               </div>
             </>
@@ -140,17 +142,6 @@ const StatusBar: React.FC<StatusBarProps> = ({
       <div className="flex items-center gap-4">
         <span>PingPong v{version}</span>
       </div>
-
-      <style>{`
-        @keyframes pulse-glow {
-          0%, 100% {
-            box-shadow: 0 0 0 0 rgba(96, 165, 250, 0);
-          }
-          50% {
-            box-shadow: 0 0 8px 2px rgba(96, 165, 250, 0.4);
-          }
-        }
-      `}</style>
     </div>
   );
 };

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Settings, Trash2, Download, Upload, Save, RotateCcw, Info, Moon, Sun, Monitor, Shield, Key, Lock, Smartphone } from 'lucide-react';
 import toast from 'react-hot-toast';
-import CustomSelect from './CustomSelect';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
 import { Label } from './ui/label';
@@ -305,15 +305,18 @@ const SettingsPanel: React.FC = () => {
               <Label className="text-sm font-medium mb-2 text-muted-foreground">
                 HTTP Version
               </Label>
-              <CustomSelect
+              <Select
                 value={defaultHttpVersion}
-                onChange={(value) => setDefaultHttpVersion(value as '1.1' | '2')}
-                options={[
-                  { value: '1.1', label: 'HTTP/1.1' },
-                  { value: '2', label: 'HTTP/2' }
-                ]}
-                className="w-full"
-              />
+                onValueChange={(value) => setDefaultHttpVersion(value as '1.1' | '2')}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Select HTTP version" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="1.1">HTTP/1.1</SelectItem>
+                  <SelectItem value="2">HTTP/2</SelectItem>
+                </SelectContent>
+              </Select>
               <p className="text-xs mt-1 text-muted-foreground">
                 Default HTTP protocol version for new requests
               </p>
@@ -323,18 +326,21 @@ const SettingsPanel: React.FC = () => {
               <Label className="text-sm font-medium mb-2 text-muted-foreground">
                 User-Agent
               </Label>
-              <CustomSelect
+              <Select
                 value={defaultUserAgent}
-                onChange={setDefaultUserAgent}
-                options={[
-                  { value: 'Mozilla/5.0 (PingPong API Client)', label: 'PingPong API Client' },
-                  { value: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36', label: 'Chrome (Windows)' },
-                  { value: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36', label: 'Chrome (macOS)' },
-                  { value: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:121.0) Gecko/20100101 Firefox/121.0', label: 'Firefox (Windows)' },
-                  { value: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Safari/605.1.15', label: 'Safari (macOS)' }
-                ]}
-                className="w-full"
-              />
+                onValueChange={setDefaultUserAgent}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Select user agent" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Mozilla/5.0 (PingPong API Client)">PingPong API Client</SelectItem>
+                  <SelectItem value="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36">Chrome (Windows)</SelectItem>
+                  <SelectItem value="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36">Chrome (macOS)</SelectItem>
+                  <SelectItem value="Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:121.0) Gecko/20100101 Firefox/121.0">Firefox (Windows)</SelectItem>
+                  <SelectItem value="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Safari/605.1.15">Safari (macOS)</SelectItem>
+                </SelectContent>
+              </Select>
               <p className="text-xs mt-1 text-muted-foreground">
                 Default User-Agent header for new requests
               </p>
@@ -418,19 +424,22 @@ const SettingsPanel: React.FC = () => {
               <Label className="text-sm font-medium mb-3 text-muted-foreground">
                 Theme
               </Label>
-              <CustomSelect
+              <Select
                 value={mode}
-                onChange={(value) => {
+                onValueChange={(value) => {
                   const newMode = value as 'light' | 'dark' | 'system';
                   setMode(newMode);
                 }}
-                options={[
-                  { value: 'dark', label: '🌙 Dark' },
-                  { value: 'light', label: '☀️ Light' },
-                  { value: 'system', label: '🖥️ System' }
-                ]}
-                className="w-full"
-              />
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Select theme" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="dark">🌙 Dark</SelectItem>
+                  <SelectItem value="light">☀️ Light</SelectItem>
+                  <SelectItem value="system">🖥️ System</SelectItem>
+                </SelectContent>
+              </Select>
               <p className="text-xs mt-2 text-muted-foreground">
                 System will use your OS theme preference
               </p>
@@ -440,15 +449,18 @@ const SettingsPanel: React.FC = () => {
               <Label className="text-sm font-medium mb-2 text-muted-foreground">
                 Headers View Format
               </Label>
-              <CustomSelect
+              <Select
                 value={headersViewFormat}
-                onChange={(value) => setHeadersViewFormat(value as 'list' | 'table')}
-                options={[
-                  { value: 'list', label: '📋 List View' },
-                  { value: 'table', label: '📊 Table View' }
-                ]}
-                className="w-full"
-              />
+                onValueChange={(value) => setHeadersViewFormat(value as 'list' | 'table')}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Select view format" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="list">📋 List View</SelectItem>
+                  <SelectItem value="table">📊 Table View</SelectItem>
+                </SelectContent>
+              </Select>
               <p className="text-xs mt-1 text-muted-foreground">
                 Choose how to display response headers
               </p>
@@ -622,8 +634,7 @@ const SettingsPanel: React.FC = () => {
                   toast.error('Failed to save debug mode');
                 }
               }}
-              className="w-4 h-4 rounded cursor-pointer"
-              style={{ accentColor: 'var(--accent-color)' }}
+              className="w-4 h-4 rounded cursor-pointer accent-primary"
             />
           </Card>
         </div>

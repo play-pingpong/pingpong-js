@@ -9,6 +9,8 @@ import CollectionsPanel from './CollectionsPanel';
 import CollectionRunnerPanel from './CollectionRunnerPanel';
 import platformAPI from '../utils/platformAPI';
 import ConfirmationPopup from './ConfirmationPopup';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
 import { cn } from '@/lib/utils';
 import { useConfirmation } from '../hooks/useConfirmation';
 
@@ -348,14 +350,15 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
     <div className="h-full flex flex-col bg-card border-r border-border">
       {/* Mode Toggle */}
       <div className="flex items-center gap-1 px-2 border-b h-[40px]">
-        <button
+        <Button
           onClick={() => {
             setSidebarMode('history');
             setViewingCollection(null);
             onSidebarModeChange?.('history');
           }}
+          variant="ghost"
           className={cn(
-            "flex items-center gap-2 px-4 py-2 text-xs font-medium transition-all relative border-b-2",
+            "flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-none border-b-2",
             sidebarMode === 'history'
               ? "text-blue-400 border-blue-400"
               : "text-muted-foreground border-transparent hover:text-foreground hover:border-border"
@@ -363,15 +366,16 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
         >
           <Clock className="w-3.5 h-3.5" />
           History
-        </button>
-        <button
+        </Button>
+        <Button
           onClick={() => {
             setSidebarMode('collections');
             setViewingCollection(null);
             onSidebarModeChange?.('collections');
           }}
+          variant="ghost"
           className={cn(
-            "flex items-center gap-2 px-4 py-2 text-xs font-medium transition-all relative border-b-2",
+            "flex items-center gap-2 px-4 py-2 text-xs font-medium rounded-none border-b-2",
             sidebarMode === 'collections'
               ? "text-blue-400 border-blue-400"
               : "text-muted-foreground border-transparent hover:text-foreground hover:border-border"
@@ -379,7 +383,7 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
         >
           <Folder className="w-3.5 h-3.5" />
           Collections
-        </button>
+        </Button>
       </div>
 
       {/* Content Area */}
@@ -464,13 +468,13 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
         
         {/* Search */}
         <div className="relative">
-          <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground" />
-          <input
+          <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3 h-3 text-muted-foreground pointer-events-none z-10" />
+          <Input
             type="text"
             placeholder="Search..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="input-field w-full pl-9"
+            className="w-full pl-9"
           />
         </div>
       </div>
@@ -564,13 +568,15 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
                         <div className="text-xs text-muted-foreground">
                           {group.mostRecent.response.time}ms · {(group.mostRecent.response.size / 1024).toFixed(1)}KB
                         </div>
-                        <button
+                        <Button
                           onClick={(e) => deleteGroup(group.items, e)}
-                          className="transition-colors hover:text-red-400 opacity-0 group-hover:opacity-100 text-muted-foreground"
+                          variant="ghost"
+                          size="icon"
+                          className="h-6 w-6 hover:text-red-400 opacity-0 group-hover:opacity-100 text-muted-foreground"
                           title={showCount ? `Delete all ${group.items.length} requests` : 'Delete request'}
                         >
                           <Trash2 className="w-3 h-3" />
-                        </button>
+                        </Button>
                       </div>
                     )}
                     {showCount && (
@@ -578,13 +584,15 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
                         <div className="text-xs text-muted-foreground">
                           {getAverage(group.items, 'time').toFixed(1)}ms · {(getAverage(group.items, 'size')/ 1024).toFixed(1)}KB
                         </div>
-                      <button
+                      <Button
                         onClick={(e) => deleteGroup(group.items, e)}
-                        className="absolute bottom-2 right-3 transition-colors hover:text-red-400 opacity-0 group-hover:opacity-100 text-muted-foreground"
+                        variant="ghost"
+                        size="icon"
+                        className="absolute bottom-2 right-3 h-6 w-6 hover:text-red-400 opacity-0 group-hover:opacity-100 text-muted-foreground"
                         title={`Delete all ${group.items.length} requests`}
                       >
                         <Trash2 className="w-3 h-3" />
-                      </button>
+                      </Button>
                       </div>
                     )}
                   </div>
@@ -631,13 +639,15 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
                             <div className="text-xs text-muted-foreground">
                               {item.response.time}ms · {(item.response.size / 1024).toFixed(1)}KB
                             </div>
-                            <button
+                            <Button
                               onClick={(e) => deleteItem(item.id, e)}
-                              className="transition-colors hover:text-destructive opacity-0 group-hover:opacity-100 flex-shrink-0 text-muted-foreground"
+                              variant="ghost"
+                              size="icon"
+                              className="h-6 w-6 hover:text-destructive opacity-0 group-hover:opacity-100"
                               title="Delete"
                             >
                               <Trash2 className="w-3 h-3" />
-                            </button>
+                            </Button>
                           </div>
                         </div>
                       ))}

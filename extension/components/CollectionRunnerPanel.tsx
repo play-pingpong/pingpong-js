@@ -809,30 +809,32 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
               }}
               className="rounded cursor-pointer flex-shrink-0"
             />
-            <button
+            <Button
+              variant="ghost"
+              size="icon"
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
                 toggleFolderExpand(folder.id);
               }}
-              className="p-0 flex-shrink-0"
+              className="h-6 w-6 p-0 flex-shrink-0"
               type="button"
             >
               {isExpanded ? (
-                <ChevronDown className="w-3.5 h-3.5" style={{ color: 'var(--text-secondary)' }} />
+                <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />
               ) : (
-                <ChevronRight className="w-3.5 h-3.5" style={{ color: 'var(--text-secondary)' }} />
+                <ChevronRight className="w-3.5 h-3.5 text-muted-foreground" />
               )}
-            </button>
+            </Button>
             {isExpanded ? (
-              <FolderOpen className="w-3.5 h-3.5 flex-shrink-0" style={{ color: '#f59e0b' }} />
+              <FolderOpen className="w-3.5 h-3.5 flex-shrink-0 text-amber-500" />
             ) : (
-              <Folder className="w-3.5 h-3.5 flex-shrink-0" style={{ color: '#f59e0b' }} />
+              <Folder className="w-3.5 h-3.5 flex-shrink-0 text-amber-500" />
             )}
-            <span className="text-xs font-medium flex-1 truncate" style={{ color: 'var(--text-primary)' }}>
+            <span className="text-xs font-medium flex-1 truncate text-foreground">
               {folder.name}
             </span>
-            <span className="text-xs flex-shrink-0" style={{ color: 'var(--text-muted)' }}>
+            <span className="text-xs flex-shrink-0 text-muted-foreground">
               {getFolderRequestIds(folder).filter(id => selectedRequests.has(id)).length}/{getFolderRequestIds(folder).length}
             </span>
           </label>
@@ -844,14 +846,16 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
               {folder.requests?.filter((req: any) => req.type !== 'folder').map((request: any) => (
                 <label
                   key={request.id}
-                  className="flex items-center gap-2 px-2 py-1.5 rounded cursor-pointer transition-colors"
+                  className={cn(
+                    "flex items-center gap-2 px-2 py-1.5 rounded cursor-pointer transition-colors hover:bg-accent",
+                    selectedRequests.has(request.id) && "bg-accent"
+                  )}
                   style={{ 
-                    paddingLeft: `${paddingLeft + 24}px`,
-                    backgroundColor: selectedRequests.has(request.id) ? 'var(--bg-tertiary)' : 'transparent'
+                    paddingLeft: `${paddingLeft + 24}px`
                   }}
                   onMouseEnter={(e) => {
                     if (!selectedRequests.has(request.id)) {
-                      e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
+                      e.currentTarget.classList.add('bg-accent');
                     }
                   }}
                   onMouseLeave={(e) => {
@@ -880,7 +884,7 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
                   >
                     {request.method}
                   </span>
-                  <span className="text-xs truncate flex-1" style={{ color: 'var(--text-primary)' }}>
+                  <span className="text-xs truncate flex-1 text-foreground">
                     {request.name}
                   </span>
                 </label>
@@ -1148,7 +1152,7 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
 
                 {/* Stop on Error - Disable in parallel mode */}
                 <div className="flex items-center gap-3">
-                  <label className="text-xs flex-shrink-0" style={{ color: 'var(--text-muted)', width: '100px' }}>
+                  <label className="text-xs flex-shrink-0 text-muted-foreground" style={{ width: '100px' }}>
                     Stop on error:
                   </label>
                   <input
@@ -1160,7 +1164,7 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
                     className="rounded cursor-pointer disabled:opacity-50"
                   />
                   {isParallel && (
-                    <span className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                    <span className="text-xs text-muted-foreground">
                       (disabled in parallel mode)
                     </span>
                   )}
@@ -1170,56 +1174,32 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
 
             {/* Request Selection */}
             <div
-              className="p-4 rounded-md border mt-4"
-              style={{
-                backgroundColor: 'var(--bg-secondary)',
-                borderColor: 'var(--border-color)',
-              }}
+              className="p-4 rounded-md border border-border bg-secondary mt-4"
             >
               <div className="flex items-center justify-between mb-3">
                 <h3 className="text-sm font-semibold">
                   Requests ({selectedRequests.size}/{flattenRequests(collection).length})
                 </h3>
                 <div className="flex gap-2">
-                  <button
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     onClick={() => {
                       const allRequests = flattenRequests(collection);
                       setSelectedRequests(new Set(allRequests.map(r => r.id)));
                     }}
-                    className="text-xs px-2 py-1 rounded transition-colors"
-                    style={{ 
-                      color: 'var(--text-muted)',
-                      backgroundColor: 'var(--bg-tertiary)',
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.color = 'var(--text-primary)';
-                      e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.color = 'var(--text-muted)';
-                      e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
-                    }}
+                    className="text-xs px-2 py-1"
                   >
                     Select All
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     onClick={() => setSelectedRequests(new Set())}
-                    className="text-xs px-2 py-1 rounded transition-colors"
-                    style={{ 
-                      color: 'var(--text-muted)',
-                      backgroundColor: 'var(--bg-tertiary)',
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.color = 'var(--text-primary)';
-                      e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.color = 'var(--text-muted)';
-                      e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
-                    }}
+                    className="text-xs px-2 py-1"
                   >
                     Deselect All
-                  </button>
+                  </Button>
                 </div>
               </div>
               <div className="space-y-1 max-h-64 overflow-y-auto scrollbar-thin">
@@ -1230,18 +1210,10 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
                 {collection.requests?.filter(req => (req as any).type !== 'folder').map((req) => (
                   <label
                     key={req.id}
-                    className="flex items-center gap-2 px-2 py-1.5 rounded cursor-pointer transition-colors"
-                    style={{ backgroundColor: selectedRequests.has(req.id) ? 'var(--bg-tertiary)' : 'transparent' }}
-                    onMouseEnter={(e) => {
-                      if (!selectedRequests.has(req.id)) {
-                        e.currentTarget.style.backgroundColor = 'var(--bg-hover)';
-                      }
-                    }}
-                    onMouseLeave={(e) => {
-                      if (!selectedRequests.has(req.id)) {
-                        e.currentTarget.style.backgroundColor = 'transparent';
-                      }
-                    }}
+                    className={cn(
+                      "flex items-center gap-2 px-2 py-1.5 rounded cursor-pointer transition-colors hover:bg-accent",
+                      selectedRequests.has(req.id) && "bg-accent"
+                    )}
                   >
                     <input
                       type="checkbox"
@@ -1260,7 +1232,7 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
                     <span className="text-xs font-medium" style={{ color: getMethodColor(req.method) }}>
                       {req.method}
                     </span>
-                    <span className="text-xs truncate flex-1" style={{ color: 'var(--text-primary)' }}>
+                    <span className="text-xs truncate flex-1 text-foreground">
                       {req.name}
                     </span>
                   </label>
@@ -1269,7 +1241,7 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
             </div>
 
             {/* Empty State Message */}
-            <div className="text-center py-8" style={{ color: 'var(--text-muted)' }}>
+            <div className="text-center py-8 text-muted-foreground">
               <p className="text-sm">Click "Run" to execute all requests in this collection</p>
               <p className="text-xs mt-2">Results will be displayed here</p>
             </div>
@@ -1332,51 +1304,51 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
                     >
                       <div className="flex items-center gap-2 flex-1 min-w-0">
                         {isCurrentlyRunning ? (
-                          <Loader2 className="w-4 h-4 flex-shrink-0 mt-0.5 animate-spin" style={{ color: '#60a5fa' }} />
+                          <Loader2 className="w-4 h-4 flex-shrink-0 mt-0.5 animate-spin text-blue-400" />
                         ) : isPending ? (
-                          <Clock className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ color: 'var(--text-muted)' }} />
+                          <Clock className="w-4 h-4 flex-shrink-0 mt-0.5 text-muted-foreground" />
                         ) : isCancelled ? (
-                          <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ color: '#f59e0b' }} />
+                          <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5 text-amber-500" />
                         ) : reqResult.passed ? (
-                          <CheckCircle className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ color: '#10b981' }} />
+                          <CheckCircle className="w-4 h-4 flex-shrink-0 mt-0.5 text-green-500" />
                         ) : (
-                          <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ color: '#ef4444' }} />
+                          <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5 text-red-500" />
                         )}
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 mb-1">
-                            <p className="text-xs font-mono" style={{ color: '#60a5fa' }}>
+                            <p className="text-xs font-mono text-blue-400">
                               {reqResult.method}
                             </p>
-                            <p className="text-xs" style={{ color: 'var(--text-primary)' }}>
+                            <p className="text-xs text-foreground">
                               {reqResult.requestName}
                             </p>
                             {isCompleted && (
                               <>
-                                <p className="text-xs" style={{ color: reqResult.passed ? '#10b981' : '#ef4444' }}>
+                                <p className={cn("text-xs", reqResult.passed ? "text-green-500" : "text-red-500")}>
                                   {reqResult.status}
                                 </p>
-                                <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                                <p className="text-xs text-muted-foreground">
                                   {reqResult.time}ms
                                 </p>
                               </>
                             )}
                             {isPending && (
-                              <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
+                              <p className="text-xs text-muted-foreground">
                                 Pending
                               </p>
                             )}
                             {isCancelled && (
-                              <p className="text-xs" style={{ color: '#f59e0b' }}>
+                              <p className="text-xs text-amber-500">
                                 Cancelled
                               </p>
                             )}
                             {isCurrentlyRunning && (
-                              <p className="text-xs" style={{ color: '#60a5fa' }}>
+                              <p className="text-xs text-blue-400">
                                 Running...
                               </p>
                             )}
                           </div>
-                          <p className="text-xs truncate pr-6" style={{ color: 'var(--text-muted)' }}>
+                          <p className="text-xs truncate pr-6 text-muted-foreground">
                             {reqResult.url}
                           </p>
                         </div>
@@ -1384,9 +1356,9 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
 
                       {isCompleted && (
                         expandedRequests.has(reqResult.requestId) ? (
-                          <ChevronDown className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ color: 'var(--text-muted)' }} />
+                          <ChevronDown className="w-4 h-4 flex-shrink-0 mt-0.5 text-muted-foreground" />
                         ) : (
-                          <ChevronRight className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ color: 'var(--text-muted)' }} />
+                          <ChevronRight className="w-4 h-4 flex-shrink-0 mt-0.5 text-muted-foreground" />
                         )
                       )}
                     </div>
@@ -1394,8 +1366,7 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
                     {/* Request Details */}
                     {expandedRequests.has(reqResult.requestId) && (
                       <div
-                        className="px-4 py-3 space-y-3 border-t"
-                        style={{ borderColor: 'var(--border-color)' }}
+                        className="px-4 py-3 space-y-3 border-t border-border"
                       >
                         {/* Status */}
                         <div>
@@ -1434,9 +1405,9 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
                                   }}
                                 >
                                   {assertion.passed ? (
-                                    <CheckCircle className="w-3 h-3 mt-0.5" style={{ color: '#10b981' }} />
+                                    <CheckCircle className="w-3 h-3 mt-0.5 text-green-500" />
                                   ) : (
-                                    <AlertCircle className="w-3 h-3 mt-0.5" style={{ color: '#ef4444' }} />
+                                    <AlertCircle className="w-3 h-3 mt-0.5 text-red-500" />
                                   )}
                                   <span>{assertion.message}</span>
                                 </div>
@@ -1451,7 +1422,7 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
                             <p className="text-xs font-semibold mb-1">Extracted Variables</p>
                             <div className="space-y-1">
                               {Object.entries(reqResult.extractedVariables).map(([key, value]) => (
-                                <div key={key} className="text-xs font-mono" style={{ color: '#60a5fa' }}>
+                                <div key={key} className="text-xs font-mono text-blue-400">
                                   ${key} = {String(value)}
                                 </div>
                               ))}

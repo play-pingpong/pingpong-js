@@ -2,7 +2,9 @@ import React, { useState } from 'react';
 import { X, Copy, Check } from 'lucide-react';
 import { RequestData } from '../pages/App';
 import toast from 'react-hot-toast';
-import CustomSelect from './CustomSelect';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { Button } from './ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
 import { cn } from '@/lib/utils';
 
 interface CodeExportModalProps {
@@ -110,88 +112,71 @@ const CodeExportModal: React.FC<CodeExportModalProps> = ({
   const code = generateCode();
 
   return (
-    <>
-      {/* Backdrop */}
-      <div
-        className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center"
-        onClick={onClose}
-      >
-        {/* Modal */}
-        <div
-          className="relative bg-[var(--bg-secondary)] rounded-lg shadow-xl border border-[var(--border-color)] max-w-3xl w-full mx-4 max-h-[80vh] flex flex-col"
-          onClick={(e) => e.stopPropagation()}
-        >
-          {/* Header */}
-          <div className="flex items-center justify-between p-4 border-b">
-            <h2 className="text-lg font-semibold text-foreground">
-              Export Code
-            </h2>
-            <button
-              onClick={onClose}
-              className="p-1 rounded hover:bg-muted transition-colors text-muted-foreground"
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="max-w-3xl max-h-[80vh] flex flex-col">
+        <DialogHeader>
+          <DialogTitle>Export Code</DialogTitle>
+        </DialogHeader>
+
+        {/* Content */}
+        <div className="flex-1 overflow-hidden flex flex-col space-y-4">
+          {/* Language Selector */}
+          <div>
+            <label className="block text-sm font-medium mb-2 text-foreground">
+              Language
+            </label>
+            <Select
+              value={selectedLanguage}
+              onValueChange={(value) => setSelectedLanguage(value as ExportLanguage)}
             >
-              <X className="w-5 h-5" />
-            </button>
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Select language" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="curl">cURL</SelectItem>
+                {/* Future: Add more languages here */}
+                {/* <SelectItem value="javascript">JavaScript (fetch)</SelectItem> */}
+                {/* <SelectItem value="python">Python (requests)</SelectItem> */}
+                {/* <SelectItem value="node">Node.js (axios)</SelectItem> */}
+              </SelectContent>
+            </Select>
           </div>
 
-          {/* Content */}
-          <div className="flex-1 overflow-hidden flex flex-col p-4">
-            {/* Language Selector */}
-            <div className="mb-4">
-              <label className="block text-sm font-medium mb-2 text-foreground">
-                Language
-              </label>
-              <CustomSelect
-                value={selectedLanguage}
-                onChange={(value) => setSelectedLanguage(value as ExportLanguage)}
-                options={[
-                  { value: 'curl', label: 'cURL' }
-                  // Future: Add more languages here
-                  // { value: 'javascript', label: 'JavaScript (fetch)' },
-                  // { value: 'python', label: 'Python (requests)' },
-                  // { value: 'node', label: 'Node.js (axios)' },
-                ]}
-                className="w-full"
-              />
+          {/* Code Display */}
+          <div className="flex-1 flex flex-col min-h-0">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs text-muted-foreground">
+                Generated {selectedLanguage === 'curl' ? 'cURL' : selectedLanguage} command
+              </span>
+              <Button
+                onClick={handleCopy}
+                variant={copied ? "secondary" : "default"}
+                size="sm"
+                className={cn(copied && "text-green-500")}
+              >
+                {copied ? (
+                  <>
+                    <Check className="w-4 h-4 mr-2" />
+                    Copied
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-4 h-4 mr-2" />
+                    Copy
+                  </>
+                )}
+              </Button>
             </div>
-
-            {/* Code Display */}
-            <div className="flex-1 flex flex-col min-h-0">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-xs text-muted-foreground">
-                  Generated {selectedLanguage === 'curl' ? 'cURL' : selectedLanguage} command
-                </span>
-                <button
-                  onClick={handleCopy}
-                  className={cn(
-                    "flex items-center gap-2 px-3 py-1.5 rounded text-sm font-medium transition-colors",
-                    copied ? "bg-muted text-green-500" : "bg-muted text-foreground hover:bg-muted/80"
-                  )}
-                >
-                  {copied ? (
-                    <>
-                      <Check className="w-4 h-4" />
-                      Copied
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-4 h-4" />
-                      Copy
-                    </>
-                  )}
-                </button>
-              </div>
-              
-              <div className="flex-1 rounded-md p-4 overflow-auto scrollbar-thin bg-background border min-h-[200px]">
-                <pre className="text-green-400 font-mono text-sm whitespace-pre-wrap break-all">
-                  {code}
-                </pre>
-              </div>
+            
+            <div className="flex-1 rounded-md p-4 overflow-auto scrollbar-thin bg-background border min-h-[200px]">
+              <pre className="text-green-400 font-mono text-sm whitespace-pre-wrap break-all">
+                {code}
+              </pre>
             </div>
           </div>
         </div>
-      </div>
-    </>
+      </DialogContent>
+    </Dialog>
   );
 };
 

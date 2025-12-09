@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Play, Settings, Globe, CheckCircle, FileText, Save, X, Plus as PlusIcon } from 'lucide-react';
+import { Button } from './ui/button';
 import { Collection, Assertion } from 'pingpong-core';
 import platformAPI from '../utils/platformAPI';
 import toast from 'react-hot-toast';
@@ -308,7 +309,7 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
             />
             
             {variables.length === 0 && !newVariableKey && !newVariableValue && (
-              <p className="text-xs text-center py-4" style={{ color: 'var(--text-muted)' }}>
+              <p className="text-xs text-center py-4 text-muted-foreground">
                 No collection variables defined
               </p>
             )}
@@ -340,49 +341,46 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
       
       {/* Sticky Footer with Actions */}
       <div 
-        className="flex-shrink-0 px-6 py-3 border-t bg-background"
-        style={{ 
-          boxShadow: '0 -2px 8px rgba(0, 0, 0, 0.1)'
-        }}
+        className="flex-shrink-0 px-6 py-3 border-t bg-background shadow-sm"
       >
         <div className="flex items-center gap-3">
           {/* Primary Actions */}
           <div className="flex-1 flex gap-2">
             {hasUnsavedChanges && (
               <>
-                <button
+                <Button
+                  variant="secondary"
                   onClick={discardChanges}
                   disabled={isSaving}
-                  className="flex items-center gap-2 px-4 py-2 rounded-md transition-colors text-sm font-medium bg-secondary text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50 disabled:cursor-not-allowed"
                   title="Discard changes"
                 >
                   <X className="w-4 h-4" />
                   Discard
-                </button>
-                <button
+                </Button>
+                <Button
                   onClick={saveAll}
                   disabled={isSaving}
-                  className="flex items-center gap-2 px-5 py-2 rounded-md transition-colors text-sm font-medium bg-blue-400 text-white hover:bg-blue-500 disabled:opacity-70 disabled:cursor-wait"
                   title="Save changes (Cmd+S)"
                 >
                   <Save className="w-4 h-4" />
                   {isSaving ? 'Saving...' : 'Save'}
-                </button>
+                </Button>
               </>
             )}
-            <button
+            <Button
               onClick={() => onRunCollection?.(collection)}
-              className="flex items-center gap-2 px-5 py-2 rounded-md transition-colors text-sm font-medium bg-green-500 text-white hover:bg-green-600"
+              className="bg-green-500 hover:bg-green-600 text-white"
               title="Run collection"
             >
               <Play className="w-4 h-4" />
               Run
-            </button>
+            </Button>
           </div>
           
           {/* Secondary Actions */}
-          <div className="flex gap-2 border-l pl-3" style={{ borderColor: 'var(--border-color)' }}>
-            <button
+          <div className="flex gap-2 border-l border-border pl-3">
+            <Button
+              variant="outline"
               onClick={() => {
                 try {
                   CollectionImportExport.exportCollection(collection);
@@ -392,27 +390,14 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
                   toast.error('Failed to export collection');
                 }
               }}
-              className="flex items-center gap-2 px-4 py-2 rounded-md transition-colors text-sm font-medium"
-              style={{ 
-                backgroundColor: 'transparent',
-                color: 'var(--text-secondary)',
-                border: '1px solid var(--border-color)'
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
-                e.currentTarget.style.color = 'var(--text-primary)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = 'transparent';
-                e.currentTarget.style.color = 'var(--text-secondary)';
-              }}
               title="Export collection as JSON"
             >
               <FileText className="w-4 h-4" />
               Export
-            </button>
+            </Button>
             
-            <button
+            <Button
+              variant="outline"
               onClick={() => {
                 showConfirmation(
                   {
@@ -437,25 +422,11 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
                   }
                 );
               }}
-              className="flex items-center gap-2 px-4 py-2 rounded-md transition-colors text-sm font-medium"
-              style={{ 
-                backgroundColor: 'transparent',
-                color: '#ef4444',
-                border: '1px solid var(--border-color)'
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.1)';
-                e.currentTarget.style.borderColor = '#ef4444';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = 'transparent';
-                e.currentTarget.style.borderColor = 'var(--border-color)';
-              }}
               title="Delete this collection"
             >
               <X className="w-4 h-4" />
               Delete
-            </button>
+            </Button>
           </div>
         </div>
       </div>

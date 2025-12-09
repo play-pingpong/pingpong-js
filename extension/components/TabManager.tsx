@@ -1,5 +1,6 @@
 import React, { useState, forwardRef, useImperativeHandle, useRef, useEffect } from 'react';
 import { Plus, X, GripVertical, Copy, Trash2, FileText, Pencil } from 'lucide-react';
+import { Button } from './ui/button';
 import RequestPanel from './RequestPanel';
 import ContextMenu, { ContextMenuItem } from './ContextMenu';
 import ResponsePanel from './ResponsePanel';
@@ -867,31 +868,35 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
                 
                 {/* Close button - always visible on active tab, hover on others */}
                 {tabs.length > 1 && (
-                  <button
+                  <Button
+                    variant="ghost"
+                    size="icon"
                     onClick={(e) => {
                       e.stopPropagation();
                       closeTab(tab.id);
                     }}
                     className={cn(
-                      "rounded p-1 transition-all duration-150 text-muted-foreground hover:bg-muted hover:text-foreground",
+                      "h-6 w-6 rounded p-1 transition-all duration-150",
                       isActive ? "opacity-60 hover:opacity-100" : "opacity-0 group-hover:opacity-60 group-hover:hover:opacity-100"
                     )}
                   >
                     <X className="w-3.5 h-3.5" />
-                  </button>
+                  </Button>
                 )}
               </div>
             );
           })}
           
           {/* New tab button */}
-          <button
+          <Button
+            variant="ghost"
+            size="icon"
             onClick={addNewTab}
-            className="flex items-center justify-center rounded transition-all duration-150 w-7 h-7 ml-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="h-7 w-7 ml-1"
             title="New Tab (⌘T)"
           >
             <Plus className="w-4 h-4" />
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -994,24 +999,18 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
                 onFocus={(e) => e.target.select()}
               />
               <div className="flex justify-end gap-2 mt-4">
-                <button
+                <Button
+                  variant="outline"
                   onClick={handleRenameCancel}
-                  className="px-4 py-2 rounded text-sm transition-colors bg-transparent text-foreground border hover:bg-muted"
                 >
                   Cancel
-                </button>
-                <button
+                </Button>
+                <Button
                   onClick={handleRenameSubmit}
                   disabled={!renameValue.trim()}
-                  className={cn(
-                    "px-4 py-2 rounded text-sm transition-colors border-none",
-                    renameValue.trim()
-                      ? "bg-blue-400 hover:bg-blue-500 text-white cursor-pointer"
-                      : "bg-muted text-muted-foreground cursor-not-allowed opacity-50"
-                  )}
                 >
                   Rename
-                </button>
+                </Button>
               </div>
             </div>
           </>

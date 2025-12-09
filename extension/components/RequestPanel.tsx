@@ -1,7 +1,7 @@
 import React from 'react';
 import { RequestData } from '../pages/App';
 import { ChevronDown, ChevronRight, Plus, X, Key, Shield, Settings, FileText, Download, CheckCircle, Hash, Columns } from 'lucide-react';
-import CustomSelect from './CustomSelect';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
 import { Label } from './ui/label';
@@ -567,12 +567,16 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
         
         {/* Method and URL */}
         <div className="flex gap-2 mb-3">
-          <CustomSelect
-            value={requestData.method}
-            onChange={(value) => setRequestData({ ...requestData, method: value })}
-            options={httpMethods.map(method => ({ value: method, label: method }))}
-            className="w-32"
-          />
+          <Select value={requestData.method} onValueChange={(value) => setRequestData({ ...requestData, method: value })}>
+            <SelectTrigger className="w-32">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {httpMethods.map(method => (
+                <SelectItem key={method} value={method}>{method}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <Input
             ref={urlInputRef}
             type="text"
@@ -786,16 +790,16 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
             <div className="space-y-4">
                   <div className="flex items-center gap-4">
                     <Label className="text-sm font-medium text-foreground min-w-[60px]">Type</Label>
-                    <CustomSelect
-                      value={requestData.auth.type}
-                      onChange={(value) => handleAuthChange({ type: value as 'none' | 'basic' | 'bearer' })}
-                      options={[
-                        { value: 'none', label: 'No Auth' },
-                        { value: 'basic', label: 'Basic Auth' },
-                        { value: 'bearer', label: 'Bearer Token' }
-                      ]}
-                      className="flex-1"
-                    />
+                    <Select value={requestData.auth.type} onValueChange={(value) => handleAuthChange({ type: value as 'none' | 'basic' | 'bearer' })}>
+                      <SelectTrigger className="flex-1">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">No Auth</SelectItem>
+                        <SelectItem value="basic">Basic Auth</SelectItem>
+                        <SelectItem value="bearer">Bearer Token</SelectItem>
+                      </SelectContent>
+                    </Select>
               </div>
 
               {requestData.auth.type === 'basic' && (
@@ -860,21 +864,21 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
                     <Label className="block text-sm font-medium mb-2 text-muted-foreground">
                       User-Agent
                     </Label>
-                    <CustomSelect
-                      value={userAgent}
-                      onChange={setUserAgent}
-                      options={[
-                        { value: 'Mozilla/5.0 (PingPong API Client)', label: 'PingPong API Client' },
-                        { value: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36', label: 'Chrome (Windows)' },
-                        { value: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36', label: 'Chrome (macOS)' },
-                        { value: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:121.0) Gecko/20100101 Firefox/121.0', label: 'Firefox (Windows)' },
-                        { value: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Safari/605.1.15', label: 'Safari (macOS)' },
-                        { value: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36', label: 'Chrome (Linux)' },
-                        { value: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Mobile/15E148 Safari/604.1', label: 'Mobile Safari (iOS)' },
-                        { value: 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.43 Mobile Safari/537.36', label: 'Chrome Mobile (Android)' }
-                      ]}
-                      className="w-full"
-                    />
+                    <Select value={userAgent} onValueChange={setUserAgent}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Mozilla/5.0 (PingPong API Client)">PingPong API Client</SelectItem>
+                        <SelectItem value="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36">Chrome (Windows)</SelectItem>
+                        <SelectItem value="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36">Chrome (macOS)</SelectItem>
+                        <SelectItem value="Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:121.0) Gecko/20100101 Firefox/121.0">Firefox (Windows)</SelectItem>
+                        <SelectItem value="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Safari/605.1.15">Safari (macOS)</SelectItem>
+                        <SelectItem value="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36">Chrome (Linux)</SelectItem>
+                        <SelectItem value="Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Mobile/15E148 Safari/604.1">Mobile Safari (iOS)</SelectItem>
+                        <SelectItem value="Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.6099.43 Mobile Safari/537.36">Chrome Mobile (Android)</SelectItem>
+                      </SelectContent>
+                    </Select>
                     <p className="text-xs mt-1 text-muted-foreground">
                       User-Agent string sent with the request
                     </p>
@@ -906,15 +910,15 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
                     <Label className="block text-sm font-medium mb-2 text-muted-foreground">
                       HTTP Version
                     </Label>
-                    <CustomSelect
-                      value={httpVersion}
-                      onChange={(value) => setHttpVersion(value as '1.1' | '2')}
-                      options={[
-                        { value: '1.1', label: 'HTTP/1.1' },
-                        { value: '2', label: 'HTTP/2' }
-                      ]}
-                      className="w-48"
-                    />
+                    <Select value={httpVersion} onValueChange={(value) => setHttpVersion(value as '1.1' | '2')}>
+                      <SelectTrigger className="w-48">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="1.1">HTTP/1.1</SelectItem>
+                        <SelectItem value="2">HTTP/2</SelectItem>
+                      </SelectContent>
+                    </Select>
                     <p className="text-xs mt-1 text-muted-foreground">
                       Protocol version to use for the request
                     </p>
@@ -983,43 +987,49 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
                 )}
               </div>
               <div className="flex items-center gap-4">
-                <CustomSelect
+                <Select
                   value={bodyContentType}
-                  onChange={(value) => {
+                  onValueChange={(value) => {
                     const newType = value as typeof bodyContentType;
                     setBodyContentType(newType);
                     updateContentTypeHeader(newType, rawFormat);
                   }}
-                  options={[
-                    { value: 'none', label: 'none' },
-                    { value: 'form-data', label: 'form-data' },
-                    { value: 'x-www-form-urlencoded', label: 'x-www-form-urlencoded' },
-                    { value: 'binary', label: 'binary' },
-                    { value: 'raw', label: 'raw' }
-                  ]}
-                  className="w-64"
                   disabled={shouldDisableBody}
-                />
+                >
+                  <SelectTrigger className="w-64">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">none</SelectItem>
+                    <SelectItem value="form-data">form-data</SelectItem>
+                    <SelectItem value="x-www-form-urlencoded">x-www-form-urlencoded</SelectItem>
+                    <SelectItem value="binary">binary</SelectItem>
+                    <SelectItem value="raw">raw</SelectItem>
+                  </SelectContent>
+                </Select>
                 
                 {/* Raw Format Selector */}
                 {bodyContentType === 'raw' && (
                   <div className="flex items-center gap-2">
                     <span className="text-sm text-foreground">|</span>
                     <Label className="text-sm text-foreground">Format:</Label>
-                    <CustomSelect
+                    <Select
                       value={rawFormat}
-                      onChange={(value) => {
+                      onValueChange={(value) => {
                         setRawFormat(value as typeof rawFormat);
                         updateContentTypeHeader('raw', value as typeof rawFormat);
                       }}
-                      options={[
-                        { value: 'text', label: 'Text' },
-                        { value: 'json', label: 'JSON' },
-                        { value: 'xml', label: 'XML' },
-                        { value: 'html', label: 'HTML' }
-                      ]}
-                      className="w-32"
-                    />
+                    >
+                      <SelectTrigger className="w-32">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="text">Text</SelectItem>
+                        <SelectItem value="json">JSON</SelectItem>
+                        <SelectItem value="xml">XML</SelectItem>
+                        <SelectItem value="html">HTML</SelectItem>
+                      </SelectContent>
+                    </Select>
                   </div>
                 )}
               </div>

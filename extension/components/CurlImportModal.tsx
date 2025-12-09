@@ -2,6 +2,9 @@ import React, { useState } from 'react';
 import { X, Download } from 'lucide-react';
 import { parseCurl, ParsedCurl } from '../utils/curlParser';
 import toast from 'react-hot-toast';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from './ui/dialog';
+import { Button } from './ui/button';
+import { Textarea } from './ui/textarea';
 
 interface CurlImportModalProps {
   isOpen: boolean;
@@ -40,39 +43,27 @@ const CurlImportModal: React.FC<CurlImportModalProps> = ({ isOpen, onClose, onIm
     }
   };
 
-  if (!isOpen) return null;
-
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-sm p-4"
-      onClick={handleBackdropClick}
-    >
-      <div className="bg-secondary rounded-lg shadow-xl max-w-2xl w-full transform transition-all">
-        {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b">
-          <div className="flex items-center gap-3">
-            <Download className="w-5 h-5 text-primary-400" />
-            <h2 className="text-lg font-semibold text-foreground">Import curl Command</h2>
-          </div>
-          <button
-            onClick={onClose}
-            className="transition-colors hover:opacity-70 text-muted-foreground"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="max-w-2xl">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-3">
+            <Download className="w-5 h-5 text-primary" />
+            Import curl Command
+          </DialogTitle>
+        </DialogHeader>
 
         {/* Content */}
-        <div className="p-6 space-y-4">
+        <div className="space-y-4">
           <div>
             <label className="block text-sm font-medium mb-2 text-foreground">
               Paste your curl command
             </label>
-            <textarea
+            <Textarea
               value={curlText}
               onChange={(e) => setCurlText(e.target.value)}
               placeholder="Example: curl -X GET 'https://api.mockly.codes/users?id=123' -H 'Authorization: Bearer token' -H 'Content-Type: application/json'"
-              className="textarea-field h-40"
+              className="h-40 font-mono text-sm"
             />
             <p className="text-xs mt-2 text-muted-foreground">
               Supports: URL, Method (-X), Headers (-H), Query parameters, Request body (-d), Basic auth (-u)
@@ -112,23 +103,22 @@ const CurlImportModal: React.FC<CurlImportModalProps> = ({ isOpen, onClose, onIm
         </div>
 
         {/* Actions */}
-        <div className="flex items-center justify-end gap-3 p-6 bg-secondary border-t">
-          <button
+        <DialogFooter>
+          <Button
             onClick={onClose}
-            className="px-4 py-2 text-sm font-medium rounded-md transition-colors bg-muted text-foreground hover:bg-muted/80"
+            variant="secondary"
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
             onClick={handleImport}
             disabled={!curlText.trim()}
-            className="px-4 py-2 text-sm font-medium bg-primary-600 hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-md transition-colors"
           >
             Import
-          </button>
-        </div>
-      </div>
-    </div>
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 };
 

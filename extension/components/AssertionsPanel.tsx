@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { Plus, Trash2, ChevronDown, Info } from 'lucide-react';
 import { Assertion } from 'pingpong-core';
 import { v4 as uuidv4 } from 'uuid';
-import CustomSelect from './CustomSelect';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { Button } from './ui/button';
 
 interface AssertionsPanelProps {
   assertions: Assertion[];
@@ -91,13 +92,15 @@ export const AssertionsPanel: React.FC<AssertionsPanelProps> = ({
         <label className="text-sm font-medium text-foreground">
           Assertions ({assertions.length})
         </label>
-        <button
+        <Button
           onClick={addAssertion}
-          className="p-1 rounded transition-colors text-green-500 hover:bg-muted"
+          variant="ghost"
+          size="icon"
+          className="h-8 w-8 text-green-500 hover:text-green-600"
           title="Add assertion"
         >
           <Plus className="w-4 h-4" />
-        </button>
+        </Button>
       </div>
 
       {/* Assertions List */}
@@ -130,15 +133,17 @@ export const AssertionsPanel: React.FC<AssertionsPanelProps> = ({
                 </div>
               </div>
 
-              <button
+              <Button
                 onClick={(e) => {
                   e.stopPropagation();
                   removeAssertion(assertion.id);
                 }}
-                className="p-1 rounded transition-colors text-muted-foreground hover:text-red-500 hover:bg-muted"
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 text-muted-foreground hover:text-red-500"
               >
                 <Trash2 className="w-4 h-4" />
-              </button>
+              </Button>
             </div>
 
             {/* Assertion Details */}
@@ -151,16 +156,26 @@ export const AssertionsPanel: React.FC<AssertionsPanelProps> = ({
                   <label className="text-xs font-medium block mb-1 text-foreground">
                     Type
                   </label>
-                  <CustomSelect
+                  <Select
                     value={assertion.type}
-                    onChange={(value) =>
+                    onValueChange={(value) =>
                       updateAssertion(assertion.id, {
                         type: value as any,
                         condition: CONDITIONS[value]?.[0]?.value || 'equals',
                       })
                     }
-                    options={ASSERTION_TYPES}
-                  />
+                  >
+                    <SelectTrigger className="h-10">
+                      <SelectValue placeholder="Select type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {ASSERTION_TYPES.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 {/* Condition */}
@@ -168,13 +183,23 @@ export const AssertionsPanel: React.FC<AssertionsPanelProps> = ({
                   <label className="text-xs font-medium block mb-1 text-foreground">
                     Condition
                   </label>
-                  <CustomSelect
+                  <Select
                     value={assertion.condition}
-                    onChange={(value) =>
+                    onValueChange={(value) =>
                       updateAssertion(assertion.id, { condition: value })
                     }
-                    options={CONDITIONS[assertion.type] || []}
-                  />
+                  >
+                    <SelectTrigger className="h-10">
+                      <SelectValue placeholder="Select condition" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {(CONDITIONS[assertion.type] || []).map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 {/* Header Field Name */}

@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { Lock, Eye, EyeOff, X, AlertCircle } from 'lucide-react';
 import { Button } from './ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from './ui/dialog';
+import { Input } from './ui/input';
+import { Label } from './ui/label';
 
 interface PassphraseModalProps {
   isOpen: boolean;
@@ -69,40 +72,22 @@ const PassphraseModal: React.FC<PassphraseModalProps> = ({
     onClose();
   };
 
-  if (!isOpen) return null;
-
   return (
-    <div 
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75"
-    >
-      <div 
-        className="relative w-full max-w-md rounded-lg shadow-xl bg-background"
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between p-6 pb-4">
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
           <div className="flex items-center gap-3">
             <div className="p-2 rounded-full bg-secondary">
               <Lock className="w-5 h-5 text-green-500" />
             </div>
-            <h2 className="text-xl font-semibold text-foreground">
-              {title}
-            </h2>
+            <DialogTitle>{title}</DialogTitle>
           </div>
-          {showSkip && (
-            <button
-              onClick={handleSkip}
-              className="p-1 rounded-md transition-colors hover:bg-muted text-muted-foreground"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          )}
-        </div>
-
-        {/* Content */}
-        <form onSubmit={handleSubmit} className="p-6 pt-2">
-          <p className="text-sm mb-6 text-muted-foreground">
+          <DialogDescription>
             {description}
-          </p>
+          </DialogDescription>
+        </DialogHeader>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
 
           {error && (
             <div className="flex items-start gap-2 p-3 mb-4 rounded-md bg-red-500/10 border border-red-500/30">
@@ -112,17 +97,18 @@ const PassphraseModal: React.FC<PassphraseModalProps> = ({
           )}
 
           {/* Passphrase Input */}
-          <div className="mb-4">
-            <label className="block text-sm font-medium mb-2 text-foreground">
+          <div>
+            <Label htmlFor="passphrase">
               Passphrase
-            </label>
-            <div className="relative">
-              <input
+            </Label>
+            <div className="relative mt-2">
+              <Input
+                id="passphrase"
                 type={showPassphrase ? 'text' : 'password'}
                 value={passphrase}
                 onChange={(e) => setPassphrase(e.target.value)}
                 placeholder="Enter your passphrase"
-                className="input-field w-full pr-10"
+                className="pr-10"
                 autoFocus
                 disabled={isSubmitting}
               />
@@ -142,16 +128,17 @@ const PassphraseModal: React.FC<PassphraseModalProps> = ({
 
           {/* Confirm Passphrase Input */}
           {needsConfirmation && (
-            <div className="mb-6">
-              <label className="block text-sm font-medium mb-2 text-foreground">
+            <div>
+              <Label htmlFor="confirm-passphrase">
                 Confirm Passphrase
-              </label>
-              <input
+              </Label>
+              <Input
+                id="confirm-passphrase"
                 type={showPassphrase ? 'text' : 'password'}
                 value={confirmPassphrase}
                 onChange={(e) => setConfirmPassphrase(e.target.value)}
                 placeholder="Re-enter your passphrase"
-                className="input-field w-full"
+                className="mt-2"
                 disabled={isSubmitting}
               />
             </div>
@@ -159,7 +146,7 @@ const PassphraseModal: React.FC<PassphraseModalProps> = ({
 
           {/* Warning for setup mode */}
           {mode === 'setup' && (
-            <div className="flex items-start gap-2 p-3 mb-6 rounded-md bg-secondary">
+            <div className="flex items-start gap-2 p-3 rounded-md bg-secondary">
               <AlertCircle className="w-5 h-5 text-yellow-500 flex-shrink-0 mt-0.5" />
               <div>
                 <p className="text-sm font-medium text-yellow-500 mb-1">Important!</p>
@@ -170,12 +157,11 @@ const PassphraseModal: React.FC<PassphraseModalProps> = ({
             </div>
           )}
 
-          {/* Actions */}
-          <div className="flex gap-3">
+          <DialogFooter className="flex-col sm:flex-col gap-3">
             <Button
               type="submit"
               disabled={isSubmitting}
-              className="flex-1"
+              className="w-full"
             >
               {isSubmitting ? 'Processing...' : (mode === 'setup' ? 'Set Passphrase' : mode === 'change' ? 'Change Passphrase' : 'Continue')}
             </Button>
@@ -185,21 +171,20 @@ const PassphraseModal: React.FC<PassphraseModalProps> = ({
                 onClick={handleSkip}
                 disabled={isSubmitting}
                 variant="secondary"
-                className="px-4"
+                className="w-full"
               >
                 Skip
               </Button>
             )}
-          </div>
-
-          {showSkip && (
-            <p className="text-xs text-center mt-3 text-muted-foreground">
-              You can set up encryption later in Settings
-            </p>
-          )}
+            {showSkip && (
+              <p className="text-xs text-center text-muted-foreground">
+                You can set up encryption later in Settings
+              </p>
+            )}
+          </DialogFooter>
         </form>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 };
 

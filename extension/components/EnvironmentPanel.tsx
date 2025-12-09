@@ -245,15 +245,11 @@ const EnvironmentPanel: React.FC = () => {
           <h3 className="text-md font-medium mb-4 text-muted-foreground">Environments</h3>
           <div className="flex gap-2 flex-wrap items-center">
             {environments.map(env => (
-              <button
+              <Button
                 key={env.name}
+                variant={activeEnvironment === env.name ? "default" : "outline"}
                 onClick={() => switchEnvironment(env.name)}
-                className={cn(
-                  "px-4 py-2 rounded-md transition-all flex items-center gap-2 border",
-                  activeEnvironment === env.name
-                    ? "bg-primary text-primary-foreground border-primary"
-                    : "bg-card text-foreground border-border hover:bg-accent"
-                )}
+                className="flex items-center gap-2"
               >
                 {activeEnvironment === env.name && <Check className="w-4 h-4" />}
                 <span className="capitalize">{env.name}</span>
@@ -274,7 +270,7 @@ const EnvironmentPanel: React.FC = () => {
                     }}
                   />
                 )}
-              </button>
+              </Button>
             ))}
             {showNewEnvInput ? (
               <div className="flex gap-2">

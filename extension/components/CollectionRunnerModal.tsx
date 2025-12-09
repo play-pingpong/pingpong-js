@@ -1,7 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { X, Play, CheckCircle, XCircle, Clock, AlertCircle, ChevronRight, ChevronDown, Folder, FolderOpen } from 'lucide-react';
 import { Collection, SavedRequest } from 'pingpong-core';
-import CustomSelect from './CustomSelect';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
+import { Checkbox } from './ui/checkbox';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
 import { cn } from '@/lib/utils';
 
 
@@ -179,19 +183,21 @@ const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
               }}
               className="w-4 h-4 cursor-pointer"
             />
-            <button
+            <Button
               onClick={(e) => {
                 e.stopPropagation();
                 toggleFolderExpand(folder.id);
               }}
-              className="p-0.5"
+              variant="ghost"
+              size="icon"
+              className="h-6 w-6"
             >
               {isExpanded ? (
                 <ChevronDown className="w-4 h-4 text-foreground" />
               ) : (
                 <ChevronRight className="w-4 h-4 text-foreground" />
               )}
-            </button>
+            </Button>
             {isExpanded ? (
               <FolderOpen className="w-4 h-4 text-yellow-500" />
             ) : (
@@ -297,64 +303,47 @@ const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
   const failedRequests = results.filter(r => r.status === 'failed').length;
 
   return (
-    <>
-      {/* Backdrop */}
-      <div 
-        className="fixed inset-0 z-50"
-        onClick={handleClose}
-        className="bg-black/50"
-      />
-      
-      {/* Modal */}
-      <div className="fixed z-50 rounded-lg shadow-2xl left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[90%] max-w-[800px] max-h-[80vh] bg-secondary border">
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b">
-          <div className="flex items-center gap-3">
-            <Play className="w-5 h-5 text-primary-500" />
-            <h2 className="text-lg font-semibold text-foreground">
-              Run Collection: {collection.name}
-            </h2>
-          </div>
-          <button
-            onClick={handleClose}
-            disabled={isRunning}
-            className="p-2 rounded hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-foreground"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+    <Dialog open={isOpen} onOpenChange={isRunning ? undefined : handleClose}>
+      <DialogContent className="max-w-[800px] max-h-[80vh] flex flex-col">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-3">
+            <Play className="w-5 h-5 text-primary" />
+            Run Collection: {collection.name}
+          </DialogTitle>
+        </DialogHeader>
 
         {/* Content */}
-        <div className="p-6 overflow-y-auto" style={{ maxHeight: 'calc(80vh - 160px)' }}>
+        <div className="overflow-y-auto" style={{ maxHeight: 'calc(80vh - 160px)' }}>
           {step === 'configure' && (
             <div className="space-y-6">
               <div>
                 <label className="block text-sm font-medium mb-2 text-foreground">
                   Environment
                 </label>
-                <CustomSelect
-                  value={environment}
-                  onChange={(value) => setEnvironment(value)}
-                  options={[
-                    { value: 'default', label: 'Default' },
-                    { value: 'dev', label: 'Development' },
-                    { value: 'stage', label: 'Staging' },
-                    { value: 'prod', label: 'Production' }
-                  ]}
-                />
+                <Select value={environment} onValueChange={setEnvironment}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select environment" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="default">Default</SelectItem>
+                    <SelectItem value="dev">Development</SelectItem>
+                    <SelectItem value="stage">Staging</SelectItem>
+                    <SelectItem value="prod">Production</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
 
               <div>
                 <label className="block text-sm font-medium mb-2 text-foreground">
                   Delay between requests (ms)
                 </label>
-                <input
+                <Input
                   type="number"
                   min="0"
                   step="100"
                   value={delay}
                   onChange={(e) => setDelay(parseInt(e.target.value) || 0)}
-                  className="input-field w-full bg-background text-foreground border"
+                  className="w-full"
                 />
                 <p className="text-xs mt-1 text-muted-foreground">
                   Add delay between consecutive requests to avoid rate limiting
@@ -381,7 +370,7 @@ const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                     Select Requests to Run
                   </label>
                   <div className="flex items-center gap-2">
-                    <button
+                    <Button
                       onClick={() => {
                         const allRequestIds = new Set<string>();
                         collection.requests?.forEach(req => {
@@ -406,16 +395,19 @@ const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
                         }
                         setSelectedRequests(allRequestIds);
                       }}
-                      className="text-xs px-2 py-1 rounded transition-colors text-blue-400 bg-transparent border border-blue-400 hover:bg-blue-400/10"
+                      variant="outline"
+                      size="sm"
+                      className="text-blue-400 border-blue-400 hover:bg-blue-400/10"
                     >
                       Select All
-                    </button>
-                    <button
+                    </Button>
+                    <Button
                       onClick={() => setSelectedRequests(new Set())}
-                      className="text-xs px-2 py-1 rounded transition-colors text-muted-foreground bg-transparent border hover:bg-muted"
+                      variant="outline"
+                      size="sm"
                     >
                       Deselect All
-                    </button>
+                    </Button>
                   </div>
                 </div>
                 
@@ -591,20 +583,20 @@ const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
         <div className="flex items-center justify-between px-6 py-4 border-t">
           {step === 'configure' && (
             <>
-              <button
+              <Button
                 onClick={handleClose}
-                className="px-4 py-2 rounded text-sm transition-colors bg-transparent text-foreground border hover:bg-muted"
+                variant="outline"
               >
                 Cancel
-              </button>
-              <button
+              </Button>
+              <Button
                 onClick={handleStartRun}
                 disabled={selectedRequests.size === 0}
-                className="px-6 py-2 rounded text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 bg-blue-400 hover:bg-blue-500 text-white"
+                className="flex items-center gap-2"
               >
                 <Play className="w-4 h-4" />
                 Start Run ({selectedRequests.size})
-              </button>
+              </Button>
             </>
           )}
           
@@ -616,27 +608,26 @@ const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
           
           {step === 'results' && (
             <>
-              <button
+              <Button
                 onClick={() => {
                   setStep('configure');
                   setResults([]);
                   setProgress(0);
                 }}
-                className="px-4 py-2 rounded text-sm transition-colors bg-transparent text-foreground border hover:bg-muted"
+                variant="outline"
               >
                 Run Again
-              </button>
-              <button
+              </Button>
+              <Button
                 onClick={handleClose}
-                className="px-6 py-2 rounded text-sm transition-colors bg-blue-400 hover:bg-blue-500 text-white"
               >
                 Close
-              </button>
+              </Button>
             </>
           )}
         </div>
-      </div>
-    </>
+      </DialogContent>
+    </Dialog>
   );
 };
 
