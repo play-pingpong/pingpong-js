@@ -43,9 +43,19 @@ export class HttpClient {
       maxRedirects: request.maxRedirects ?? this.config.maxRedirects,
     };
 
-    // Add baseURL if provided
+    // Add baseURL if provided and URL is relative
     if (this.config.baseURL && !request.url.startsWith('http')) {
-      mergedRequest.url = this.config.baseURL + request.url;
+      try {
+        // Use URL constructor to properly join base URL with relative path
+        const baseURLObj = new URL(this.config.baseURL);
+        const resolvedURL = new URL(request.url, this.config.baseURL);
+        mergedRequest.url = resolvedURL.toString();
+      } catch (error) {
+        // If URL parsing fails, fall back to simple string concatenation
+        const base = this.config.baseURL.endsWith('/') ? this.config.baseURL.slice(0, -1) : this.config.baseURL;
+        const path = request.url.startsWith('/') ? request.url : '/' + request.url;
+        mergedRequest.url = base + path;
+      }
     }
 
     // Merge RequestOptions: options parameter takes precedence over client config
@@ -85,9 +95,19 @@ export class HttpClient {
       maxRedirects: request.maxRedirects ?? this.config.maxRedirects,
     };
 
-    // Add baseURL if provided
+    // Add baseURL if provided and URL is relative
     if (this.config.baseURL && !request.url.startsWith('http')) {
-      mergedRequest.url = this.config.baseURL + request.url;
+      try {
+        // Use URL constructor to properly join base URL with relative path
+        const baseURLObj = new URL(this.config.baseURL);
+        const resolvedURL = new URL(request.url, this.config.baseURL);
+        mergedRequest.url = resolvedURL.toString();
+      } catch (error) {
+        // If URL parsing fails, fall back to simple string concatenation
+        const base = this.config.baseURL.endsWith('/') ? this.config.baseURL.slice(0, -1) : this.config.baseURL;
+        const path = request.url.startsWith('/') ? request.url : '/' + request.url;
+        mergedRequest.url = base + path;
+      }
     }
 
     const mergedOptions: RequestOptions = {

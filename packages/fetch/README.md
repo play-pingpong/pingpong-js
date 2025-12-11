@@ -78,7 +78,34 @@ console.log(newUser.id);
 - [Examples](#-examples)
 - [API Reference](#-api-reference)
 - [Environment Detection](#-environment-detection)
+- [Implementation Guide](#-implementation-guide)
 - [License](#-license)
+
+## 🤔 Common Questions & Issues?
+
+Check out the **[Implementation Guide](./IMPLEMENTATION_GUIDE.md)** for:
+
+- ✅ Convenience methods availability in Node.js
+- ✅ baseURL with relative paths
+- ✅ Response object structure and chainable methods
+- ✅ FormData upload with complete examples
+- ✅ Node.js vs Browser differences
+- ✅ Common issues and solutions
+- ✅ Best practices
+
+This document addresses all known issues and misconceptions about the library.
+
+## 📚 Need Help?
+
+**New to the library?** Check the **[Documentation Index](./DOCS_INDEX.md)** - it helps you find exactly what you need!
+
+| Need | Go To |
+|------|-------|
+| Quick code examples | [QUICK_REFERENCE.md](QUICK_REFERENCE.md) |
+| Detailed explanations | [IMPLEMENTATION_GUIDE.md](IMPLEMENTATION_GUIDE.md) |
+| How issues were fixed | [ISSUES_RESOLUTION.md](ISSUES_RESOLUTION.md) |
+| Working examples | [examples/](examples/) |
+| Navigate all docs | [DOCS_INDEX.md](DOCS_INDEX.md) |
 
 ## 📖 Examples
 
@@ -90,6 +117,7 @@ Check out the [examples](./examples) directory for complete working examples of 
 - **[Headers & Auth](./examples/headers-auth.js)** - Authentication and custom headers
 - **[Response Methods](./examples/response-methods.js)** - .json(), .text(), .ok(), etc.
 - **[Convenience Methods](./examples/convenience-methods.js)** - .get(), .post(), .put(), .delete()
+- **[FormData Upload](./examples/formdata-upload.js)** - File uploads with FormData
 - **[Error Handling](./examples/error-handling.js)** - Handle errors gracefully
 - **[Retry Logic](./examples/retry-logic.js)** - Automatic retry with backoff
 - **[Timeout](./examples/timeout.js)** - Configure timeouts
