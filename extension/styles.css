@@ -249,6 +249,55 @@
     border-color: hsl(var(--border-color));
   }
   
+  /* Desktop app button styles - flatter, less rounded */
+  .btn-app {
+    @apply inline-flex items-center justify-center rounded-md px-3 py-1.5 text-sm font-medium transition-colors;
+    @apply focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring;
+    @apply disabled:pointer-events-none disabled:opacity-50;
+  }
+  
+  .btn-app-primary {
+    @apply btn-app bg-primary text-primary-foreground shadow-sm hover:bg-primary/90;
+  }
+  
+  .btn-app-secondary {
+    @apply btn-app bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80;
+  }
+  
+  .btn-app-ghost {
+    @apply btn-app hover:bg-accent hover:text-accent-foreground;
+  }
+  
+  .btn-app-outline {
+    @apply btn-app border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground;
+  }
+  
+  /* Consistent panel styles */
+  .panel-header {
+    @apply flex items-center justify-between px-4 py-3 border-b border-border bg-muted/30;
+  }
+  
+  .panel-content {
+    @apply p-4 space-y-4;
+  }
+  
+  .panel-section {
+    @apply space-y-2;
+  }
+  
+  /* Form field styles */
+  .form-field {
+    @apply space-y-2;
+  }
+  
+  .form-label {
+    @apply text-sm font-medium text-foreground;
+  }
+  
+  .form-description {
+    @apply text-xs text-muted-foreground;
+  }
+  
   /* Status colors for HTTP methods */
   .method-get {
     color: hsl(142 71% 45%);
