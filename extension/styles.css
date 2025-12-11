@@ -25,12 +25,31 @@
     --border: 214.3 31.8% 91.4%;
     --input: 214.3 31.8% 91.4%;
     --ring: 221.2 83.2% 53.3%;
-    --radius: 0.5rem;
+    --radius: 0.375rem;
     --chart-1: 12 76% 61%;
     --chart-2: 173 58% 39%;
     --chart-3: 197 37% 24%;
     --chart-4: 43 74% 66%;
     --chart-5: 27 87% 67%;
+    
+    /* Spacing scale for consistent layout */
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-5: 1.25rem;
+    --space-6: 1.5rem;
+    --space-8: 2rem;
+    --space-10: 2.5rem;
+    --space-12: 3rem;
+    
+    /* Typography scale */
+    --text-xs: 0.75rem;
+    --text-sm: 0.875rem;
+    --text-base: 1rem;
+    --text-lg: 1.125rem;
+    --text-xl: 1.25rem;
+    --text-2xl: 1.5rem;
     
     /* Legacy variables for compatibility - FULL HSL() wrapped for inline styles */
     --bg-primary: hsl(0 0% 100%);
@@ -56,7 +75,7 @@
     --depth-1: hsl(0 0% 100%);
     --depth-2: hsl(210 40% 96.1%);
     --depth-3: hsl(0 0% 100%);
-    --panel-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05);
+    --panel-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
   }
 
   .dark {
@@ -112,7 +131,7 @@
     --depth-1: hsl(222 20% 22%);
     --depth-2: hsl(222 20% 26%);
     --depth-3: hsl(222 20% 32%);
-    --panel-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.2);
+    --panel-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.3), 0 1px 2px -1px rgba(0, 0, 0, 0.3);
   }
 
   * {
@@ -356,18 +375,16 @@
 
   .panel-depth-1 {
     background-color: var(--depth-1);
-    box-shadow: var(--panel-shadow);
   }
 
   .panel-depth-2 {
     background-color: var(--depth-2);
-    box-shadow: var(--panel-shadow);
     border-left: 1px solid var(--border-color);
   }
 
   .panel-depth-3 {
     background-color: var(--depth-3);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    box-shadow: var(--panel-shadow);
     border: 1px solid var(--border-color);
   }
 }
