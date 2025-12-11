@@ -5,6 +5,47 @@ All notable changes to pingpong-fetch will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2025-12-12
+
+### Fixed
+- **Base URL Resolution**: Fixed URL joining with base URL and relative paths using proper URL constructor
+  - Previously caused "Invalid URL" errors when using baseURL with relative paths
+  - Now correctly resolves `baseURL: 'https://api.example.com'` + `/users/1` = `https://api.example.com/users/1`
+- **Response Methods**: Improved documentation for `.ok()`, `.isError()`, `.redirected()` methods
+- **FormData Handling**: Added explicit documentation and examples for FormData uploads
+
+### Added
+- **Comprehensive Documentation**: Added 2000+ lines across 7 new documentation files
+  - `IMPLEMENTATION_GUIDE.md` - Complete implementation guide with examples
+  - `QUICK_REFERENCE.md` - Quick reference for common use cases
+  - `ISSUES_RESOLUTION.md` - Detailed issue resolutions and fixes
+  - Additional guides for testing, patterns, and advanced usage
+- **Examples Suite**: Added 19 working examples demonstrating all features
+  - Basic requests (GET, POST, headers)
+  - Response handling (JSON, text, raw, methods)
+  - Convenience methods and base URL
+  - Error handling and status validation
+  - Advanced features (retry, timeout, abort, redirects, proxy)
+  - Environment detection
+  - Mockly API integration examples
+- **All Examples Runner**: Single `examples/index.js` file that runs all 19 examples sequentially
+  - Colored terminal output with emoji indicators
+  - Timing and statistics
+  - Comprehensive test coverage
+
+### Changed
+- **AbortSignal Behavior**: Documented that aborted requests return status 0 with statusText "Cancelled"
+  - Consistent with error handling philosophy (returns response instead of throwing)
+  - Check `response.status === 0 && response.statusText === 'Cancelled'` to detect cancellation
+- **API Endpoint**: All examples now use `https://api.mockly.codes` for testing
+  - Consistent mock API with 100+ resources
+  - Supports pagination, sorting, filtering, delays, and chaos engineering
+
+### Improved
+- **TypeScript Imports**: Fixed import paths in examples to use `../dist/index.js`
+- **Error Messages**: Enhanced error messages for better debugging
+- **Code Quality**: Improved code organization and consistency
+
 ## [1.0.0] - 2025-12-07
 
 ### Added
