@@ -1,10 +1,10 @@
-import { HttpClient } from '@pingpong/fetch';
+import { HttpClient } from 'pingpong-fetch';
 
 // Example: HTTP Proxy Support (Node.js only)
 // Description: Route requests through HTTP proxy
 
 async function main() {
-  console.log('🏓 @pingpong/fetch - Proxy Support Example\n');
+  console.log('🏓 pingpong-fetch - Proxy Support Example\n');
   console.log('Note: Proxy support is Node.js only\n');
 
   // Client with global proxy

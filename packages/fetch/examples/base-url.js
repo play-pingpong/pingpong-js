@@ -1,10 +1,10 @@
-import { HttpClient } from '@pingpong/fetch';
+import { HttpClient } from 'pingpong-fetch';
 
 // Example: Base URL Configuration
 // Description: Use baseURL to simplify relative URLs
 
 async function main() {
-  console.log('🏓 @pingpong/fetch - Base URL Example\n');
+  console.log('🏓 pingpong-fetch - Base URL Example\n');
 
   // Create client with base URL
   const client = new HttpClient({

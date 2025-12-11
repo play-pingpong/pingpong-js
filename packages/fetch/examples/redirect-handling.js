@@ -1,10 +1,10 @@
-import { HttpClient } from '@pingpong/fetch';
+import { HttpClient } from 'pingpong-fetch';
 
 // Example: Redirect Handling
 // Description: Configure redirect following
 
 async function main() {
-  console.log('🏓 @pingpong/fetch - Redirect Handling Example\n');
+  console.log('🏓 pingpong-fetch - Redirect Handling Example\n');
 
   // Client with redirect configuration
   const client = new HttpClient({

@@ -1,10 +1,10 @@
-import { HttpClient } from '@pingpong/fetch';
+import { HttpClient } from 'pingpong-fetch';
 
 // Example: Chainable Response Methods
 // Description: Use methods to check response status
 
 async function main() {
-  console.log('🏓 @pingpong/fetch - Response Methods Example\n');
+  console.log('🏓 pingpong-fetch - Response Methods Example\n');
 
   const client = new HttpClient();
 

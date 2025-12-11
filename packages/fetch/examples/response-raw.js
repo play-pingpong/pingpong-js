@@ -1,10 +1,10 @@
-import { HttpClient } from '@pingpong/fetch';
+import { HttpClient } from 'pingpong-fetch';
 
 // Example: Access Raw Response Object
 // Description: Use .raw() to get the base response object
 
 async function main() {
-  console.log('🏓 @pingpong/fetch - Raw Response Example\n');
+  console.log('🏓 pingpong-fetch - Raw Response Example\n');
 
   const client = new HttpClient();
 

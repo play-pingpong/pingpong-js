@@ -1,10 +1,10 @@
-import { HttpClient } from '@pingpong/fetch';
+import { HttpClient } from 'pingpong-fetch';
 
 // Example: POST Request with JSON Body
 // Description: Send JSON data and handle response
 
 async function main() {
-  console.log('🏓 @pingpong/fetch - POST with JSON Example\n');
+  console.log('🏓 pingpong-fetch - POST with JSON Example\n');
 
   // Create a client
   const client = new HttpClient({ timeout: 5000 });

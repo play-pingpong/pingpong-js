@@ -1,10 +1,10 @@
-import { HttpClient } from '@pingpong/fetch';
+import { HttpClient } from 'pingpong-fetch';
 
 // Example: Error Handling
 // Description: Handle errors gracefully
 
 async function main() {
-  console.log('🏓 @pingpong/fetch - Error Handling Example\n');
+  console.log('🏓 pingpong-fetch - Error Handling Example\n');
 
   const client = new HttpClient({ timeout: 5000 });
 

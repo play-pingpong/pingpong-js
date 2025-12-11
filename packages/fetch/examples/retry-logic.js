@@ -1,10 +1,10 @@
-import { HttpClient } from '@pingpong/fetch';
+import { HttpClient } from 'pingpong-fetch';
 
 // Example: Retry Logic with Exponential Backoff
 // Description: Automatic retry on failure with exponential backoff
 
 async function main() {
-  console.log('🏓 @pingpong/fetch - Retry Logic Example\n');
+  console.log('🏓 pingpong-fetch - Retry Logic Example\n');
 
   // Client with retry configuration
   const client = new HttpClient({

@@ -1,10 +1,10 @@
-import { HttpClient } from '@pingpong/fetch';
+import { HttpClient } from 'pingpong-fetch';
 
 // Example: Convenience Methods
 // Description: Use .get(), .post(), .put(), .patch(), .delete()
 
 async function main() {
-  console.log('🏓 @pingpong/fetch - Convenience Methods Example\n');
+  console.log('🏓 pingpong-fetch - Convenience Methods Example\n');
 
   const client = new HttpClient();
   const baseUrl = 'https://api.mockly.codes/users';

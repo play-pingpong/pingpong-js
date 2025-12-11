@@ -1,10 +1,10 @@
-import { HttpClient } from '@pingpong/fetch';
+import { HttpClient } from 'pingpong-fetch';
 
 // Example: Custom Status Validation
 // Description: Define which status codes are considered success/error
 
 async function main() {
-  console.log('🏓 @pingpong/fetch - Custom Status Validation Example\n');
+  console.log('🏓 pingpong-fetch - Custom Status Validation Example\n');
 
   // Client with custom validation
   const client = new HttpClient({

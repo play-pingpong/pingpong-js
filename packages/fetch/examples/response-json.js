@@ -1,10 +1,10 @@
-import { HttpClient } from '@pingpong/fetch';
+import { HttpClient } from 'pingpong-fetch';
 
 // Example: Parse JSON Response
 // Description: Use .json() method to parse response
 
 async function main() {
-  console.log('🏓 @pingpong/fetch - JSON Response Example\n');
+  console.log('🏓 pingpong-fetch - JSON Response Example\n');
 
   const client = new HttpClient();
 
