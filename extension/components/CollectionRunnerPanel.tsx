@@ -958,13 +958,13 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
                 <p className="text-xs mb-1 text-muted-foreground">
                   Total Requests
                 </p>
-                <p className="text-2xl font-bold">{result.totalRequests}</p>
+                <p className="text-xl font-bold">{result.totalRequests}</p>
               </div>
               <div className="flex flex-col">
                 <p className="text-xs mb-1 text-muted-foreground">
                   Passed
                 </p>
-                <p className="text-2xl font-bold text-green-500">
+                <p className="text-xl font-bold text-green-500">
                   {result.passedRequests}
                 </p>
               </div>
@@ -972,7 +972,7 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
                 <p className="text-xs mb-1 text-muted-foreground">
                   Failed
                 </p>
-                <p className="text-2xl font-bold text-destructive">
+                <p className="text-xl font-bold text-destructive">
                   {result.failedRequests}
                 </p>
               </div>
@@ -980,7 +980,7 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
                 <p className="text-xs mb-1 text-muted-foreground">
                   Duration
                 </p>
-                <p className="text-2xl font-bold">
+                <p className="text-xl font-bold">
                   {result.duration ? `${(result.duration / 1000).toFixed(2)}s` : '-'}
                 </p>
               </div>

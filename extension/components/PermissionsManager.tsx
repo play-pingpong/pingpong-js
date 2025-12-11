@@ -73,7 +73,7 @@ const PermissionsManager: React.FC<PermissionsManagerProps> = () => {
 
   if (grantedOrigins.length === 0) {
     return (
-      <div className="p-6 rounded-lg text-center bg-background border">
+      <div className="p-6 rounded-md text-center bg-background border">
         <Globe className="w-8 h-8 mx-auto mb-3 text-muted-foreground" />
         <p className="text-sm text-muted-foreground">
           No permissions granted yet. Permissions will be requested automatically when you make requests to different domains.
@@ -87,7 +87,7 @@ const PermissionsManager: React.FC<PermissionsManagerProps> = () => {
       {grantedOrigins.map((origin) => (
         <div
           key={origin}
-          className="flex items-center justify-between p-3 rounded-lg bg-background border"
+          className="flex items-center justify-between p-3 rounded-md bg-background border"
         >
           <div className="flex items-center gap-3">
             <Globe className="w-4 h-4 text-muted-foreground" />

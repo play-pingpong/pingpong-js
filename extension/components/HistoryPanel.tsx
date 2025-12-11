@@ -260,7 +260,7 @@ const HistoryPanel: React.FC<HistoryPanelProps> = ({ onLoadRequest }) => {
                   <Card
                     key={item.id}
                     className={cn(
-                      "p-3 transition-all cursor-pointer hover:bg-slate-800/30 border border-slate-700/40 rounded-lg",
+                      "p-3 transition-all cursor-pointer hover:bg-slate-800/30 border border-slate-700/40 rounded-md",
                       selectedHistory?.id === item.id && "bg-slate-800/50 border-blue-500 border-2"
                     )}
                     onClick={() => setSelectedHistory(item)}

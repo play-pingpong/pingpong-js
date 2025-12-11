@@ -312,12 +312,12 @@ const ResponsePanel: React.FC<ResponsePanelProps> = React.memo(({ responseData, 
           )}
         </div>
         
-        <div className="flex items-center justify-between mb-4 p-3 bg-slate-800/30 rounded border border-slate-700/40">
+        <div className="flex items-center justify-between mb-4 p-3 bg-slate-800/30 rounded-md border border-slate-700/40">
           <div className="flex items-center gap-4">
             <div>
               <div className="text-xs text-muted-foreground font-semibold uppercase tracking-wide mb-1">Status</div>
               <div className="flex items-center gap-3">
-                <span className={`text-2xl font-bold ${getStatusColor(responseData.status || 0)}`}>
+                <span className={`text-xl font-bold ${getStatusColor(responseData.status || 0)}`}>
                   {responseData.status ?? 0}
                 </span>
                 <span className="text-foreground font-medium text-sm">{responseData.statusText || 'Unknown'}</span>
@@ -604,7 +604,7 @@ const ResponsePanel: React.FC<ResponsePanelProps> = React.memo(({ responseData, 
                     <div
                       key={index}
                       className={cn(
-                        "p-3 rounded-lg border",
+                        "p-3 rounded-md border",
                         assertion.passed
                           ? "bg-green-500/10 dark:bg-green-400/10 border-green-500/30 dark:border-green-400/30"
                           : "bg-red-500/10 dark:bg-red-400/10 border-red-500/30 dark:border-red-400/30"

@@ -246,7 +246,7 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
           <div className="flex items-center justify-between mb-3">
             <Label className="font-semibold text-sm">Collection Variables</Label>
           </div>
-          <div className="bg-slate-800/20 rounded-lg p-3 space-y-2">
+          <div className="bg-slate-800/20 rounded-md p-3 space-y-2">
             {variables.map((variable, index) => (
               <KeyValueInput
                 key={index}
@@ -309,7 +309,7 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
           <p className="text-xs mb-3 text-slate-400">
             Global assertions that apply to all requests in this collection when running the collection runner
           </p>
-          <div className="bg-slate-800/20 rounded-lg p-3">
+          <div className="bg-slate-800/20 rounded-md p-3">
             <AssertionsPanel
               assertions={assertions}
               onChange={(newAssertions) => {

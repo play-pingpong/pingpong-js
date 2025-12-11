@@ -926,7 +926,7 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
                       handleCollectionDrop(e, collection.id, position);
                     }}
                     onDragEnd={handleDragEnd}
-                    className="rounded-lg overflow-hidden transition-all" 
+                    className="rounded-md overflow-hidden transition-all" 
                     style={{ 
                       opacity: isDragging ? 0.5 : 1
                     }}>

@@ -653,7 +653,7 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
             {/* Params Section */}
               <div 
                 onClick={() => setExpandedSections(prev => ({ ...prev, params: !prev.params }))}
-                className="flex items-center justify-between cursor-pointer px-3 py-2 rounded-lg bg-slate-800/30 hover:bg-slate-800/50 border border-slate-700/40 transition-all"
+                className="flex items-center justify-between cursor-pointer px-3 py-2 rounded-md bg-slate-800/30 hover:bg-slate-800/50 border border-slate-700/40 transition-all"
               >
                 <div className="flex items-center gap-2">
                   <ChevronDown className={cn(

@@ -511,15 +511,15 @@ const CollectionRunnerModal: React.FC<CollectionRunnerModalProps> = ({
             <div className="space-y-6">
               <div className="grid grid-cols-3 gap-4 p-4 rounded bg-background border">
                 <div className="text-center">
-                  <div className="text-2xl font-bold text-primary-500">{totalRequests}</div>
+                  <div className="text-xl font-bold text-primary-500">{totalRequests}</div>
                   <div className="text-xs text-muted-foreground">Total</div>
                 </div>
                 <div className="text-center">
-                  <div className="text-2xl font-bold text-green-500 dark:text-green-400">{successRequests}</div>
+                  <div className="text-xl font-bold text-green-500 dark:text-green-400">{successRequests}</div>
                   <div className="text-xs text-muted-foreground">Passed</div>
                 </div>
                 <div className="text-center">
-                  <div className="text-2xl font-bold text-red-500 dark:text-red-400">{failedRequests}</div>
+                  <div className="text-xl font-bold text-red-500 dark:text-red-400">{failedRequests}</div>
                   <div className="text-xs text-muted-foreground">Failed</div>
                 </div>
               </div>

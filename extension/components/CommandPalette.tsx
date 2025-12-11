@@ -118,10 +118,9 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose, comman
       
       {/* Command Palette */}
       <div 
-        className="fixed left-1/2 -translate-x-1/2 z-50 rounded-lg shadow-2xl overflow-hidden w-[90%] max-w-[600px] bg-secondary border"
+        className="fixed left-1/2 -translate-x-1/2 z-50 rounded-md shadow-lg overflow-hidden w-[90%] max-w-[600px] bg-secondary border"
         style={{
           top: '15vh',
-          boxShadow: '0 20px 60px rgba(0, 0, 0, 0.4)'
         }}
       >
         {/* Search Input */}
