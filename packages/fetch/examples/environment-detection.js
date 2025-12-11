@@ -1,10 +1,10 @@
-import { HttpClient } from '@pingpong/fetch';
+import { HttpClient } from 'pingpong-fetch';
 
 // Example: Environment Detection
 // Description: Automatic detection of Node.js vs Browser
 
 async function main() {
-  console.log('🏓 @pingpong/fetch - Environment Detection Example\n');
+  console.log('🏓 pingpong-fetch - Environment Detection Example\n');
 
   // Create client - automatically detects environment
   const client = new HttpClient({

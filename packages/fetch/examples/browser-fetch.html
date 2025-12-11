@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>@pingpong/fetch Browser Example</title>
+  <title>pingpong-fetch Browser Example</title>
   <style>
     body {
       font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
@@ -98,11 +98,11 @@
 </head>
 <body>
   <div class="container">
-    <h1>🏓 @pingpong/fetch Browser Example</h1>
-    <p class="subtitle">Example: Using @pingpong/fetch in the browser</p>
+    <h1>🏓 pingpong-fetch Browser Example</h1>
+    <p class="subtitle">Example: Using pingpong-fetch in the browser</p>
 
     <div class="info">
-      ℹ️ This example shows how to use @pingpong/fetch in browser environments. The library automatically detects the environment and uses the native fetch() API.
+      ℹ️ This example shows how to use pingpong-fetch in browser environments. The library automatically detects the environment and uses the native fetch() API.
     </div>
 
     <div class="button-group">
@@ -116,7 +116,7 @@
   </div>
 
   <script type="module">
-    import { HttpClient } from '@pingpong/fetch';
+    import { HttpClient } from 'pingpong-fetch';
 
     // Create client
     const client = new HttpClient({
@@ -194,7 +194,7 @@
       return div.innerHTML;
     };
 
-    log('✅ @pingpong/fetch loaded and ready!');
+    log('✅ pingpong-fetch loaded and ready!');
     log('Click buttons above to run examples', 'info');
   </script>
 </body>

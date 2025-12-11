@@ -1,10 +1,10 @@
-import { HttpClient } from '@pingpong/fetch';
+import { HttpClient } from 'pingpong-fetch';
 
 // Example: Timeout Configuration
 // Description: Set request and client timeouts
 
 async function main() {
-  console.log('🏓 @pingpong/fetch - Timeout Example\n');
+  console.log('🏓 pingpong-fetch - Timeout Example\n');
 
   // Global timeout for all requests
   console.log('📝 Client with global timeout (5 seconds)...');

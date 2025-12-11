@@ -2,7 +2,22 @@
 
 This directory contains practical examples for all pingpong-fetch features. Each file demonstrates a specific use case and feature.
 
-## 📚 Example Files
+## � Quick Run All Examples
+
+Run all examples in one command to see everything in action:
+
+```bash
+cd packages/fetch
+node examples/index.js
+```
+
+This will execute all 19 examples sequentially with colored output showing:
+- ✅ Success/failure status
+- 📊 Response details
+- ⏱️ Execution time
+- 📈 Summary statistics
+
+## �📚 Example Files
 
 ### Basic Requests
 - **[basic-get.js](./basic-get.js)** - Simple GET request

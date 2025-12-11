@@ -1,10 +1,10 @@
-import { HttpClient } from '@pingpong/fetch';
+import { HttpClient } from 'pingpong-fetch';
 
 // Example: Get Response as Text
 // Description: Use .text() method for text/html responses
 
 async function main() {
-  console.log('🏓 @pingpong/fetch - Text Response Example\n');
+  console.log('🏓 pingpong-fetch - Text Response Example\n');
 
   const client = new HttpClient();
 

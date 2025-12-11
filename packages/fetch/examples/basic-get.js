@@ -1,10 +1,10 @@
-import { HttpClient } from '@pingpong/fetch';
+import { HttpClient } from 'pingpong-fetch';
 
 // Example: Basic GET Request
 // Description: Simple GET request to retrieve data
 
 async function main() {
-  console.log('🏓 @pingpong/fetch - Basic GET Request Example\n');
+  console.log('🏓 pingpong-fetch - Basic GET Request Example\n');
 
   // Create a client
   const client = new HttpClient({ timeout: 5000 });
