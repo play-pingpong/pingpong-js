@@ -14,6 +14,15 @@ import { collectionStorage } from './collectionStorage';
 import { cookieStorage } from './cookieStorage';
 import { MultipartBuilder } from './multipart';
 import { LoadTestReporter } from './loadTestReporter';
+import { readFileSync } from 'fs';
+import { fileURLToPath } from 'url';
+import { dirname, join } from 'path';
+
+// Get package version
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+const packageJson = JSON.parse(readFileSync(join(__dirname, '../package.json'), 'utf-8'));
+const version = packageJson.version;
 
 const client = new HttpClient();
 const storage = new Storage();
@@ -178,7 +187,7 @@ async function runCollectionLoadTest(
 program
   .name('pingpong')
   .description('🏓 Fast & Beautiful CLI API Testing Tool')
-  .version('1.0.0');
+  .version(version);
 
 // Send command
 program
