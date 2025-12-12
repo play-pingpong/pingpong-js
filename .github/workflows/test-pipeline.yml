@@ -30,9 +30,6 @@ jobs:
       - name: Install dependencies
         run: npm ci
       
-      - name: Build Fetch (dependency)
-        run: npm run build:fetch
-      
       - name: Build Core
         run: npm run build:core
       
@@ -68,6 +65,9 @@ jobs:
       
       - name: Install dependencies
         run: npm ci
+      
+      - name: Build Core (dependency)
+        run: npm run build:core
       
       - name: Build Fetch
         run: npm run build:fetch
@@ -113,11 +113,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
       
-      - name: Build Fetch (dependency)
-        run: npm run build:fetch
-      
       - name: Build Core (dependency)
         run: npm run build:core
+      
+      - name: Build Fetch (dependency)
+        run: npm run build:fetch
       
       - name: Build CLI
         run: npm run build:cli
@@ -172,8 +172,8 @@ jobs:
       
       - name: Build dependencies
         run: |
-          npm run build:fetch
           npm run build:core
+          npm run build:fetch
       
       - name: Type check Extension
         run: npm run type-check
@@ -286,8 +286,8 @@ jobs:
       
       - name: Build all packages
         run: |
-          npm run build:fetch
           npm run build:core
+          npm run build:fetch
           npm run build:cli
           npm run build:chrome
           npm run build:firefox
