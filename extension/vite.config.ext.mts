@@ -383,6 +383,11 @@ export default defineConfig({
         background: resolve(__dirname, 'background/background.ts'),
         app: resolve(__dirname, 'pages/index.tsx')
       },
+      external: [
+        // Exclude Node.js-only packages from browser builds
+        'undici',
+        /^node:/
+      ],
       output: {
         entryFileNames: '[name].js',
         chunkFileNames: (chunkInfo) => {
@@ -454,14 +459,11 @@ export default defineConfig({
       '@': resolve(__dirname, '.'),
       '@components': resolve(__dirname, 'components'),
       '@pages': resolve(__dirname, 'pages'),
-      // Force browser entry point for @pingpong/fetch
-      '@pingpong/fetch': resolve(__dirname, '../packages/fetch/dist/browser.js')
-    }
-  },
-  
-  define: {
-    // Exclude Node.js-only dependencies
-    'undici': 'undefined'
+      '@lib': resolve(__dirname, 'lib'),
+      // Force browser entry point for pingpong-fetch
+      'pingpong-fetch': resolve(__dirname, '../packages/fetch/dist/browser.js')
+    },
+    conditions: ['browser']
   },
   
   css: {
@@ -470,7 +472,10 @@ export default defineConfig({
   
   // Optimize dependencies
   optimizeDeps: {
-    exclude: ['undici']
+    exclude: ['undici'],
+    esbuildOptions: {
+      conditions: ['browser']
+    }
   }
 });
 
