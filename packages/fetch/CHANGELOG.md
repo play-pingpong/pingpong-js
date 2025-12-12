@@ -5,6 +5,25 @@ All notable changes to pingpong-fetch will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1] - 2025-12-12
+
+### Fixed
+- **CRITICAL: Browser & Node Exports Missing Convenience Methods**
+  - Fixed `dist/browser.js` incorrectly exporting `BrowserHttpClient` aliased as `HttpClient`
+  - Fixed `dist/node.js` incorrectly exporting `NodeHttpClient` aliased as `HttpClient`
+  - Both now properly export the full `HttpClient` wrapper class with all convenience methods
+  - **Impact:** Browser environments (Next.js, Vite, etc.) and Node.js-specific imports now have access to:
+    - `client.get()`, `client.post()`, `client.put()`, `client.patch()`, `client.delete()`
+    - `client.head()`, `client.options()`
+    - All methods now work correctly in conditional exports (browser/node)
+  - **Breaking for:** Anyone who was directly using `BrowserHttpClient` or `NodeHttpClient` as `HttpClient` from browser/node exports (rare edge case)
+  - **Root cause:** Source files `src/browser.ts` and `src/node.ts` were aliasing low-level implementation classes instead of exporting the wrapper
+
+### Verified
+- ✅ Browser export (`dist/browser.js`) now has all 9 methods
+- ✅ Node export (`dist/node.js`) now has all 9 methods
+- ✅ Default export (`dist/index.js`) continues to work as expected
+- ✅ All examples continue to pass
 ## [1.1.0] - 2025-12-12
 
 ### Fixed

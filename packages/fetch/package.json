@@ -1,6 +1,6 @@
 {
   "name": "pingpong-fetch",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Universal HTTP client for Node.js and browsers with automatic environment detection",
   "type": "module",
   "main": "./dist/index.js",

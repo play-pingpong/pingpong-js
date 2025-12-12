@@ -20,5 +20,5 @@ export { calculateSize } from './httpClient/base.js';
 // Export browser HTTP client only
 export { BrowserHttpClient } from './httpClient/browser.js';
 
-// Export BrowserHttpClient as HttpClient for convenience
-export { BrowserHttpClient as HttpClient } from './httpClient/browser.js';
+// Export the full HttpClient wrapper with all convenience methods
+export { HttpClient } from './httpClient/index.js';
