@@ -1,6 +1,0 @@
-{
-	"defaultTimeout": 30000,
-	"maxHistoryItems": 100,
-	"theme": "dark",
-	"autoSaveHistory": true
-}
