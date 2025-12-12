@@ -667,13 +667,16 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
               {/* Params Section */}
               <div 
                 onClick={() => setExpandedSections(prev => ({ ...prev, params: !prev.params }))}
-                className="flex items-center justify-between cursor-pointer px-2 py-1.5 rounded transition-colors hover:bg-gray-800/50"
-                style={{ backgroundColor: 'transparent' }}
+                className="flex items-center justify-between cursor-pointer px-3 py-2.5 rounded-md transition-all hover:bg-slate-800/40"
+                style={{ 
+                  backgroundColor: expandedSections.params ? 'var(--bg-secondary)' : 'transparent',
+                  border: '1px solid var(--border-color)'
+                }}
               >
-                <div className="flex items-center gap-2">
-                  <ChevronDown className={`w-4 h-4 transition-transform ${expandedSections.params ? 'rotate-0' : '-rotate-90'}`} style={{ color: 'var(--text-muted)' }} />
-                  <Hash className="w-4 h-4" style={{ color: 'var(--text-muted)' }} />
-                  <span style={{ color: 'var(--text-primary)', fontSize: '0.875rem', fontWeight: '500' }}>
+                <div className="flex items-center gap-2.5">
+                  <ChevronDown className={`w-4 h-4 transition-transform ${expandedSections.params ? 'rotate-0' : '-rotate-90'}`} style={{ color: '#60a5fa' }} />
+                  <Hash className="w-4 h-4" style={{ color: '#60a5fa' }} />
+                  <span style={{ color: 'var(--text-primary)', fontSize: '0.875rem', fontWeight: '600' }}>
                     Parameters
                     {Object.keys(requestData.params).length > 0 && (
                       <span className="ml-2 text-xs px-1.5 py-0.5 rounded-full" style={{ backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-tertiary)' }}>
@@ -720,13 +723,16 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
               {/* Headers Section */}
               <div 
                 onClick={() => setExpandedSections(prev => ({ ...prev, headers: !prev.headers }))}
-                className="flex items-center justify-between cursor-pointer px-2 py-1.5 rounded transition-colors hover:bg-gray-800/50"
-                style={{ backgroundColor: 'transparent' }}
+                className="flex items-center justify-between cursor-pointer px-3 py-2.5 rounded-md transition-all hover:bg-slate-800/40"
+                style={{ 
+                  backgroundColor: expandedSections.headers ? 'var(--bg-secondary)' : 'transparent',
+                  border: '1px solid var(--border-color)'
+                }}
               >
-                <div className="flex items-center gap-2">
-                  <ChevronDown className={`w-4 h-4 transition-transform ${expandedSections.headers ? 'rotate-0' : '-rotate-90'}`} style={{ color: 'var(--text-muted)' }} />
-                  <Columns className="w-4 h-4" style={{ color: 'var(--text-muted)' }} />
-                  <span style={{ color: 'var(--text-primary)', fontSize: '0.875rem', fontWeight: '500' }}>
+                <div className="flex items-center gap-2.5">
+                  <ChevronDown className={`w-4 h-4 transition-transform ${expandedSections.headers ? 'rotate-0' : '-rotate-90'}`} style={{ color: '#fbbf24' }} />
+                  <Columns className="w-4 h-4" style={{ color: '#fbbf24' }} />
+                  <span style={{ color: 'var(--text-primary)', fontSize: '0.875rem', fontWeight: '600' }}>
                     Headers
                     {Object.keys(requestData.headers).length > 0 && (
                       <span className="ml-2 text-xs px-1.5 py-0.5 rounded-full" style={{ backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-tertiary)' }}>
@@ -783,13 +789,16 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
               {/* Authorization Section */}
               <div 
                 onClick={() => setExpandedSections(prev => ({ ...prev, auth: !prev.auth }))}
-                className="flex items-center justify-between cursor-pointer px-2 py-1.5 rounded transition-colors hover:bg-gray-800/50"
-                style={{ backgroundColor: 'transparent' }}
+                className="flex items-center justify-between cursor-pointer px-3 py-2.5 rounded-md transition-all hover:bg-slate-800/40"
+                style={{ 
+                  backgroundColor: expandedSections.auth ? 'var(--bg-secondary)' : 'transparent',
+                  border: '1px solid var(--border-color)'
+                }}
               >
-                <div className="flex items-center gap-2">
-                  <ChevronDown className={`w-4 h-4 transition-transform ${expandedSections.auth ? 'rotate-0' : '-rotate-90'}`} style={{ color: 'var(--text-muted)' }} />
-                  <Key className="w-4 h-4" style={{ color: 'var(--text-muted)' }} />
-                  <span style={{ color: 'var(--text-primary)', fontSize: '0.875rem', fontWeight: '500' }}>
+                <div className="flex items-center gap-2.5">
+                  <ChevronDown className={`w-4 h-4 transition-transform ${expandedSections.auth ? 'rotate-0' : '-rotate-90'}`} style={{ color: '#a78bfa' }} />
+                  <Key className="w-4 h-4" style={{ color: '#a78bfa' }} />
+                  <span style={{ color: 'var(--text-primary)', fontSize: '0.875rem', fontWeight: '600' }}>
                     Authorization
                     {requestData.auth.type !== 'none' && (
                       <span className="ml-2 text-xs px-1.5 py-0.5 rounded-full" style={{ backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-tertiary)' }}>{requestData.auth.type}</span>
@@ -856,13 +865,16 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
               {/* Settings Section */}
               <div 
                 onClick={() => setExpandedSections(prev => ({ ...prev, settings: !prev.settings }))}
-                className="flex items-center justify-between cursor-pointer px-2 py-1.5 rounded transition-colors hover:bg-gray-800/50"
-                style={{ backgroundColor: 'transparent' }}
+                className="flex items-center justify-between cursor-pointer px-3 py-2.5 rounded-md transition-all hover:bg-slate-800/40"
+                style={{ 
+                  backgroundColor: expandedSections.settings ? 'var(--bg-secondary)' : 'transparent',
+                  border: '1px solid var(--border-color)'
+                }}
               >
-                <div className="flex items-center gap-2">
-                  <ChevronDown className={`w-4 h-4 transition-transform ${expandedSections.settings ? 'rotate-0' : '-rotate-90'}`} style={{ color: 'var(--text-muted)' }} />
-                  <Shield className="w-4 h-4" style={{ color: 'var(--text-muted)' }} />
-                  <span style={{ color: 'var(--text-primary)', fontSize: '0.875rem', fontWeight: '500' }}>
+                <div className="flex items-center gap-2.5">
+                  <ChevronDown className={`w-4 h-4 transition-transform ${expandedSections.settings ? 'rotate-0' : '-rotate-90'}`} style={{ color: '#14b8a6' }} />
+                  <Shield className="w-4 h-4" style={{ color: '#14b8a6' }} />
+                  <span style={{ color: 'var(--text-primary)', fontSize: '0.875rem', fontWeight: '600' }}>
                     Settings
                   </span>
                 </div>
