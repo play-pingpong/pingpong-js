@@ -7,6 +7,7 @@ import type { HttpRequest, HttpResponse, HttpClientOptions, RequestOptions, Stre
 import type { IHttpClient } from './base.js';
 import { NodeHttpClient } from './node.js';
 import { BrowserHttpClient } from './browser.js';
+import { buildURL, mergeParams, joinURL } from 'pingpong-core';
 
 export class HttpClient {
   private client: IHttpClient;
@@ -29,10 +30,28 @@ export class HttpClient {
    * Send HTTP request
    */
   async send(request: HttpRequest, options?: RequestOptions): Promise<HttpResponse> {
+    // Merge query parameters (client-level + request-level + options-level)
+    const mergedParams = mergeParams(
+      this.config.params,
+      options?.params
+    );
+
+    // Build URL with merged params
+    let finalURL = request.url;
+    if (Object.keys(mergedParams).length > 0) {
+      finalURL = buildURL(request.url, mergedParams);
+    }
+
+    // Add baseURL if provided and URL is relative
+    if (this.config.baseURL && !finalURL.startsWith('http')) {
+      finalURL = joinURL(this.config.baseURL, finalURL);
+    }
+
     // Merge client options with request options
     // Request-level options take precedence over client-level options
     const mergedRequest: HttpRequest = {
       ...request,
+      url: finalURL,
       headers: {
         ...this.config.headers,
         ...request.headers,
@@ -42,21 +61,6 @@ export class HttpClient {
       followRedirects: request.followRedirects ?? this.config.followRedirects,
       maxRedirects: request.maxRedirects ?? this.config.maxRedirects,
     };
-
-    // Add baseURL if provided and URL is relative
-    if (this.config.baseURL && !request.url.startsWith('http')) {
-      try {
-        // Use URL constructor to properly join base URL with relative path
-        const baseURLObj = new URL(this.config.baseURL);
-        const resolvedURL = new URL(request.url, this.config.baseURL);
-        mergedRequest.url = resolvedURL.toString();
-      } catch (error) {
-        // If URL parsing fails, fall back to simple string concatenation
-        const base = this.config.baseURL.endsWith('/') ? this.config.baseURL.slice(0, -1) : this.config.baseURL;
-        const path = request.url.startsWith('/') ? request.url : '/' + request.url;
-        mergedRequest.url = base + path;
-      }
-    }
 
     // Merge RequestOptions: options parameter takes precedence over client config
     // Request-level signal takes precedence over options-level signal
@@ -82,9 +86,27 @@ export class HttpClient {
    * Send HTTP request and return stream
    */
   async sendStream(request: HttpRequest, options?: RequestOptions): Promise<StreamResponse> {
+    // Merge query parameters (client-level + request-level + options-level)
+    const mergedParams = mergeParams(
+      this.config.params,
+      options?.params
+    );
+
+    // Build URL with merged params
+    let finalURL = request.url;
+    if (Object.keys(mergedParams).length > 0) {
+      finalURL = buildURL(request.url, mergedParams);
+    }
+
+    // Add baseURL if provided and URL is relative
+    if (this.config.baseURL && !finalURL.startsWith('http')) {
+      finalURL = joinURL(this.config.baseURL, finalURL);
+    }
+
     // Merge client options with request options
     const mergedRequest: HttpRequest = {
       ...request,
+      url: finalURL,
       headers: {
         ...this.config.headers,
         ...request.headers,
@@ -94,21 +116,6 @@ export class HttpClient {
       followRedirects: request.followRedirects ?? this.config.followRedirects,
       maxRedirects: request.maxRedirects ?? this.config.maxRedirects,
     };
-
-    // Add baseURL if provided and URL is relative
-    if (this.config.baseURL && !request.url.startsWith('http')) {
-      try {
-        // Use URL constructor to properly join base URL with relative path
-        const baseURLObj = new URL(this.config.baseURL);
-        const resolvedURL = new URL(request.url, this.config.baseURL);
-        mergedRequest.url = resolvedURL.toString();
-      } catch (error) {
-        // If URL parsing fails, fall back to simple string concatenation
-        const base = this.config.baseURL.endsWith('/') ? this.config.baseURL.slice(0, -1) : this.config.baseURL;
-        const path = request.url.startsWith('/') ? request.url : '/' + request.url;
-        mergedRequest.url = base + path;
-      }
-    }
 
     const mergedOptions: RequestOptions = {
       timeout: options?.timeout ?? this.config.timeout,

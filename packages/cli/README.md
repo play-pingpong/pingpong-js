@@ -7,7 +7,9 @@ Fast, beautiful, and powerful command-line API testing tool.
 
 ## ✨ Features
 
-- 🚀 **Blazing fast** - Built with Undici (2-3x faster than native fetch), ~42KB gzipped
+- 🚀 **Blazing fast** - Built with pingpong-fetch v1.2.0 and Undici (2-3x faster than native fetch), ~42KB gzipped
+- 🔗 **Query parameters** - Built-in support for clean query param handling
+- 📋 **Case-insensitive headers** - RFC 2616 compliant header access
 - 🎨 **Beautiful output** - Colorful responses with syntax highlighting
 - 📝 **Interactive mode** - Build requests with guided prompts
 - 📁 **Collections** - Organize and reuse requests
@@ -327,7 +329,8 @@ All data is stored in `~/.config/pingpong/`:
 
 - **[Full Documentation](https://github.com/0xdps/pingpong-extension#-cli-tool)** - Complete CLI guide
 - **[Browser Extension](https://github.com/0xdps/pingpong-extension)** - API testing in your browser
-- **[Core Library](https://www.npmjs.com/package/pingpong-core)** - Reusable utilities
+- **[pingpong-fetch v1.2.0](https://www.npmjs.com/package/pingpong-fetch)** - Universal HTTP client (query params, case-insensitive headers)
+- **[pingpong-core v1.1.0](https://www.npmjs.com/package/pingpong-core)** - Core utilities (HTTP types, URL/header utilities)
 - **[Changelog](https://github.com/0xdps/pingpong-extension/blob/trunk/CHANGELOG.md)** - Version history
 - **[Contributing](https://github.com/0xdps/pingpong-extension/blob/trunk/CONTRIBUTING.md)** - Development guide
 

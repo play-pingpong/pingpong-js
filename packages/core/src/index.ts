@@ -1,20 +1,35 @@
 /**
  * pingpong-core
- * Internal testing utilities for PingPong CLI and Extension
+ * Core utilities and types for PingPong HTTP client ecosystem
  */
 
-// Re-export HTTP types from pingpong-fetch for convenience
+// Export HTTP types (shared across all packages)
 export type {
   HttpMethod,
   HttpHeaders,
   HttpRequest,
   HttpResponse,
+  HttpResponseBase,
   HttpClientOptions,
   RequestOptions,
-} from 'pingpong-fetch';
+  RetryOptions,
+  StreamResponse,
+} from './http-types.js';
 
 // Export all core types
 export * from './types.js';
+
+// Export URL utilities
+export { buildURL, parseQueryString, joinURL, mergeParams } from './utils/url.js';
+
+// Export header utilities
+export {
+  getHeader,
+  setHeader,
+  deleteHeader,
+  hasHeader,
+  normalizeHeaders,
+} from './utils/headers.js';
 
 // Export testing utilities
 export { VariableResolver } from './utils/variableResolver.js';

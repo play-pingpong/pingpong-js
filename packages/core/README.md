@@ -11,6 +11,9 @@ PingPong Core is a collection of zero-dependency TypeScript utilities for HTTP t
 
 ## ✨ Features
 
+- 🌐 **HTTP Types** - Complete HTTP type definitions (HttpRequest, HttpResponse, HttpClientOptions)
+- 🔗 **URL Utilities** - Query parameter building, URL joining, param merging
+- 📋 **Header Utilities** - Case-insensitive header operations (RFC 2616 compliant)
 - 🔄 **VariableResolver** - Environment variable substitution with template support
 - 🍪 **CookieJar** - Cookie management with domain/path/expiration handling
 - 🔍 **JSONPath** - Extract values from JSON responses
@@ -38,6 +41,8 @@ npm install pingpong-core
 
 ```typescript
 import { 
+  buildURL,
+  getHeader,
   VariableResolver, 
   JSONPath, 
   AssertionEngine,
@@ -45,9 +50,22 @@ import {
   LoadTester 
 } from 'pingpong-core';
 
+// URL building with query parameters
+const url = buildURL('https://api.example.com/users', {
+  page: 1,
+  limit: 10,
+  tags: ['new', 'featured']  // Arrays automatically handled
+});
+// → https://api.example.com/users?page=1&limit=10&tags=new&tags=featured
+
+// Case-insensitive header access
+const headers = { 'Content-Type': 'application/json' };
+const contentType = getHeader(headers, 'content-type');  // Works with any casing
+// → 'application/json'
+
 // Variable substitution
 const resolver = new VariableResolver({ API_KEY: 'secret123' });
-const url = resolver.resolve('https://api.mockly.codes?key={{API_KEY}}');
+const apiUrl = resolver.resolve('https://api.mockly.codes?key={{API_KEY}}');
 // → https://api.mockly.codes?key=secret123
 
 // JSON extraction
@@ -69,6 +87,125 @@ const cookies = jar.getCookiesForRequest('https://example.com/api');
 ```
 
 ## 📚 API Documentation
+
+### URL Utilities
+
+Build URLs with query parameters, join paths, and merge params.
+
+```typescript
+import { buildURL, joinURL, mergeParams, parseQueryString } from 'pingpong-core';
+
+// Build URL with query parameters
+const url = buildURL('https://api.example.com/users', {
+  page: 1,
+  limit: 10,
+  tags: ['new', 'featured'],  // Arrays become repeated params
+  active: true
+});
+// → https://api.example.com/users?page=1&limit=10&tags=new&tags=featured&active=true
+
+// Join base URL with path
+const fullUrl = joinURL('https://api.example.com', '/users/123');
+// → https://api.example.com/users/123
+
+// Merge multiple param objects (later overrides earlier)
+const merged = mergeParams(
+  { api_key: 'secret', version: 'v1' },
+  { version: 'v2', page: 1 }  // version overrides
+);
+// → { api_key: 'secret', version: 'v2', page: 1 }
+
+// Parse query string from URL
+const params = parseQueryString('https://api.example.com/users?page=1&limit=10');
+// → { page: '1', limit: '10' }
+```
+
+**Functions:**
+- `buildURL(baseURL: string, params?: Record<string, any>): string` - Build URL with encoded params
+- `joinURL(baseURL: string, path: string): string` - Properly join base URL with path
+- `mergeParams(...params: Array<Record<string, any> | undefined>): Record<string, any>` - Merge param objects
+- `parseQueryString(url: string): Record<string, string>` - Extract params from URL
+
+### Header Utilities
+
+Case-insensitive header operations complying with RFC 2616.
+
+```typescript
+import { getHeader, setHeader, deleteHeader, hasHeader, normalizeHeaders } from 'pingpong-core';
+
+const headers = { 'Content-Type': 'application/json' };
+
+// Get header (case-insensitive)
+getHeader(headers, 'content-type');  // 'application/json'
+getHeader(headers, 'Content-Type');  // 'application/json'
+getHeader(headers, 'CONTENT-TYPE');  // 'application/json'
+
+// Set header (preserves original casing)
+setHeader(headers, 'Authorization', 'Bearer token');
+// → { 'Content-Type': 'application/json', 'Authorization': 'Bearer token' }
+
+// Check if header exists (case-insensitive)
+hasHeader(headers, 'content-type');  // true
+hasHeader(headers, 'X-Custom');      // false
+
+// Delete header (case-insensitive)
+deleteHeader(headers, 'content-type');
+// → { 'Authorization': 'Bearer token' }
+
+// Normalize all header names to lowercase
+const normalized = normalizeHeaders({ 'Content-Type': 'application/json' });
+// → { 'content-type': 'application/json' }
+```
+
+**Functions:**
+- `getHeader(headers: HttpHeaders, name: string): string | undefined` - Get header value
+- `setHeader(headers: HttpHeaders, name: string, value: string): void` - Set header value
+- `deleteHeader(headers: HttpHeaders, name: string): void` - Remove header
+- `hasHeader(headers: HttpHeaders, name: string): boolean` - Check if header exists
+- `normalizeHeaders(headers: HttpHeaders): HttpHeaders` - Lowercase all header names
+
+### HTTP Types
+
+Complete TypeScript type definitions for HTTP operations.
+
+```typescript
+import type { 
+  HttpMethod,
+  HttpHeaders,
+  HttpRequest,
+  HttpResponse,
+  HttpClientOptions,
+  RequestOptions
+} from 'pingpong-core';
+
+// All HTTP types are available for reuse across packages
+const request: HttpRequest = {
+  method: 'GET',
+  url: 'https://api.example.com/users',
+  headers: { 'Authorization': 'Bearer token' },
+  params: { page: 1, limit: 10 }  // New in v1.1.0
+};
+
+const response: HttpResponse = {
+  status: 200,
+  statusText: 'OK',
+  headers: { 'content-type': 'application/json' },
+  body: '{"data":[]}',
+  time: 245,
+  size: 1024,
+  getHeader: (name: string) => 'application/json'  // New in v1.1.0
+};
+```
+
+**Types Available:**
+- `HttpMethod` - 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 'OPTIONS'
+- `HttpHeaders` - Record<string, string>
+- `HttpRequest` - Complete request structure with params support
+- `HttpResponse` - Complete response structure with getHeader method
+- `HttpClientOptions` - Client configuration with params support
+- `RequestOptions` - Per-request options with params support
+- `RetryOptions` - Retry configuration
+- `StreamResponse` - Streaming response structure
 
 ### VariableResolver
 

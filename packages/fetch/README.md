@@ -16,8 +16,10 @@ A lightweight, universal HTTP client that automatically detects your environment
 - 🔄 **Zero Config** - Automatic environment detection
 - 📦 **Small** - Minimal dependencies (~5-6KB gzipped), tree-shakeable, optimized
 - 🎯 **Type-Safe** - Full TypeScript support with type inference
+- � **Query Parameters** - Built-in query param support at client and request level (v1.2.0)
+- 📋 **Case-Insensitive Headers** - RFC 2616 compliant header access (v1.2.0)
 - 🔁 **Retry Logic** - Built-in retry with exponential backoff
-- 📄 **Response Methods** - Chainable methods: `.json()`, `.text()`, `.raw()`, `.ok()`, `.isError()`
+- 📄 **Response Methods** - Chainable methods: `.json()`, `.text()`, `.raw()`, `.ok()`, `.isError()`, `.getHeader()`
 - 📡 **Streaming** - Support for streaming large files and responses
 - 🛠️ **Convenience Methods** - `.get()`, `.post()`, `.put()`, `.delete()`, `.patch()`, `.head()`, `.options()`
 - ⏱️ **Timeout Support** - Configurable timeouts at client and request level
@@ -36,13 +38,22 @@ npm install pingpong-fetch
 ```typescript
 import { HttpClient } from 'pingpong-fetch';
 
-// Create a client with default options
-const client = new HttpClient({ timeout: 5000 });
+// Create a client with default options and params
+const client = new HttpClient({ 
+  timeout: 5000,
+  params: { api_key: 'secret' }  // Default params for all requests
+});
 
-// Simple GET request
-const response = await client.get('https://api.mockly.codes/users');
+// Simple GET request with query parameters
+const response = await client.get('https://api.mockly.codes/users', {
+  params: { page: 1, limit: 10 }  // Merged with client params
+});
 console.log(response.status);
 console.log(response.text());  // Get body as text
+
+// Case-insensitive header access
+console.log(response.getHeader('content-type'));  // Works with any casing
+console.log(response.getHeader('Content-Type'));  // Same result
 
 // Parse JSON from response
 const user = await client.get('https://api.mockly.codes/users/1').then(r => r.json());
@@ -145,6 +156,7 @@ const client = new HttpClient(options?: HttpClientOptions);
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `baseURL` | `string` | `undefined` | Base URL prepended to relative URLs |
+| `params` | `Record<string, any>` | `undefined` | Default query parameters for all requests (v1.2.0) |
 | `timeout` | `number` | `undefined` | Default request timeout in milliseconds |
 | `headers` | `HttpHeaders` | `{}` | Default headers for all requests |
 | `proxy` | `string` | `undefined` | HTTP proxy URL (Node.js only) |
@@ -298,6 +310,19 @@ if (response.isError()) {
 }
 ```
 
+##### `getHeader(name: string): string | undefined`
+
+Get response header value (case-insensitive, RFC 2616 compliant). **New in v1.2.0**
+
+```typescript
+const response = await client.get('/data');
+
+// All of these return the same value
+response.getHeader('content-type');   // 'application/json'
+response.getHeader('Content-Type');   // 'application/json'
+response.getHeader('CONTENT-TYPE');   // 'application/json'
+```
+
 ##### `create(options: HttpClientOptions): HttpClient`
 
 Create a new client instance with merged options.
@@ -367,6 +392,7 @@ All options from `HttpClientOptions` can be overridden per-request via `RequestO
 
 ```typescript
 interface RequestOptions {
+  params?: Record<string, any>;   // Query parameters (merged with client params)
   timeout?: number;
   headers?: HttpHeaders;
   signal?: AbortSignal;
@@ -557,6 +583,84 @@ function DataComponent() {
   return <div>{data ? JSON.stringify(data) : 'Loading...'}</div>;
 }
 ```
+
+### Query Parameters
+
+```typescript
+import { HttpClient } from 'pingpong-fetch';
+
+// Client-level default params
+const client = new HttpClient({
+  baseURL: 'https://api.example.com',
+  params: { api_key: 'secret', version: 'v1' }  // Applied to all requests
+});
+
+// Request without params uses client defaults
+const response1 = await client.get('/users');
+// → https://api.example.com/users?api_key=secret&version=v1
+
+// Request-level params are merged with client params
+const response2 = await client.get('/users', {
+  params: { page: 1, limit: 10 }  // Added to client params
+});
+// → https://api.example.com/users?api_key=secret&version=v1&page=1&limit=10
+
+// Request params override client params
+const response3 = await client.get('/users', {
+  params: { version: 'v2', page: 2 }  // version=v2 overrides client's v1
+});
+// → https://api.example.com/users?api_key=secret&version=v2&page=2
+
+// Array parameters (automatically repeated)
+const response4 = await client.get('/products', {
+  params: {
+    tags: ['new', 'featured', 'bestseller'],
+    colors: ['red', 'blue']
+  }
+});
+// → /products?tags=new&tags=featured&tags=bestseller&colors=red&colors=blue
+
+// No client, just request params
+const simpleClient = new HttpClient();
+const response5 = await simpleClient.get('https://api.example.com/users', {
+  params: { search: 'john', active: true }
+});
+// → https://api.example.com/users?search=john&active=true
+```
+
+**Benefits:**
+- No manual URL construction
+- Automatic encoding and escaping
+- Clean separation of URL and params
+- Request-level params override client defaults
+- Array support built-in
+
+### Case-Insensitive Headers
+
+```typescript
+import { HttpClient } from 'pingpong-fetch';
+
+const client = new HttpClient();
+const response = await client.get('https://api.example.com/data');
+
+// Access headers with any casing (RFC 2616 compliant)
+response.getHeader('content-type');     // 'application/json'
+response.getHeader('Content-Type');     // 'application/json'
+response.getHeader('CONTENT-TYPE');     // 'application/json'
+response.getHeader('CoNtEnT-tYpE');     // 'application/json'
+
+// All return the same value
+const contentType = response.getHeader('content-type');
+if (contentType?.includes('json')) {
+  const data = response.json();
+}
+```
+
+**Benefits:**
+- RFC 2616 HTTP spec compliant
+- No case-sensitivity bugs
+- Works with any casing variation
+- Clean, predictable API
 
 ### Base URL and Headers
 

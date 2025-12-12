@@ -5,6 +5,78 @@ All notable changes to pingpong-fetch will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2025-12-12
+
+### Added
+- **Query Parameter Support** 🎉
+  - Added `params` option to `HttpClientOptions` for client-level default parameters
+  - Added `params` option to `RequestOptions` for request-level parameters
+  - Request-level params automatically override client-level params
+  - Automatic URL encoding and query string building
+  - Array parameter support (automatically converts to repeated params: `tags=a&tags=b`)
+  - Examples:
+    ```typescript
+    // Client-level default params (applied to all requests)
+    const client = new HttpClient({
+      baseURL: 'https://api.example.com',
+      params: { api_key: 'secret', version: 'v1' }
+    });
+
+    // Request-level params (merged with client params)
+    await client.get('/users', {
+      params: { page: 1, limit: 10 }  // Final: api_key, version, page, limit
+    });
+
+    // Override client params
+    await client.get('/users', {
+      params: { version: 'v2' }  // Overrides client version
+    });
+
+    // Array parameters
+    await client.get('/products', {
+      params: { tags: ['new', 'featured'] }  // → ?tags=new&tags=featured
+    });
+    ```
+
+- **Case-Insensitive Header Access** 🎉
+  - Added `getHeader(name: string)` method to `HttpResponse`
+  - Access response headers with any casing
+  - Complies with RFC 2616 (HTTP headers are case-insensitive)
+  - Examples:
+    ```typescript
+    const response = await client.get('/api/data');
+    
+    // All of these return the same value
+    response.getHeader('content-type');    // "application/json"
+    response.getHeader('Content-Type');    // "application/json"
+    response.getHeader('CONTENT-TYPE');    // "application/json"
+    ```
+
+### Changed
+- **Architecture Improvement**: Now depends on `pingpong-core@^1.1.0`
+  - HTTP types moved to `pingpong-core` for reusability across packages
+  - URL utilities (`buildURL`, `joinURL`, `mergeParams`) from core
+  - Header utilities (`getHeader`, `normalizeHeaders`) from core
+  - Better separation of concerns: core utilities → fetch implementation
+- **URL Building**: Improved URL construction using core utilities
+  - Better handling of base URL + path + params
+  - Consistent encoding and joining behavior
+
+### Technical
+- Re-exports all HTTP types from `pingpong-core`
+- Uses `buildURL()` from core for proper query string construction
+- Uses `mergeParams()` from core for client/request param merging
+- Uses `joinURL()` from core for base URL resolution
+- 100% backwards compatible - all existing code continues to work
+
+### Verified
+- ✅ Query parameters work at both client and request level
+- ✅ Param merging works correctly (request overrides client)
+- ✅ Array parameters properly converted to repeated params
+- ✅ Case-insensitive headers work with all casing variations
+- ✅ All existing examples continue to pass
+- ✅ Full backwards compatibility maintained
+
 ## [1.1.1] - 2025-12-12
 
 ### Fixed

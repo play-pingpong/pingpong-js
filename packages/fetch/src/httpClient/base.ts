@@ -2,7 +2,8 @@
  * Base HTTP client interface
  */
 
-import type { HttpRequest, HttpResponse, HttpResponseBase, RequestOptions, StreamResponse } from '../types.js';
+import type { HttpRequest, HttpResponse, HttpResponseBase, RequestOptions, StreamResponse, HttpHeaders } from '../types.js';
+import { getHeader } from 'pingpong-core';
 
 export interface IHttpClient {
   send(request: HttpRequest, options?: RequestOptions): Promise<HttpResponse>;
@@ -31,8 +32,11 @@ export function enhanceHttpResponse(response: HttpResponseBase): HttpResponse {
     text(): string {
       return response.body;
     },
-    getHeaders(): HttpResponseBase['headers'] {
+    getHeaders(): HttpHeaders {
       return response.headers;
+    },
+    getHeader(name: string): string | string[] | undefined {
+      return getHeader(response.headers, name);
     },
     ok(): boolean {
       return response.status >= 200 && response.status < 300;

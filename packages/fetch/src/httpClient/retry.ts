@@ -50,7 +50,7 @@ export function shouldRetry(attempt: number, maxRetries: number, response: HttpR
  * Create an error response
  * @internal
  */
-export function createErrorResponse(message: string): Omit<HttpResponse, 'raw' | 'json' | 'text' | 'getHeaders' | 'ok' | 'isError' | 'redirected'> {
+export function createErrorResponse(message: string): Omit<HttpResponse, 'raw' | 'json' | 'text' | 'getHeaders' | 'getHeader' | 'ok' | 'isError' | 'redirected'> {
   return {
     status: 0,
     statusText: 'Error',
@@ -65,7 +65,7 @@ export function createErrorResponse(message: string): Omit<HttpResponse, 'raw' |
  * Create a cancelled response
  * @internal
  */
-export function createCancelledResponse(): Omit<HttpResponse, 'raw' | 'json' | 'text' | 'getHeaders' | 'ok' | 'isError' | 'redirected'> {
+export function createCancelledResponse(): Omit<HttpResponse, 'raw' | 'json' | 'text' | 'getHeaders' | 'getHeader' | 'ok' | 'isError' | 'redirected'> {
   return {
     status: 0,
     statusText: 'Cancelled',
