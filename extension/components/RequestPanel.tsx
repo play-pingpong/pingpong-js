@@ -108,7 +108,7 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
   const [autoSaveHistory, setAutoSaveHistory] = React.useState(requestData.requestSettings?.autoSaveHistory ?? true);
   
   // Handler to update requestData with local settings and assertions before sending
-  const handleSendRequest = () => {
+  const handleSendRequest = React.useCallback(() => {
     // Update parent requestData with current settings and assertions
     setRequestData({
       ...requestData,
@@ -126,7 +126,7 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
     setTimeout(() => {
       onSendRequest();
     }, 0);
-  };
+  }, [requestData, userAgent, followRedirects, httpVersion, requestTimeout, autoSaveHistory, assertions, onSendRequest]);
   
   // Collapse states for request tab sections
   const [expandedSections, setExpandedSections] = useState({
@@ -296,7 +296,7 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
   };
 
   // Handle URL change - extract params from URL
-  const handleUrlChange = (url: string) => {
+  const handleUrlChange = React.useCallback((url: string) => {
     const { baseUrl, params } = parseUrlParams(url);
     updatingUrl.current = true;  // Mark that we're updating URL from user input
     
@@ -315,10 +315,10 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
     });
     setEnabledParams(newEnabledParams);
     setTimeout(() => { updatingUrl.current = false; }, 0);
-  };
+  }, [requestData, enabledParams]);
 
   // Handle curl import
-  const handleCurlImport = (parsed: ParsedCurl) => {
+  const handleCurlImport = React.useCallback((parsed: ParsedCurl) => {
     // Keep the full URL as-is from curl
     const { baseUrl, params: urlParams } = parseUrlParams(parsed.url);
     
@@ -352,7 +352,7 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
     setRawFormat(newRawFormat);
     setEnabledParams(newEnabledParams);
     setEnabledHeaders(newEnabledHeaders);
-  };
+  }, [requestData]);
 
   // Update URL when params change
   React.useEffect(() => {
@@ -384,7 +384,7 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
     }
   }, [requestData.body]);
 
-  const handleAddParam = () => {
+  const handleAddParam = React.useCallback(() => {
     if (newParamKey && newParamValue) {
       const newParams = { ...requestData.params, [newParamKey]: newParamValue };
       setRequestData({
@@ -399,9 +399,9 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
       setNewParamKey('');
       setNewParamValue('');
     }
-  };
+  }, [newParamKey, newParamValue, requestData, enabledParams]);
 
-  const handleRemoveParam = (key: string) => {
+  const handleRemoveParam = React.useCallback((key: string) => {
     const newParams = { ...requestData.params };
     delete newParams[key];
     setRequestData({ ...requestData, params: newParams });
@@ -410,7 +410,7 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
     const newEnabledParams = { ...enabledParams };
     delete newEnabledParams[key];
     setEnabledParams(newEnabledParams);
-  };
+  }, [requestData, enabledParams]);
 
   const handleParamChange = (oldKey: string, newKey: string, value: string) => {
     const newParams = { ...requestData.params };
@@ -450,7 +450,7 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
     }
   };
 
-  const handleAddHeader = () => {
+  const handleAddHeader = React.useCallback(() => {
     if (newHeaderKey && newHeaderValue) {
       setRequestData({
         ...requestData,
@@ -464,9 +464,9 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
       setNewHeaderKey('');
       setNewHeaderValue('');
     }
-  };
+  }, [newHeaderKey, newHeaderValue, requestData, enabledHeaders]);
 
-  const handleRemoveHeader = (key: string) => {
+  const handleRemoveHeader = React.useCallback((key: string) => {
     const newHeaders = { ...requestData.headers };
     delete newHeaders[key];
     setRequestData({ ...requestData, headers: newHeaders });
@@ -475,14 +475,14 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
     const newEnabledHeaders = { ...enabledHeaders };
     delete newEnabledHeaders[key];
     setEnabledHeaders(newEnabledHeaders);
-  };
+  }, [requestData, enabledHeaders]);
 
-  const handleAuthChange = (authData: Partial<RequestData['auth']>) => {
+  const handleAuthChange = React.useCallback((authData: Partial<RequestData['auth']>) => {
     setRequestData({
       ...requestData,
       auth: { ...requestData.auth, ...authData }
     });
-  };
+  }, [requestData]);
 
   // GET and HEAD methods should not have body
   const methodsWithoutBody = ['GET', 'HEAD'];

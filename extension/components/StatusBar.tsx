@@ -1,13 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { Activity, Clock, Globe, ChevronDown } from 'lucide-react';
+import { useEnvironmentsContext } from '../contexts/AppStateContext';
 
 interface StatusBarProps {
   version: string;
   requestCount?: number;
   lastRequestTime?: number;
-  activeEnvironment?: string;
-  environments?: Array<{ name: string; variables: any[] }>;
-  onEnvironmentSwitch?: (envName: string) => void;
   onOpenEnvironmentManager?: () => void;
 }
 
@@ -15,11 +13,9 @@ const StatusBar: React.FC<StatusBarProps> = ({
   version, 
   requestCount = 0,
   lastRequestTime,
-  activeEnvironment = 'default',
-  environments = [],
-  onEnvironmentSwitch,
   onOpenEnvironmentManager
 }) => {
+  const { environments, activeEnvironment, setActiveEnvironment } = useEnvironmentsContext();
   const [showEnvDropdown, setShowEnvDropdown] = useState(false);
   const [hasPulsed, setHasPulsed] = useState(false);
   const [isFirstLoad, setIsFirstLoad] = useState(true);
@@ -36,9 +32,7 @@ const StatusBar: React.FC<StatusBarProps> = ({
   }, [isFirstLoad]);
 
   const handleEnvironmentSwitch = async (envName: string) => {
-    if (onEnvironmentSwitch) {
-      onEnvironmentSwitch(envName);
-    }
+    await setActiveEnvironment(envName);
     setShowEnvDropdown(false);
   };
 

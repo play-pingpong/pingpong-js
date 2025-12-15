@@ -9,7 +9,7 @@ interface CollectionBrowseModeProps {
   onAddRequest: () => void;
 }
 
-export const CollectionBrowseMode: React.FC<CollectionBrowseModeProps> = ({
+export const CollectionBrowseMode: React.FC<CollectionBrowseModeProps> = React.memo(({
   collection,
   selectedRequestId,
   onSelectRequest,
@@ -162,6 +162,6 @@ export const CollectionBrowseMode: React.FC<CollectionBrowseModeProps> = ({
       </div>
     </div>
   );
-};
+});
 
 export default CollectionBrowseMode;

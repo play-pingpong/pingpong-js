@@ -5,6 +5,7 @@ import platformAPI from '../utils/platformAPI';
 import ConfirmationPopup from './ConfirmationPopup';
 import { useConfirmation } from '../hooks/useConfirmation';
 import KeyValueInput from './KeyValueInput';
+import { useEnvironmentsContext } from '../contexts/AppStateContext';
 
 interface Variable {
   key: string;
@@ -20,8 +21,14 @@ interface Environment {
 
 const EnvironmentPanel: React.FC = () => {
   const { isOpen, options, showConfirmation, hideConfirmation, handleConfirm } = useConfirmation();
-  const [environments, setEnvironments] = useState<Environment[]>([]);
-  const [activeEnvironment, setActiveEnvironment] = useState<string>('default');
+  const {
+    environments,
+    activeEnvironment,
+    switchEnvironment,
+    addEnvironment,
+    deleteEnvironment,
+    updateEnvironment
+  } = useEnvironmentsContext();
   const [variables, setVariables] = useState<Variable[]>([]);
   const [newVariable, setNewVariable] = useState({ key: '', value: '', isSecret: false });
   const [newEnvName, setNewEnvName] = useState('');
@@ -29,31 +36,10 @@ const EnvironmentPanel: React.FC = () => {
   const newVariableKeyRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    loadEnvironments();
-  }, []);
-
-  useEffect(() => {
     if (activeEnvironment) {
       loadVariablesForEnvironment(activeEnvironment);
     }
   }, [activeEnvironment]);
-
-  const loadEnvironments = async () => {
-    try {
-      const result = await platformAPI.storage.get(['environments', 'activeEnvironment']);
-      const envs = result.environments || [
-        { name: 'default', variables: [] },
-        { name: 'dev', variables: [] },
-        { name: 'stage', variables: [] },
-        { name: 'prod', variables: [] }
-      ];
-      setEnvironments(envs);
-      setActiveEnvironment(result.activeEnvironment || 'default');
-    } catch (error) {
-      console.error('Failed to load environments:', error);
-      toast.error('Failed to load environments');
-    }
-  };
 
   const loadVariablesForEnvironment = (envName: string) => {
     const env = environments.find(e => e.name === envName);
@@ -64,38 +50,21 @@ const EnvironmentPanel: React.FC = () => {
     }
   };
 
-  const switchEnvironment = async (envName: string) => {
-    setActiveEnvironment(envName);
-    try {
-      await platformAPI.storage.set({ activeEnvironment: envName });
-      loadVariablesForEnvironment(envName);
-      toast.success(`Switched to ${envName} environment`, {
-        duration: 2000,
-      });
-    } catch (error) {
-      console.error('Failed to switch environment:', error);
-      toast.error('Failed to switch environment');
-    }
-  };
-
   const saveVariables = async (updatedVariables: Variable[]) => {
     try {
-      const updatedEnvs = environments.map(env => 
-        env.name === activeEnvironment 
-          ? { ...env, variables: updatedVariables }
-          : env
-      );
-      await platformAPI.storage.set({ environments: updatedEnvs });
-      setEnvironments(updatedEnvs);
-      setVariables(updatedVariables);
-      toast.success('Variables saved');
+      const env = environments.find(e => e.name === activeEnvironment);
+      if (env) {
+        await updateEnvironment(activeEnvironment, { ...env, variables: updatedVariables });
+        setVariables(updatedVariables);
+        toast.success('Variables saved');
+      }
     } catch (error) {
       console.error('Failed to save variables:', error);
       toast.error('Failed to save variables');
     }
   };
 
-  const addEnvironment = async () => {
+  const addNewEnvironment = async () => {
     if (!newEnvName.trim()) {
       toast.error('Environment name is required');
       return;
@@ -104,11 +73,8 @@ const EnvironmentPanel: React.FC = () => {
       toast.error('Environment already exists');
       return;
     }
-    const newEnv: Environment = { name: newEnvName, variables: [] };
-    const updatedEnvs = [...environments, newEnv];
     try {
-      await platformAPI.storage.set({ environments: updatedEnvs });
-      setEnvironments(updatedEnvs);
+      await addEnvironment({ name: newEnvName, variables: [] });
       setNewEnvName('');
       setShowNewEnvInput(false);
       toast.success(`Environment '${newEnvName}' created`);
@@ -118,17 +84,15 @@ const EnvironmentPanel: React.FC = () => {
     }
   };
 
-  const deleteEnvironment = async (envName: string) => {
+  const deleteEnvironmentHandler = async (envName: string) => {
     if (envName === 'default') {
       toast.error('Cannot delete default environment');
       return;
     }
-    const updatedEnvs = environments.filter(e => e.name !== envName);
     try {
-      await platformAPI.storage.set({ environments: updatedEnvs });
-      setEnvironments(updatedEnvs);
+      await deleteEnvironment(envName);
       if (activeEnvironment === envName) {
-        switchEnvironment('default');
+        await switchEnvironment('default');
       }
       toast.success(`Environment '${envName}' deleted`);
     } catch (error) {
@@ -265,7 +229,7 @@ const EnvironmentPanel: React.FC = () => {
                           confirmText: 'Delete',
                           type: 'danger'
                         },
-                        () => deleteEnvironment(env.name)
+                        () => deleteEnvironmentHandler(env.name)
                       );
                     }}
                   />

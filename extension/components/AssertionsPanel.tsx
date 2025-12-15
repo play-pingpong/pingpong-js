@@ -55,7 +55,7 @@ const CONDITIONS: Record<string, { value: string; label: string }[]> = {
   custom: [{ value: 'evaluate', label: 'evaluate expression' }],
 };
 
-export const AssertionsPanel: React.FC<AssertionsPanelProps> = ({
+export const AssertionsPanel: React.FC<AssertionsPanelProps> = React.memo(({
   assertions,
   onChange,
   isCompact = false,
@@ -361,7 +361,7 @@ export const AssertionsPanel: React.FC<AssertionsPanelProps> = ({
       )}
     </div>
   );
-};
+});
 
 export default AssertionsPanel;
 

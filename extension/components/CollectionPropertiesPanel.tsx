@@ -21,12 +21,12 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
   onUpdate
 }) => {
   const { isOpen, options, showConfirmation, hideConfirmation, handleConfirm } = useConfirmation();
+  const { environments } = useEnvironmentsContext();
   const [collectionName, setCollectionName] = useState(collection.name || '');
   const [description, setDescription] = useState(collection.description || '');
   const [variables, setVariables] = useState<Array<{ key: string; value: string; enabled: boolean }>>([]);
   const [assertions, setAssertions] = useState<Assertion[]>([]);
   const [boundEnvironment, setBoundEnvironment] = useState<string>('default');
-  const [environments, setEnvironments] = useState<Array<{ name: string }>>([]);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [newVariableKey, setNewVariableKey] = useState('');
@@ -42,19 +42,8 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
   }>({ name: '', description: '', variables: [], boundEnvironment: 'default' });
 
   useEffect(() => {
-    loadEnvironments();
     loadCollectionSettings();
   }, [collection.id]);
-
-  const loadEnvironments = async () => {
-    try {
-      const result = await platformAPI.storage.get('environments');
-      const envs = result.environments || [];
-      setEnvironments(envs);
-    } catch (error) {
-      console.error('Failed to load environments:', error);
-    }
-  };
 
   const loadCollectionSettings = async () => {
     // Load collection-specific settings from storage

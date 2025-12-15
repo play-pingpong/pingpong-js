@@ -23,7 +23,7 @@ export interface KeyValueInputProps {
   };
 }
 
-const KeyValueInput: React.FC<KeyValueInputProps> = ({
+const KeyValueInput: React.FC<KeyValueInputProps> = React.memo(({
   keyValue,
   value,
   keyPlaceholder,
@@ -112,6 +112,6 @@ const KeyValueInput: React.FC<KeyValueInputProps> = ({
       ) : null}
     </div>
   );
-};
+});
 
 export default KeyValueInput;

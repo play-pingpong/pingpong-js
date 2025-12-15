@@ -9,6 +9,8 @@ import CollectionBrowseMode from './CollectionBrowseMode';
 import UtilityToolbar from './UtilityToolbar';
 import { RequestData, ResponseData } from '../pages/App';
 import { Collection } from 'pingpong-core';
+import { useAppSettingsContext } from '../contexts/AppStateContext';
+import { useCollectionState } from '../contexts/CollectionContext';
 import platformAPI from '../utils/platformAPI';
 import { debugLog, errorLog } from '../utils/debug';
 
@@ -35,23 +37,10 @@ interface Tab {
 
 interface TabManagerProps {
   onSendRequest: (tabId: string, requestData: RequestData) => Promise<void>;
-  defaultSettings: {
-    userAgent: string;
-    followRedirects: boolean;
-    httpVersion: '1.1' | '2';
-    timeout: number;
-    autoSaveHistory: boolean;
-  };
   onOpenHelp?: () => void;
   onOpenSettings?: () => void;
   onOpenWebsite?: () => void;
   onOpenSupport?: () => void;
-  activeCollectionId?: string | null;
-  contextPanelMode?: 'response' | 'collection';
-  onContextPanelModeChange?: (mode: 'response' | 'collection') => void;
-  isCollectionBrowseMode?: boolean;
-  browsingCollection?: any;
-  onCloseCollectionBrowse?: () => void;
 }
 
 export interface TabManagerRef {
@@ -64,18 +53,22 @@ export interface TabManagerRef {
 
 const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({ 
   onSendRequest, 
-  defaultSettings, 
   onOpenHelp, 
   onOpenSettings, 
   onOpenWebsite, 
-  onOpenSupport,
-  activeCollectionId,
-  contextPanelMode = 'response',
-  onContextPanelModeChange,
-  isCollectionBrowseMode = false,
-  browsingCollection,
-  onCloseCollectionBrowse
+  onOpenSupport
 }, ref) => {
+  // Get state from contexts
+  const { settings } = useAppSettingsContext();
+  const {
+    activeCollectionId,
+    contextPanelMode,
+    setContextPanelMode,
+    isCollectionBrowseMode,
+    browsingCollection,
+    closeBrowseMode
+  } = useCollectionState();
+  
   // Request panel width in rem (default: 40rem = 640px)
   const [requestPanelWidth, setRequestPanelWidth] = useState<number>(40); // Default 40rem
   const [isResizing, setIsResizing] = useState(false);
@@ -173,7 +166,13 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
         params: {},
         auth: { type: 'none' },
         body: '',
-        requestSettings: { ...defaultSettings }
+        requestSettings: {
+          userAgent: settings.defaultUserAgent,
+          followRedirects: settings.defaultFollowRedirects,
+          httpVersion: settings.defaultHttpVersion,
+          timeout: settings.defaultTimeout,
+          autoSaveHistory: settings.autoSaveHistory
+        }
       },
       responseData: null,
       isLoading: false,
@@ -225,11 +224,11 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
     loadCollection();
   }, [activeCollectionId]);
 
-  const handleRunCollection = (collection: Collection) => {
+  const handleRunCollection = React.useCallback((collection: Collection) => {
     setRunningCollection(collection);
-  };
+  }, []);
 
-  const addNewTab = () => {
+  const addNewTab = React.useCallback(() => {
     const newTab: Tab = {
       id: Date.now().toString(),
       name: 'New Request',
@@ -240,7 +239,13 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
         params: {},
         auth: { type: 'none' },
         body: '',
-        requestSettings: { ...defaultSettings }
+        requestSettings: {
+          userAgent: settings.defaultUserAgent,
+          followRedirects: settings.defaultFollowRedirects,
+          httpVersion: settings.defaultHttpVersion,
+          timeout: settings.defaultTimeout,
+          autoSaveHistory: settings.autoSaveHistory
+        }
       },
       responseData: null,
       isLoading: false,
@@ -253,72 +258,80 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
         xwwwFormFields: {}
       }
     };
-    setTabs([...tabs, newTab]);
+    setTabs(prevTabs => [...prevTabs, newTab]);
     setActiveTabId(newTab.id);
-  };
+  }, [settings.defaultUserAgent, settings.defaultFollowRedirects, settings.defaultHttpVersion, settings.defaultTimeout, settings.autoSaveHistory]);
 
-  const closeTab = (tabId: string) => {
-    if (tabs.length === 1) return; // Keep at least one tab
-    
-    const newTabs = tabs.filter(tab => tab.id !== tabId);
-    setTabs(newTabs);
-    
-    // If closing active tab, switch to the first available tab
-    if (activeTabId === tabId) {
-      setActiveTabId(newTabs[0].id);
-    }
-  };
+  const closeTab = React.useCallback((tabId: string) => {
+    setTabs(prevTabs => {
+      if (prevTabs.length === 1) return prevTabs; // Keep at least one tab
+      
+      const newTabs = prevTabs.filter(tab => tab.id !== tabId);
+      
+      // If closing active tab, switch to the first available tab
+      setActiveTabId(currentActiveId => 
+        currentActiveId === tabId ? newTabs[0].id : currentActiveId
+      );
+      
+      return newTabs;
+    });
+  }, []);
 
-  const duplicateTab = (tabId: string) => {
-    const tabToDuplicate = tabs.find(t => t.id === tabId);
-    if (!tabToDuplicate) return;
+  const duplicateTab = React.useCallback((tabId: string) => {
+    setTabs(prevTabs => {
+      const tabToDuplicate = prevTabs.find(t => t.id === tabId);
+      if (!tabToDuplicate) return prevTabs;
 
-    const newTab: Tab = {
-      ...tabToDuplicate,
-      id: Date.now().toString(),
-      name: `${tabToDuplicate.name} (Copy)`,
-      bodyState: tabToDuplicate.bodyState || {
-        bodyContentType: 'none',
-        formDataFields: {},
-        xwwwFormFields: {}
-      }
-    };
-    setTabs([...tabs, newTab]);
-    setActiveTabId(newTab.id);
-  };
+      const newTab: Tab = {
+        ...tabToDuplicate,
+        id: Date.now().toString(),
+        name: `${tabToDuplicate.name} (Copy)`,
+        bodyState: tabToDuplicate.bodyState || {
+          bodyContentType: 'none',
+          formDataFields: {},
+          xwwwFormFields: {}
+        }
+      };
+      setActiveTabId(newTab.id);
+      return [...prevTabs, newTab];
+    });
+  }, []);
 
-  const renameTab = (tabId: string) => {
-    const tab = tabs.find(t => t.id === tabId);
-    if (!tab) return;
-    setRenameTabId(tabId);
-    setRenameValue(tab.name);
-  };
+  const renameTab = React.useCallback((tabId: string) => {
+    setTabs(prevTabs => {
+      const tab = prevTabs.find(t => t.id === tabId);
+      if (!tab) return prevTabs;
+      setRenameTabId(tabId);
+      setRenameValue(tab.name);
+      return prevTabs;
+    });
+  }, []);
 
-  const handleRenameSubmit = () => {
+  const handleRenameSubmit = React.useCallback(() => {
     if (!renameTabId || !renameValue.trim()) {
       setRenameTabId(null);
       return;
     }
 
-    setTabs(tabs.map(tab => 
+    setTabs(prevTabs => prevTabs.map(tab => 
       tab.id === renameTabId ? { ...tab, name: renameValue.trim() } : tab
     ));
     setRenameTabId(null);
     setRenameValue('');
-  };
+  }, [renameTabId, renameValue]);
 
-  const handleRenameCancel = () => {
+  const handleRenameCancel = React.useCallback(() => {
     setRenameTabId(null);
     setRenameValue('');
-  };
+  }, []);
 
-  const closeOtherTabs = (tabId: string) => {
+  const closeOtherTabs = React.useCallback((tabId: string) => {
     const newTabs = tabs.filter(tab => tab.id === tabId);
     setTabs(newTabs);
     setActiveTabId(tabId);
-  };
+  }, [tabs]);
 
-  const closeAllTabs = () => {
+  const closeAllTabs = React.useCallback(() => {
     const newTab: Tab = {
       id: Date.now().toString(),
       name: 'New Request',
@@ -329,7 +342,13 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
         params: {},
         auth: { type: 'none' },
         body: '',
-        requestSettings: { ...defaultSettings }
+        requestSettings: {
+          userAgent: settings.defaultUserAgent,
+          followRedirects: settings.defaultFollowRedirects,
+          httpVersion: settings.defaultHttpVersion,
+          timeout: settings.defaultTimeout,
+          autoSaveHistory: settings.autoSaveHistory
+        }
       },
       responseData: null,
       isLoading: false,
@@ -344,9 +363,9 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
     };
     setTabs([newTab]);
     setActiveTabId(newTab.id);
-  };
+  }, [settings.defaultUserAgent, settings.defaultFollowRedirects, settings.defaultHttpVersion, settings.defaultTimeout, settings.autoSaveHistory]);
 
-  const copyAsCurl = (tabId: string) => {
+  const copyAsCurl = React.useCallback((tabId: string) => {
     const tab = tabs.find(t => t.id === tabId);
     if (!tab) return;
 
@@ -365,7 +384,7 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
     import('react-hot-toast').then(({ default: toast }) => {
       toast.success('Copied as cURL');
     });
-  };
+  }, [tabs]);
 
   const updateTabRequestData = React.useCallback((tabId: string, requestData: RequestData) => {
     setTabs(prevTabs => prevTabs.map(tab => {
@@ -794,9 +813,9 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
         ));
       },
       onSaveToCollection: () => handleSaveToCollection(activeTab.id),
-      onSwitchToCollection: () => onContextPanelModeChange?.('collection')
+      onSwitchToCollection: () => setContextPanelMode('collection')
     };
-  }, [activeTab?.id, updateTabRequestData, handleSendRequest, updateEnabledParams, updateEnabledHeaders, updateEnabledFormFields, handleSaveToCollection, onContextPanelModeChange]);
+  }, [activeTab?.id, updateTabRequestData, handleSendRequest, updateEnabledParams, updateEnabledHeaders, updateEnabledFormFields, handleSaveToCollection, setContextPanelMode]);
 
   // Expose methods via ref
   useImperativeHandle(ref, () => ({

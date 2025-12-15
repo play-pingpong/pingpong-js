@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import CustomSelect from './CustomSelect';
 import { useTheme } from '../contexts/ThemeContext';
 import { usePassphrase } from '../contexts/PassphraseContext';
+import { useAppSettingsContext } from '../contexts/AppStateContext';
 import ConfirmationPopup from './ConfirmationPopup';
 import PassphraseModal from './PassphraseModal';
 import { useConfirmation } from '../hooks/useConfirmation';
@@ -15,25 +16,16 @@ import FEATURES from '../config/features';
 const SettingsPanel: React.FC = () => {
   const { mode, setMode } = useTheme();
   const { isPassphraseSet, setPassphrase, clearPassphrase } = usePassphrase();
+  const { settings, updateSettings } = useAppSettingsContext();
   const { isOpen, options, showConfirmation, hideConfirmation, handleConfirm } = useConfirmation();
-  const [autoSaveHistory, setAutoSaveHistory] = React.useState(true);
   const [showPassphraseModal, setShowPassphraseModal] = React.useState(false);
   const [passphraseMode, setPassphraseMode] = React.useState<'setup' | 'enter' | 'change'>('setup');
   const [passphraseAction, setPassphraseAction] = React.useState<((passphrase: string) => Promise<void>) | null>(null);
-  const [maxHistoryItems, setMaxHistoryItems] = React.useState(100);
-  const [defaultTimeout, setDefaultTimeout] = React.useState(30000);
-  const [showResponseTime, setShowResponseTime] = React.useState(true);
-  const [showRequestSize, setShowRequestSize] = React.useState(true);
-  const [headersViewFormat, setHeadersViewFormat] = React.useState<'list' | 'table'>('table');
-  // New default request settings
-  const [defaultUserAgent, setDefaultUserAgent] = React.useState('Mozilla/5.0 (PingPong API Client)');
-  const [defaultFollowRedirects, setDefaultFollowRedirects] = React.useState(true);
-  const [defaultHttpVersion, setDefaultHttpVersion] = React.useState<'1.1' | '2'>('1.1');
-  const [debugMode, setDebugMode] = React.useState(false);
 
+  // Apply debug mode when it changes
   React.useEffect(() => {
-    loadSettings();
-  }, []);
+    setGlobalDebugMode(settings.debugMode);
+  }, [settings.debugMode]);
 
   const handleSetupPassphrase = async (passphrase: string) => {
     await setPassphrase(passphrase);
@@ -56,54 +48,33 @@ const SettingsPanel: React.FC = () => {
     );
   };
 
-  const loadSettings = async () => {
-    try {
-      const result = await platformAPI.storage.get(['appSettings', 'themeMode']);
-      
-      // Load theme
-      if (result.themeMode) {
-        setMode(result.themeMode);
+
+
+  const handleSetupPassphrase = async (passphrase: string) => {
+    await setPassphrase(passphrase);
+    toast.success('Passphrase set successfully!');
+    setShowPassphraseModal(false);
+  };
+
+  const handleRemovePassphrase = () => {
+    showConfirmation(
+      {
+        title: 'Remove Passphrase',
+        message: 'This will decrypt all your history and store it unencrypted. Are you sure?',
+        confirmText: 'Remove Passphrase',
+        type: 'danger'
+      },
+      async () => {
+        await clearPassphrase();
+        toast.success('Passphrase removed successfully');
       }
-      
-      // Load settings (defaults/migration handled by background.ts)
-      if (result.appSettings) {
-        const s = result.appSettings;
-        setAutoSaveHistory(s.autoSaveHistory ?? true);
-        setMaxHistoryItems(s.maxHistoryItems ?? 100);
-        setDefaultTimeout(s.defaultTimeout ?? 30000);
-        setShowResponseTime(s.showResponseTime ?? true);
-        setShowRequestSize(s.showRequestSize ?? true);
-        setHeadersViewFormat(s.headersViewFormat ?? 'table');
-        setDefaultUserAgent(s.defaultUserAgent ?? 'Mozilla/5.0 (PingPong API Client)');
-        setDefaultFollowRedirects(s.defaultFollowRedirects ?? true);
-        setDefaultHttpVersion(s.defaultHttpVersion ?? '1.1');
-        setDebugMode(s.debugMode ?? false);
-      }
-    } catch (error) {
-      console.error('Failed to load settings:', error);
-    }
+    );
   };
 
   const saveSettings = async () => {
     try {
-      const settings = {
-        autoSaveHistory,
-        maxHistoryItems,
-        defaultTimeout,
-        showResponseTime,
-        showRequestSize,
-        headersViewFormat,
-        defaultUserAgent,
-        defaultFollowRedirects,
-        defaultHttpVersion,
-        debugMode
-      };
-      
-      await platformAPI.storage.set({ 
-        appSettings: settings,
-        themeMode: mode 
-      });
-      
+      // Settings are auto-saved via context, just save theme
+      await platformAPI.storage.set({ themeMode: mode });
       toast.success('Settings saved successfully!');
     } catch (error) {
       console.error('Failed to save settings:', error);
@@ -234,31 +205,25 @@ const SettingsPanel: React.FC = () => {
         type: 'warning'
       },
       async () => {
-        // Reset theme (this will trigger save through setMode)
+        // Reset theme
         setMode('dark');
         
-        // Reset other settings
-        setAutoSaveHistory(true);
-        setMaxHistoryItems(100);
-        setDefaultTimeout(30000);
-        setShowResponseTime(true);
-        setShowRequestSize(true);
-        setHeadersViewFormat('table');
+        // Reset all settings to defaults via context
+        updateSettings({
+          autoSaveHistory: true,
+          maxHistoryItems: 100,
+          defaultTimeout: 30000,
+          defaultUserAgent: 'Mozilla/5.0 (PingPong API Client)',
+          defaultFollowRedirects: true,
+          defaultHttpVersion: '1.1',
+          showResponseTime: true,
+          showRequestSize: true,
+          headersViewFormat: 'table',
+          debugMode: false,
+        });
         
-        // Save the reset settings
         try {
-          const settings = {
-            autoSaveHistory: true,
-            maxHistoryItems: 100,
-            defaultTimeout: 30000,
-            showResponseTime: true,
-            showRequestSize: true,
-            headersViewFormat: 'table' as 'list' | 'table'
-          };
-          await platformAPI.storage.set({ 
-            appSettings: settings,
-            themeMode: 'dark'
-          });
+          await platformAPI.storage.set({ themeMode: 'dark' });
           toast.success('Settings reset to defaults!');
         } catch (error) {
           console.error('Failed to reset settings:', error);
@@ -437,8 +402,8 @@ const SettingsPanel: React.FC = () => {
                 Headers View Format
               </label>
               <CustomSelect
-                value={headersViewFormat}
-                onChange={(value) => setHeadersViewFormat(value as 'list' | 'table')}
+                value={settings.headersViewFormat}
+                onChange={(value) => updateSettings({ headersViewFormat: value as 'list' | 'table' })}
                 options={[
                   { value: 'list', label: '📋 List View' },
                   { value: 'table', label: '📊 Table View' }
@@ -462,8 +427,8 @@ const SettingsPanel: React.FC = () => {
               <label className="switch">
                 <input
                   type="checkbox"
-                  checked={showResponseTime}
-                  onChange={(e) => setShowResponseTime(e.target.checked)}
+                  checked={settings.showResponseTime}
+                  onChange={(e) => updateSettings({ showResponseTime: e.target.checked })}
                 />
                 <span className="slider"></span>
               </label>
@@ -481,8 +446,8 @@ const SettingsPanel: React.FC = () => {
               <label className="switch">
                 <input
                   type="checkbox"
-                  checked={showRequestSize}
-                  onChange={(e) => setShowRequestSize(e.target.checked)}
+                  checked={settings.showRequestSize}
+                  onChange={(e) => updateSettings({ showRequestSize: e.target.checked })}
                 />
                 <span className="slider"></span>
               </label>
@@ -598,24 +563,12 @@ const SettingsPanel: React.FC = () => {
             </div>
             <input
               type="checkbox"
-              checked={debugMode}
-              onChange={async (e) => {
+              checked={settings.debugMode}
+              onChange={(e) => {
                 const newValue = e.target.checked;
-                setDebugMode(newValue);
-                // Auto-save debug mode immediately
-                try {
-                  const result = await platformAPI.storage.get('appSettings');
-                  const settings = result.appSettings || {};
-                  await platformAPI.storage.set({ 
-                    appSettings: { ...settings, debugMode: newValue } 
-                  });
-                  // Update global debug flag
-                  setGlobalDebugMode(newValue);
-                  toast.success(`Debug mode ${newValue ? 'enabled' : 'disabled'}`);
-                } catch (error) {
-                  console.error('Failed to save debug mode:', error);
-                  toast.error('Failed to save debug mode');
-                }
+                updateSettings({ debugMode: newValue });
+                setGlobalDebugMode(newValue);
+                toast.success(`Debug mode ${newValue ? 'enabled' : 'disabled'}`);
               }}
               className="w-4 h-4 rounded cursor-pointer"
               style={{ accentColor: 'var(--accent-color)' }}

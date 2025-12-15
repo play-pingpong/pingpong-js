@@ -3,6 +3,8 @@ import { Search, Trash2, Clock, Folder, Copy, FileText, Download, Globe, Layers 
 import { RequestData } from '../pages/App';
 import ContextMenu, { ContextMenuItem } from './ContextMenu';
 import { usePassphrase } from '../contexts/PassphraseContext';
+import { useEnvironmentsContext } from '../contexts/AppStateContext';
+import { useCollectionState } from '../contexts/CollectionContext';
 import { decryptData } from '../utils/encryption';
 import { SavedRequest, Collection } from 'pingpong-core';
 import CollectionsPanel from './CollectionsPanel';
@@ -28,68 +30,36 @@ interface RequestHistory {
 
 interface SidebarHistoryProps {
   onLoadRequest: (request: RequestData, response: RequestHistory['response'], collectionId?: string, requestId?: string, requestName?: string) => void;
-  activeEnvironment?: string;
-  environments?: Array<{ name: string; variables: any[] }>;
-  onEnvironmentSwitch?: (envName: string) => void;
   onOpenEnvironmentManager?: () => void;
-  sidebarMode?: 'history' | 'collections';
-  onSidebarModeChange?: (mode: 'history' | 'collections') => void;
   onOpenCollection?: (collection: any) => void;
   hasUnsavedChanges?: boolean;
 }
 
 const SidebarHistory: React.FC<SidebarHistoryProps> = ({ 
   onLoadRequest,
-  activeEnvironment: propActiveEnvironment,
-  environments: propEnvironments,
-  onEnvironmentSwitch,
   onOpenEnvironmentManager,
-  sidebarMode: propSidebarMode,
-  onSidebarModeChange,
   onOpenCollection,
   hasUnsavedChanges = false
 }) => {
+  const { environments, activeEnvironment, setActiveEnvironment } = useEnvironmentsContext();
+  const { sidebarMode, setSidebarMode } = useCollectionState();
   const { isOpen, options, showConfirmation, hideConfirmation, handleConfirm } = useConfirmation();
   const [history, setHistory] = React.useState<RequestHistory[]>([]);
   const [searchTerm, setSearchTerm] = React.useState('');
   const [selectedId, setSelectedId] = React.useState<string | null>(null);
   const [expandedGroups, setExpandedGroups] = React.useState<Set<string>>(new Set());
-  const [sidebarMode, setSidebarMode] = React.useState<'history' | 'collections'>(propSidebarMode || 'history');
   const [viewingCollection, setViewingCollection] = React.useState<Collection | null>(null);
   const [runningCollection, setRunningCollection] = React.useState<Collection | null>(null);
-  const [environments, setEnvironments] = React.useState<Array<{ name: string; variables: any[] }>>([]);
-  const [activeEnvironment, setActiveEnvironment] = React.useState('default');
   const { currentPassphrase, isPassphraseSet } = usePassphrase();
   const [contextMenu, setContextMenu] = React.useState<{ x: number; y: number; item: RequestHistory } | null>(null);
 
-  // Sync with prop changes
-  React.useEffect(() => {
-    if (propSidebarMode !== undefined) {
-      setSidebarMode(propSidebarMode);
-    }
-  }, [propSidebarMode]);
-
   React.useEffect(() => {
     loadHistory();
-    if (!propEnvironments) {
-      loadEnvironments();
-    } else {
-      setEnvironments(propEnvironments);
-    }
-    if (propActiveEnvironment) {
-      setActiveEnvironment(propActiveEnvironment);
-    }
     
     // Listen for storage changes
     const handleStorageChange = (changes: Record<string, { oldValue?: any; newValue?: any }>) => {
       if (changes.history) {
         setHistory(changes.history.newValue || []);
-      }
-      if (changes.environments && !propEnvironments) {
-        setEnvironments(changes.environments.newValue || []);
-      }
-      if (changes.activeEnvironment && !propActiveEnvironment) {
-        setActiveEnvironment(changes.activeEnvironment.newValue || 'default');
       }
     };
     
@@ -104,7 +74,7 @@ const SidebarHistory: React.FC<SidebarHistoryProps> = ({
       removeListener();
       clearInterval(intervalId);
     };
-  }, [propEnvironments, propActiveEnvironment]);
+  }, []);
 
   const handleEnvironmentSwitch = async (envName: string) => {
     setActiveEnvironment(envName);

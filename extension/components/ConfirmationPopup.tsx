@@ -12,7 +12,7 @@ interface ConfirmationPopupProps {
   type?: 'danger' | 'warning' | 'info';
 }
 
-const ConfirmationPopup: React.FC<ConfirmationPopupProps> = ({
+const ConfirmationPopup: React.FC<ConfirmationPopupProps> = React.memo(({
   isOpen,
   onClose,
   onConfirm,
@@ -117,6 +117,6 @@ const ConfirmationPopup: React.FC<ConfirmationPopupProps> = ({
       </div>
     </div>
   );
-};
+});
 
 export default ConfirmationPopup;

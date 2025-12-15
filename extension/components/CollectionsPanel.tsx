@@ -475,8 +475,15 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
   };
 
   // Filter out hidden collections and apply search/filter
-  const visibleCollections = collections.filter((c) => !c.isHidden && filterCollection(c));
-  const hiddenCollections = collections.filter((c) => c.isHidden);
+  const visibleCollections = React.useMemo(() => 
+    collections.filter((c) => !c.isHidden && filterCollection(c)),
+    [collections, searchTerm, methodFilter]
+  );
+  
+  const hiddenCollections = React.useMemo(() => 
+    collections.filter((c) => c.isHidden),
+    [collections]
+  );
 
   const restoreCollection = async (id: string) => {
     const updated = collections.map((c) => 

@@ -8,6 +8,7 @@ import { json } from '@codemirror/lang-json';
 import { oneDark } from '@codemirror/theme-one-dark';
 import { EditorView } from '@codemirror/view';
 import { useTheme } from '../contexts/ThemeContext';
+import { useAppSettingsContext } from '../contexts/AppStateContext';
 import { generateTipSet, getCategoryIcon, getCategoryLabel, TipSet } from '../utils/tips';
 
 interface ResponsePanelProps {
@@ -20,7 +21,7 @@ interface ResponsePanelProps {
 const ResponsePanel: React.FC<ResponsePanelProps> = React.memo(({ responseData, isLoading, showCollectionTab, onSwitchToCollection }) => {
   const [activeTab, setActiveTab] = React.useState<'body' | 'headers' | 'assertions' | 'collection'>('body');
   const [bodyFormat, setBodyFormat] = React.useState<'formatted' | 'raw'>('formatted');
-  const [headersViewFormat, setHeadersViewFormat] = React.useState<'list' | 'table'>('list');
+  const { settings, updateSettings } = useAppSettingsContext();
   const [jsonPathFilter, setJsonPathFilter] = React.useState('');
   const [jsonPathError, setJsonPathError] = React.useState('');
   const [showFilter, setShowFilter] = React.useState(false);
@@ -39,21 +40,6 @@ const ResponsePanel: React.FC<ResponsePanelProps> = React.memo(({ responseData, 
   const [isFading, setIsFading] = React.useState(false);
   const userInteractingRef = React.useRef(false);
   const autoRotateTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
-
-  React.useEffect(() => {
-    // Load headers view format from settings
-    const loadHeadersViewFormat = async () => {
-      try {
-        const result = await platformAPI.storage.get('appSettings');
-        if (result.appSettings?.headersViewFormat) {
-          setHeadersViewFormat(result.appSettings.headersViewFormat);
-        }
-      } catch (error) {
-        console.error('Failed to load headers view format:', error);
-      }
-    };
-    loadHeadersViewFormat();
-  }, []);
 
   const getStatusColor = (status: number) => {
     if (status >= 200 && status < 300) return 'status-success';
@@ -117,7 +103,16 @@ const ResponsePanel: React.FC<ResponsePanelProps> = React.memo(({ responseData, 
     }
   };
 
-  // Memoize CodeMirror extensions to prevent recreation on every render
+  // Memoize formatted body to avoid recomputing on every render
+  const formattedBody = React.useMemo(() => {
+    if (!responseData?.body) return '';
+    return formatBody(responseData.body);
+  }, [responseData?.body, bodyFormat, jsonPathFilter]);
+  
+  // Memoize isJson check
+  const isJson = React.useMemo(() => {
+    return responseData ? isJsonResponse(responseData) : false;
+  }, [responseData?.body]);
   const editorExtensions = React.useMemo(() => {
     const exts = [
       EditorView.theme({
@@ -201,7 +196,7 @@ const ResponsePanel: React.FC<ResponsePanelProps> = React.memo(({ responseData, 
   }, [responseData, isLoading, lastHeroId]);
 
   // Handle manual tip refresh
-  const handleRefreshTips = () => {
+  const handleRefreshTips = React.useCallback(() => {
     userInteractingRef.current = true;
     setIsFading(true);
     setTimeout(() => {
@@ -214,7 +209,7 @@ const ResponsePanel: React.FC<ResponsePanelProps> = React.memo(({ responseData, 
         userInteractingRef.current = false;
       }, 1000);
     }, 200);
-  };
+  }, [lastHeroId]);
 
   if (!responseData) {
     return (
@@ -580,20 +575,20 @@ const ResponsePanel: React.FC<ResponsePanelProps> = React.memo(({ responseData, 
                   {/* <h3 className="text-sm font-medium" style={{ color: 'var(--text-secondary)' }}>Response Headers</h3> */}
                   <div className="flex gap-2">
                     <button
-                      onClick={() => setHeadersViewFormat('table')}
+                      onClick={() => updateSettings({ headersViewFormat: 'table' })}
                       className={`px-2 py-1 text-xs rounded transition-colors ${
-                        headersViewFormat === 'table' ? 'bg-primary-600 text-white' : 'text-gray-300'
+                        settings.headersViewFormat === 'table' ? 'bg-primary-600 text-white' : 'text-gray-300'
                       }`}
-                      style={headersViewFormat !== 'table' ? { backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-primary)' } : undefined}
+                      style={settings.headersViewFormat !== 'table' ? { backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-primary)' } : undefined}
                     >
                       Table
                     </button>
                     <button
-                      onClick={() => setHeadersViewFormat('list')}
+                      onClick={() => updateSettings({ headersViewFormat: 'list' })}
                       className={`px-2 py-1 text-xs rounded transition-colors ${
-                        headersViewFormat === 'list' ? 'bg-primary-600 text-white' : 'text-gray-300'
+                        settings.headersViewFormat === 'list' ? 'bg-primary-600 text-white' : 'text-gray-300'
                       }`}
-                      style={headersViewFormat !== 'list' ? { backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-primary)' } : undefined}
+                      style={settings.headersViewFormat !== 'list' ? { backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-primary)' } : undefined}
                     >
                       List
                     </button>
@@ -603,7 +598,7 @@ const ResponsePanel: React.FC<ResponsePanelProps> = React.memo(({ responseData, 
               </div>
               {!responseData.headers || Object.entries(responseData.headers).length === 0 ? (
                 <p style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>No headers</p>
-              ) : headersViewFormat === 'list' ? (
+              ) : settings.headersViewFormat === 'list' ? (
                 // List View
                 <div className="space-y-3 p-2">
                   {(responseData.headers ? Object.entries(responseData.headers) : []).map(([key, value]) => (
