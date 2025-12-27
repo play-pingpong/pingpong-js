@@ -25,13 +25,18 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node-version }}
-          cache: 'npm'
+          cache: 'pnpm'
+      
+      - name: Install pnpm
+        uses: pnpm/action-setup@v3
+        with:
+          version: 8
       
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
       
       - name: Build Core
-        run: npm run build:core
+        run: pnpm run build:core
       
       - name: Test Core
         run: |
@@ -42,7 +47,7 @@ jobs:
       - name: Check package size
         run: |
           cd packages/core
-          npm pack --dry-run
+          pnpm pack --dry-run
 
   # Test @pingpong/fetch
   test-fetch:
@@ -61,16 +66,21 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node-version }}
-          cache: 'npm'
+          cache: 'pnpm'
+      
+      - name: Install pnpm
+        uses: pnpm/action-setup@v3
+        with:
+          version: 8
       
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
       
       - name: Build Core (dependency)
-        run: npm run build:core
+        run: pnpm run build:core
       
       - name: Build Fetch
-        run: npm run build:fetch
+        run: pnpm run build:fetch
       
       - name: Test Fetch
         run: |
@@ -88,7 +98,7 @@ jobs:
       - name: Check package size
         run: |
           cd packages/fetch
-          npm pack --dry-run
+          pnpm pack --dry-run
 
   # Test @pingpong/cli
   test-cli:
@@ -108,19 +118,24 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node-version }}
-          cache: 'npm'
+          cache: 'pnpm'
+      
+      - name: Install pnpm
+        uses: pnpm/action-setup@v3
+        with:
+          version: 8
       
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
       
       - name: Build Core (dependency)
-        run: npm run build:core
+        run: pnpm run build:core
       
       - name: Build Fetch (dependency)
-        run: npm run build:fetch
+        run: pnpm run build:fetch
       
       - name: Build CLI
-        run: npm run build:cli
+        run: pnpm run build:cli
       
       - name: Test CLI version
         run: |
@@ -145,7 +160,7 @@ jobs:
       - name: Check package size
         run: |
           cd packages/cli
-          npm pack --dry-run
+          pnpm pack --dry-run
 
   # Test Browser Extension
   test-extension:
@@ -165,25 +180,30 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node-version }}
-          cache: 'npm'
+          cache: 'pnpm'
+      
+      - name: Install pnpm
+        uses: pnpm/action-setup@v3
+        with:
+          version: 8
       
       - name: Install root dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
       
       - name: Build dependencies
         run: |
-          npm run build:core
-          npm run build:fetch
+          pnpm run build:core
+          pnpm run build:fetch
       
       - name: Type check Extension
-        run: npm run type-check
+        run: pnpm run type-check
         continue-on-error: true
       
       - name: Create builds directory
         run: mkdir -p builds/${{ matrix.target }}
       
       - name: Build Extension (${{ matrix.target }})
-        run: npm run build:${{ matrix.target }}
+        run: pnpm run build:${{ matrix.target }}
       
       - name: Check build output
         run: |
@@ -230,10 +250,15 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20.x
-          cache: 'npm'
+          cache: 'pnpm'
+      
+      - name: Install pnpm
+        uses: pnpm/action-setup@v3
+        with:
+          version: 8
       
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
       
       - name: Check for linting errors
         run: |
@@ -254,14 +279,19 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20.x
-          cache: 'npm'
+          cache: 'pnpm'
       
-      - name: Run npm audit
-        run: npm audit --audit-level=moderate
+      - name: Install pnpm
+        uses: pnpm/action-setup@v3
+        with:
+          version: 8
+      
+      - name: Run pnpm audit
+        run: pnpm audit --audit-level=moderate
         continue-on-error: true
       
       - name: Check for high severity vulnerabilities
-        run: npm audit --audit-level=high
+        run: pnpm audit --audit-level=high
         continue-on-error: true
 
   # Upload build artifacts
@@ -279,18 +309,23 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20.x
-          cache: 'npm'
+          cache: 'pnpm'
+      
+      - name: Install pnpm
+        uses: pnpm/action-setup@v3
+        with:
+          version: 8
       
       - name: Install root dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
       
       - name: Build all packages
         run: |
-          npm run build:core
-          npm run build:fetch
-          npm run build:cli
-          npm run build:chrome
-          npm run build:firefox
+          pnpm run build:core
+          pnpm run build:fetch
+          pnpm run build:cli
+          pnpm run build:chrome
+          pnpm run build:firefox
       
       - name: Upload Core artifacts
         uses: actions/upload-artifact@v4
