@@ -33,23 +33,6 @@ const SettingsPanel: React.FC = () => {
     setShowPassphraseModal(false);
   };
 
-  const handleRemovePassphrase = () => {
-    showConfirmation(
-      {
-        title: 'Remove Passphrase',
-        message: 'This will decrypt all your history and store it unencrypted. Are you sure?',
-        confirmText: 'Remove Passphrase',
-        type: 'danger'
-      },
-      async () => {
-        await clearPassphrase();
-        toast.success('Passphrase removed!');
-      }
-    );
-  };
-
-
-
   const handleSetupPassphrase = async (passphrase: string) => {
     await setPassphrase(passphrase);
     toast.success('Passphrase set successfully!');
