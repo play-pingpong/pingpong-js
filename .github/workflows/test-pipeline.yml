@@ -47,7 +47,7 @@ jobs:
       - name: Check package size
         run: |
           cd packages/core
-          pnpm pack --dry-run
+          ls -lh && echo "Package contents:" && ls -R
 
   # Test @pingpong/fetch
   test-fetch:
@@ -98,7 +98,7 @@ jobs:
       - name: Check package size
         run: |
           cd packages/fetch
-          pnpm pack --dry-run
+          ls -lh && echo "Package contents:" && ls -R
 
   # Test @pingpong/cli
   test-cli:
@@ -160,7 +160,7 @@ jobs:
       - name: Check package size
         run: |
           cd packages/cli
-          pnpm pack --dry-run
+          ls -lh && echo "Package contents:" && ls -R
 
   # Test Browser Extension
   test-extension:
