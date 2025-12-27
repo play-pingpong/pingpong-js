@@ -17,8 +17,7 @@ A lightweight, universal HTTP client that automatically detects your environment
 - 📦 **Small** - Minimal dependencies (~5-6KB gzipped), tree-shakeable, optimized
 - 🎯 **Type-Safe** - Full TypeScript support with type inference
 - � **Query Parameters** - Built-in query param support at client and request level (v1.2.0)
-- 📋 **Case-Insensitive Headers** - RFC 2616 compliant header access (v1.2.0)
-- 🔁 **Retry Logic** - Built-in retry with exponential backoff
+- 📋 **Case-Insensitive Headers** - RFC 2616 compliant header access (v1.2.0)- 🍪 **Credentials Control** - Control cookie sending with `credentials` option (Browser)- 🔁 **Retry Logic** - Built-in retry with exponential backoff
 - 📄 **Response Methods** - Chainable methods: `.json()`, `.text()`, `.raw()`, `.ok()`, `.isError()`, `.getHeader()`
 - 📡 **Streaming** - Support for streaming large files and responses
 - 🛠️ **Convenience Methods** - `.get()`, `.post()`, `.put()`, `.delete()`, `.patch()`, `.head()`, `.options()`
@@ -134,6 +133,7 @@ Check out the [examples](./examples) directory for complete working examples of 
 - **[Timeout](./examples/timeout.js)** - Configure timeouts
 - **[Abort Signal](./examples/abort-signal.js)** - Cancel requests
 - **[Proxy Support](./examples/proxy.js)** - Route through proxy
+- **[Credentials](./examples/credentials-example.js)** - Cookie control (Browser)
 
 ### Browser Examples
 - **[Browser Usage](./examples/browser-fetch.html)** - Interactive browser example
@@ -162,6 +162,7 @@ const client = new HttpClient(options?: HttpClientOptions);
 | `proxy` | `string` | `undefined` | HTTP proxy URL (Node.js only) |
 | `followRedirects` | `boolean` | `true` | Automatically follow redirects |
 | `maxRedirects` | `number` | `10` | Maximum number of redirects to follow |
+| `credentials` | `'omit' \| 'same-origin' \| 'include'` | `undefined` | Controls cookie sending behavior (Browser only) |
 | `retries` | `number` | `0` | Default number of retry attempts |
 | `retryDelay` | `number` | `1000` | Default delay between retries (ms, uses exponential backoff) |
 | `retryCondition` | `(response: HttpResponse) => boolean` | See below | Function to determine if request should be retried |
@@ -346,6 +347,7 @@ interface HttpRequest {
   proxy?: string;                  // Proxy URL (Node.js only)
   followRedirects?: boolean;       // Follow redirects
   maxRedirects?: number;           // Max redirects to follow
+  credentials?: 'omit' | 'same-origin' | 'include';  // Cookie behavior (Browser)
   retries?: number;                // Retry attempts
   retryDelay?: number;             // Retry delay (ms)
   validateStatus?: (status: number) => boolean;  // Status validation
@@ -399,6 +401,7 @@ interface RequestOptions {
   proxy?: string;                 // Node.js only
   followRedirects?: boolean;
   maxRedirects?: number;
+  credentials?: 'omit' | 'same-origin' | 'include';  // Cookie behavior (Browser)
   retries?: number;
   retryDelay?: number;
   retryCondition?: (response: HttpResponse) => boolean;
@@ -662,6 +665,43 @@ if (contentType?.includes('json')) {
 - Works with any casing variation
 - Clean, predictable API
 
+### Credentials and Cookie Control (Browser)
+
+```typescript
+import { HttpClient } from 'pingpong-fetch';
+
+// Control cookie sending behavior
+const client = new HttpClient({
+  credentials: 'include'  // Send cookies with all requests, even cross-origin
+});
+
+// Make authenticated requests with cookies
+const response = await client.get('https://api.example.com/user/profile');
+
+// Override per-request
+const publicData = await client.get('https://api.example.com/public', {
+  credentials: 'omit'  // Don't send cookies for this request
+});
+
+// Same-origin only (default browser behavior)
+const sameOrigin = await client.get('https://api.example.com/data', {
+  credentials: 'same-origin'  // Only send cookies for same-origin requests
+});
+```
+
+**Credentials Options:**
+- `'omit'` - Never send cookies
+- `'same-origin'` - Send cookies only for same-origin requests (browser default)
+- `'include'` - Always send cookies, even for CORS/cross-origin requests
+
+**Benefits:**
+- Control cookie behavior explicitly
+- Follows Fetch API standard
+- Works seamlessly with authentication flows
+- Per-request override capability
+
+**Note:** This option only works in browsers. Node.js requests should manage cookies manually using headers.
+
 ### Base URL and Headers
 
 ```typescript
@@ -869,6 +909,7 @@ resolve: {
 | Streaming | ✅ | ✅ |
 | Retry Logic | ✅ | ✅ |
 | JSON Parsing | ✅ | ✅ |
+| Credentials | ❌ | ✅ |
 
 ## 🤝 Contributing
 

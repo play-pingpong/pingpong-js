@@ -5,6 +5,58 @@ All notable changes to pingpong-fetch will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **Credentials Control (Browser)** 🍪
+  - Added `credentials` option to `HttpClientOptions` for client-level cookie control
+  - Added `credentials` option to `RequestOptions` for per-request override
+  - Support for three modes: `'omit'`, `'same-origin'`, `'include'`
+  - Follows Fetch API standard for cookie sending behavior
+  - Examples:
+    ```typescript
+    // Client-level credentials (applies to all requests)
+    const client = new HttpClient({
+      credentials: 'include'  // Send cookies with all requests
+    });
+
+    // Per-request override
+    await client.get('/public', {
+      credentials: 'omit'  // Don't send cookies for this request
+    });
+
+    // Same-origin only (browser default)
+    await client.get('/api/data', {
+      credentials: 'same-origin'
+    });
+    ```
+  - **Options:**
+    - `'omit'` - Never send cookies
+    - `'same-origin'` - Send cookies only for same-origin requests (browser default)
+    - `'include'` - Always send cookies, even for CORS/cross-origin requests
+  - **Note:** This option only works in browsers. Node.js requests should manage cookies manually using headers.
+
+### Changed
+- **Type System**: Updated core types in `pingpong-core` to include `credentials` field
+  - Added to `HttpRequest`, `HttpClientOptions`, and `RequestOptions` interfaces
+  - Added to `http-types.ts` for proper type exports
+- **Browser Implementation**: Updated `BrowserHttpClient` to pass credentials to fetch API
+  - Merges credentials from request, options, and client config (request takes precedence)
+
+### Documentation
+- Updated README with credentials section and examples
+- Added credentials example to examples suite (`credentials-example.js`)
+- Added interactive credentials demo to browser example HTML
+- Updated examples README to include credentials in feature table
+- Added credentials to features comparison table (Browser only)
+
+### Verified
+- ✅ Credentials option works at both client and request level
+- ✅ Per-request credentials override client-level settings
+- ✅ All three credential modes supported
+- ✅ Browser example demonstrates all options
+- ✅ Full backwards compatibility maintained (optional parameter)
+
 ## [1.2.0] - 2025-12-12
 
 ### Added

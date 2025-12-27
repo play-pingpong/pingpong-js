@@ -11,7 +11,7 @@ cd packages/fetch
 node examples/index.js
 ```
 
-This will execute all 19 examples sequentially with colored output showing:
+This will execute all 20 examples sequentially with colored output showing:
 - ✅ Success/failure status
 - 📊 Response details
 - ⏱️ Execution time
@@ -43,6 +43,7 @@ This will execute all 19 examples sequentially with colored output showing:
 - **[timeout.js](./timeout.js)** - Request and client timeouts
 - **[abort-signal.js](./abort-signal.js)** - Cancel requests with AbortSignal
 - **[redirect-handling.js](./redirect-handling.js)** - Follow and configure redirects
+- **[credentials-example.js](./credentials-example.js)** - Cookie control with credentials (Browser)
 - **[proxy.js](./proxy.js)** - HTTP proxy support (Node.js)
 
 ### Streaming
@@ -106,6 +107,7 @@ console.log(response.json());
 | Error Handling | error-handling.js | Intermediate |
 | Retry Logic | retry-logic.js | Intermediate |
 | Timeout | timeout.js | Intermediate |
+| Credentials | credentials-example.js | Intermediate |
 | Abort Signal | abort-signal.js | Advanced |
 | Streaming | stream-response.js | Advanced |
 | Proxy | proxy.js | Advanced |

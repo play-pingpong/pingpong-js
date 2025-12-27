@@ -21,6 +21,7 @@ export class BrowserHttpClient implements IHttpClient {
       timeout: req.timeout ?? options?.timeout,
       signal: req.signal ?? options?.signal,
       proxy: req.proxy ?? options?.proxy,
+      credentials: req.credentials ?? options?.credentials,
     };
     
     // Warn about unsupported options
@@ -34,6 +35,7 @@ export class BrowserHttpClient implements IHttpClient {
       body: req.body as BodyInit,
       redirect: (req.followRedirects !== false && options?.followRedirects !== false) ? 'follow' : 'manual',
       signal: mergedOptions.signal,
+      credentials: mergedOptions.credentials,
     };
     
     // Handle timeout with AbortController
@@ -132,6 +134,7 @@ export class BrowserHttpClient implements IHttpClient {
       timeout: req.timeout ?? options?.timeout,
       signal: req.signal ?? options?.signal,
       proxy: req.proxy ?? options?.proxy,
+      credentials: req.credentials ?? options?.credentials,
     };
     
     // Warn about unsupported options
@@ -145,6 +148,7 @@ export class BrowserHttpClient implements IHttpClient {
       body: req.body as BodyInit,
       redirect: (req.followRedirects !== false && options?.followRedirects !== false) ? 'follow' : 'manual',
       signal: mergedOptions.signal,
+      credentials: mergedOptions.credentials,
     };
     
     // Handle timeout with AbortController

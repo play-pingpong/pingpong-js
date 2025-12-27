@@ -43,8 +43,8 @@
   ],
   "author": "Devendra Pratap <dps.manit@gmail.com>",
   "license": "MIT",
-  "dependencies": {},
   "devDependencies": {
+    "@types/node": "^25.0.3",
     "typescript": "^5.4.5"
   },
   "engines": {

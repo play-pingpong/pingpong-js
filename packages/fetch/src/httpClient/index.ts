@@ -60,6 +60,7 @@ export class HttpClient {
       proxy: request.proxy ?? this.config.proxy,
       followRedirects: request.followRedirects ?? this.config.followRedirects,
       maxRedirects: request.maxRedirects ?? this.config.maxRedirects,
+      credentials: request.credentials ?? this.config.credentials,
     };
 
     // Merge RequestOptions: options parameter takes precedence over client config
@@ -69,6 +70,7 @@ export class HttpClient {
       proxy: options?.proxy ?? this.config.proxy,
       followRedirects: options?.followRedirects ?? this.config.followRedirects,
       maxRedirects: options?.maxRedirects ?? this.config.maxRedirects,
+      credentials: options?.credentials ?? this.config.credentials,
       retries: request.retries ?? options?.retries ?? this.config.retries,
       retryDelay: request.retryDelay ?? options?.retryDelay ?? this.config.retryDelay,
       retryCondition: options?.retryCondition ?? (request.validateStatus ? (response: any) => !request.validateStatus!(response.status) : this.config.retryCondition),
@@ -115,6 +117,7 @@ export class HttpClient {
       proxy: request.proxy ?? this.config.proxy,
       followRedirects: request.followRedirects ?? this.config.followRedirects,
       maxRedirects: request.maxRedirects ?? this.config.maxRedirects,
+      credentials: request.credentials ?? this.config.credentials,
     };
 
     const mergedOptions: RequestOptions = {
@@ -122,6 +125,7 @@ export class HttpClient {
       proxy: options?.proxy ?? this.config.proxy,
       followRedirects: options?.followRedirects ?? this.config.followRedirects,
       maxRedirects: options?.maxRedirects ?? this.config.maxRedirects,
+      credentials: options?.credentials ?? this.config.credentials,
       headers: {
         ...this.config.headers,
         ...options?.headers,

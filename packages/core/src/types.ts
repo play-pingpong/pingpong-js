@@ -21,6 +21,7 @@ export interface HttpRequest {
   retries?: number;
   retryDelay?: number;
   validateStatus?: (status: number) => boolean;
+  credentials?: 'omit' | 'same-origin' | 'include'; // Browser only: controls cookie sending
 }
 
 export interface HttpClientOptions {
@@ -32,6 +33,7 @@ export interface HttpClientOptions {
   validateStatus?: (status: number) => boolean;
   followRedirects?: boolean;
   maxRedirects?: number;
+  credentials?: 'omit' | 'same-origin' | 'include'; // Browser only: controls cookie sending
 }
 
 export interface RequestOptions {
@@ -41,6 +43,7 @@ export interface RequestOptions {
   proxy?: string; // Node.js only
   followRedirects?: boolean;
   maxRedirects?: number;
+  credentials?: 'omit' | 'same-origin' | 'include'; // Browser only: controls cookie sending
 }
 
 export interface HttpResponse {

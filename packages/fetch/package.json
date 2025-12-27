@@ -51,7 +51,7 @@
   "author": "Devendra Pratap <dps.manit@gmail.com>",
   "license": "MIT",
   "dependencies": {
-    "pingpong-core": "^1.1.0",
+    "pingpong-core": "workspace:*",
     "undici": "^7.16.0"
   },
   "devDependencies": {

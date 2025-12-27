@@ -22,6 +22,7 @@ export interface HttpRequest {
   retries?: number;
   retryDelay?: number;
   validateStatus?: (status: number) => boolean;
+  credentials?: 'omit' | 'same-origin' | 'include'; // Browser only: controls cookie sending
 }
 
 export interface RetryOptions {
@@ -42,6 +43,7 @@ export interface HttpClientOptions {
   retries?: number; // Default retry attempts for all requests
   retryDelay?: number; // Default retry delay in ms
   retryCondition?: (response: HttpResponse) => boolean; // Default retry condition
+  credentials?: 'omit' | 'same-origin' | 'include'; // Browser only: controls cookie sending
 }
 
 export interface RequestOptions {
@@ -55,6 +57,7 @@ export interface RequestOptions {
   retries?: number; // Override retry attempts for this request
   retryDelay?: number; // Override retry delay for this request
   retryCondition?: (response: HttpResponse) => boolean; // Override retry condition for this request
+  credentials?: 'omit' | 'same-origin' | 'include'; // Browser only: controls cookie sending
 }
 
 export interface HttpResponseBase {

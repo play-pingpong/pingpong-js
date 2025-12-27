@@ -108,6 +108,7 @@
     <div class="button-group">
       <button onclick="getRequest()">GET Request</button>
       <button onclick="postRequest()">POST Request</button>
+      <button onclick="credentialsRequest()">Credentials Example</button>
       <button onclick="errorRequest()">Error Handling</button>
       <button onclick="clearOutput()">Clear Output</button>
     </div>
@@ -174,6 +175,36 @@
         }
       } catch (error) {
         log(`Network Error: ${error.message}`, 'error');
+      }
+    };
+
+    window.credentialsRequest = async () => {
+      log('🍪 Credentials Example...');
+      log('Creating client with credentials: "include"');
+      
+      // Client with credentials set to include (sends cookies)
+      const authClient = new HttpClient({
+        baseURL: 'https://api.mockly.codes',
+        credentials: 'include'  // Send cookies with all requests
+      });
+
+      try {
+        const response = await authClient.get('/users/me');
+        log(`Status: ${response.status}`);
+        log(`Cookies will be sent automatically`, 'info');
+        
+        // Override per-request
+        const publicResponse = await authClient.get('/public', {
+          credentials: 'omit'  // Don't send cookies for this request
+        });
+        log(`Public request: credentials omitted`, 'success');
+        
+        log('\\nCredentials options:', 'info');
+        log('- "omit": Never send cookies');
+        log('- "same-origin": Send cookies only for same-origin');
+        log('- "include": Always send cookies (even CORS)');
+      } catch (error) {
+        log(`Error: ${error.message}`, 'error');
       }
     };
 

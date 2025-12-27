@@ -343,7 +343,27 @@ ${colors.reset}`);
   await delay(300);
 
   try {
-    log.section('15. Redirect Handling');
+    log.section('15. Credentials Control (Browser only)');
+    const client = new HttpClient({
+      baseURL: 'https://api.mockly.codes',
+      credentials: 'include'  // Send cookies with all requests
+    });
+    
+    const response = await client.get('/users/me');
+    log.success('Credentials option configured');
+    log.result(`Status: ${response.status}`);
+    log.result(`Credentials: 'include' (sends cookies)`);
+    log.info('Note: This option only works in browsers');
+    successCount++;
+  } catch (error) {
+    log.error(`Credentials example failed: ${error.message}`);
+    failCount++;
+  }
+
+  await delay(300);
+
+  try {
+    log.section('16. Redirect Handling');
     const client = new HttpClient({
       redirect: 'follow',
       maxRedirects: 5,
@@ -363,7 +383,7 @@ ${colors.reset}`);
   // ==================== ENVIRONMENT DETECTION ====================
 
   try {
-    log.section('16. Environment Detection');
+    log.section('17. Environment Detection');
     const client = new HttpClient();
     log.success('Client created successfully');
     
@@ -384,7 +404,7 @@ ${colors.reset}`);
   // ==================== MOCKLY API FEATURES ====================
 
   try {
-    log.section('17. Mockly API - Pagination');
+    log.section('18. Mockly API - Pagination');
     const client = new HttpClient({ baseURL: 'https://api.mockly.codes' });
     const response = await client.get('/products?page=1&limit=5');
     const data = response.json();
@@ -400,7 +420,7 @@ ${colors.reset}`);
   await delay(300);
 
   try {
-    log.section('18. Mockly API - Sorting & Filtering');
+    log.section('19. Mockly API - Sorting & Filtering');
     const client = new HttpClient({ baseURL: 'https://api.mockly.codes' });
     const response = await client.get('/products?sort=price&order=asc&limit=3');
     const data = response.json();
@@ -416,7 +436,7 @@ ${colors.reset}`);
   await delay(300);
 
   try {
-    log.section('19. Mockly API - Delay Simulation');
+    log.section('20. Mockly API - Delay Simulation');
     const client = new HttpClient({ baseURL: 'https://api.mockly.codes' });
     const start = Date.now();
     const response = await client.get('/products?delay=500&limit=1');
