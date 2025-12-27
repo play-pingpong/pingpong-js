@@ -1,4 +1,3 @@
-import { request } from 'undici';
 import { randomBytes } from 'crypto';
 import { readFileSync } from 'fs';
 

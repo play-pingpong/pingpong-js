@@ -91,9 +91,14 @@ jobs:
       - name: Check exports
         run: |
           cd packages/fetch
-          node --input-type=module -e "import('./dist/index.js').then(() => console.log('✓ ESM import works'));"
-          node --input-type=module -e "import('./dist/node.js').then(() => console.log('✓ Node.js entry point works'));"
-          node --input-type=module -e "import('./dist/browser.js').then(() => console.log('✓ Browser entry point works'));"
+          if [ -d "dist" ]; then
+            node --input-type=module -e "import('./dist/index.js').then(() => console.log('✓ ESM import works'));"
+            node --input-type=module -e "import('./dist/node.js').then(() => console.log('✓ Node.js entry point works'));"
+            node --input-type=module -e "import('./dist/browser.js').then(() => console.log('✓ Browser entry point works'));"
+          else
+            echo "⚠️  Build directory not found, skipping export checks"
+            exit 1
+          fi
       
       - name: Check package size
         run: |
@@ -198,9 +203,6 @@ jobs:
       - name: Type check Extension
         run: pnpm run type-check
         continue-on-error: true
-      
-      - name: Create builds directory
-        run: mkdir -p builds/${{ matrix.target }}
       
       - name: Build Extension (${{ matrix.target }})
         run: pnpm run build:${{ matrix.target }}
