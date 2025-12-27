@@ -5,6 +5,24 @@ All notable changes to pingpong-core will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- **Architecture Refactor** - Moved HTTP-specific code to `pingpong-fetch`
+  - Removed `HttpClientOptions` interface (moved to fetch package)
+  - Removed `RequestOptions` interface (moved to fetch package)  
+  - Removed `http-types.ts` file (now in fetch package)
+  - Removed HTTP utilities: `utils/url.ts` and `utils/headers.ts` (now in fetch package)
+  - Kept basic `HttpRequest` and `HttpResponse` types for internal utility usage
+  - **Rationale**: Core package is now purely shared utilities library; HTTP client logic lives in fetch package
+  - **Impact**: Cleaner separation of concerns - core = testing utilities, fetch = HTTP client
+
+### Technical
+- Core package now only exports: `VariableResolver`, `CookieJar`, `JSONPath`, `AssertionEngine`, `LoadTester`
+- HTTP types (`HttpRequest`, `HttpResponse`, `HttpMethod`, `HttpHeaders`) remain for backward compatibility with internal utilities
+- Full backwards compatibility maintained for packages importing core utilities
+- **Breaking Change** ⚠️: Packages importing `HttpClientOptions`, `RequestOptions`, or HTTP utilities from core must now import from `pingpong-fetch`
+
 ## [1.0.0] - 2025-12-07
 
 ### Added

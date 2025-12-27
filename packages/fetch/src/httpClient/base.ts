@@ -3,7 +3,7 @@
  */
 
 import type { HttpRequest, HttpResponse, HttpResponseBase, RequestOptions, StreamResponse, HttpHeaders } from '../types.js';
-import { getHeader } from 'pingpong-core';
+import { getHeader } from '../utils/headers.js';
 
 export interface IHttpClient {
   send(request: HttpRequest, options?: RequestOptions): Promise<HttpResponse>;

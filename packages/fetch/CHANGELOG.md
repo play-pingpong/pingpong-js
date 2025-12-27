@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **HTTP Types & Utilities** (moved from core package)
+  - Added `http-types.ts` with `HttpRequest`, `HttpResponse`, `HttpClientOptions`, `RequestOptions`, etc.
+  - Added HTTP utilities: `utils/url.ts` (buildURL, parseQueryString, etc.) and `utils/headers.ts` (getHeader, setHeader, etc.)
+  - **Rationale**: Core focus is now shared utilities; fetch package owns all HTTP-specific definitions
+  - **Exports**: All utilities are now exported from `pingpong-fetch` for direct use
+
 - **Credentials Control (Browser)** 🍪
   - Added `credentials` option to `HttpClientOptions` for client-level cookie control
   - Added `credentials` option to `RequestOptions` for per-request override

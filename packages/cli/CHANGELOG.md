@@ -5,6 +5,19 @@ All notable changes to pingpong-cli will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+- **Import Updates** - CLI now imports HTTP types from `pingpong-fetch` instead of `pingpong-core`
+  - `HttpRequest`, `HttpResponse`, `RequestOptions`, `HttpHeaders`, `HttpMethod` now imported from `pingpong-fetch`
+  - Testing utilities continue to be imported from `pingpong-core`
+  - **Reason**: Aligns with architecture refactor where HTTP types/utilities live in fetch package
+  - **Impact**: No functional changes, ensures clean separation of concerns
+
+### Technical
+- Aligned with monorepo architecture: core = utilities, fetch = HTTP client + types
+- All imports already in place; fetch package already a dependency
+
 ## [1.1.1] - 2025-12-12
 
 ### Fixed

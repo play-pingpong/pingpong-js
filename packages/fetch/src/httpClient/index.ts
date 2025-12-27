@@ -7,7 +7,7 @@ import type { HttpRequest, HttpResponse, HttpClientOptions, RequestOptions, Stre
 import type { IHttpClient } from './base.js';
 import { NodeHttpClient } from './node.js';
 import { BrowserHttpClient } from './browser.js';
-import { buildURL, mergeParams, joinURL } from 'pingpong-core';
+import { buildURL, mergeParams, joinURL } from '../utils/url.js';
 
 export class HttpClient {
   private client: IHttpClient;

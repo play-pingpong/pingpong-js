@@ -1,5 +1,5 @@
-// Re-export types from core for CLI usage
-import type { HttpRequest, HttpResponse, RequestOptions, HttpHeaders, HttpMethod } from 'pingpong-core';
+// Re-export types from fetch for CLI usage
+import type { HttpRequest, HttpResponse, RequestOptions, HttpHeaders, HttpMethod } from 'pingpong-fetch';
 export type { HttpRequest, HttpResponse, RequestOptions, HttpHeaders, HttpMethod };
 
 // CLI-specific types

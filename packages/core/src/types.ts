@@ -1,13 +1,15 @@
 /**
  * Core types shared across PingPong packages
+ * HTTP-specific types have been moved to pingpong-fetch package
  */
 
+// Re-export commonly used HTTP types for convenience
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 'OPTIONS';
-
 export interface HttpHeaders {
   [key: string]: string | string[];
 }
 
+// Basic HTTP request/response types for core utilities
 export interface HttpRequest {
   method: HttpMethod;
   url: string;
@@ -21,29 +23,7 @@ export interface HttpRequest {
   retries?: number;
   retryDelay?: number;
   validateStatus?: (status: number) => boolean;
-  credentials?: 'omit' | 'same-origin' | 'include'; // Browser only: controls cookie sending
-}
-
-export interface HttpClientOptions {
-  baseURL?: string;
-  timeout?: number;
-  headers?: HttpHeaders;
-  proxy?: string; // Node.js only
-  retry?: RetryConfig;
-  validateStatus?: (status: number) => boolean;
-  followRedirects?: boolean;
-  maxRedirects?: number;
-  credentials?: 'omit' | 'same-origin' | 'include'; // Browser only: controls cookie sending
-}
-
-export interface RequestOptions {
-  timeout?: number;
-  headers?: HttpHeaders;
-  signal?: AbortSignal;
-  proxy?: string; // Node.js only
-  followRedirects?: boolean;
-  maxRedirects?: number;
-  credentials?: 'omit' | 'same-origin' | 'include'; // Browser only: controls cookie sending
+  credentials?: 'omit' | 'same-origin' | 'include';
 }
 
 export interface HttpResponse {

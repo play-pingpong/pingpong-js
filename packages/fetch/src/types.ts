@@ -1,6 +1,5 @@
 /**
  * HTTP types for pingpong-fetch
- * Re-exported from pingpong-core for convenience
  */
 
 export type {
@@ -13,4 +12,4 @@ export type {
   RequestOptions,
   RetryOptions,
   StreamResponse,
-} from 'pingpong-core';
+} from './http-types.js';

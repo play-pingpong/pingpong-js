@@ -20,3 +20,7 @@ export type {
 export { HttpClient } from './httpClient/index.js';
 export type { IHttpClient } from './httpClient/index.js';
 export { NodeHttpClient, BrowserHttpClient, calculateSize } from './httpClient/index.js';
+
+// Export utilities
+export { buildURL, parseQueryString, joinURL, mergeParams } from './utils/url.js';
+export { getHeader, setHeader, deleteHeader, hasHeader, normalizeHeaders } from './utils/headers.js';
