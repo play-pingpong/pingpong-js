@@ -16,7 +16,7 @@ interface CustomSelectProps {
   disabled?: boolean;
 }
 
-export const CustomSelect: React.FC<CustomSelectProps> = React.memo({
+export const CustomSelect: React.FC<CustomSelectProps> = React.memo(({
   value,
   onChange,
   options,

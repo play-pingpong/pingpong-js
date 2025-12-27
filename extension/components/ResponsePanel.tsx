@@ -136,12 +136,6 @@ const ResponsePanel: React.FC<ResponsePanelProps> = React.memo(({ responseData, 
     return exts;
   }, [responseData, bodyFormat]);
 
-  // Memoize formatted body to prevent recalculation
-  const formattedBody = React.useMemo(() => {
-    if (!responseData?.body) return '';
-    return formatBody(responseData.body);
-  }, [responseData?.body, bodyFormat, jsonPathFilter]);
-
   // Memoize CodeMirror basicSetup configuration to prevent re-renders
   const basicSetupConfig = React.useMemo(() => ({
     lineNumbers: true,
