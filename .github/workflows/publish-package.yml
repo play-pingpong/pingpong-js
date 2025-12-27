@@ -27,16 +27,17 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Install pnpm
+        uses: pnpm/action-setup@v3
+        with:
+          version: 8
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '20'
           registry-url: 'https://registry.npmjs.org'
-
-      - name: Install pnpm
-        uses: pnpm/action-setup@v3
-        with:
-          version: 8
+          cache: 'pnpm'
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -61,7 +62,7 @@ jobs:
       - name: Run tests (if available)
         run: |
           cd packages/${{ inputs.package-name }}
-          npm test || echo "No tests found, skipping..."
+          pnpm test || echo "No tests found, skipping..."
         continue-on-error: true
 
       - name: Publish to npm
