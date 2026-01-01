@@ -1,4 +1,4 @@
-import { HttpClient } from 'pingpong-fetch';
+import pingpong from 'pingpong-fetch';
 
 // Example: Using credentials option for cookie handling
 // Description: Control how cookies are sent with requests
@@ -6,9 +6,9 @@ import { HttpClient } from 'pingpong-fetch';
 async function main() {
   console.log('🏓 pingpong-fetch - Credentials Option Example\n');
 
-  // Create a client with credentials set to 'include'
+  // Create a client with credentials set to 'include' using pingpong.create()
   // This will send cookies with all requests, even cross-origin
-  const client = new HttpClient({
+  const client = pingpong.create({
     credentials: 'include'
   });
 

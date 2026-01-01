@@ -24,3 +24,17 @@ export { NodeHttpClient, BrowserHttpClient, calculateSize } from './httpClient/i
 // Export utilities
 export { buildURL, parseQueryString, joinURL, mergeParams } from './utils/url.js';
 export { getHeader, setHeader, deleteHeader, hasHeader, normalizeHeaders } from './utils/headers.js';
+
+// Create pre-configured instance for branded usage
+import { HttpClient } from './httpClient/index.js';
+
+/**
+ * Pre-configured HTTP client instance
+ * @example
+ * import pingpong from 'pingpong-fetch';
+ * const response = await pingpong.get('https://api.example.com/users');
+ */
+export const pingpong = new HttpClient();
+
+// Default export for branded usage
+export default pingpong;

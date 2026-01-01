@@ -1,4 +1,4 @@
-import { HttpClient } from 'pingpong-fetch';
+import pingpong from 'pingpong-fetch';
 
 // Example: Timeout Configuration
 // Description: Set request and client timeouts
@@ -6,9 +6,9 @@ import { HttpClient } from 'pingpong-fetch';
 async function main() {
   console.log('🏓 pingpong-fetch - Timeout Example\n');
 
-  // Global timeout for all requests
+  // Global timeout for all requests using pingpong.create()
   console.log('📝 Client with global timeout (5 seconds)...');
-  const client = new HttpClient({
+  const client = pingpong.create({
     baseURL: 'https://api.mockly.codes',
     timeout: 5000 // 5 seconds for all requests
   });
@@ -33,7 +33,7 @@ async function main() {
 
   // Test timeout error (very short)
   console.log('\n📝 Testing timeout error (100ms)...');
-  const fastClient = new HttpClient({ timeout: 100 });
+  const fastClient = pingpong.create({ timeout: 100 });
   try {
     response = await fastClient.get('/slow');
     console.log(`Status: ${response.status}`);
@@ -43,7 +43,7 @@ async function main() {
 
   // No timeout
   console.log('\n📝 Client with no timeout...');
-  const noTimeoutClient = new HttpClient({
+  const noTimeoutClient = pingpong.create({
     // timeout: undefined (no timeout)
   });
   response = await noTimeoutClient.get('/users/1');

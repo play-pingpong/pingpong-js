@@ -22,3 +22,17 @@ export { NodeHttpClient } from './httpClient/node.js';
 
 // Export the full HttpClient wrapper with all convenience methods
 export { HttpClient } from './httpClient/index.js';
+
+// Create pre-configured instance for branded usage
+import { HttpClient } from './httpClient/index.js';
+
+/**
+ * Pre-configured HTTP client instance for Node.js
+ * @example
+ * import pingpong from 'pingpong-fetch/node';
+ * const response = await pingpong.get('https://api.example.com/users');
+ */
+export const pingpong = new HttpClient();
+
+// Default export for branded usage
+export default pingpong;

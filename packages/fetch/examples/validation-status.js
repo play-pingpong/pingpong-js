@@ -1,4 +1,4 @@
-import { HttpClient } from 'pingpong-fetch';
+import pingpong from 'pingpong-fetch';
 
 // Example: Custom Status Validation
 // Description: Define which status codes are considered success/error
@@ -6,8 +6,8 @@ import { HttpClient } from 'pingpong-fetch';
 async function main() {
   console.log('🏓 pingpong-fetch - Custom Status Validation Example\n');
 
-  // Client with custom validation
-  const client = new HttpClient({
+  // Client with custom validation using pingpong.create()
+  const client = pingpong.create({
     baseURL: 'https://api.mockly.codes',
     // Treat 201-299 as success (not just 200-299)
     timeout: 5000

@@ -1,4 +1,4 @@
-import { HttpClient } from 'pingpong-fetch';
+import pingpong from 'pingpong-fetch';
 
 // Example: Headers and Authentication
 // Description: Add custom headers and bearer token authentication
@@ -6,8 +6,8 @@ import { HttpClient } from 'pingpong-fetch';
 async function main() {
   console.log('🏓 pingpong-fetch - Headers & Authentication Example\n');
 
-  // Create a client with default headers
-  const client = new HttpClient({
+  // Create a custom client with default headers using pingpong.create()
+  const client = pingpong.create({
     timeout: 5000,
     headers: {
       'User-Agent': 'PingPong/1.0'

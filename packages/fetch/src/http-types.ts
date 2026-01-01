@@ -44,6 +44,8 @@ export interface HttpClientOptions {
   retryDelay?: number; // Default retry delay in ms
   retryCondition?: (response: HttpResponse) => boolean; // Default retry condition
   credentials?: 'omit' | 'same-origin' | 'include'; // Browser only: controls cookie sending
+  /** Auto-parse JSON responses and populate `data` property (default: true) */
+  json?: boolean;
 }
 
 export interface RequestOptions {
@@ -58,6 +60,8 @@ export interface RequestOptions {
   retryDelay?: number; // Override retry delay for this request
   retryCondition?: (response: HttpResponse) => boolean; // Override retry condition for this request
   credentials?: 'omit' | 'same-origin' | 'include'; // Browser only: controls cookie sending
+  /** Auto-parse JSON response and populate `data` property (default: true). Set to false for non-JSON responses. */
+  json?: boolean;
 }
 
 export interface HttpResponseBase {
@@ -69,7 +73,17 @@ export interface HttpResponseBase {
   size: number;
 }
 
-export interface HttpResponse extends HttpResponseBase {
+/**
+ * HTTP Response with convenience methods and auto-parsed data
+ * @template T - The type of the parsed JSON data (default: any)
+ */
+export interface HttpResponse<T = any> extends HttpResponseBase {
+  /**
+   * Auto-parsed JSON response data (Axios-style)
+   * Available when `json: true` (default). Contains parsed JSON or null if parsing fails.
+   */
+  data: T;
+
   /**
    * Get the raw response object
    */
@@ -78,7 +92,7 @@ export interface HttpResponse extends HttpResponseBase {
   /**
    * Parse response body as JSON
    */
-  json<T = any>(): T;
+  json<R = T>(): R;
 
   /**
    * Get response body as text
@@ -86,15 +100,10 @@ export interface HttpResponse extends HttpResponseBase {
   text(): string;
 
   /**
-   * Get response headers
-   */
-  getHeaders(): HttpHeaders;
-
-  /**
    * Get a specific header value (case-insensitive)
    * @param name - Header name (case-insensitive)
    */
-  getHeader(name: string): string | string[] | undefined;
+  header(name: string): string | string[] | undefined;
 
   /**
    * Check if status is 2xx (200-299)

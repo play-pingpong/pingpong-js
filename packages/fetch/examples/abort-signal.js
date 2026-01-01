@@ -1,4 +1,4 @@
-import { HttpClient } from 'pingpong-fetch';
+import pingpong from 'pingpong-fetch';
 
 // Example: Cancel Requests with AbortSignal
 // Description: Use AbortController to cancel pending requests
@@ -6,7 +6,7 @@ import { HttpClient } from 'pingpong-fetch';
 async function main() {
   console.log('🏓 pingpong-fetch - AbortSignal Example\n');
 
-  const client = new HttpClient({
+  const client = pingpong.create({
     baseURL: 'https://api.mockly.codes',
     timeout: 5000
   });

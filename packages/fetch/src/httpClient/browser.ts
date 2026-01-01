@@ -5,7 +5,7 @@
 import type { HttpRequest, HttpResponse, RequestOptions, StreamResponse } from '../types.js';
 import { getStatusText } from './statusCodes.js';
 import type { IHttpClient } from './base.js';
-import { calculateSize, enhanceHttpResponse } from './base.js';
+import { calculateSize, enhanceHttpResponse, type EnhanceOptions } from './base.js';
 import { getDefaultRetryCondition, getBackoffDelay, sleep, shouldRetry, createErrorResponse, createCancelledResponse } from './retry.js';
 
 export class BrowserHttpClient implements IHttpClient {
@@ -92,12 +92,13 @@ export class BrowserHttpClient implements IHttpClient {
     const retries = req.retries ?? options?.retries ?? 0;
     const retryDelay = req.retryDelay ?? options?.retryDelay ?? 1000;
     const retryCondition = options?.retryCondition ?? getDefaultRetryCondition(req.validateStatus);
+    const enhanceOptions: EnhanceOptions = { json: options?.json };
     
     let lastError: HttpResponse | null = null;
     
     for (let attempt = 0; attempt <= retries; attempt++) {
       if (req.signal?.aborted || options?.signal?.aborted) {
-        return enhanceHttpResponse(createCancelledResponse() as any);
+        return enhanceHttpResponse(createCancelledResponse() as any, enhanceOptions);
       }
       
       try {
@@ -114,20 +115,21 @@ export class BrowserHttpClient implements IHttpClient {
         const errorResponse = createErrorResponse(error.message);
         
         if (attempt < retries) {
-          lastError = enhanceHttpResponse(errorResponse as any);
+          lastError = enhanceHttpResponse(errorResponse as any, enhanceOptions);
           await sleep(getBackoffDelay(retryDelay, attempt));
           continue;
         }
         
-        return enhanceHttpResponse(errorResponse as any);
+        return enhanceHttpResponse(errorResponse as any, enhanceOptions);
       }
     }
     
-    return enhanceHttpResponse((lastError || createErrorResponse('Max retries exceeded')) as any);
+    return enhanceHttpResponse((lastError || createErrorResponse('Max retries exceeded')) as any, enhanceOptions);
   }
 
   private async sendOnce(req: HttpRequest, options?: RequestOptions): Promise<HttpResponse> {
     const startTime = Date.now();
+    const enhanceOptions: EnhanceOptions = { json: options?.json };
     
     const mergedOptions = {
       ...options,
@@ -185,7 +187,7 @@ export class BrowserHttpClient implements IHttpClient {
         body,
         time: endTime - startTime,
         size: calculateSize(body)
-      });
+      }, enhanceOptions);
     } catch (error: any) {
       const endTime = Date.now();
       
@@ -204,7 +206,7 @@ export class BrowserHttpClient implements IHttpClient {
         }, null, 2),
         time: endTime - startTime,
         size: 0
-      });
+      }, enhanceOptions);
     }
   }
 }

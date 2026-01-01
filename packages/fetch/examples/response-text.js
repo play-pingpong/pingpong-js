@@ -1,4 +1,4 @@
-import { HttpClient } from 'pingpong-fetch';
+import pingpong from 'pingpong-fetch';
 
 // Example: Get Response as Text
 // Description: Use .text() method for text/html responses
@@ -6,11 +6,9 @@ import { HttpClient } from 'pingpong-fetch';
 async function main() {
   console.log('🏓 pingpong-fetch - Text Response Example\n');
 
-  const client = new HttpClient();
-
   // Fetch HTML or text
   console.log('📝 Fetching text response...');
-  const response = await client.get('https://api.mockly.codes/html');
+  const response = await pingpong.get('https://api.mockly.codes/html');
 
   console.log(`Status: ${response.status}`);
   console.log(`Content-Type: ${response.headers['content-type']}`);

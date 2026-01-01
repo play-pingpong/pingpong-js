@@ -70,9 +70,8 @@ node examples/basic-get.js
 
 ```html
 <script type="module">
-  import { HttpClient } from 'pingpong-fetch';
-  const client = new HttpClient();
-  const response = await client.get('https://api.mockly.codes/users/1');
+  import pingpong from 'pingpong-fetch';
+  const response = await pingpong.get('https://api.mockly.codes/users/1');
   console.log(response.json());
 </script>
 ```
@@ -82,17 +81,22 @@ node examples/basic-get.js
 All examples follow a consistent pattern:
 
 ```javascript
-import { HttpClient } from 'pingpong-fetch';
+import pingpong from 'pingpong-fetch';
 
-// Create client
-const client = new HttpClient({ timeout: 5000 });
-
-// Send request
-const response = await client.get('https://api.mockly.codes/users/1');
+// Simple request - just use pingpong!
+const response = await pingpong.get('https://api.mockly.codes/users/1');
 
 // Use response methods
 console.log(response.status);
 console.log(response.json());
+
+// For custom configuration, use pingpong.create()
+const api = pingpong.create({
+  baseURL: 'https://api.mockly.codes',
+  timeout: 5000
+});
+
+const users = await api.get('/users');
 ```
 
 ## 🎯 Feature Coverage

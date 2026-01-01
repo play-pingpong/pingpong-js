@@ -1,4 +1,4 @@
-import { HttpClient } from 'pingpong-fetch';
+import pingpong from 'pingpong-fetch';
 
 // Example: HTTP Proxy Support (Node.js only)
 // Description: Route requests through HTTP proxy
@@ -7,8 +7,8 @@ async function main() {
   console.log('🏓 pingpong-fetch - Proxy Support Example\n');
   console.log('Note: Proxy support is Node.js only\n');
 
-  // Client with global proxy
-  const client = new HttpClient({
+  // Client with global proxy using pingpong.create()
+  const client = pingpong.create({
     timeout: 5000,
     proxy: 'http://localhost:8888' // Global proxy for all requests
   });
@@ -23,9 +23,8 @@ async function main() {
 
   // Per-request proxy override
   console.log('\n📝 Request through per-request proxy...');
-  const clientNoProxy = new HttpClient({ timeout: 5000 });
   try {
-    let response = await clientNoProxy.get('https://api.mockly.codes/users', {
+    let response = await pingpong.get('https://api.mockly.codes/users', {
       proxy: 'http://proxy.example.com:3128'
     });
     console.log(`Status: ${response.status}`);
@@ -35,9 +34,8 @@ async function main() {
 
   // Authenticated proxy
   console.log('\n📝 Request through authenticated proxy...');
-  const authClient = new HttpClient();
   try {
-    let response = await authClient.get('https://api.mockly.codes/users/1', {
+    let response = await pingpong.get('https://api.mockly.codes/users/1', {
       proxy: 'http://username:password@proxy.example.com:8080'
     });
     console.log(`Status: ${response.status}`);

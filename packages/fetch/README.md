@@ -15,8 +15,9 @@ A lightweight, universal HTTP client that automatically detects your environment
 - ⚡ **Fast** - Uses `undici` in Node.js, native `fetch` in browsers
 - 🔄 **Zero Config** - Automatic environment detection
 - 📦 **Small** - Minimal dependencies (~5-6KB gzipped), tree-shakeable, optimized
-- 🎯 **Type-Safe** - Full TypeScript support with type inference
-- � **Query Parameters** - Built-in query param support at client and request level (v1.2.0)
+- 🎯 **Type-Safe** - Full TypeScript support with generics (`get<T>`, `post<T>`, etc.)
+- 📊 **Axios-style `response.data`** - Auto-parsed JSON data, no more `.then(r => r.json())` (v1.4.0)
+- 🔧 **Query Parameters** - Built-in query param support at client and request level (v1.2.0)
 - 📋 **Case-Insensitive Headers** - RFC 2616 compliant header access (v1.2.0)- 🍪 **Credentials Control** - Control cookie sending with `credentials` option (Browser)- 🔁 **Retry Logic** - Built-in retry with exponential backoff
 - 📄 **Response Methods** - Chainable methods: `.json()`, `.text()`, `.raw()`, `.ok()`, `.isError()`, `.getHeader()`
 - 📡 **Streaming** - Support for streaming large files and responses
@@ -35,41 +36,58 @@ npm install pingpong-fetch
 ## 🚀 Quick Start
 
 ```typescript
-import { HttpClient } from 'pingpong-fetch';
+import pingpong from 'pingpong-fetch';
 
-// Create a client with default options and params
-const client = new HttpClient({ 
+// Simple GET request - JSON is auto-parsed! (Axios-style)
+const response = await pingpong.get('https://api.mockly.codes/users/1');
+console.log(response.data);        // Already parsed JSON!
+console.log(response.data.name);   // Access properties directly
+
+// Type-safe with generics
+interface User {
+  id: number;
+  name: string;
+  email: string;
+}
+const userRes = await pingpong.get<User>('https://api.mockly.codes/users/1');
+console.log(userRes.data.name);    // TypeScript knows this is string!
+
+// POST with JSON (automatically stringified, response auto-parsed)
+const newUser = await pingpong.post<User>('https://api.mockly.codes/users', {
+  name: 'John Doe',
+  email: 'john@example.com'
+});
+console.log(newUser.data.id);      // New user's ID
+
+// For non-JSON responses, use json: false
+const textRes = await pingpong.get('https://example.com/robots.txt', { json: false });
+console.log(textRes.body);         // Raw text response
+console.log(textRes.data);         // null (not parsed)
+
+// Legacy .json() method still works
+const user = await pingpong.get('https://api.mockly.codes/users/1').then(r => r.json());
+```
+
+### Custom Configuration
+
+```typescript
+import pingpong from 'pingpong-fetch';
+
+// Create a custom client from pingpong
+const api = pingpong.create({
+  baseURL: 'https://api.mockly.codes',
   timeout: 5000,
   params: { api_key: 'secret' }  // Default params for all requests
 });
 
-// Simple GET request with query parameters
-const response = await client.get('https://api.mockly.codes/users', {
+// Use with query parameters
+const response = await api.get('/users', {
   params: { page: 1, limit: 10 }  // Merged with client params
 });
-console.log(response.status);
-console.log(response.text());  // Get body as text
 
-// Case-insensitive header access
-console.log(response.getHeader('content-type'));  // Works with any casing
-console.log(response.getHeader('Content-Type'));  // Same result
-
-// Parse JSON from response
-const user = await client.get('https://api.mockly.codes/users/1').then(r => r.json());
-console.log(user.name);
-
-// POST with JSON (automatically stringified)
-const createResponse = await client.post('https://api.mockly.codes/users', {
-  name: 'John Doe',
-  email: 'john@example.com'
-});
-
-// Chain response methods
-const newUser = await client.post('https://api.mockly.codes/users', {
-  name: 'Jane Doe',
-  email: 'jane@mockly.codes'
-}).then(r => r.json());
-console.log(newUser.id);
+// Or import HttpClient directly for full control
+import { HttpClient } from 'pingpong-fetch';
+const customClient = new HttpClient({ baseURL: 'https://other-api.com' });
 ```
 
 ## 📊 Performance
@@ -166,6 +184,7 @@ const client = new HttpClient(options?: HttpClientOptions);
 | `retries` | `number` | `0` | Default number of retry attempts |
 | `retryDelay` | `number` | `1000` | Default delay between retries (ms, uses exponential backoff) |
 | `retryCondition` | `(response: HttpResponse) => boolean` | See below | Function to determine if request should be retried |
+| `json` | `boolean` | `true` | Auto-parse JSON responses and populate `data` property (v1.4.0) |
 
 **Default Retry Condition:**
 ```typescript
@@ -280,7 +299,18 @@ Get response headers.
 const contentType = await client.get('/data').then(r => r.getHeaders()['content-type']);
 ```
 
-##### `ok(): boolean`
+##### `header(name: string): string | undefined`
+
+Get response header value (case-insensitive, RFC 2616 compliant). **New in v1.2.0**
+
+```typescript
+const response = await client.get('/data');
+
+// All of these return the same value
+response.header('content-type');   // 'application/json'
+response.header('Content-Type');   // 'application/json'
+response.header('CONTENT-TYPE');   // 'application/json'
+```
 
 Check if status is 2xx (200-299).
 
@@ -357,19 +387,20 @@ interface HttpRequest {
 #### HttpResponse
 
 ```typescript
-interface HttpResponse {
+interface HttpResponse<T = any> {
   status: number;                  // HTTP status code
   statusText: string;              // HTTP status text
   headers: HttpHeaders;            // Response headers
   body: string;                    // Response body (as string)
+  data: T;                         // Auto-parsed JSON data (v1.4.0)
   time: number;                    // Request duration (ms)
   size: number;                    // Response size (bytes)
 
   // Chainable methods
   raw(): HttpResponseBase;         // Get raw response
-  json<T>(): T;                    // Parse as JSON
+  json<R = T>(): R;                // Parse as JSON (legacy)
   text(): string;                  // Get body as text
-  getHeaders(): HttpHeaders;       // Get headers
+  header(name: string): string | undefined;  // Get single header (case-insensitive)
   ok(): boolean;                   // Check if 2xx
   redirected(): boolean;           // Check if 3xx
   isError(): boolean;              // Check if 4xx/5xx
@@ -405,6 +436,7 @@ interface RequestOptions {
   retries?: number;
   retryDelay?: number;
   retryCondition?: (response: HttpResponse) => boolean;
+  json?: boolean;                 // Auto-parse JSON (default: true, v1.4.0)
 }
 ```
 
@@ -413,12 +445,10 @@ interface RequestOptions {
 ### Basic Usage
 
 ```typescript
-import { HttpClient } from 'pingpong-fetch';
-
-const client = new HttpClient();
+import pingpong from 'pingpong-fetch';
 
 // GET request with chainable response methods
-const response = await client.get('https://api.mockly.codes/users');
+const response = await pingpong.get('https://api.mockly.codes/users');
 console.log(response.status);     // 200
 console.log(response.text());     // Response body as string
 console.log(response.time);       // Request duration in ms
@@ -430,9 +460,7 @@ console.log(response.getHeaders());  // Response headers
 ### JSON Parsing
 
 ```typescript
-import { HttpClient } from 'pingpong-fetch';
-
-const client = new HttpClient();
+import pingpong from 'pingpong-fetch';
 
 interface User {
   id: number;
@@ -440,30 +468,34 @@ interface User {
   email: string;
 }
 
-// GET and parse JSON using chainable method
-const user = await client.get('https://api.mockly.codes/users/1').then(r => r.json<User>());
-console.log(user.name);  // Already parsed!
+// NEW in v1.4.0: Auto-parsed JSON in response.data (Axios-style)
+const response = await pingpong.get<User>('https://api.mockly.codes/users/1');
+console.log(response.data.name);   // Already parsed! TypeScript knows it's User
 
-// POST with automatic JSON parsing
-const newUser = await client.post('https://api.mockly.codes/users', {
+// POST with auto-parsed response
+const newUser = await pingpong.post<User>('https://api.mockly.codes/users', {
   name: 'John Doe',
   email: 'john@mockly.codes'
-}).then(r => r.json<User>());
-console.log(newUser.id);  // Already parsed!
+});
+console.log(newUser.data.id);      // Response is auto-parsed
 
-// Or use async/await
-const response = await client.get('https://api.mockly.codes/users/1');
-const userData = response.json<User>();
-console.log(userData.name);
+// For non-JSON responses, disable auto-parsing
+const htmlResponse = await pingpong.get('https://example.com', { json: false });
+console.log(htmlResponse.body);    // Raw HTML
+console.log(htmlResponse.data);    // null (not parsed)
+
+// Legacy .json() method still works
+const user = await pingpong.get('https://api.mockly.codes/users/1').then(r => r.json<User>());
+console.log(user.name);  // Works the same as before
 ```
 
 ### Retry Logic
 
 ```typescript
-import { HttpClient } from 'pingpong-fetch';
+import pingpong from 'pingpong-fetch';
 
-// Configure retry at client level
-const client = new HttpClient({
+// Configure retry at client level using pingpong.create()
+const client = pingpong.create({
   retries: 3,              // Retry up to 3 times
   retryDelay: 1000,        // Initial delay: 1 second (exponential backoff)
   retryCondition: (response) => {
@@ -496,12 +528,10 @@ const response3 = await client.get('https://api.mockly.codes/data', {
 ### Streaming
 
 ```typescript
-import { HttpClient } from 'pingpong-fetch';
-
-const client = new HttpClient();
+import pingpong from 'pingpong-fetch';
 
 // Stream large file download (Node.js)
-const streamResponse = await client.getStream('https://example.com/large-file.zip');
+const streamResponse = await pingpong.getStream('https://example.com/large-file.zip');
 
 // Node.js: ReadableStream
 const stream = streamResponse.stream as NodeJS.ReadableStream;
@@ -510,7 +540,7 @@ const writeStream = fs.createWriteStream('downloaded-file.zip');
 stream.pipe(writeStream);
 
 // Browser: ReadableStream<Uint8Array>
-const streamResponse2 = await client.getStream('https://example.com/large-file.zip');
+const streamResponse2 = await pingpong.getStream('https://example.com/large-file.zip');
 const reader = streamResponse2.stream.getReader();
 
 while (true) {
@@ -523,7 +553,7 @@ while (true) {
 }
 
 // Stream POST request
-const streamResponse3 = await client.sendStream({
+const streamResponse3 = await pingpong.sendStream({
   method: 'POST',
   url: 'https://api.mockly.codes/upload',
   body: fileData
@@ -533,13 +563,12 @@ const streamResponse3 = await client.sendStream({
 ### Request Cancellation
 
 ```typescript
-import { HttpClient } from 'pingpong-fetch';
+import pingpong from 'pingpong-fetch';
 
-const client = new HttpClient();
 const controller = new AbortController();
 
 // Start request with abort signal
-const requestPromise = client.get('https://api.mockly.codes/slow-endpoint', {
+const requestPromise = pingpong.get('https://api.mockly.codes/slow-endpoint', {
   signal: controller.signal
 });
 
@@ -559,14 +588,13 @@ import { useEffect, useState } from 'react';
 
 function DataComponent() {
   const [data, setData] = useState(null);
-  const client = new HttpClient();
 
   useEffect(() => {
     const controller = new AbortController();
 
     async function fetchData() {
       try {
-        const response = await client.get('https://api.mockly.codes/data', {
+        const response = await pingpong.get('https://api.mockly.codes/data', {
           signal: controller.signal
         });
         setData(response.json());
@@ -590,10 +618,10 @@ function DataComponent() {
 ### Query Parameters
 
 ```typescript
-import { HttpClient } from 'pingpong-fetch';
+import pingpong from 'pingpong-fetch';
 
-// Client-level default params
-const client = new HttpClient({
+// Client-level default params using pingpong.create()
+const client = pingpong.create({
   baseURL: 'https://api.example.com',
   params: { api_key: 'secret', version: 'v1' }  // Applied to all requests
 });
@@ -623,9 +651,8 @@ const response4 = await client.get('/products', {
 });
 // → /products?tags=new&tags=featured&tags=bestseller&colors=red&colors=blue
 
-// No client, just request params
-const simpleClient = new HttpClient();
-const response5 = await simpleClient.get('https://api.example.com/users', {
+// Simple request params without custom client
+const response5 = await pingpong.get('https://api.example.com/users', {
   params: { search: 'john', active: true }
 });
 // → https://api.example.com/users?search=john&active=true
@@ -641,21 +668,20 @@ const response5 = await simpleClient.get('https://api.example.com/users', {
 ### Case-Insensitive Headers
 
 ```typescript
-import { HttpClient } from 'pingpong-fetch';
+import pingpong from 'pingpong-fetch';
 
-const client = new HttpClient();
-const response = await client.get('https://api.example.com/data');
+const response = await pingpong.get('https://api.example.com/data');
 
 // Access headers with any casing (RFC 2616 compliant)
-response.getHeader('content-type');     // 'application/json'
-response.getHeader('Content-Type');     // 'application/json'
-response.getHeader('CONTENT-TYPE');     // 'application/json'
-response.getHeader('CoNtEnT-tYpE');     // 'application/json'
+response.header('content-type');     // 'application/json'
+response.header('Content-Type');     // 'application/json'
+response.header('CONTENT-TYPE');     // 'application/json'
+response.header('CoNtEnT-tYpE');     // 'application/json'
 
 // All return the same value
-const contentType = response.getHeader('content-type');
+const contentType = response.header('content-type');
 if (contentType?.includes('json')) {
-  const data = response.json();
+  const data = response.data;  // Already auto-parsed!
 }
 ```
 
@@ -668,10 +694,10 @@ if (contentType?.includes('json')) {
 ### Credentials and Cookie Control (Browser)
 
 ```typescript
-import { HttpClient } from 'pingpong-fetch';
+import pingpong from 'pingpong-fetch';
 
-// Control cookie sending behavior
-const client = new HttpClient({
+// Control cookie sending behavior using pingpong.create()
+const client = pingpong.create({
   credentials: 'include'  // Send cookies with all requests, even cross-origin
 });
 
@@ -705,10 +731,10 @@ const sameOrigin = await client.get('https://api.example.com/data', {
 ### Base URL and Headers
 
 ```typescript
-import { HttpClient } from 'pingpong-fetch';
+import pingpong from 'pingpong-fetch';
 
-// Create client with base URL and default headers
-const client = new HttpClient({
+// Create client with base URL and default headers using pingpong.create()
+const client = pingpong.create({
   baseURL: 'https://api.mockly.codes',
   headers: {
     'Authorization': 'Bearer token',
@@ -718,10 +744,10 @@ const client = new HttpClient({
 });
 
 // Relative URL (uses baseURL)
-const users = await client.getJson('/users');
+const users = await client.get('/users');
 
 // Absolute URL (ignores baseURL)
-const external = await client.get('https://other-api.com/data');
+const external = await pingpong.get('https://other-api.com/data');
 
 // Override headers for specific request
 const response = await client.get('/users', {
@@ -734,9 +760,9 @@ const response = await client.get('/users', {
 ### Proxy Support (Node.js)
 
 ```typescript
-import { HttpClient } from 'pingpong-fetch';
+import pingpong from 'pingpong-fetch';
 
-const client = new HttpClient({
+const client = pingpong.create({
   proxy: 'http://proxy.example.com:8080'
 });
 
@@ -744,7 +770,7 @@ const client = new HttpClient({
 const response = await client.get('https://api.mockly.codes/data');
 
 // Override proxy for specific request
-const response2 = await client.get('https://api.mockly.codes/data', {
+const response2 = await pingpong.get('https://api.mockly.codes/data', {
   proxy: 'http://other-proxy.com:8080'
 });
 ```
@@ -752,9 +778,9 @@ const response2 = await client.get('https://api.mockly.codes/data', {
 ### Redirect Handling
 
 ```typescript
-import { HttpClient } from 'pingpong-fetch';
+import pingpong from 'pingpong-fetch';
 
-const client = new HttpClient({
+const client = pingpong.create({
   followRedirects: true,   // Default: true
   maxRedirects: 10         // Default: 10
 });
@@ -763,12 +789,12 @@ const client = new HttpClient({
 const response = await client.get('https://api.mockly.codes/redirect');
 
 // Disable redirects for specific request
-const response2 = await client.get('https://api.mockly.codes/redirect', {
+const response2 = await pingpong.get('https://api.mockly.codes/redirect', {
   followRedirects: false
 });
 
 // Limit redirects for specific request
-const response3 = await client.get('https://api.mockly.codes/redirect', {
+const response3 = await pingpong.get('https://api.mockly.codes/redirect', {
   maxRedirects: 5
 });
 ```
@@ -776,7 +802,7 @@ const response3 = await client.get('https://api.mockly.codes/redirect', {
 ### TypeScript Support
 
 ```typescript
-import { HttpClient, HttpResponse } from 'pingpong-fetch';
+import pingpong, { HttpResponse } from 'pingpong-fetch';
 
 interface User {
   id: number;
@@ -790,35 +816,41 @@ interface ApiResponse<T> {
   message?: string;
 }
 
-const client = new HttpClient();
+// Type-safe with generics (v1.4.0) - response.data is typed!
+const response = await pingpong.get<User>('https://api.mockly.codes/users/1');
+console.log(response.data.name);   // TypeScript knows this is string!
+console.log(response.data.email);  // Also typed!
 
-// Type-safe JSON parsing with chainable methods
-const user = await client.get('https://api.mockly.codes/users/1').then(r => r.json<User>());
-console.log(user.name);  // TypeScript knows this is a string
+// POST with typed response
+const newUser = await pingpong.post<User>('https://api.mockly.codes/users', {
+  name: 'John Doe',
+  email: 'john@example.com'
+});
+console.log(newUser.data.id);      // TypeScript knows this is number!
 
-// Type-safe response handling
-const response: HttpResponse = await client.get('https://api.mockly.codes/users');
-const users: ApiResponse<User[]> = response.json<ApiResponse<User[]>>();
-users.data.forEach(user => {
-  console.log(user.email);  // Fully typed!
+// Complex nested types work too
+const apiResponse = await pingpong.get<ApiResponse<User[]>>('https://api.mockly.codes/api/users');
+apiResponse.data.data.forEach(user => {
+  console.log(user.email);         // Fully typed!
 });
 
 // Check response status with type-safe methods
 if (response.ok()) {
-  const data = response.json<User>();
-  console.log(data);
+  console.log('User:', response.data);  // data is typed as User
 }
+
+// Legacy .json() method also supports generics
+const user = await pingpong.get('https://api.mockly.codes/users/1').then(r => r.json<User>());
+console.log(user.name);
 ```
 
 ### Error Handling
 
 ```typescript
-import { HttpClient } from 'pingpong-fetch';
-
-const client = new HttpClient();
+import pingpong from 'pingpong-fetch';
 
 try {
-  const response = await client.get('https://api.mockly.codes/data');
+  const response = await pingpong.get('https://api.mockly.codes/data');
   
   // Use chainable methods to check response
   if (response.isError()) {
@@ -836,7 +868,7 @@ try {
 
 // Check for cancelled requests
 const controller = new AbortController();
-const response = await client.get('https://api.mockly.codes/data', {
+const response = await pingpong.get('https://api.mockly.codes/data', {
   signal: controller.signal
 });
 

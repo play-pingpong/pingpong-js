@@ -1,4 +1,4 @@
-import { HttpClient } from '@pingpong/fetch';
+import pingpong from 'pingpong-fetch';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -8,9 +8,9 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 async function main() {
-  console.log('🏓 @pingpong/fetch - FormData Upload Example\n');
+  console.log('🏓 pingpong-fetch - FormData Upload Example\n');
 
-  const client = new HttpClient({
+  const client = pingpong.create({
     timeout: 30000,
   });
 

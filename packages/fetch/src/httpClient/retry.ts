@@ -3,7 +3,7 @@
  * @internal
  */
 
-import type { HttpResponse } from '../types.js';
+import type { HttpResponse, HttpResponseBase } from '../types.js';
 
 export interface RetryState {
   attempt: number;
@@ -50,7 +50,7 @@ export function shouldRetry(attempt: number, maxRetries: number, response: HttpR
  * Create an error response
  * @internal
  */
-export function createErrorResponse(message: string): Omit<HttpResponse, 'raw' | 'json' | 'text' | 'getHeaders' | 'getHeader' | 'ok' | 'isError' | 'redirected'> {
+export function createErrorResponse(message: string): HttpResponseBase {
   return {
     status: 0,
     statusText: 'Error',
@@ -65,7 +65,7 @@ export function createErrorResponse(message: string): Omit<HttpResponse, 'raw' |
  * Create a cancelled response
  * @internal
  */
-export function createCancelledResponse(): Omit<HttpResponse, 'raw' | 'json' | 'text' | 'getHeaders' | 'getHeader' | 'ok' | 'isError' | 'redirected'> {
+export function createCancelledResponse(): HttpResponseBase {
   return {
     status: 0,
     statusText: 'Cancelled',

@@ -29,7 +29,7 @@ export class HttpClient {
   /**
    * Send HTTP request
    */
-  async send(request: HttpRequest, options?: RequestOptions): Promise<HttpResponse> {
+  async send<T = any>(request: HttpRequest, options?: RequestOptions): Promise<HttpResponse<T>> {
     // Merge query parameters (client-level + request-level + options-level)
     const mergedParams = mergeParams(
       this.config.params,
@@ -79,9 +79,10 @@ export class HttpClient {
         ...options?.headers,
       },
       signal: request.signal ?? options?.signal,
+      json: options?.json ?? this.config.json,
     };
 
-    return this.client.send(mergedRequest, mergedOptions);
+    return this.client.send(mergedRequest, mergedOptions) as Promise<HttpResponse<T>>;
   }
 
   /**
@@ -138,9 +139,10 @@ export class HttpClient {
 
   /**
    * Convenience method: GET request
+   * @template T - The expected response data type
    */
-  async get(url: string, options?: RequestOptions): Promise<HttpResponse> {
-    return this.send(
+  async get<T = any>(url: string, options?: RequestOptions): Promise<HttpResponse<T>> {
+    return this.send<T>(
       {
         method: 'GET',
         url,
@@ -164,13 +166,14 @@ export class HttpClient {
 
   /**
    * Convenience method: POST request
+   * @template T - The expected response data type
    */
-  async post(
+  async post<T = any>(
     url: string,
     data?: any,
     options?: RequestOptions
-  ): Promise<HttpResponse> {
-    return this.send(
+  ): Promise<HttpResponse<T>> {
+    return this.send<T>(
       {
         method: 'POST',
         url,
@@ -186,13 +189,14 @@ export class HttpClient {
 
   /**
    * Convenience method: PUT request
+   * @template T - The expected response data type
    */
-  async put(
+  async put<T = any>(
     url: string,
     data?: any,
     options?: RequestOptions
-  ): Promise<HttpResponse> {
-    return this.send(
+  ): Promise<HttpResponse<T>> {
+    return this.send<T>(
       {
         method: 'PUT',
         url,
@@ -208,13 +212,14 @@ export class HttpClient {
 
   /**
    * Convenience method: PATCH request
+   * @template T - The expected response data type
    */
-  async patch(
+  async patch<T = any>(
     url: string,
     data?: any,
     options?: RequestOptions
-  ): Promise<HttpResponse> {
-    return this.send(
+  ): Promise<HttpResponse<T>> {
+    return this.send<T>(
       {
         method: 'PATCH',
         url,
@@ -230,9 +235,10 @@ export class HttpClient {
 
   /**
    * Convenience method: DELETE request
+   * @template T - The expected response data type
    */
-  async delete(url: string, options?: RequestOptions): Promise<HttpResponse> {
-    return this.send(
+  async delete<T = any>(url: string, options?: RequestOptions): Promise<HttpResponse<T>> {
+    return this.send<T>(
       {
         method: 'DELETE',
         url,
@@ -282,4 +288,4 @@ export class HttpClient {
 export { NodeHttpClient } from './node.js';
 export { BrowserHttpClient } from './browser.js';
 export { calculateSize, enhanceHttpResponse } from './base.js';
-export type { IHttpClient } from './base.js';
+export type { IHttpClient, EnhanceOptions } from './base.js';

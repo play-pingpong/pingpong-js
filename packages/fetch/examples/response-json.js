@@ -1,4 +1,4 @@
-import { HttpClient } from 'pingpong-fetch';
+import pingpong from 'pingpong-fetch';
 
 // Example: Parse JSON Response
 // Description: Use .json() method to parse response
@@ -6,11 +6,9 @@ import { HttpClient } from 'pingpong-fetch';
 async function main() {
   console.log('🏓 pingpong-fetch - JSON Response Example\n');
 
-  const client = new HttpClient();
-
   // Fetch user data
   console.log('📝 Fetching users...');
-  const response = await client.get('https://api.mockly.codes/users');
+  const response = await pingpong.get('https://api.mockly.codes/users');
 
   // Parse as JSON
   const users = response.json();

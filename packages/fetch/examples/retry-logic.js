@@ -1,4 +1,4 @@
-import { HttpClient } from 'pingpong-fetch';
+import pingpong from 'pingpong-fetch';
 
 // Example: Retry Logic with Exponential Backoff
 // Description: Automatic retry on failure with exponential backoff
@@ -6,8 +6,8 @@ import { HttpClient } from 'pingpong-fetch';
 async function main() {
   console.log('🏓 pingpong-fetch - Retry Logic Example\n');
 
-  // Client with retry configuration
-  const client = new HttpClient({
+  // Client with retry configuration using pingpong.create()
+  const client = pingpong.create({
     baseURL: 'https://api.mockly.codes',
     timeout: 5000,
     retries: 3, // Retry up to 3 times

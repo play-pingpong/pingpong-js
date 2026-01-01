@@ -1,17 +1,14 @@
-import { HttpClient } from 'pingpong-fetch';
+import pingpong from 'pingpong-fetch';
 
 // Example: POST Request with JSON Body
-// Description: Send JSON data and handle response
+// Description: Send JSON data and get auto-parsed response
 
 async function main() {
   console.log('🏓 pingpong-fetch - POST with JSON Example\n');
 
-  // Create a client
-  const client = new HttpClient({ timeout: 5000 });
-
-  // POST request with JSON body
+  // POST request with JSON body - response is auto-parsed!
   console.log('📝 Creating new user...');
-  const response = await client.post('https://api.mockly.codes/users', {
+  const response = await pingpong.post('https://api.mockly.codes/users', {
     name: 'John Doe',
     email: 'john@example.com',
     age: 30
@@ -23,8 +20,12 @@ async function main() {
   // Check if request was successful
   if (response.ok()) {
     console.log('✅ User created successfully!');
+    // NEW: Access auto-parsed response directly via response.data
+    console.log('Created user (via response.data):', response.data);
+    
+    // Legacy .json() method still works
     const user = response.json();
-    console.log('Created user:', user);
+    console.log('Created user (via .json()):', user);
   } else {
     console.log('❌ Error creating user');
   }

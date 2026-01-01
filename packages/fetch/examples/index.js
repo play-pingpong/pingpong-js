@@ -9,7 +9,7 @@
  * Usage: node examples/index.js
  */
 
-import { HttpClient } from '../dist/index.js';
+import pingpong from '../dist/index.js';
 
 // Color codes for terminal output
 const colors = {
@@ -53,8 +53,7 @@ ${colors.reset}`);
   
   try {
     log.section('1. Basic GET Request');
-    const client = new HttpClient();
-    const response = await client.send({
+    const response = await pingpong.send({
       url: 'https://api.mockly.codes/users/1',
       method: 'GET',
     });
@@ -71,8 +70,7 @@ ${colors.reset}`);
 
   try {
     log.section('2. POST JSON Request');
-    const client = new HttpClient();
-    const response = await client.send({
+    const response = await pingpong.send({
       url: 'https://api.mockly.codes/users',
       method: 'POST',
       body: JSON.stringify({ name: 'Alice', email: 'alice@example.com' }),
@@ -90,8 +88,7 @@ ${colors.reset}`);
 
   try {
     log.section('3. Custom Headers & Authentication');
-    const client = new HttpClient();
-    const response = await client.send({
+    const response = await pingpong.send({
       url: 'https://api.mockly.codes/users/1',
       method: 'GET',
       headers: {
@@ -114,8 +111,7 @@ ${colors.reset}`);
 
   try {
     log.section('4. Response JSON Parsing');
-    const client = new HttpClient();
-    const response = await client.send({
+    const response = await pingpong.send({
       url: 'https://api.mockly.codes/users/1',
       method: 'GET',
     });
@@ -134,8 +130,7 @@ ${colors.reset}`);
 
   try {
     log.section('5. Response Text');
-    const client = new HttpClient();
-    const response = await client.send({
+    const response = await pingpong.send({
       url: 'https://api.mockly.codes/users/1',
       method: 'GET',
     });
@@ -152,8 +147,7 @@ ${colors.reset}`);
 
   try {
     log.section('6. Response Methods (ok, isError, redirected)');
-    const client = new HttpClient();
-    const response = await client.send({
+    const response = await pingpong.send({
       url: 'https://api.mockly.codes/users/1',
       method: 'GET',
     });
@@ -172,8 +166,7 @@ ${colors.reset}`);
 
   try {
     log.section('7. Raw Response Object');
-    const client = new HttpClient();
-    const response = await client.send({
+    const response = await pingpong.send({
       url: 'https://api.mockly.codes/users/1',
       method: 'GET',
     });
@@ -193,21 +186,20 @@ ${colors.reset}`);
 
   try {
     log.section('8. Convenience Methods (GET, POST, PUT, PATCH, DELETE)');
-    const client = new HttpClient();
     
-    const get = await client.get('https://api.mockly.codes/users/1');
+    const get = await pingpong.get('https://api.mockly.codes/users/1');
     log.result(`GET: ${get.status}`);
     
-    const post = await client.post('https://api.mockly.codes/users', { name: 'Bob' });
+    const post = await pingpong.post('https://api.mockly.codes/users', { name: 'Bob' });
     log.result(`POST: ${post.status}`);
     
-    const put = await client.put('https://api.mockly.codes/users/1', { name: 'Charlie' });
+    const put = await pingpong.put('https://api.mockly.codes/users/1', { name: 'Charlie' });
     log.result(`PUT: ${put.status}`);
     
-    const patch = await client.patch('https://api.mockly.codes/users/1', { email: 'new@example.com' });
+    const patch = await pingpong.patch('https://api.mockly.codes/users/1', { email: 'new@example.com' });
     log.result(`PATCH: ${patch.status}`);
     
-    const del = await client.delete('https://api.mockly.codes/users/1');
+    const del = await pingpong.delete('https://api.mockly.codes/users/1');
     log.result(`DELETE: ${del.status}`);
     
     log.success('All convenience methods working');
@@ -221,7 +213,7 @@ ${colors.reset}`);
 
   try {
     log.section('9. Base URL Configuration');
-    const client = new HttpClient({
+    const client = pingpong.create({
       baseURL: 'https://api.mockly.codes',
     });
     const response = await client.get('/users/1');
@@ -240,10 +232,9 @@ ${colors.reset}`);
 
   try {
     log.section('10. Error Handling');
-    const client = new HttpClient();
     
     // Test 404 error
-    const response = await client.get('https://api.mockly.codes/nonexistent-endpoint');
+    const response = await pingpong.get('https://api.mockly.codes/nonexistent-endpoint');
     if (response.isError()) {
       log.success('Error detected correctly');
       log.result(`Status: ${response.status}`);
@@ -260,7 +251,7 @@ ${colors.reset}`);
 
   try {
     log.section('11. Custom Status Validation');
-    const client = new HttpClient({
+    const client = pingpong.create({
       validateStatus: (status) => status >= 200 && status < 500,
     });
     const response = await client.get('https://api.mockly.codes/nonexistent');
@@ -278,7 +269,7 @@ ${colors.reset}`);
 
   try {
     log.section('12. Retry Logic with Exponential Backoff');
-    const client = new HttpClient({
+    const client = pingpong.create({
       retry: 2,
       retryDelay: 500,
     });
@@ -297,7 +288,7 @@ ${colors.reset}`);
 
   try {
     log.section('13. Request Timeout');
-    const client = new HttpClient({
+    const client = pingpong.create({
       timeout: 5000,
     });
     const response = await client.get('https://api.mockly.codes/users/1');
@@ -315,7 +306,7 @@ ${colors.reset}`);
   try {
     log.section('14. Abort Signal');
     const controller = new AbortController();
-    const client = new HttpClient({ baseURL: 'https://api.mockly.codes' });
+    const client = pingpong.create({ baseURL: 'https://api.mockly.codes' });
     
     // Abort during delayed request
     const start = Date.now();
@@ -344,7 +335,7 @@ ${colors.reset}`);
 
   try {
     log.section('15. Credentials Control (Browser only)');
-    const client = new HttpClient({
+    const client = pingpong.create({
       baseURL: 'https://api.mockly.codes',
       credentials: 'include'  // Send cookies with all requests
     });
@@ -364,7 +355,7 @@ ${colors.reset}`);
 
   try {
     log.section('16. Redirect Handling');
-    const client = new HttpClient({
+    const client = pingpong.create({
       redirect: 'follow',
       maxRedirects: 5,
     });
@@ -384,8 +375,7 @@ ${colors.reset}`);
 
   try {
     log.section('17. Environment Detection');
-    const client = new HttpClient();
-    log.success('Client created successfully');
+    log.success('pingpong client ready');
     
     // Detect environment
     const isNode = typeof process !== 'undefined' && process.versions && process.versions.node;
@@ -405,7 +395,7 @@ ${colors.reset}`);
 
   try {
     log.section('18. Mockly API - Pagination');
-    const client = new HttpClient({ baseURL: 'https://api.mockly.codes' });
+    const client = pingpong.create({ baseURL: 'https://api.mockly.codes' });
     const response = await client.get('/products?page=1&limit=5');
     const data = response.json();
     log.success('Pagination working');
@@ -421,7 +411,7 @@ ${colors.reset}`);
 
   try {
     log.section('19. Mockly API - Sorting & Filtering');
-    const client = new HttpClient({ baseURL: 'https://api.mockly.codes' });
+    const client = pingpong.create({ baseURL: 'https://api.mockly.codes' });
     const response = await client.get('/products?sort=price&order=asc&limit=3');
     const data = response.json();
     log.success('Sorting working');
@@ -437,7 +427,7 @@ ${colors.reset}`);
 
   try {
     log.section('20. Mockly API - Delay Simulation');
-    const client = new HttpClient({ baseURL: 'https://api.mockly.codes' });
+    const client = pingpong.create({ baseURL: 'https://api.mockly.codes' });
     const start = Date.now();
     const response = await client.get('/products?delay=500&limit=1');
     const elapsed = Date.now() - start;

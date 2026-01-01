@@ -1,4 +1,4 @@
-import { HttpClient } from 'pingpong-fetch';
+import pingpong from 'pingpong-fetch';
 
 // Example: Chainable Response Methods
 // Description: Use methods to check response status
@@ -6,11 +6,9 @@ import { HttpClient } from 'pingpong-fetch';
 async function main() {
   console.log('🏓 pingpong-fetch - Response Methods Example\n');
 
-  const client = new HttpClient();
-
   // Successful request
   console.log('📝 Testing successful request...');
-  const successResponse = await client.get('https://api.mockly.codes/users/1');
+  const successResponse = await pingpong.get('https://api.mockly.codes/users/1');
 
   console.log(`Status: ${successResponse.status}`);
   console.log(`ok(): ${successResponse.ok()}`); // true for 200-299
@@ -19,7 +17,7 @@ async function main() {
 
   // Error request (404)
   console.log('\n📝 Testing error response...');
-  const errorResponse = await client.get('https://api.mockly.codes/users/99999');
+  const errorResponse = await pingpong.get('https://api.mockly.codes/users/99999');
 
   console.log(`Status: ${errorResponse.status}`);
   console.log(`ok(): ${errorResponse.ok()}`);

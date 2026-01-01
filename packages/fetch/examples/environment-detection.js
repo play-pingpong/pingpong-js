@@ -1,4 +1,4 @@
-import { HttpClient } from 'pingpong-fetch';
+import pingpong from 'pingpong-fetch';
 
 // Example: Environment Detection
 // Description: Automatic detection of Node.js vs Browser
@@ -6,8 +6,8 @@ import { HttpClient } from 'pingpong-fetch';
 async function main() {
   console.log('🏓 pingpong-fetch - Environment Detection Example\n');
 
-  // Create client - automatically detects environment
-  const client = new HttpClient({
+  // Create client with custom config - automatically detects environment
+  const client = pingpong.create({
     timeout: 5000,
     baseURL: 'https://api.mockly.codes'
   });

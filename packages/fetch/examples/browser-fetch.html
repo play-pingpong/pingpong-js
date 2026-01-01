@@ -117,10 +117,10 @@
   </div>
 
   <script type="module">
-    import { HttpClient } from 'pingpong-fetch';
+    import pingpong from 'pingpong-fetch';
 
-    // Create client
-    const client = new HttpClient({
+    // Create client with config using pingpong.create()
+    const client = pingpong.create({
       timeout: 5000,
       baseURL: 'https://api.mockly.codes'
     });
@@ -129,7 +129,7 @@
     window.getRequest = async () => {
       log('📝 GET Request...');
       try {
-        const response = await client.get('/users/1');
+        const response = await pingpong.get('https://api.mockly.codes/users/1');
         log(`Status: ${response.status}`);
         log(`Response Time: ${response.time}ms`);
         
@@ -144,7 +144,7 @@
     window.postRequest = async () => {
       log('📝 POST Request...');
       try {
-        const response = await client.post('/users', {
+        const response = await pingpong.post('https://api.mockly.codes/users', {
           name: 'Browser User',
           email: 'browser@example.com'
         });
@@ -166,7 +166,7 @@
     window.errorRequest = async () => {
       log('📝 Error Handling...');
       try {
-        const response = await client.get('/users/99999');
+        const response = await pingpong.get('https://api.mockly.codes/users/99999');
         log(`Status: ${response.status}`);
         
         if (response.isError()) {
@@ -183,7 +183,7 @@
       log('Creating client with credentials: "include"');
       
       // Client with credentials set to include (sends cookies)
-      const authClient = new HttpClient({
+      const authClient = pingpong.create({
         baseURL: 'https://api.mockly.codes',
         credentials: 'include'  // Send cookies with all requests
       });

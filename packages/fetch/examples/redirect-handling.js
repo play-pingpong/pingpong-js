@@ -1,4 +1,4 @@
-import { HttpClient } from 'pingpong-fetch';
+import pingpong from 'pingpong-fetch';
 
 // Example: Redirect Handling
 // Description: Configure redirect following
@@ -6,8 +6,8 @@ import { HttpClient } from 'pingpong-fetch';
 async function main() {
   console.log('🏓 pingpong-fetch - Redirect Handling Example\n');
 
-  // Client with redirect configuration
-  const client = new HttpClient({
+  // Client with redirect configuration using pingpong.create()
+  const client = pingpong.create({
     baseURL: 'https://api.mockly.codes',
     timeout: 5000,
     followRedirects: true, // Follow redirects (default)

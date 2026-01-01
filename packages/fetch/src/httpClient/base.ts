@@ -11,20 +11,47 @@ export interface IHttpClient {
 }
 
 /**
- * Add chainable methods to HttpResponse
+ * Options for response enhancement
  */
-export function enhanceHttpResponse(response: HttpResponseBase): HttpResponse {
+export interface EnhanceOptions {
+  /** Whether to auto-parse JSON and populate data property (default: true) */
+  json?: boolean;
+}
+
+/**
+ * Add chainable methods to HttpResponse with optional auto-JSON parsing
+ * @param response - The raw HTTP response
+ * @param options - Enhancement options
+ */
+export function enhanceHttpResponse<T = any>(
+  response: HttpResponseBase,
+  options: EnhanceOptions = {}
+): HttpResponse<T> {
+  const shouldParseJson = options.json !== false; // Default to true
+  
+  // Auto-parse JSON data
+  let parsedData: T | null = null;
+  if (shouldParseJson && response.status !== 0) {
+    try {
+      parsedData = JSON.parse(response.body) as T;
+    } catch {
+      // If parsing fails, data will be null
+      parsedData = null;
+    }
+  }
+  
   return {
     ...response,
+    data: parsedData as T,
     raw(): HttpResponseBase {
       return response;
     },
-    json<T = any>(): T {
+    json<R = T>(): R {
       if (response.status === 0) {
         throw new Error(`Request failed: ${response.body}`);
       }
       try {
-        return JSON.parse(response.body) as T;
+        return JSON.parse(response.body) as R;
       } catch (error) {
         throw new Error(`Failed to parse JSON response: ${error instanceof Error ? error.message : 'Unknown error'}`);
       }
@@ -32,10 +59,7 @@ export function enhanceHttpResponse(response: HttpResponseBase): HttpResponse {
     text(): string {
       return response.body;
     },
-    getHeaders(): HttpHeaders {
-      return response.headers;
-    },
-    getHeader(name: string): string | string[] | undefined {
+    header(name: string): string | string[] | undefined {
       return getHeader(response.headers, name);
     },
     ok(): boolean {

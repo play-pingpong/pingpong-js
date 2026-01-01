@@ -1,4 +1,4 @@
-import { HttpClient } from 'pingpong-fetch';
+import pingpong from 'pingpong-fetch';
 
 // Example: Base URL Configuration
 // Description: Use baseURL to simplify relative URLs
@@ -6,8 +6,8 @@ import { HttpClient } from 'pingpong-fetch';
 async function main() {
   console.log('🏓 pingpong-fetch - Base URL Example\n');
 
-  // Create client with base URL
-  const client = new HttpClient({
+  // Create client with base URL using pingpong.create()
+  const client = pingpong.create({
     baseURL: 'https://api.mockly.codes',
     timeout: 5000,
     headers: {
