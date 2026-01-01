@@ -5,6 +5,81 @@ All notable changes to pingpong-fetch will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] - 2026-01-01
+
+### Added
+- **Axios-style `response.data`** 🎉
+  - JSON responses are now auto-parsed and available via `response.data`
+  - No more `.then(r => r.json())` boilerplate!
+  - Examples:
+    ```typescript
+    // Before (still works)
+    const user = await pingpong.get('/users/1').then(r => r.json());
+    
+    // After (new way!)
+    const response = await pingpong.get('/users/1');
+    console.log(response.data);  // Already parsed JSON!
+    ```
+
+- **TypeScript Generics for All Methods** 🎉
+  - Full type inference with `get<T>()`, `post<T>()`, `put<T>()`, `patch<T>()`, `delete<T>()`
+  - `response.data` is properly typed
+  - Examples:
+    ```typescript
+    interface User {
+      id: number;
+      name: string;
+    }
+    
+    const response = await pingpong.get<User>('/users/1');
+    console.log(response.data.name);  // TypeScript knows this is string!
+    ```
+
+- **`pingpong` Default Export** 🎉
+  - More intuitive import: `import pingpong from 'pingpong-fetch'`
+  - Better brand recognition: `pingpong.get()`, `pingpong.post()`, etc.
+  - Examples:
+    ```typescript
+    import pingpong from 'pingpong-fetch';
+    
+    const response = await pingpong.get('https://api.example.com/users');
+    console.log(response.data);
+    ```
+
+- **`json` Option for Non-JSON Responses**
+  - Set `{ json: false }` to disable auto-parsing
+  - Useful for text, HTML, XML, or binary responses
+  - Examples:
+    ```typescript
+    // Auto-parse JSON (default)
+    const jsonRes = await pingpong.get('/api/users');
+    console.log(jsonRes.data);  // Parsed JSON
+    
+    // Disable for non-JSON
+    const textRes = await pingpong.get('/robots.txt', { json: false });
+    console.log(textRes.body);  // Raw text
+    console.log(textRes.data);  // null
+    ```
+
+### Changed
+- **Renamed `getHeader()` to `header()`** for cleaner API
+  - `response.header('content-type')` instead of `response.getHeader('content-type')`
+  - Still case-insensitive (RFC 2616 compliant)
+  - Examples:
+    ```typescript
+    const response = await pingpong.get('/api/data');
+    response.header('content-type');   // 'application/json'
+    response.header('Content-Type');   // Same result
+    ```
+
+### Verified
+- ✅ `response.data` contains auto-parsed JSON
+- ✅ TypeScript generics work on all convenience methods
+- ✅ `json: false` option correctly disables auto-parsing
+- ✅ `header()` method works with case-insensitive names
+- ✅ Legacy `.json()` method still works
+- ✅ Full backwards compatibility maintained
+
 ## [1.3.0] - 2025-12-27
 
 ### Added

@@ -67,7 +67,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 <summary><strong>🚀 Fetch (pingpong-fetch)</strong> - Click to expand</summary>
 
 ### Added
-- Initial stable release
+- **Axios-style `response.data`** - Auto-parsed JSON responses without calling `.json()`
+  - JSON is automatically parsed and available via `response.data`
+  - Full TypeScript generics support: `get<User>()`, `post<T>()`, etc.
+  - Opt-out with `{ json: false }` for non-JSON responses
+- **`pingpong` default export** - Import as `import pingpong from 'pingpong-fetch'`
+  - More intuitive API: `pingpong.get()`, `pingpong.post()`, etc.
+  - Better brand recognition in the developer community
+
+### Changed
+- Renamed `getHeader()` to `header()` for cleaner API
+  - `response.header('content-type')` instead of `response.getHeader('content-type')`
+- All convenience methods now support TypeScript generics
+  - `get<T>()`, `post<T>()`, `put<T>()`, `patch<T>()`, `delete<T>()`
 
 </details>
 
