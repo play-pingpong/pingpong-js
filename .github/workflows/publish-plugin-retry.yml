@@ -1,0 +1,23 @@
+name: Publish Plugin Retry
+
+on:
+  push:
+    tags:
+      - 'plugin-retry-v*.*.*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to publish (e.g., 1.0.0)'
+        required: true
+        type: string
+
+jobs:
+  publish-plugin-retry:
+    permissions:
+      contents: write
+      packages: write
+    uses: ./.github/workflows/publish-package.yml
+    with:
+      package-name: 'plugin-retry'
+      package-version: ${{ github.event.inputs.version || github.ref_name }}
+    secrets: inherit

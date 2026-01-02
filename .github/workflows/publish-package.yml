@@ -6,7 +6,7 @@ on:
       package-name:
         required: true
         type: string
-        description: 'Package name (core, fetch, or cli)'
+        description: 'Package name (core, fetch, cli, plugin-cache, plugin-retry, plugin-zod)'
       package-version:
         required: true
         type: string
@@ -43,15 +43,15 @@ jobs:
 
       - name: Build dependencies (if needed)
         run: |
-          # Build core first (needed by fetch and cli)
-          if [ "${{ inputs.package-name }}" = "fetch" ] || [ "${{ inputs.package-name }}" = "cli" ]; then
-            echo "Building pingpong-core (dependency)..."
+          # Build core first (needed by fetch, cli, and plugins)
+          if [ "${{ inputs.package-name }}" = "fetch" ] || [ "${{ inputs.package-name }}" = "cli" ] || [[ "${{ inputs.package-name }}" == plugin-* ]]; then
+            echo "Building @pingpongjs/core (dependency)..."
             pnpm run build:core
           fi
           
-          # Build fetch (needed by cli)
-          if [ "${{ inputs.package-name }}" = "cli" ]; then
-            echo "Building pingpong-fetch (dependency)..."
+          # Build fetch (needed by cli and plugins)
+          if [ "${{ inputs.package-name }}" = "cli" ] || [[ "${{ inputs.package-name }}" == plugin-* ]]; then
+            echo "Building @pingpongjs/fetch (dependency)..."
             pnpm run build:fetch
           fi
 
@@ -75,15 +75,15 @@ jobs:
         uses: softprops/action-gh-release@v1
         with:
           tag_name: ${{ inputs.package-name }}-${{ inputs.package-version }}
-          name: 'pingpong-${{ inputs.package-name }} v${{ inputs.package-version }}'
+          name: '@pingpongjs/${{ inputs.package-name }} v${{ inputs.package-version }}'
           body: |
-            ## pingpong-${{ inputs.package-name }} v${{ inputs.package-version }}
+            ## @pingpongjs/${{ inputs.package-name }} v${{ inputs.package-version }}
             
-            Published to npm: https://www.npmjs.com/package/pingpong-${{ inputs.package-name }}
+            Published to npm: https://www.npmjs.com/package/@pingpongjs/${{ inputs.package-name }}
             
             ### Installation
             ```bash
-            npm install pingpong-${{ inputs.package-name }}
+            npm install @pingpongjs/${{ inputs.package-name }}
             ```
             
             See [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/trunk/packages/${{ inputs.package-name }}/CHANGELOG.md) for details.
@@ -93,6 +93,6 @@ jobs:
       - name: Notify success
         if: success()
         run: |
-          echo "✅ Successfully published pingpong-${{ inputs.package-name }}@${{ inputs.package-version }}"
-          echo "📦 npm: https://www.npmjs.com/package/pingpong-${{ inputs.package-name }}"
+          echo "✅ Successfully published @pingpongjs/${{ inputs.package-name }}@${{ inputs.package-version }}"
+          echo "📦 npm: https://www.npmjs.com/package/@pingpongjs/${{ inputs.package-name }}"
           echo "🏷️  Tag: ${{ inputs.package-name }}-${{ inputs.package-version }}"

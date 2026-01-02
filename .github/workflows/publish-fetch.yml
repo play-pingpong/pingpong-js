@@ -3,7 +3,7 @@ name: Publish Fetch
 on:
   push:
     tags:
-      - 'fetch-*.*.*'
+      - 'fetch-v*.*.*'
   workflow_dispatch:
     inputs:
       version:
