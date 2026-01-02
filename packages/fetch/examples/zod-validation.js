@@ -1,4 +1,4 @@
-import pingpong from 'pingpong-fetch';
+import pingpong from '@pingpong-js/fetch';
 import { z } from 'zod';
 
 /**

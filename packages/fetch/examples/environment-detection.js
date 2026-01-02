@@ -1,4 +1,4 @@
-import pingpong from 'pingpong-fetch';
+import pingpong from '@pingpong-js/fetch';
 
 // Example: Environment Detection
 // Description: Automatic detection of Node.js vs Browser

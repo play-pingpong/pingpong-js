@@ -1,8 +1,8 @@
-# 🏓 pingpong-fetch
+# 🏓 @pingpong-js/fetch
 
 > Universal HTTP client for Node.js and browsers with automatic environment detection
 
-[![npm version](https://img.shields.io/npm/v/pingpong-fetch)](https://www.npmjs.com/package/pingpong-fetch)
+[![npm version](https://img.shields.io/npm/v/@pingpong-js/fetch)](https://www.npmjs.com/package/@pingpong-js/fetch)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 A lightweight, universal HTTP client that automatically detects your environment and uses the optimal implementation:
@@ -31,7 +31,7 @@ A lightweight, universal HTTP client that automatically detects your environment
 ## 📦 Installation
 
 ```bash
-npm install pingpong-fetch
+npm install @pingpong-js/fetch
 ```
 
 ### 🔌 Optional Plugins (Lodash-style)
@@ -40,26 +40,26 @@ Install only the plugins you need:
 
 ```bash
 # Smart caching (memory, localStorage, IndexedDB)
-npm install pingpong-fetch.cache
+npm install @pingpong-js/plugin-cache
 
 # Advanced retry, circuit breaker, rate limiting
-npm install pingpong-fetch.retry
+npm install @pingpong-js/plugin-retry
 
 # Zod schema validation for type-safe responses
-npm install pingpong-fetch.zod
+npm install @pingpong-js/plugin-zod
 ```
 
 ```typescript
-import pingpong from 'pingpong-fetch';
-import { createCache } from 'pingpong-fetch.cache';
-import { createCircuitBreaker } from 'pingpong-fetch.retry';
-import { withZod } from 'pingpong-fetch.zod';
+import pingpong from '@pingpong-js/fetch';
+import { createCache } from '@pingpong-js/plugin-cache';
+import { createCircuitBreaker } from '@pingpong-js/plugin-retry';
+import { withZod } from '@pingpong-js/plugin-zod';
 ```
 
 ## 🚀 Quick Start
 
 ```typescript
-import pingpong from 'pingpong-fetch';
+import pingpong from '@pingpong-js/fetch';
 
 // Simple GET request - JSON is auto-parsed! (Axios-style)
 const response = await pingpong.get('https://api.mockly.codes/users/1');
@@ -94,7 +94,7 @@ const user = await pingpong.get('https://api.mockly.codes/users/1').then(r => r.
 ### Custom Configuration
 
 ```typescript
-import pingpong from 'pingpong-fetch';
+import pingpong from '@pingpong-js/fetch';
 
 // Create a custom client from pingpong
 const api = pingpong.create({
@@ -109,7 +109,7 @@ const response = await api.get('/users', {
 });
 
 // Or import HttpClient directly for full control
-import { HttpClient } from 'pingpong-fetch';
+import { HttpClient } from '@pingpong-js/fetch';
 const customClient = new HttpClient({ baseURL: 'https://other-api.com' });
 ```
 
@@ -129,34 +129,7 @@ const customClient = new HttpClient({ baseURL: 'https://other-api.com' });
 - [Examples](#-examples)
 - [API Reference](#-api-reference)
 - [Environment Detection](#-environment-detection)
-- [Implementation Guide](#-implementation-guide)
 - [License](#-license)
-
-## 🤔 Common Questions & Issues?
-
-Check out the **[Implementation Guide](./IMPLEMENTATION_GUIDE.md)** for:
-
-- ✅ Convenience methods availability in Node.js
-- ✅ baseURL with relative paths
-- ✅ Response object structure and chainable methods
-- ✅ FormData upload with complete examples
-- ✅ Node.js vs Browser differences
-- ✅ Common issues and solutions
-- ✅ Best practices
-
-This document addresses all known issues and misconceptions about the library.
-
-## 📚 Need Help?
-
-**New to the library?** Check the **[Documentation Index](./DOCS_INDEX.md)** - it helps you find exactly what you need!
-
-| Need | Go To |
-|------|-------|
-| Quick code examples | [QUICK_REFERENCE.md](QUICK_REFERENCE.md) |
-| Detailed explanations | [IMPLEMENTATION_GUIDE.md](IMPLEMENTATION_GUIDE.md) |
-| How issues were fixed | [ISSUES_RESOLUTION.md](ISSUES_RESOLUTION.md) |
-| Working examples | [examples/](examples/) |
-| Navigate all docs | [DOCS_INDEX.md](DOCS_INDEX.md) |
 
 ## 📖 Examples
 
@@ -184,15 +157,33 @@ See [examples/README.md](./examples/README.md) for complete example documentatio
 
 ## 📖 API Reference
 
-### HttpClient
+### pingpong
 
-The main HTTP client class.
+The default pre-configured HTTP client instance, ready to use out of the box.
 
 ```typescript
+import pingpong from '@pingpong-js/fetch';
+
+// Use directly
+const response = await pingpong.get('https://api.example.com/users');
+
+// Create a custom client with options
+const api = pingpong.create({
+  baseURL: 'https://api.example.com',
+  timeout: 5000
+});
+```
+
+### HttpClient
+
+For full control, you can instantiate `HttpClient` directly:
+
+```typescript
+import { HttpClient } from '@pingpong-js/fetch';
 const client = new HttpClient(options?: HttpClientOptions);
 ```
 
-#### Constructor Options
+### Configuration Options
 
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
@@ -224,7 +215,7 @@ Retries on network errors (status 0), server errors (5xx), and rate limiting (42
 Send a custom HTTP request.
 
 ```typescript
-const response = await client.send({
+const response = await pingpong.send({
   method: 'GET',
   url: 'https://api.mockly.codes/data',
   headers: { 'Authorization': 'Bearer token' }
@@ -236,111 +227,105 @@ const response = await client.send({
 Send a request and return a stream instead of buffering the response.
 
 ```typescript
-const { stream, status, headers } = await client.sendStream({
+const { stream, status, headers } = await pingpong.sendStream({
   method: 'GET',
   url: 'https://api.mockly.codes/large-file'
 });
 ```
 
-#### Convenience Methods
+#### HTTP Methods
 
-All convenience methods accept an optional `RequestOptions` parameter to override client defaults.
-
-##### GET Requests
+All HTTP methods accept an optional `RequestOptions` parameter to override client defaults.
 
 ```typescript
 // GET request returning response with chainable methods
-client.get(url: string, options?: RequestOptions): Promise<HttpResponse>
+pingpong.get(url: string, options?: RequestOptions): Promise<HttpResponse>
 
 // GET returning stream
-client.getStream(url: string, options?: RequestOptions): Promise<StreamResponse>
-```
+pingpong.getStream(url: string, options?: RequestOptions): Promise<StreamResponse>
 
-##### POST Requests
-
-```typescript
 // POST request (data automatically stringified if object)
-client.post(url: string, data?: any, options?: RequestOptions): Promise<HttpResponse>
-```
+pingpong.post(url: string, data?: any, options?: RequestOptions): Promise<HttpResponse>
 
-##### PUT Requests
-
-```typescript
 // PUT request
-client.put(url: string, data?: any, options?: RequestOptions): Promise<HttpResponse>
-```
+pingpong.put(url: string, data?: any, options?: RequestOptions): Promise<HttpResponse>
 
-##### PATCH Requests
-
-```typescript
 // PATCH request
-client.patch(url: string, data?: any, options?: RequestOptions): Promise<HttpResponse>
+pingpong.patch(url: string, data?: any, options?: RequestOptions): Promise<HttpResponse>
+
+// DELETE request
+pingpong.delete(url: string, options?: RequestOptions): Promise<HttpResponse>
+
+// HEAD request
+pingpong.head(url: string, options?: RequestOptions): Promise<HttpResponse>
+
+// OPTIONS request
+pingpong.options(url: string, options?: RequestOptions): Promise<HttpResponse>
 ```
 
-##### DELETE, HEAD, OPTIONS
+#### Event Listeners
+
+Register listeners for various request lifecycle events:
 
 ```typescript
-client.delete(url: string, options?: RequestOptions): Promise<HttpResponse>
-client.head(url: string, options?: RequestOptions): Promise<HttpResponse>
-client.options(url: string, options?: RequestOptions): Promise<HttpResponse>
+// Called before each request (can modify request)
+pingpong.onRequest(listener: (req: HttpRequest) => HttpRequest | void): () => void
+
+// Called after each response (can modify response)
+pingpong.onResponse(listener: (res: HttpResponse) => HttpResponse | void): () => void
+
+// Called when a request fails
+pingpong.onError(listener: (error: Error, req: HttpRequest) => void): () => void
+
+// Called before each retry attempt
+pingpong.onRetry(listener: (attempt: number, req: HttpRequest, res: HttpResponse) => void): () => void
+
+// Called when a request is aborted
+pingpong.onAbort(listener: (req: HttpRequest) => void): () => void
+
+// Remove listeners
+pingpong.off(event?: string): void  // Clear specific or all listeners
+
+// Get listener count
+pingpong.listenerCount(event: string): number
 ```
 
-#### Response Methods
+#### Factory Method
 
-All convenience methods return an `HttpResponse` with chainable helper methods:
+##### `create(options: HttpClientOptions): HttpClient`
 
-##### `json<T>(): T`
-
-Parse response body as JSON.
+Create a new client instance with custom options.
 
 ```typescript
-const user = await client.get('https://api.mockly.codes/users/1').then(r => r.json());
+const api = pingpong.create({
+  baseURL: 'https://api.mockly.codes',
+  timeout: 5000
+});
 ```
 
-##### `text(): string`
+### Response Methods
 
-Get response body as text.
+All HTTP methods return an `HttpResponse` with these helper methods:
 
-```typescript
-const html = await client.get('https://example.com').then(r => r.text());
-```
-
-##### `raw(): HttpResponseBase`
-
-Get the raw response object (without methods).
-
-```typescript
-const response = await client.get('/data');
-const raw = response.raw();
-```
-
-##### `getHeaders(): HttpHeaders`
-
-Get response headers.
-
-```typescript
-const contentType = await client.get('/data').then(r => r.getHeaders()['content-type']);
-```
-
-##### `header(name: string): string | undefined`
-
-Get response header value (case-insensitive, RFC 2616 compliant). **New in v1.2.0**
-
-```typescript
-const response = await client.get('/data');
-
-// All of these return the same value
-response.header('content-type');   // 'application/json'
-response.header('Content-Type');   // 'application/json'
-response.header('CONTENT-TYPE');   // 'application/json'
-```
+##### `ok(): boolean`
 
 Check if status is 2xx (200-299).
 
 ```typescript
-const response = await client.get('/data');
+const response = await pingpong.get('/data');
 if (response.ok()) {
   console.log('Success!');
+}
+```
+
+##### `isError(): boolean`
+
+Check if status is 4xx or 5xx.
+
+```typescript
+const response = await pingpong.get('/data');
+if (response.isError()) {
+  console.error('Request failed:', response.status);
 }
 ```
 
@@ -349,40 +334,46 @@ if (response.ok()) {
 Check if response was a redirect (3xx).
 
 ```typescript
-const response = await client.get('/redirect');
+const response = await pingpong.get('/redirect');
 console.log(response.redirected()); // true
 ```
 
-##### `isError(): boolean`
+##### `json<T>(): T`
 
-Check if status is 4xx or 5xx.
+Parse response body as JSON.
 
 ```typescript
-const response = await client.get('/data');
-if (response.isError()) {
-  console.error(response.json());
-}
+const user = await pingpong.get('https://api.mockly.codes/users/1').then(r => r.json());
 ```
 
-##### `getHeader(name: string): string | undefined`
+##### `text(): string`
 
-Get response header value (case-insensitive, RFC 2616 compliant). **New in v1.2.0**
+Get response body as text.
 
 ```typescript
-const response = await client.get('/data');
+const html = await pingpong.get('https://example.com').then(r => r.text());
+```
+
+##### `raw(): HttpResponseBase`
+
+Get the raw response object (without methods).
+
+```typescript
+const response = await pingpong.get('/data');
+const raw = response.raw();
+```
+
+##### `header(name: string): string | undefined`
+
+Get response header value (case-insensitive, RFC 2616 compliant).
+
+```typescript
+const response = await pingpong.get('/data');
 
 // All of these return the same value
-response.getHeader('content-type');   // 'application/json'
-response.getHeader('Content-Type');   // 'application/json'
-response.getHeader('CONTENT-TYPE');   // 'application/json'
-```
-
-##### `create(options: HttpClientOptions): HttpClient`
-
-Create a new client instance with merged options.
-
-```typescript
-const apiClient = client.create({ baseURL: 'https://api.mockly.codes' });
+response.header('content-type');   // 'application/json'
+response.header('Content-Type');   // 'application/json'
+response.header('CONTENT-TYPE');   // 'application/json'
 ```
 
 ### Types
@@ -468,7 +459,7 @@ interface RequestOptions {
 ### Basic Usage
 
 ```typescript
-import pingpong from 'pingpong-fetch';
+import pingpong from '@pingpong-js/fetch';
 
 // GET request with chainable response methods
 const response = await pingpong.get('https://api.mockly.codes/users');
@@ -483,7 +474,7 @@ console.log(response.getHeaders());  // Response headers
 ### JSON Parsing
 
 ```typescript
-import pingpong from 'pingpong-fetch';
+import pingpong from '@pingpong-js/fetch';
 
 interface User {
   id: number;
@@ -515,7 +506,7 @@ console.log(user.name);  // Works the same as before
 ### Retry Logic
 
 ```typescript
-import pingpong from 'pingpong-fetch';
+import pingpong from '@pingpong-js/fetch';
 
 // Configure retry at client level using pingpong.create()
 const client = pingpong.create({
@@ -551,7 +542,7 @@ const response3 = await client.get('https://api.mockly.codes/data', {
 ### Streaming
 
 ```typescript
-import pingpong from 'pingpong-fetch';
+import pingpong from '@pingpong-js/fetch';
 
 // Stream large file download (Node.js)
 const streamResponse = await pingpong.getStream('https://example.com/large-file.zip');
@@ -586,7 +577,7 @@ const streamResponse3 = await pingpong.sendStream({
 ### Request Cancellation
 
 ```typescript
-import pingpong from 'pingpong-fetch';
+import pingpong from '@pingpong-js/fetch';
 
 const controller = new AbortController();
 
@@ -641,7 +632,7 @@ function DataComponent() {
 ### Query Parameters
 
 ```typescript
-import pingpong from 'pingpong-fetch';
+import pingpong from '@pingpong-js/fetch';
 
 // Client-level default params using pingpong.create()
 const client = pingpong.create({
@@ -691,7 +682,7 @@ const response5 = await pingpong.get('https://api.example.com/users', {
 ### Event Listeners (Interceptors)
 
 ```typescript
-import pingpong from 'pingpong-fetch';
+import pingpong from '@pingpong-js/fetch';
 
 // onRequest - Called before each request (can modify request)
 pingpong.onRequest(req => {
@@ -757,7 +748,7 @@ pingpong.off();
 **Real-World Example: Auth + Logging + Error Handling:**
 
 ```typescript
-import pingpong from 'pingpong-fetch';
+import pingpong from '@pingpong-js/fetch';
 
 const api = pingpong.create({ baseURL: 'https://api.myapp.com' });
 
@@ -826,7 +817,7 @@ import pingpong, {
   withSlowRequestWarning,
   withStatusHandlers,
   withThrowOnStatus,
-} from 'pingpong-fetch';
+} from '@pingpong-js/fetch';
 ```
 
 #### Authentication Plugins
@@ -915,7 +906,7 @@ pingpong.onError(withErrorReporting((error, req) => {
 ### Case-Insensitive Headers
 
 ```typescript
-import pingpong from 'pingpong-fetch';
+import pingpong from '@pingpong-js/fetch';
 
 const response = await pingpong.get('https://api.example.com/data');
 
@@ -941,7 +932,7 @@ if (contentType?.includes('json')) {
 ### Credentials and Cookie Control (Browser)
 
 ```typescript
-import pingpong from 'pingpong-fetch';
+import pingpong from '@pingpong-js/fetch';
 
 // Control cookie sending behavior using pingpong.create()
 const client = pingpong.create({
@@ -978,7 +969,7 @@ const sameOrigin = await client.get('https://api.example.com/data', {
 ### Base URL and Headers
 
 ```typescript
-import pingpong from 'pingpong-fetch';
+import pingpong from '@pingpong-js/fetch';
 
 // Create client with base URL and default headers using pingpong.create()
 const client = pingpong.create({
@@ -1007,7 +998,7 @@ const response = await client.get('/users', {
 ### Proxy Support (Node.js)
 
 ```typescript
-import pingpong from 'pingpong-fetch';
+import pingpong from '@pingpong-js/fetch';
 
 const client = pingpong.create({
   proxy: 'http://proxy.example.com:8080'
@@ -1025,7 +1016,7 @@ const response2 = await pingpong.get('https://api.mockly.codes/data', {
 ### Redirect Handling
 
 ```typescript
-import pingpong from 'pingpong-fetch';
+import pingpong from '@pingpong-js/fetch';
 
 const client = pingpong.create({
   followRedirects: true,   // Default: true
@@ -1049,7 +1040,7 @@ const response3 = await pingpong.get('https://api.mockly.codes/redirect', {
 ### TypeScript Support
 
 ```typescript
-import pingpong, { HttpResponse } from 'pingpong-fetch';
+import pingpong, { HttpResponse } from '@pingpong-js/fetch';
 
 interface User {
   id: number;
@@ -1094,7 +1085,7 @@ console.log(user.name);
 ### Error Handling
 
 ```typescript
-import pingpong from 'pingpong-fetch';
+import pingpong from '@pingpong-js/fetch';
 
 try {
   const response = await pingpong.get('https://api.mockly.codes/data');
@@ -1134,7 +1125,7 @@ The library automatically detects the runtime environment and uses the optimal i
 ### Automatic Detection (Default)
 
 ```typescript
-import { HttpClient } from 'pingpong-fetch';
+import pingpong from '@pingpong-js/fetch';
 // Automatically uses the right implementation
 ```
 
@@ -1144,13 +1135,13 @@ For bundlers like webpack, you can use specific entry points:
 
 **Browser-only** (recommended for browser bundles):
 ```typescript
-import { HttpClient } from 'pingpong-fetch/browser';
+import pingpong from '@pingpong-js/fetch/browser';
 // Only includes browser code, no Node.js dependencies
 ```
 
 **Node.js-only**:
 ```typescript
-import { HttpClient } from 'pingpong-fetch/node';
+import pingpong from '@pingpong-js/fetch/node';
 // Only includes Node.js code with undici
 ```
 
@@ -1160,7 +1151,7 @@ For browser builds, the library automatically uses the browser entry point via t
 
 **Vite** (automatic, no config needed):
 ```typescript
-import { HttpClient } from 'pingpong-fetch';
+import pingpong from '@pingpong-js/fetch';
 // Automatically uses browser entry point
 ```
 
@@ -1168,7 +1159,7 @@ import { HttpClient } from 'pingpong-fetch';
 ```javascript
 resolve: {
   alias: {
-    'pingpong-fetch': 'pingpong-fetch/browser'
+    '@pingpong-js/fetch': '@pingpong-js/fetch/browser'
   }
 }
 ```
@@ -1201,21 +1192,21 @@ MIT © [0xdps](https://github.com/0xdps)
 ## 🔗 Related Packages
 
 **Core Packages:**
-- [`pingpong-cli`](../cli) - Command-line HTTP client
-- [`pingpong-core`](../core) - Core utilities and types
+- [`@pingpong-js/cli`](../cli) - Command-line HTTP client
+- [`@pingpong-js/core`](../core) - Core utilities and types
 - [PingPong Extension](https://github.com/0xdps/pingpong-extension) - Browser extension
 
 **Plugin Packages (Lodash-style):**
 Install only what you need:
-- [`pingpong-fetch.cache`](https://www.npmjs.com/package/pingpong-fetch.cache) - Smart caching with memory, localStorage, IndexedDB
-- [`pingpong-fetch.retry`](https://www.npmjs.com/package/pingpong-fetch.retry) - Advanced retry with circuit breaker, rate limiting
-- [`pingpong-fetch.zod`](https://www.npmjs.com/package/pingpong-fetch.zod) - Zod schema validation for type-safe responses
+- [`@pingpong-js/plugin-cache`](../plugin-cache) - Smart caching with memory, localStorage, IndexedDB
+- [`@pingpong-js/plugin-retry`](../plugin-retry) - Advanced retry with circuit breaker, rate limiting
+- [`@pingpong-js/plugin-zod`](../plugin-zod) - Zod schema validation for type-safe responses
 
 ```bash
 # Install plugins separately
-npm install pingpong-fetch.cache
-npm install pingpong-fetch.retry
-npm install pingpong-fetch.zod
+npm install @pingpong-js/plugin-cache
+npm install @pingpong-js/plugin-retry
+npm install @pingpong-js/plugin-zod
 ```
 
 ## 💬 Support

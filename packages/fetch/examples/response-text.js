@@ -1,4 +1,4 @@
-import pingpong from 'pingpong-fetch';
+import pingpong from '@pingpong-js/fetch';
 
 // Example: Get Response as Text
 // Description: Use .text() method for text/html responses

@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Play, StopCircle, RotateCcw, Download, ChevronDown, ChevronUp, CheckCircle, AlertCircle, Clock, ChevronRight, ArrowLeft, Loader2, Pause, RefreshCw, Folder, FolderOpen } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { Collection } from 'pingpong-core';
+import { Collection } from '@pingpong-js/core';
 import { CollectionRunner, CollectionRunnerOptions } from '../utils/collectionRunner';
-import { VariableResolver, CookieJar } from 'pingpong-core';
+import { VariableResolver, CookieJar } from '@pingpong-js/core';
 import { v4 as uuidv4 } from 'uuid';
 
 interface CollectionRunnerResult {

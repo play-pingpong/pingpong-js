@@ -1,6 +1,6 @@
 {
   "name": "@pingpong-js/plugin-retry",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Advanced retry plugin for @pingpong-js/fetch with circuit breaker, rate limiting, and backoff strategies",
   "type": "module",
   "main": "./dist/index.js",

@@ -1,6 +1,6 @@
 {
   "name": "@pingpong-js/plugin-cache",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Smart caching plugin for @pingpong-js/fetch with memory, localStorage, and IndexedDB support",
   "type": "module",
   "main": "./dist/index.js",

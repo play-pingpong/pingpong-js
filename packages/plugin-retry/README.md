@@ -1,11 +1,11 @@
-# @pingpong-js/retry
+# @pingpong-js/plugin-retry
 
 Advanced retry strategies and resilience patterns for [@pingpong-js/fetch](https://www.npmjs.com/package/@pingpong-js/fetch).
 
 ## Installation
 
 ```bash
-npm install @pingpong-js/retry
+npm install @pingpong-js/plugin-retry
 # peer dependency
 npm install @pingpong-js/fetch
 ```
@@ -25,7 +25,7 @@ npm install @pingpong-js/fetch
 
 ```typescript
 import pingpong from '@pingpong-js/fetch';
-import { withAdvancedRetry } from '@pingpong-js/retry';
+import { withAdvancedRetry } from '@pingpong-js/plugin-retry';
 
 pingpong.onRetry(withAdvancedRetry({
   maxRetries: 5,
@@ -41,7 +41,7 @@ pingpong.onRetry(withAdvancedRetry({
 
 ```typescript
 import pingpong from '@pingpong-js/fetch';
-import { createCircuitBreaker, CircuitOpenError } from '@pingpong-js/retry';
+import { createCircuitBreaker, CircuitOpenError } from '@pingpong-js/plugin-retry';
 
 const breaker = createCircuitBreaker({
   failureThreshold: 5, // Open after 5 failures
@@ -68,7 +68,7 @@ try {
 
 ```typescript
 import pingpong from '@pingpong-js/fetch';
-import { withRateLimit } from '@pingpong-js/retry';
+import { withRateLimit } from '@pingpong-js/plugin-retry';
 
 // 10 requests per second
 pingpong.onRequest(withRateLimit({
@@ -82,7 +82,7 @@ pingpong.onRequest(withRateLimit({
 
 ```typescript
 import pingpong from '@pingpong-js/fetch';
-import { withFallback } from '@pingpong-js/retry';
+import { withFallback } from '@pingpong-js/plugin-retry';
 
 // Static fallback
 pingpong.onError(withFallback({
@@ -102,7 +102,7 @@ pingpong.onError(withFallback({
 
 ```typescript
 import pingpong from '@pingpong-js/fetch';
-import { withTimeoutPlugin } from '@pingpong-js/retry';
+import { withTimeoutPlugin } from '@pingpong-js/plugin-retry';
 
 pingpong.onRequest(withTimeoutPlugin({
   timeout: 5000,

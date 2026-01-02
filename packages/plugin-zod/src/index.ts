@@ -1,10 +1,10 @@
 /**
- * @pingpong-js/zod
+ * @pingpong-js/plugin-zod
  * Zod schema validation plugin for pingpong-fetch
  * 
  * @example
  * import pingpong from '@pingpong-js/fetch';
- * import { withZod, withZodParse, createTypedClient } from '@pingpong-js/zod';
+ * import { withZod, withZodParse, createTypedClient } from '@pingpong-js/plugin-zod';
  * import { z } from 'zod';
  * 
  * const UserSchema = z.object({ id: z.number(), name: z.string() });
@@ -81,7 +81,7 @@ function defaultFormatError(error: z.ZodError): string {
  * @example
  * import { z } from 'zod';
  * import pingpong from '@pingpong-js/fetch';
- * import { withZod } from '@pingpong-js/zod';
+ * import { withZod } from '@pingpong-js/plugin-zod';
  * 
  * const UserSchema = z.object({
  *   id: z.number(),
@@ -133,7 +133,7 @@ export function withZod<T extends z.ZodTypeAny>(
       if (strict) {
         throw new ZodValidationError(errorMessage, result.error);
       } else {
-        console.warn('[@pingpong-js/zod] Validation warning:', errorMessage);
+        console.warn('[@pingpong-js/plugin-zod] Validation warning:', errorMessage);
       }
     }
 
@@ -152,7 +152,7 @@ export function withZod<T extends z.ZodTypeAny>(
  * @example
  * import { z } from 'zod';
  * import pingpong from '@pingpong-js/fetch';
- * import { withZodParse } from '@pingpong-js/zod';
+ * import { withZodParse } from '@pingpong-js/plugin-zod';
  * 
  * const UserSchema = z.object({
  *   id: z.number(),
@@ -213,7 +213,7 @@ export function withZodParse<T extends z.ZodTypeAny>(
  * @example
  * import { z } from 'zod';
  * import pingpong from '@pingpong-js/fetch';
- * import { withZodError } from '@pingpong-js/zod';
+ * import { withZodError } from '@pingpong-js/plugin-zod';
  * 
  * const ErrorSchema = z.object({
  *   error: z.object({
@@ -273,7 +273,7 @@ export function withZodError<T extends z.ZodTypeAny>(
  * @example
  * import { z } from 'zod';
  * import pingpong from '@pingpong-js/fetch';
- * import { withZodRegistry } from '@pingpong-js/zod';
+ * import { withZodRegistry } from '@pingpong-js/plugin-zod';
  * 
  * // Track URL via request listener
  * let lastUrl = '';
@@ -323,7 +323,7 @@ export function withZodRegistry<T = any>(
     }
 
     if (requireMatch) {
-      throw new Error(`[@pingpong-js/zod] No schema found for URL: ${url}`);
+      throw new Error(`[@pingpong-js/plugin-zod] No schema found for URL: ${url}`);
     }
 
     return response;
@@ -352,7 +352,7 @@ interface HttpClient {
  * 
  * @example
  * import pingpong from '@pingpong-js/fetch';
- * import { createTypedClient } from '@pingpong-js/zod';
+ * import { createTypedClient } from '@pingpong-js/plugin-zod';
  * import { z } from 'zod';
  * 
  * const UserSchema = z.object({
@@ -428,7 +428,7 @@ export function createTypedClient<T extends z.ZodTypeAny>(
  * @example
  * import { z } from 'zod';
  * import pingpong from '@pingpong-js/fetch';
- * import { withZodRequest } from '@pingpong-js/zod';
+ * import { withZodRequest } from '@pingpong-js/plugin-zod';
  * 
  * const CreateUserSchema = z.object({
  *   name: z.string().min(1),
@@ -489,7 +489,7 @@ export function withZodRequest<T extends z.ZodTypeAny>(
       if (strict) {
         throw new ZodValidationError(`Request body validation failed: ${errorMessage}`, result.error);
       } else {
-        console.warn('[@pingpong-js/zod] Request validation warning:', errorMessage);
+        console.warn('[@pingpong-js/plugin-zod] Request validation warning:', errorMessage);
       }
     }
 

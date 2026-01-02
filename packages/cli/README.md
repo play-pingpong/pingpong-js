@@ -1,13 +1,13 @@
-# 🏓 PingPong CLI
+# 🏓 @pingpong-js/cli
 
 Fast, beautiful, and powerful command-line API testing tool.
 
-[![npm version](https://img.shields.io/npm/v/pingpong-cli.svg)](https://www.npmjs.com/package/pingpong-cli)
+[![npm version](https://img.shields.io/npm/v/@pingpong-js/cli.svg)](https://www.npmjs.com/package/@pingpong-js/cli)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 ## ✨ Features
 
-- 🚀 **Blazing fast** - Built with pingpong-fetch v1.2.0 and Undici (2-3x faster than native fetch), ~42KB gzipped
+- 🚀 **Blazing fast** - Built with @pingpong-js/fetch and Undici (2-3x faster than native fetch), ~42KB gzipped
 - 🔗 **Query parameters** - Built-in support for clean query param handling
 - 📋 **Case-insensitive headers** - RFC 2616 compliant header access
 - 🎨 **Beautiful output** - Colorful responses with syntax highlighting
@@ -25,7 +25,7 @@ Fast, beautiful, and powerful command-line API testing tool.
 
 ```bash
 # Install globally
-npm install -g pingpong-cli
+npm install -g @pingpong-js/cli
 
 # Or use with npx (no install needed)
 npx pingpong-cli send GET https://api.mockly.codes/users
@@ -260,7 +260,7 @@ jobs:
       - uses: actions/checkout@v2
       
       - name: Install PingPong CLI
-        run: npm install -g pingpong-cli
+        run: npm install -g @pingpong-js/cli
       
       - name: Run API tests
         run: |
@@ -329,8 +329,8 @@ All data is stored in `~/.config/pingpong/`:
 
 - **[Full Documentation](https://github.com/0xdps/pingpong-extension#-cli-tool)** - Complete CLI guide
 - **[Browser Extension](https://github.com/0xdps/pingpong-extension)** - API testing in your browser
-- **[pingpong-fetch v1.2.0](https://www.npmjs.com/package/pingpong-fetch)** - Universal HTTP client (query params, case-insensitive headers)
-- **[pingpong-core v1.1.0](https://www.npmjs.com/package/pingpong-core)** - Core utilities (HTTP types, URL/header utilities)
+- **[@pingpong-js/fetch](https://www.npmjs.com/package/@pingpong-js/fetch)** - Universal HTTP client (query params, case-insensitive headers)
+- **[@pingpong-js/core](https://www.npmjs.com/package/@pingpong-js/core)** - Core utilities (HTTP types, URL/header utilities)
 - **[Changelog](https://github.com/0xdps/pingpong-extension/blob/trunk/CHANGELOG.md)** - Version history
 - **[Contributing](https://github.com/0xdps/pingpong-extension/blob/trunk/CONTRIBUTING.md)** - Development guide
 

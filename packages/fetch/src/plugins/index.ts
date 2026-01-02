@@ -3,7 +3,7 @@
  * Ready-to-use event listeners for common use cases
  * 
  * @example
- * import pingpong, { withAuth, withLogging } from 'pingpong-fetch';
+ * import pingpong, { withAuth, withLogging } from '@pingpong-js/fetch';
  * 
  * pingpong.onRequest(withAuth(() => localStorage.getItem('token')));
  * pingpong.onResponse(withLogging());

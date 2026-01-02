@@ -1,4 +1,4 @@
-import pingpong from 'pingpong-fetch';
+import pingpong from '@pingpong-js/fetch';
 
 // Example: Cancel Requests with AbortSignal
 // Description: Use AbortController to cancel pending requests

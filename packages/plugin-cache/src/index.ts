@@ -1,12 +1,12 @@
 /**
- * @pingpong-js/cache
+ * @pingpong-js/plugin-cache
  * Smart caching plugin for pingpong-fetch
  * 
  * Supports: Memory, localStorage, IndexedDB
  * 
  * @example
  * import pingpong from '@pingpong-js/fetch';
- * import { createCache, withCache } from '@pingpong-js/cache';
+ * import { createCache, withCache } from '@pingpong-js/plugin-cache';
  * 
  * const cache = createCache({ storage: 'memory', ttl: 60000 });
  * pingpong.onRequest(cache.request);
@@ -132,7 +132,7 @@ class LocalStorageAdapter implements StorageAdapter {
       localStorage.setItem(this.getKey(key), JSON.stringify(entry));
     } catch (e) {
       // Storage full, clear old entries
-      console.warn('[@pingpong-js/cache] localStorage full, clearing cache');
+      console.warn('[@pingpong-js/plugin-cache] localStorage full, clearing cache');
       await this.clear();
       localStorage.setItem(this.getKey(key), JSON.stringify(entry));
     }
@@ -592,7 +592,7 @@ export class Cache {
  * 
  * @example
  * import pingpong from '@pingpong-js/fetch';
- * import { createCache } from '@pingpong-js/cache';
+ * import { createCache } from '@pingpong-js/plugin-cache';
  * 
  * const cache = createCache({
  *   storage: 'memory',
@@ -623,7 +623,7 @@ export function createCache(options?: CacheOptions): Cache {
  * 
  * @example
  * import pingpong from '@pingpong-js/fetch';
- * import { withCachePlugin } from '@pingpong-js/cache';
+ * import { withCachePlugin } from '@pingpong-js/plugin-cache';
  * 
  * const { request, response, cache } = withCachePlugin({ ttl: 60000 });
  * 
@@ -659,7 +659,7 @@ const pendingRequests = new Map<string, Promise<any>>();
  * 
  * @example
  * import pingpong from '@pingpong-js/fetch';
- * import { withDedupe } from '@pingpong-js/cache';
+ * import { withDedupe } from '@pingpong-js/plugin-cache';
  * 
  * pingpong.onRequest(withDedupe());
  * 

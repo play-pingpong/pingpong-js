@@ -1,4 +1,4 @@
-import pingpong from 'pingpong-fetch';
+import pingpong from '@pingpong-js/fetch';
 
 // Example: POST Request with JSON Body
 // Description: Send JSON data and get auto-parsed response

@@ -1,10 +1,10 @@
 /**
- * @pingpong-js/retry
+ * @pingpong-js/plugin-retry
  * Advanced retry strategies with circuit breaker pattern
  * 
  * @example
  * import pingpong from '@pingpong-js/fetch';
- * import { createCircuitBreaker, withAdvancedRetry } from '@pingpong-js/retry';
+ * import { createCircuitBreaker, withAdvancedRetry } from '@pingpong-js/plugin-retry';
  * 
  * const breaker = createCircuitBreaker({ failureThreshold: 5 });
  * pingpong.onRequest(breaker.request);
@@ -129,7 +129,7 @@ export interface AdvancedRetryOptions {
  * 
  * @example
  * import pingpong from '@pingpong-js/fetch';
- * import { withAdvancedRetry } from '@pingpong-js/retry';
+ * import { withAdvancedRetry } from '@pingpong-js/plugin-retry';
  * 
  * const api = pingpong.create({
  *   baseURL: 'https://api.example.com',
@@ -468,7 +468,7 @@ export class CircuitBreaker {
  * 
  * @example
  * import pingpong from '@pingpong-js/fetch';
- * import { createCircuitBreaker } from '@pingpong-js/retry';
+ * import { createCircuitBreaker } from '@pingpong-js/plugin-retry';
  * 
  * const breaker = createCircuitBreaker({
  *   failureThreshold: 5,
@@ -512,7 +512,7 @@ export interface TimeoutOptions {
  * 
  * @example
  * import pingpong from '@pingpong-js/fetch';
- * import { withTimeoutPlugin } from '@pingpong-js/retry';
+ * import { withTimeoutPlugin } from '@pingpong-js/plugin-retry';
  * 
  * pingpong.onRequest(withTimeoutPlugin({
  *   timeout: 5000,
@@ -561,7 +561,7 @@ export interface FallbackOptions<T = any> {
  * 
  * @example
  * import pingpong from '@pingpong-js/fetch';
- * import { withFallback } from '@pingpong-js/retry';
+ * import { withFallback } from '@pingpong-js/plugin-retry';
  * 
  * // Static fallback
  * pingpong.onError(withFallback({
@@ -637,7 +637,7 @@ export class RateLimitError extends Error {
  * 
  * @example
  * import pingpong from '@pingpong-js/fetch';
- * import { withRateLimit } from '@pingpong-js/retry';
+ * import { withRateLimit } from '@pingpong-js/plugin-retry';
  * 
  * // 10 requests per second
  * pingpong.onRequest(withRateLimit({
@@ -713,7 +713,7 @@ export interface HedgeOptions {
  * 
  * @example
  * import pingpong from '@pingpong-js/fetch';
- * import { withHedge } from '@pingpong-js/retry';
+ * import { withHedge } from '@pingpong-js/plugin-retry';
  * 
  * // If request takes > 100ms, send another one
  * // Use whichever completes first

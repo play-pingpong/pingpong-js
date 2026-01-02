@@ -1,11 +1,11 @@
-# @pingpong-js/zod
+# @pingpong-js/plugin-zod
 
 Zod schema validation plugin for [@pingpong-js/fetch](https://www.npmjs.com/package/@pingpong-js/fetch) with type-safe API responses.
 
 ## Installation
 
 ```bash
-npm install @pingpong-js/zod
+npm install @pingpong-js/plugin-zod
 # peer dependencies
 npm install @pingpong-js/fetch zod
 ```
@@ -25,7 +25,7 @@ npm install @pingpong-js/fetch zod
 
 ```typescript
 import pingpong from '@pingpong-js/fetch';
-import { withZod } from '@pingpong-js/zod';
+import { withZod } from '@pingpong-js/plugin-zod';
 import { z } from 'zod';
 
 const UserSchema = z.object({
@@ -44,7 +44,7 @@ const user = await pingpong.get('/api/users/1');
 
 ```typescript
 import pingpong from '@pingpong-js/fetch';
-import { withZodParse } from '@pingpong-js/zod';
+import { withZodParse } from '@pingpong-js/plugin-zod';
 import { z } from 'zod';
 
 const UserSchema = z.object({
@@ -66,7 +66,7 @@ Different schemas for different endpoints:
 
 ```typescript
 import pingpong from '@pingpong-js/fetch';
-import { withZodRegistry } from '@pingpong-js/zod';
+import { withZodRegistry } from '@pingpong-js/plugin-zod';
 import { z } from 'zod';
 
 let lastUrl = '';
@@ -90,7 +90,7 @@ Create fully typed API clients:
 
 ```typescript
 import pingpong from '@pingpong-js/fetch';
-import { createTypedClient } from '@pingpong-js/zod';
+import { createTypedClient } from '@pingpong-js/plugin-zod';
 import { z } from 'zod';
 
 const UserSchema = z.object({
@@ -110,7 +110,7 @@ console.log(user.name); // TypeScript knows this is string!
 
 ```typescript
 import pingpong from '@pingpong-js/fetch';
-import { withZodRequest } from '@pingpong-js/zod';
+import { withZodRequest } from '@pingpong-js/plugin-zod';
 import { z } from 'zod';
 
 const CreateUserSchema = z.object({
@@ -134,7 +134,7 @@ await pingpong.post('/api/users', {
 
 ```typescript
 import pingpong from '@pingpong-js/fetch';
-import { withZodError } from '@pingpong-js/zod';
+import { withZodError } from '@pingpong-js/plugin-zod';
 import { z } from 'zod';
 
 const ErrorSchema = z.object({
@@ -184,7 +184,7 @@ Validate request bodies before sending.
 Custom error class with access to the underlying Zod error.
 
 ```typescript
-import { ZodValidationError } from '@pingpong-js/zod';
+import { ZodValidationError } from '@pingpong-js/plugin-zod';
 
 try {
   await pingpong.get('/api/users/1');

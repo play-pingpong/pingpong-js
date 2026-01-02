@@ -6,7 +6,7 @@ import { usePassphrase } from '../contexts/PassphraseContext';
 import { useEnvironmentsContext } from '../contexts/AppStateContext';
 import { useCollectionState } from '../contexts/CollectionContext';
 import { decryptData } from '../utils/encryption';
-import { SavedRequest, Collection } from 'pingpong-core';
+import { SavedRequest, Collection } from '@pingpong-js/core';
 import CollectionsPanel from './CollectionsPanel';
 import CollectionRunnerPanel from './CollectionRunnerPanel';
 import platformAPI from '../utils/platformAPI';

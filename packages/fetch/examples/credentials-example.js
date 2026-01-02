@@ -1,4 +1,4 @@
-import pingpong from 'pingpong-fetch';
+import pingpong from '@pingpong-js/fetch';
 
 // Example: Using credentials option for cookie handling
 // Description: Control how cookies are sent with requests

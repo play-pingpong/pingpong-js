@@ -1,4 +1,4 @@
-import pingpong from 'pingpong-fetch';
+import pingpong from '@pingpong-js/fetch';
 
 // Example: Base URL Configuration
 // Description: Use baseURL to simplify relative URLs

@@ -17,20 +17,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 | Package | Description | Install |
 |---------|-------------|---------|
-| [\`pingpong-fetch.cache\`](https://www.npmjs.com/package/pingpong-fetch.cache) | Smart caching (memory, localStorage, IndexedDB) | \`npm i pingpong-fetch.cache\` |
-| [\`pingpong-fetch.retry\`](https://www.npmjs.com/package/pingpong-fetch.retry) | Circuit breaker, re limiting, advanced retry | \`npm i pingpong-fetch.retry\` |
-| [\`pingpong-fetch.zod\`](https://www.npmjs.com/package/pingpong-fetch.zod) | Zod schema validation for type-safe responses | \`npm i pingpong-fetch.zod\` |
+| [\`@pingpong-js/plugin-cache\`](https://www.npmjs.com/package/@pingpong-js/plugin-cache) | Smart caching (memory, localStorage, IndexedDB) | \`npm i @pingpong-js/plugin-cache\` |
+| [\`@pingpong-js/plugin-retry\`](https://www.npmjs.com/package/@pingpong-js/plugin-retry) | Circuit breaker, re limiting, advanced retry | \`npm i @pingpong-js/plugin-retry\` |
+| [\`@pingpong-js/plugin-zod\`](https://www.npmjs.com/package/@pingpong-js/plugin-zod) | Zod schema validation for type-safe responses | \`npm i @pingpong-js/plugin-zod\` |
 
 ### Usage
 
 \`\`\`typescript
 // Main package - lightweight HTTP client
-import pingpong from 'pingpong-fetch';
+import pingpong from '@pingpong-js/fetch';
 
 // Install plugins separately (like lodash.debounce)
-import { createCache, withCachePlugin } from 'pingpong-fetch.cache';
-import { createCircuitBreaker, withAdvancedRetry } from 'pingpong-fetch.retry';
-import { withZod, createTypedClient } from 'pingpong-fetch.zod';
+import { createCache, withCachePlugin } from '@pingpong-js/plugin-cache';
+import { createCircuitBreaker, withAdvancedRetry } from '@pingpong-js/plugin-retry';
+import { withZod, createTypedClient } from '@pingpong-js/plugin-zod';
 
 // Use with pingpong
 const cache = createCache({ storage: 'memory', ttl: 60000 });
@@ -40,7 +40,7 @@ pingpong.onResponse(cache.response);
 
 ### Removed
 - Removed subpath exports (\`/cache\`, \`/retry\`, \`/zod\`) from main package
-- Removed \`zod\` as peer dependency from main package (now in \`pingpong-fetch.zod\`)
+- Removed \`zod\` as peer dependency from main package (now in \`@pingpong-js/plugin-zod\`)
 
 ### Why This Change?
 - **Smaller bundle**: Main package stays lean (~5-6KB gzipped)
@@ -62,7 +62,7 @@ pingpong.onResponse(cache.response);
   - \`response.data\` is properly typed
 
 - **\gpong\` Default Export** 🎉
-  - More intuitive: \`import pingpong from 'pingpong-fetch'\`
+  - More intuitive: \`import pingpong from '@pingpong-js/fetch'\`
 
 - **Event Listeners (Interceptors)** 🎉
   - \`onRequest\`, \`onResponse\`, \`onError\`, \`onRetry\`, \`onAbort\`
@@ -122,13 +122,13 @@ pingpong.onResponse(cache.response);
 - \`withDedupe()\` - Deduplicate concurrent requests
 - Stale-while-revalidate support
 
-### pingpong-fetch.retry v1.0.0
+### @pingpong-js/plugin-retry v1.0.0
 - \`createCircuitBreaker()\` - Circuit breaker pattern
 - \`withAdvancedRetry()\` - Exponential, linear, fibonacci backoff
 - \`withRateLimit()\` - Client-side rate limiting
 - \`withFallback()\` - Fallback data on failure
 
-### pingpong-fetch.zod v1.0.0
+### @pingpong-js/plugin-zod v1.0.0
 - \`withZod()\` - Validate responses with Zod schemas
 - \`withZodParse()\` - Parse and transform responses
 - \`createTypedClient()\` - Fully typed API client

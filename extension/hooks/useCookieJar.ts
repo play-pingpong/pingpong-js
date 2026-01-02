@@ -1,5 +1,5 @@
 import { useRef, useEffect } from 'react';
-import { CookieJar } from 'pingpong-core';
+import { CookieJar } from '@pingpong-js/core';
 import platformAPI from '../utils/platformAPI';
 
 /**

@@ -7,7 +7,7 @@ import pingpong, {
   withErrorReporting,
   withTimeout,
   withSlowRequestWarning,
-} from 'pingpong-fetch';
+} from '@pingpong-js/fetch';
 
 /**
  * Example: Using Built-in Plugins

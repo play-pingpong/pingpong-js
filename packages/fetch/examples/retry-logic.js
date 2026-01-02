@@ -1,4 +1,4 @@
-import pingpong from 'pingpong-fetch';
+import pingpong from '@pingpong-js/fetch';
 
 // Example: Retry Logic with Exponential Backoff
 // Description: Automatic retry on failure with exponential backoff

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Plus, Trash2, Edit, Edit2, Download, Upload, Play, Copy, Folder, FolderOpen, Check, EyeOff, RotateCcw, ArrowLeft, ChevronRight, Search, X, Filter, Maximize2, Minimize2 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { Collection, SavedRequest } from 'pingpong-core';
+import { Collection, SavedRequest } from '@pingpong-js/core';
 import { v4 as uuidv4 } from 'uuid';
 import { CollectionImportExport } from '../utils/collectionImportExport';
 import ConfirmationPopup from './ConfirmationPopup';

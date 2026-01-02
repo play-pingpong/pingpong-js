@@ -71,7 +71,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - JSON is automatically parsed and available via `response.data`
   - Full TypeScript generics support: `get<User>()`, `post<T>()`, etc.
   - Opt-out with `{ json: false }` for non-JSON responses
-- **`pingpong` default export** - Import as `import pingpong from 'pingpong-fetch'`
+- **`pingpong` default export** - Import as `import pingpong from '@pingpong-js/fetch'`
   - More intuitive API: `pingpong.get()`, `pingpong.post()`, etc.
   - Better brand recognition in the developer community
 - **Event Listeners (Interceptors)** - Hook into HTTP lifecycle

@@ -1,4 +1,4 @@
-import pingpong from 'pingpong-fetch';
+import pingpong from '@pingpong-js/fetch';
 
 // Example: HTTP Proxy Support (Node.js only)
 // Description: Route requests through HTTP proxy

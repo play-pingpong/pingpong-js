@@ -141,7 +141,7 @@ A: Right-click extension icon → Manage Extension → Remove. Or use browser's 
 #### CLI
 
 **Q: `command not found: pingpong`**
-A: Install globally with `npm install -g pingpong-cli` or use `npx pingpong-cli`.
+A: Install globally with `npm install -g @pingpong-js/cli` or use `npx pingpong-cli`.
 
 **Q: How to use variables in requests?**
 A: Create an environment with `pingpong env:create dev`, set variables with `pingpong env:set dev API_KEY xxx`, use `{{API_KEY}}` in requests.
@@ -168,9 +168,9 @@ if [ $? -eq 0 ]; then echo "✓ Passed"; else echo "✗ Failed"; exit 1; fi
 #### Core Library
 
 **Q: How to use in my project?**
-A: Install with `npm install pingpong-core`, then:
+A: Install with `npm install @pingpong-js/core`, then:
 ```typescript
-import { JSONPath } from 'pingpong-core';
+import { JSONPath } from '@pingpong-js/core';
 const value = JSONPath.extract(data, '$.path.to.value');
 ```
 

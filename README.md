@@ -89,7 +89,7 @@ Then visit http://localhost:3000 and install the PWA by clicking the install ico
 
 ```bash
 # Install globally
-npm install -g pingpong-cli
+npm install -g @pingpong-js/cli
 
 # Simple GET request
 pingpong send GET https://api.mockly.codes/users
@@ -109,11 +109,11 @@ pingpong load https://api.mockly.codes/health -n 100 -c 10
 ### Fetch Library (Universal HTTP Client)
 
 ```bash
-npm install pingpong-fetch
+npm install @pingpong-js/fetch
 ```
 
 ```typescript
-import { HttpClient } from 'pingpong-fetch';
+import { HttpClient } from '@pingpong-js/fetch';
 
 // Works in both Node.js and browser!
 const client = new HttpClient({ timeout: 5000 });
@@ -124,11 +124,11 @@ console.log(response.status, response.body);
 ### Core Library (Testing Utilities)
 
 ```bash
-npm install pingpong-core
+npm install @pingpong-js/core
 ```
 
 ```typescript
-import { VariableResolver, JSONPath, AssertionEngine } from 'pingpong-core';
+import { VariableResolver, JSONPath, AssertionEngine } from '@pingpong-js/core';
 
 const resolver = new VariableResolver({ API_KEY: 'secret' });
 const url = resolver.resolve('https://api.mockly.codes?key={{API_KEY}}');
@@ -296,7 +296,7 @@ npm run type-check
 
 ```bash
 # Global installation
-npm install -g pingpong-cli
+npm install -g @pingpong-js/cli
 
 # Or use with npx (no install needed)
 npx pingpong-cli send GET https://api.mockly.codes/users
@@ -571,7 +571,7 @@ jobs:
       - uses: actions/checkout@v2
       
       - name: Install PingPong CLI
-        run: npm install -g pingpong-cli
+        run: npm install -g @pingpong-js/cli
       
       - name: Run API tests
         run: |
@@ -604,7 +604,7 @@ Universal HTTP client that works in both Node.js and browsers with automatic env
 ### Installation
 
 ```bash
-npm install pingpong-fetch
+npm install @pingpong-js/fetch
 ```
 
 ### Features
@@ -618,7 +618,7 @@ npm install pingpong-fetch
 ### Quick Start
 
 ```typescript
-import { HttpClient } from 'pingpong-fetch';
+import { HttpClient } from '@pingpong-js/fetch';
 
 const client = new HttpClient({ 
   timeout: 5000,
@@ -642,7 +642,7 @@ For browser applications, the library automatically uses the browser entry point
 
 ```typescript
 // Works in React, Vue, Angular, browser extensions, etc.
-import { HttpClient } from 'pingpong-fetch';
+import { HttpClient } from '@pingpong-js/fetch';
 
 const client = new HttpClient();
 const response = await client.get('https://api.mockly.codes/data');
@@ -654,7 +654,7 @@ const response = await client.get('https://api.mockly.codes/data');
 // Vite/webpack.config.js - automatic via browser field
 resolve: {
   alias: {
-    'pingpong-fetch': 'pingpong-fetch/browser'  // Optional: explicit browser entry
+    '@pingpong-js/fetch': 'pingpong-fetch/browser'  // Optional: explicit browser entry
   }
 }
 ```
@@ -668,14 +668,14 @@ Testing utilities for API testing: variables, assertions, cookies, JSONPath, and
 ### Installation
 
 ```bash
-npm install pingpong-core
+npm install @pingpong-js/core
 ```
 
 ### Utilities
 
 **VariableResolver** - Environment variable substitution
 ```typescript
-import { VariableResolver } from 'pingpong-core';
+import { VariableResolver } from '@pingpong-js/core';
 
 const resolver = new VariableResolver({ API_KEY: 'secret123' });
 const url = resolver.resolve('https://api.mockly.codes?key={{API_KEY}}');
@@ -683,7 +683,7 @@ const url = resolver.resolve('https://api.mockly.codes?key={{API_KEY}}');
 
 **CookieJar** - Cookie management
 ```typescript
-import { CookieJar } from 'pingpong-core';
+import { CookieJar } from '@pingpong-js/core';
 
 const jar = new CookieJar();
 jar.setCookie('session=abc123; Domain=example.com; Path=/');
@@ -692,7 +692,7 @@ const cookies = jar.getCookiesForRequest('https://example.com/api');
 
 **JSONPath** - Extract values from JSON
 ```typescript
-import { JSONPath } from 'pingpong-core';
+import { JSONPath } from '@pingpong-js/core';
 
 const data = { auth: { token: 'abc123' } };
 const token = JSONPath.extract(data, '$.auth.token');
@@ -700,7 +700,7 @@ const token = JSONPath.extract(data, '$.auth.token');
 
 **AssertionEngine** - Response validation
 ```typescript
-import { AssertionEngine } from 'pingpong-core';
+import { AssertionEngine } from '@pingpong-js/core';
 
 const assertions = AssertionEngine.runAssertions(response, [
   'status == 200',
@@ -711,7 +711,7 @@ const assertions = AssertionEngine.runAssertions(response, [
 
 **LoadTester** - Performance testing
 ```typescript
-import { LoadTester } from 'pingpong-core';
+import { LoadTester } from '@pingpong-js/core';
 
 const tester = new LoadTester({
   target: 'https://api.mockly.codes/users',

@@ -1,8 +1,8 @@
-# 🏓 PingPong Core
+# 🏓 @pingpong-js/core
 
 Reusable TypeScript utilities for building HTTP testing tools.
 
-[![npm version](https://img.shields.io/npm/v/pingpong-core.svg)](https://www.npmjs.com/package/pingpong-core)
+[![npm version](https://img.shields.io/npm/v/@pingpong-js/core.svg)](https://www.npmjs.com/package/@pingpong-js/core)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 ## 🎯 Overview
@@ -27,7 +27,7 @@ PingPong Core is a collection of zero-dependency TypeScript utilities for HTTP t
 ## 📦 Installation
 
 ```bash
-npm install pingpong-core
+npm install @pingpong-js/core
 ```
 
 ## ⚡ Performance
@@ -48,7 +48,7 @@ import {
   AssertionEngine,
   CookieJar,
   LoadTester 
-} from 'pingpong-core';
+} from '@pingpong-js/core';
 
 // URL building with query parameters
 const url = buildURL('https://api.example.com/users', {
@@ -93,7 +93,7 @@ const cookies = jar.getCookiesForRequest('https://example.com/api');
 Build URLs with query parameters, join paths, and merge params.
 
 ```typescript
-import { buildURL, joinURL, mergeParams, parseQueryString } from 'pingpong-core';
+import { buildURL, joinURL, mergeParams, parseQueryString } from '@pingpong-js/core';
 
 // Build URL with query parameters
 const url = buildURL('https://api.example.com/users', {
@@ -131,7 +131,7 @@ const params = parseQueryString('https://api.example.com/users?page=1&limit=10')
 Case-insensitive header operations complying with RFC 2616.
 
 ```typescript
-import { getHeader, setHeader, deleteHeader, hasHeader, normalizeHeaders } from 'pingpong-core';
+import { getHeader, setHeader, deleteHeader, hasHeader, normalizeHeaders } from '@pingpong-js/core';
 
 const headers = { 'Content-Type': 'application/json' };
 
@@ -176,7 +176,7 @@ import type {
   HttpResponse,
   HttpClientOptions,
   RequestOptions
-} from 'pingpong-core';
+} from '@pingpong-js/core';
 
 // All HTTP types are available for reuse across packages
 const request: HttpRequest = {
@@ -212,7 +212,7 @@ const response: HttpResponse = {
 Substitute variables in strings with support for multiple formats.
 
 ```typescript
-import { VariableResolver } from 'pingpong-core';
+import { VariableResolver } from '@pingpong-js/core';
 
 const vars = {
   BASE_URL: 'https://api.mockly.codes',
@@ -245,7 +245,7 @@ resolver.resolve('{{user.name}}'); // Supports nested paths
 Extract values from JSON using JSONPath expressions.
 
 ```typescript
-import { JSONPath } from 'pingpong-core';
+import { JSONPath } from '@pingpong-js/core';
 
 const data = {
   user: {
@@ -285,7 +285,7 @@ JSONPath.extract(data, '$.user.emails[*]');
 Manage cookies with domain/path/expiration support.
 
 ```typescript
-import { CookieJar } from 'pingpong-core';
+import { CookieJar } from '@pingpong-js/core';
 
 const jar = new CookieJar();
 
@@ -323,7 +323,7 @@ jar.import(exported);
 Validate HTTP responses with intuitive assertion syntax.
 
 ```typescript
-import { AssertionEngine } from 'pingpong-core';
+import { AssertionEngine } from '@pingpong-js/core';
 
 const response = {
   status: 200,
@@ -374,7 +374,7 @@ const allPassed = results.every(r => r.passed);
 Performance testing with concurrent request handling.
 
 ```typescript
-import { LoadTester } from 'pingpong-core';
+import { LoadTester } from '@pingpong-js/core';
 
 const tester = new LoadTester();
 
@@ -456,7 +456,7 @@ const results = await tester.run({
 ### API Testing Framework
 
 ```typescript
-import { AssertionEngine, CookieJar } from '@0xdps/pingpong-core';
+import { AssertionEngine, CookieJar } from '@pingpong-js/core';
 
 async function testAPI() {
   const jar = new CookieJar();
@@ -482,7 +482,7 @@ async function testAPI() {
 ### Environment Configuration
 
 ```typescript
-import { VariableResolver } from 'pingpong-core';
+import { VariableResolver } from '@pingpong-js/core';
 
 const envs = {
   dev: { BASE_URL: 'https://pingpong.codes/', API_KEY: 'dev_key' },
@@ -500,7 +500,7 @@ const config = {
 ### Response Processing
 
 ```typescript
-import { JSONPath } from 'pingpong-core';
+import { JSONPath } from '@pingpong-js/core';
 
 async function processResponse(response: Response) {
   const data = await response.json();
@@ -517,7 +517,7 @@ async function processResponse(response: Response) {
 ### Performance Testing
 
 ```typescript
-import { LoadTester } from 'pingpong-core';
+import { LoadTester } from '@pingpong-js/core';
 
 async function benchmarkAPI() {
   const tester = new LoadTester();
@@ -553,7 +553,7 @@ import type {
   LoadTestMetrics,
   AssertionResult,
   HttpResponse
-} from 'pingpong-core';
+} from '@pingpong-js/core';
 ```
 
 ## 🌐 Browser Support
@@ -562,20 +562,21 @@ Works in both Node.js and browser environments:
 
 ```typescript
 // Node.js
-import { JSONPath } from 'pingpong-core';
+import { JSONPath } from '@pingpong-js/core';
 
 // Browser (with bundler)
-import { JSONPath } from 'pingpong-core';
+import { JSONPath } from '@pingpong-js/core';
 
 // Browser (ESM)
 <script type="module">
-  import { JSONPath } from './node_modules/pingpong-core/dist/index.js';
+  import { JSONPath } from '@pingpong-js/core';
 </script>
 ```
 
 ## 📖 Related Projects
 
-- **[PingPong CLI](https://www.npmjs.com/package/pingpong-cli)** - Command-line API testing tool
+- **[@pingpong-js/cli](https://www.npmjs.com/package/@pingpong-js/cli)** - Command-line API testing tool
+- **[@pingpong-js/fetch](https://www.npmjs.com/package/@pingpong-js/fetch)** - Universal HTTP client
 - **[PingPong Extension](https://github.com/0xdps/pingpong-extension)** - Browser extension for API testing
 - **[Full Documentation](https://github.com/0xdps/pingpong-extension)** - Complete project docs
 

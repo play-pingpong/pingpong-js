@@ -1,4 +1,4 @@
-import pingpong from 'pingpong-fetch';
+import pingpong from '@pingpong-js/fetch';
 
 // Example: Basic GET Request
 // Description: Simple GET request to retrieve data with auto-parsed JSON

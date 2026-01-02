@@ -1,6 +1,6 @@
 {
   "name": "@pingpong-js/plugin-zod",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Zod schema validation plugin for @pingpong-js/fetch with type-safe API responses",
   "type": "module",
   "main": "./dist/index.js",

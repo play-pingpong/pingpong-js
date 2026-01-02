@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Plus, Trash2, ChevronDown, Info } from 'lucide-react';
-import { Assertion } from 'pingpong-core';
+import { Assertion } from '@pingpong-js/core';
 import { v4 as uuidv4 } from 'uuid';
 import CustomSelect from './CustomSelect';
 

@@ -2,7 +2,7 @@ import React, { createContext, useContext, ReactNode } from 'react';
 import { useAppSettings, AppSettings } from '../hooks/useAppSettings';
 import { useEnvironments, Environment } from '../hooks/useEnvironments';
 import { useCookieJar } from '../hooks/useCookieJar';
-import { CookieJar } from 'pingpong-core';
+import { CookieJar } from '@pingpong-js/core';
 
 interface AppSettingsContextValue {
   settings: AppSettings;

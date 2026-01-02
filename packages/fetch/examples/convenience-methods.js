@@ -1,4 +1,4 @@
-import pingpong from 'pingpong-fetch';
+import pingpong from '@pingpong-js/fetch';
 
 // Example: Convenience Methods
 // Description: Use .get(), .post(), .put(), .patch(), .delete()

@@ -8,7 +8,7 @@ import CollectionRunnerPanel from './CollectionRunnerPanel';
 import CollectionBrowseMode from './CollectionBrowseMode';
 import UtilityToolbar from './UtilityToolbar';
 import { RequestData, ResponseData } from '../pages/App';
-import { Collection } from 'pingpong-core';
+import { Collection } from '@pingpong-js/core';
 import { useAppSettingsContext } from '../contexts/AppStateContext';
 import { useCollectionState } from '../contexts/CollectionContext';
 import platformAPI from '../utils/platformAPI';

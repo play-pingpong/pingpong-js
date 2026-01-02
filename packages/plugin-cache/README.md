@@ -1,11 +1,11 @@
-# @pingpong-js/cache
+# @pingpong-js/plugin-cache
 
 Smart caching plugin for [@pingpong-js/fetch](https://www.npmjs.com/package/@pingpong-js/fetch) with multiple storage backends.
 
 ## Installation
 
 ```bash
-npm install @pingpong-js/cache
+npm install @pingpong-js/plugin-cache
 # peer dependency
 npm install @pingpong-js/fetch
 ```
@@ -25,7 +25,7 @@ npm install @pingpong-js/fetch
 
 ```typescript
 import pingpong from '@pingpong-js/fetch';
-import { createCache } from '@pingpong-js/cache';
+import { createCache } from '@pingpong-js/plugin-cache';
 
 const cache = createCache({
   storage: 'memory',
@@ -47,7 +47,7 @@ await pingpong.get('/api/users'); // <1ms
 
 ```typescript
 import pingpong from '@pingpong-js/fetch';
-import { withCachePlugin } from '@pingpong-js/cache';
+import { withCachePlugin } from '@pingpong-js/plugin-cache';
 
 const { request, response, cache } = withCachePlugin({ ttl: 60000 });
 
@@ -93,7 +93,7 @@ Prevent duplicate concurrent requests:
 
 ```typescript
 import pingpong from '@pingpong-js/fetch';
-import { withDedupe } from '@pingpong-js/cache';
+import { withDedupe } from '@pingpong-js/plugin-cache';
 
 pingpong.onRequest(withDedupe());
 

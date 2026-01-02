@@ -1,6 +1,6 @@
 {
   "name": "@pingpong-js/core",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Core utilities and types for PingPong HTTP client ecosystem",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

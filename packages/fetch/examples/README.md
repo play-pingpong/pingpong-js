@@ -65,7 +65,7 @@ This will execute all 20 examples sequentially with colored output showing:
 
 ```bash
 # Install dependency
-npm install pingpong-fetch
+npm install @pingpong-js/fetch
 
 # Run example
 node examples/basic-get.js
@@ -75,7 +75,7 @@ node examples/basic-get.js
 
 ```html
 <script type="module">
-  import pingpong from 'pingpong-fetch';
+  import pingpong from '@pingpong-js/fetch';
   const response = await pingpong.get('https://api.mockly.codes/users/1');
   console.log(response.json());
 </script>
@@ -86,7 +86,7 @@ node examples/basic-get.js
 All examples follow a consistent pattern:
 
 ```javascript
-import pingpong from 'pingpong-fetch';
+import pingpong from '@pingpong-js/fetch';
 
 // Simple request - just use pingpong!
 const response = await pingpong.get('https://api.mockly.codes/users/1');
