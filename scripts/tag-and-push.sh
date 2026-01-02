@@ -31,28 +31,53 @@ print_error() {
 }
 
 # Check arguments
-if [ $# -ne 2 ]; then
-    print_error "Usage: $0 <package-name> <version>"
+if [ $# -lt 1 ]; then
+    print_error "Usage: $0 <package-name> [version]"
+    echo ""
+    echo "If version is omitted, reads from package.json"
     echo ""
     echo "Examples:"
-    echo "  $0 core 1.0.0"
-    echo "  $0 fetch 1.0.1"
+    echo "  $0 core"
+    echo "  $0 fetch 1.4.1"
     echo "  $0 cli 1.2.0"
+    echo "  $0 plugin-cache"
+    echo "  $0 plugin-retry"
+    echo "  $0 plugin-zod"
     echo ""
-    echo "Valid package names: core, fetch, cli"
+    echo "Valid package names: core, fetch, cli, plugin-cache, plugin-retry, plugin-zod"
     exit 1
 fi
 
 PACKAGE_NAME=$1
-VERSION=$2
-TAG_NAME="${PACKAGE_NAME}-${VERSION}"
 
-# Validate package name
-if [[ ! "$PACKAGE_NAME" =~ ^(core|fetch|cli)$ ]]; then
-    print_error "Invalid package name: $PACKAGE_NAME"
-    echo "Valid package names: core, fetch, cli"
+# Validate package name and determine package path
+case "$PACKAGE_NAME" in
+    core|fetch|cli|plugin-cache|plugin-retry|plugin-zod)
+        PACKAGE_PATH="packages/${PACKAGE_NAME}"
+        ;;
+    *)
+        print_error "Invalid package name: $PACKAGE_NAME"
+        echo "Valid package names: core, fetch, cli, plugin-cache, plugin-retry, plugin-zod"
+        exit 1
+        ;;
+esac
+
+# Check if package.json exists
+PACKAGE_JSON="${PACKAGE_PATH}/package.json"
+if [ ! -f "$PACKAGE_JSON" ]; then
+    print_error "Package not found: $PACKAGE_JSON"
     exit 1
 fi
+
+# Get version from argument or package.json
+if [ $# -ge 2 ]; then
+    VERSION=$2
+else
+    VERSION=$(node -p "require('./$PACKAGE_JSON').version")
+    print_info "Using version from package.json: $VERSION"
+fi
+
+TAG_NAME="${PACKAGE_NAME}-v${VERSION}"
 
 # Validate version format (semantic versioning)
 if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]]; then
@@ -62,7 +87,6 @@ if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9.-]+)?$ ]]; then
 fi
 
 # Check if package.json exists
-PACKAGE_JSON="packages/${PACKAGE_NAME}/package.json"
 if [ ! -f "$PACKAGE_JSON" ]; then
     print_error "Package not found: $PACKAGE_JSON"
     exit 1
@@ -73,8 +97,8 @@ CURRENT_VERSION=$(node -p "require('./$PACKAGE_JSON').version")
 print_info "Current version in package.json: $CURRENT_VERSION"
 print_info "New version to tag: $VERSION"
 
-# Warning if versions don't match
-if [ "$CURRENT_VERSION" != "$VERSION" ]; then
+# Warning if versions don't match (only if version was passed as argument)
+if [ $# -ge 2 ] && [ "$CURRENT_VERSION" != "$VERSION" ]; then
     print_warning "Version mismatch detected!"
     echo "  package.json version: $CURRENT_VERSION"
     echo "  Tag version: $VERSION"
@@ -130,7 +154,7 @@ fi
 
 # Create the tag
 print_info "Creating tag: $TAG_NAME"
-git tag -a "$TAG_NAME" -m "Release @0xpingpong/${PACKAGE_NAME} v${VERSION}"
+git tag -a "$TAG_NAME" -m "Release @pingpong-js/${PACKAGE_NAME} v${VERSION}"
 print_success "Tag created: $TAG_NAME"
 
 # Push the tag
@@ -138,22 +162,24 @@ print_info "Pushing tag to origin..."
 git push origin "$TAG_NAME"
 print_success "Tag pushed to origin: $TAG_NAME"
 
+# Get npm package name
+NPM_PACKAGE_NAME=$(node -p "require('./$PACKAGE_JSON').name")
+
 # Summary
 echo ""
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 print_success "Successfully created and pushed tag!"
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 echo ""
-echo "  📦 Package: @0xpingpong/${PACKAGE_NAME}"
+echo "  📦 Package: ${NPM_PACKAGE_NAME}"
 echo "  🏷️  Tag: ${TAG_NAME}"
 echo "  🌿 Branch: ${CURRENT_BRANCH}"
 echo ""
-echo "  GitHub Actions will now:"
-echo "    1. Build the package"
-echo "    2. Publish to npm"
-echo "    3. Create a GitHub release"
+echo "  Next steps:"
+echo "    1. Run: cd ${PACKAGE_PATH} && pnpm build"
+echo "    2. Run: cd ${PACKAGE_PATH} && pnpm publish --access public"
 echo ""
-echo "  Monitor progress:"
-echo "  👉 https://github.com/0xdps/pingpong-extension/actions"
+echo "  Or from root:"
+echo "    pnpm run publish:${PACKAGE_NAME#pingpong-fetch.}"
 echo ""
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"

@@ -74,6 +74,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`pingpong` default export** - Import as `import pingpong from 'pingpong-fetch'`
   - More intuitive API: `pingpong.get()`, `pingpong.post()`, etc.
   - Better brand recognition in the developer community
+- **Event Listeners (Interceptors)** - Hook into HTTP lifecycle
+  - `onRequest(fn)` - Called before each request, can modify request
+  - `onResponse(fn)` - Called after each response, can modify response
+  - `onError(fn)` - Called when a request fails
+  - `onRetry(fn)` - Called before each retry attempt
+  - `onAbort(fn)` - Called when a request is aborted
+  - Support for multiple listeners per event type
+  - Easy cleanup with unsubscribe functions and `off()` method
 
 ### Changed
 - Renamed `getHeader()` to `header()` for cleaner API

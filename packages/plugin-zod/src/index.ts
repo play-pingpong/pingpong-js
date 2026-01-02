@@ -1,0 +1,501 @@
+/**
+ * @pingpong-js/zod
+ * Zod schema validation plugin for pingpong-fetch
+ * 
+ * @example
+ * import pingpong from '@pingpong-js/fetch';
+ * import { withZod, withZodParse, createTypedClient } from '@pingpong-js/zod';
+ * import { z } from 'zod';
+ * 
+ * const UserSchema = z.object({ id: z.number(), name: z.string() });
+ * pingpong.onResponse(withZod(UserSchema));
+ */
+
+import { z } from 'zod';
+import type { HttpRequest, HttpResponse, RequestListener, ResponseListener } from '@pingpong-js/fetch';
+
+// ═══════════════════════════════════════════════════════════════
+// Types
+// ═══════════════════════════════════════════════════════════════
+
+export interface ZodValidationOptions {
+  /** Throw error on validation failure (default: true) */
+  strict?: boolean;
+  /** Custom error handler */
+  onError?: (error: z.ZodError, response: HttpResponse) => void;
+  /** Custom error message formatter */
+  formatError?: (error: z.ZodError) => string;
+  /** Only validate on specific status codes (default: all successful) */
+  statusCodes?: number[];
+}
+
+export interface SchemaRegistryOptions extends ZodValidationOptions {
+  /** Whether to throw if no schema matches (default: false) */
+  requireMatch?: boolean;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Error Class
+// ═══════════════════════════════════════════════════════════════
+
+/**
+ * Custom error class for Zod validation failures
+ */
+export class ZodValidationError extends Error {
+  public readonly zodError: z.ZodError;
+  
+  constructor(message: string, zodError: z.ZodError) {
+    super(message);
+    this.name = 'ZodValidationError';
+    this.zodError = zodError;
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Helpers
+// ═══════════════════════════════════════════════════════════════
+
+/**
+ * Default error message formatter
+ */
+function defaultFormatError(error: z.ZodError): string {
+  return error.issues
+    .map(issue => {
+      const path = issue.path.length > 0 ? `${issue.path.join('.')}: ` : '';
+      return `${path}${issue.message}`;
+    })
+    .join('; ');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Core Validators
+// ═══════════════════════════════════════════════════════════════
+
+/**
+ * Validate response data with a Zod schema
+ * 
+ * @param schema - Zod schema to validate against
+ * @param options - Validation options
+ * @returns Response listener function
+ * 
+ * @example
+ * import { z } from 'zod';
+ * import pingpong from '@pingpong-js/fetch';
+ * import { withZod } from '@pingpong-js/zod';
+ * 
+ * const UserSchema = z.object({
+ *   id: z.number(),
+ *   name: z.string(),
+ *   email: z.string().email(),
+ * });
+ * 
+ * pingpong.onResponse(withZod(UserSchema));
+ * 
+ * const user = await pingpong.get('/api/users/1');
+ * // Throws ZodValidationError if response doesn't match schema!
+ */
+export function withZod<T extends z.ZodTypeAny>(
+  schema: T,
+  options: ZodValidationOptions = {}
+): ResponseListener<z.infer<T>> {
+  const { 
+    strict = true, 
+    onError,
+    formatError = defaultFormatError,
+    statusCodes,
+  } = options;
+
+  return (response) => {
+    // Skip validation for non-JSON or error responses
+    if (response.data === null || response.data === undefined) {
+      return response;
+    }
+
+    // Check if we should validate this status code
+    if (statusCodes && !statusCodes.includes(response.status)) {
+      return response;
+    }
+
+    // Only validate successful responses by default
+    if (!statusCodes && !response.ok()) {
+      return response;
+    }
+
+    const result = schema.safeParse(response.data);
+
+    if (!result.success) {
+      const errorMessage = formatError(result.error);
+      
+      if (onError) {
+        onError(result.error, response);
+      }
+
+      if (strict) {
+        throw new ZodValidationError(errorMessage, result.error);
+      } else {
+        console.warn('[@pingpong-js/zod] Validation warning:', errorMessage);
+      }
+    }
+
+    return response;
+  };
+}
+
+/**
+ * Parse and transform response data with Zod
+ * Unlike withZod, this replaces response.data with the parsed (and transformed) value
+ * 
+ * @param schema - Zod schema (can include .transform())
+ * @param options - Validation options
+ * @returns Response listener function
+ * 
+ * @example
+ * import { z } from 'zod';
+ * import pingpong from '@pingpong-js/fetch';
+ * import { withZodParse } from '@pingpong-js/zod';
+ * 
+ * const UserSchema = z.object({
+ *   id: z.number(),
+ *   created_at: z.string().transform(s => new Date(s)), // Transform string to Date
+ *   name: z.string().transform(s => s.toUpperCase()),   // Transform to uppercase
+ * });
+ * 
+ * pingpong.onResponse(withZodParse(UserSchema));
+ * 
+ * const user = await pingpong.get('/api/users/1');
+ * console.log(user.data.created_at instanceof Date); // true!
+ * console.log(user.data.name); // "JOHN DOE"
+ */
+export function withZodParse<T extends z.ZodTypeAny>(
+  schema: T,
+  options: ZodValidationOptions = {}
+): ResponseListener<z.infer<T>> {
+  const { 
+    strict = true, 
+    onError,
+    formatError = defaultFormatError,
+  } = options;
+
+  return (response) => {
+    if (response.data === null || response.data === undefined) {
+      return response;
+    }
+
+    if (!response.ok()) {
+      return response;
+    }
+
+    const result = schema.safeParse(response.data);
+
+    if (!result.success) {
+      const errorMessage = formatError(result.error);
+      
+      if (onError) {
+        onError(result.error, response);
+      }
+
+      if (strict) {
+        throw new ZodValidationError(errorMessage, result.error);
+      }
+
+      return response;
+    }
+
+    // Replace data with parsed (and potentially transformed) value
+    return { ...response, data: result.data } as HttpResponse<z.infer<T>>;
+  };
+}
+
+/**
+ * Validate error responses with a Zod schema
+ * Useful for validating API error response formats
+ * 
+ * @example
+ * import { z } from 'zod';
+ * import pingpong from '@pingpong-js/fetch';
+ * import { withZodError } from '@pingpong-js/zod';
+ * 
+ * const ErrorSchema = z.object({
+ *   error: z.object({
+ *     code: z.string(),
+ *     message: z.string(),
+ *   }),
+ * });
+ * 
+ * pingpong.onResponse(withZodError(ErrorSchema));
+ */
+export function withZodError<T extends z.ZodTypeAny>(
+  schema: T,
+  options: ZodValidationOptions = {}
+): ResponseListener<z.infer<T>> {
+  const { 
+    strict = true, 
+    onError,
+    formatError = defaultFormatError,
+  } = options;
+
+  return (response) => {
+    // Only validate error responses
+    if (response.ok() || response.data === null) {
+      return response;
+    }
+
+    const result = schema.safeParse(response.data);
+
+    if (!result.success) {
+      const errorMessage = formatError(result.error);
+      
+      if (onError) {
+        onError(result.error, response);
+      }
+
+      if (strict) {
+        throw new ZodValidationError(`Error response validation failed: ${errorMessage}`, result.error);
+      }
+    }
+
+    return response;
+  };
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Schema Registry
+// ═══════════════════════════════════════════════════════════════
+
+/**
+ * Validate responses based on URL patterns
+ * 
+ * @param schemas - Array of [pattern, schema] tuples  
+ * @param urlExtractor - Function to extract URL (track via onRequest)
+ * @param options - Validation options
+ * @returns Response listener function
+ * 
+ * @example
+ * import { z } from 'zod';
+ * import pingpong from '@pingpong-js/fetch';
+ * import { withZodRegistry } from '@pingpong-js/zod';
+ * 
+ * // Track URL via request listener
+ * let lastUrl = '';
+ * pingpong.onRequest(req => { lastUrl = req.url; return req; });
+ * 
+ * const UserSchema = z.object({ id: z.number(), name: z.string() });
+ * const PostSchema = z.object({ id: z.number(), title: z.string() });
+ * 
+ * pingpong.onResponse(withZodRegistry(
+ *   [
+ *     [/\/users\/\d+$/, UserSchema],
+ *     [/\/posts\/\d+$/, PostSchema],
+ *   ],
+ *   () => lastUrl
+ * ));
+ */
+export function withZodRegistry<T = any>(
+  schemas: Array<[RegExp | string, z.ZodTypeAny]>,
+  urlExtractor: () => string,
+  options: SchemaRegistryOptions = {}
+): ResponseListener<T> {
+  const { requireMatch = false, ...zodOptions } = options;
+
+  // Convert string patterns to RegExp
+  const patterns = schemas.map(([pattern, schema]) => [
+    typeof pattern === 'string' ? new RegExp(pattern) : pattern,
+    schema,
+  ] as const);
+
+  return (response) => {
+    if (response.data === null || response.data === undefined) {
+      return response;
+    }
+
+    if (!response.ok()) {
+      return response;
+    }
+
+    // Get URL from extractor function
+    const url = urlExtractor();
+
+    // Find matching schema
+    for (const [pattern, schema] of patterns) {
+      if (pattern.test(url)) {
+        return withZod(schema, zodOptions)(response);
+      }
+    }
+
+    if (requireMatch) {
+      throw new Error(`[@pingpong-js/zod] No schema found for URL: ${url}`);
+    }
+
+    return response;
+  };
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Typed Client Factory
+// ═══════════════════════════════════════════════════════════════
+
+interface HttpClient {
+  get: <R = any>(url: string, options?: any) => Promise<HttpResponse<R>>;
+  post: <R = any>(url: string, body?: any, options?: any) => Promise<HttpResponse<R>>;
+  put: <R = any>(url: string, body?: any, options?: any) => Promise<HttpResponse<R>>;
+  patch: <R = any>(url: string, body?: any, options?: any) => Promise<HttpResponse<R>>;
+  delete: <R = any>(url: string, options?: any) => Promise<HttpResponse<R>>;
+}
+
+/**
+ * Create a typed API client that validates and returns typed data directly
+ * 
+ * @param client - pingpong client instance
+ * @param schema - Zod schema for response type
+ * @param options - Validation options
+ * @returns Typed client with get, post, put, patch, delete methods
+ * 
+ * @example
+ * import pingpong from '@pingpong-js/fetch';
+ * import { createTypedClient } from '@pingpong-js/zod';
+ * import { z } from 'zod';
+ * 
+ * const UserSchema = z.object({
+ *   id: z.number(),
+ *   name: z.string(),
+ *   email: z.string().email(),
+ * });
+ * 
+ * const userApi = createTypedClient(pingpong, UserSchema);
+ * 
+ * // Returns validated, typed data directly (not HttpResponse)!
+ * const user = await userApi.get('/api/users/1');
+ * console.log(user.name); // TypeScript knows this is string!
+ */
+export function createTypedClient<T extends z.ZodTypeAny>(
+  client: HttpClient,
+  schema: T,
+  options: ZodValidationOptions = {}
+): {
+  get: (url: string, fetchOptions?: any) => Promise<z.infer<T>>;
+  post: (url: string, body?: any, fetchOptions?: any) => Promise<z.infer<T>>;
+  put: (url: string, body?: any, fetchOptions?: any) => Promise<z.infer<T>>;
+  patch: (url: string, body?: any, fetchOptions?: any) => Promise<z.infer<T>>;
+  delete: (url: string, fetchOptions?: any) => Promise<z.infer<T>>;
+} {
+  const { strict = true, onError, formatError = defaultFormatError } = options;
+
+  const validate = (data: unknown): z.infer<T> => {
+    const result = schema.safeParse(data);
+    if (!result.success) {
+      const errorMessage = formatError(result.error);
+      if (onError) {
+        onError(result.error, {} as HttpResponse);
+      }
+      if (strict) {
+        throw new ZodValidationError(errorMessage, result.error);
+      }
+    }
+    return result.success ? result.data : (data as z.infer<T>);
+  };
+
+  return {
+    get: async (url, fetchOptions) => {
+      const res = await client.get(url, fetchOptions);
+      return validate(res.data);
+    },
+    post: async (url, body, fetchOptions) => {
+      const res = await client.post(url, body, fetchOptions);
+      return validate(res.data);
+    },
+    put: async (url, body, fetchOptions) => {
+      const res = await client.put(url, body, fetchOptions);
+      return validate(res.data);
+    },
+    patch: async (url, body, fetchOptions) => {
+      const res = await client.patch(url, body, fetchOptions);
+      return validate(res.data);
+    },
+    delete: async (url, fetchOptions) => {
+      const res = await client.delete(url, fetchOptions);
+      return validate(res.data);
+    },
+  };
+}
+
+// ═══════════════════════════════════════════════════════════════
+// Request Body Validation
+// ═══════════════════════════════════════════════════════════════
+
+/**
+ * Validate request body before sending
+ * 
+ * @example
+ * import { z } from 'zod';
+ * import pingpong from '@pingpong-js/fetch';
+ * import { withZodRequest } from '@pingpong-js/zod';
+ * 
+ * const CreateUserSchema = z.object({
+ *   name: z.string().min(1),
+ *   email: z.string().email(),
+ * });
+ * 
+ * pingpong.onRequest(withZodRequest(CreateUserSchema, {
+ *   methods: ['POST', 'PUT'],
+ *   urlPattern: /\/users/,
+ * }));
+ */
+export function withZodRequest<T extends z.ZodTypeAny>(
+  schema: T,
+  options: {
+    /** Only validate these HTTP methods (default: ['POST', 'PUT', 'PATCH']) */
+    methods?: string[];
+    /** Only validate URLs matching this pattern */
+    urlPattern?: RegExp;
+    /** Throw on validation failure (default: true) */
+    strict?: boolean;
+  } = {}
+): RequestListener {
+  const { 
+    methods = ['POST', 'PUT', 'PATCH'], 
+    urlPattern,
+    strict = true,
+  } = options;
+
+  return (request) => {
+    // Check if we should validate this request
+    if (!methods.includes(request.method)) {
+      return request;
+    }
+
+    if (urlPattern && !urlPattern.test(request.url)) {
+      return request;
+    }
+
+    if (!request.body) {
+      return request;
+    }
+
+    // Parse body if it's a string
+    let bodyData = request.body;
+    if (typeof bodyData === 'string') {
+      try {
+        bodyData = JSON.parse(bodyData);
+      } catch {
+        return request; // Not JSON, skip validation
+      }
+    }
+
+    const result = schema.safeParse(bodyData);
+
+    if (!result.success) {
+      const errorMessage = defaultFormatError(result.error);
+      
+      if (strict) {
+        throw new ZodValidationError(`Request body validation failed: ${errorMessage}`, result.error);
+      } else {
+        console.warn('[@pingpong-js/zod] Request validation warning:', errorMessage);
+      }
+    }
+
+    return request;
+  };
+}
+
+// Re-export zod for convenience
+export { z } from 'zod';

@@ -1,6 +1,6 @@
 {
-  "name": "pingpong-cli",
-  "version": "1.2.0",
+  "name": "@pingpong-js/cli",
+  "version": "1.0.0",
   "description": "Fast & Beautiful CLI API Testing Tool",
   "type": "module",
   "main": "dist/index.js",
@@ -24,13 +24,13 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/0xdps/pingpong-extension.git",
+    "url": "https://github.com/0xdps/pingpong-system.git",
     "directory": "packages/cli"
   },
   "bugs": {
-    "url": "https://github.com/0xdps/pingpong-extension/issues"
+    "url": "https://github.com/0xdps/pingpong-system/issues"
   },
-  "homepage": "https://github.com/0xdps/pingpong-extension#readme",
+  "homepage": "https://github.com/0xdps/pingpong-system#readme",
   "engines": {
     "node": ">=18.0.0"
   },
@@ -54,8 +54,8 @@
     "conf": "^10.2.0",
     "inquirer": "^8.2.6",
     "ora": "^5.4.1",
-    "pingpong-fetch": "^1.2.0",
-    "pingpong-core": "^1.1.0",
+    "@pingpong-js/fetch": "workspace:*",
+    "@pingpong-js/core": "workspace:*",
     "pretty-ms": "^9.3.0"
   },
   "devDependencies": {

@@ -21,9 +21,50 @@ export { HttpClient } from './httpClient/index.js';
 export type { IHttpClient } from './httpClient/index.js';
 export { NodeHttpClient, BrowserHttpClient, calculateSize } from './httpClient/index.js';
 
+// Export event listener types
+export type {
+  RequestListener,
+  ResponseListener,
+  ErrorListener,
+  RetryListener,
+  AbortListener,
+  EventContext,
+} from './httpClient/index.js';
+
 // Export utilities
 export { buildURL, parseQueryString, joinURL, mergeParams } from './utils/url.js';
 export { getHeader, setHeader, deleteHeader, hasHeader, normalizeHeaders } from './utils/headers.js';
+
+// Export plugins (ready-to-use event listeners)
+export {
+  // Authentication
+  withAuth,
+  withApiKey,
+  withBasicAuth,
+  // Logging
+  withRequestLogging,
+  withResponseLogging,
+  withLogging,
+  // Request enhancement
+  withRequestId,
+  withHeaders,
+  withTimeout,
+  // Response processing
+  withValidation,
+  withTransform,
+  withCache,
+  // Error handling
+  withErrorReporting,
+  withRetryLogging,
+  // Status handling
+  withStatusHandlers,
+  withThrowOnStatus,
+  // Timing & metrics
+  withMetrics,
+  withSlowRequestWarning,
+} from './plugins/index.js';
+
+export type { LoggingOptions } from './plugins/index.js';
 
 // Create pre-configured instance for branded usage
 import { HttpClient } from './httpClient/index.js';

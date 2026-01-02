@@ -54,6 +54,11 @@ This will execute all 20 examples sequentially with colored output showing:
 - **[environment-detection.js](./environment-detection.js)** - Automatic Node.js/Browser detection
 - **[browser-fetch.html](./browser-fetch.html)** - Browser usage example
 
+### Event Listeners & Plugins
+- **[event-listeners.js](./event-listeners.js)** - onRequest, onResponse, onError, onRetry, onAbort
+- **[plugins.js](./plugins.js)** - Using built-in plugins (withAuth, withLogging, etc.)
+- **[zod-validation.js](./zod-validation.js)** - Zod schema validation with plugins
+
 ## 🚀 Quick Start
 
 ### Node.js Example
@@ -115,6 +120,9 @@ const users = await api.get('/users');
 | Abort Signal | abort-signal.js | Advanced |
 | Streaming | stream-response.js | Advanced |
 | Proxy | proxy.js | Advanced |
+| Event Listeners | event-listeners.js | Intermediate |
+| Built-in Plugins | plugins.js | Intermediate |
+| Zod Validation | zod-validation.js | Advanced |
 
 ## 💡 Tips
 

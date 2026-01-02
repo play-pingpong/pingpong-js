@@ -1,0 +1,52 @@
+{
+  "name": "@pingpong-js/plugin-zod",
+  "version": "1.0.0",
+  "description": "Zod schema validation plugin for @pingpong-js/fetch with type-safe API responses",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "prepublishOnly": "npm run build"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "keywords": [
+    "pingpongjs",
+    "fetch",
+    "zod",
+    "validation",
+    "schema",
+    "typescript",
+    "type-safe",
+    "api",
+    "plugin"
+  ],
+  "author": "Devendra Pratap <dps.manit@gmail.com>",
+  "license": "MIT",
+  "peerDependencies": {
+    "@pingpong-js/fetch": ">=1.0.0",
+    "zod": ">=3.0.0"
+  },
+  "devDependencies": {
+    "@pingpong-js/fetch": "workspace:*",
+    "@types/node": "^24.10.1",
+    "typescript": "^5.4.5",
+    "zod": "^3.24.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/0xdps/pingpong-system.git",
+    "directory": "packages/zod"
+  }
+}

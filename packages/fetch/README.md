@@ -17,9 +17,10 @@ A lightweight, universal HTTP client that automatically detects your environment
 - 📦 **Small** - Minimal dependencies (~5-6KB gzipped), tree-shakeable, optimized
 - 🎯 **Type-Safe** - Full TypeScript support with generics (`get<T>`, `post<T>`, etc.)
 - 📊 **Axios-style `response.data`** - Auto-parsed JSON data, no more `.then(r => r.json())` (v1.4.0)
+- 🎣 **Event Listeners** - `onRequest`, `onResponse`, `onError`, `onRetry`, `onAbort` hooks (v1.4.0)
 - 🔧 **Query Parameters** - Built-in query param support at client and request level (v1.2.0)
 - 📋 **Case-Insensitive Headers** - RFC 2616 compliant header access (v1.2.0)- 🍪 **Credentials Control** - Control cookie sending with `credentials` option (Browser)- 🔁 **Retry Logic** - Built-in retry with exponential backoff
-- 📄 **Response Methods** - Chainable methods: `.json()`, `.text()`, `.raw()`, `.ok()`, `.isError()`, `.getHeader()`
+- 📄 **Response Methods** - Chainable methods: `.json()`, `.text()`, `.raw()`, `.ok()`, `.isError()`, `.header()`
 - 📡 **Streaming** - Support for streaming large files and responses
 - 🛠️ **Convenience Methods** - `.get()`, `.post()`, `.put()`, `.delete()`, `.patch()`, `.head()`, `.options()`
 - ⏱️ **Timeout Support** - Configurable timeouts at client and request level
@@ -31,6 +32,28 @@ A lightweight, universal HTTP client that automatically detects your environment
 
 ```bash
 npm install pingpong-fetch
+```
+
+### 🔌 Optional Plugins (Lodash-style)
+
+Install only the plugins you need:
+
+```bash
+# Smart caching (memory, localStorage, IndexedDB)
+npm install pingpong-fetch.cache
+
+# Advanced retry, circuit breaker, rate limiting
+npm install pingpong-fetch.retry
+
+# Zod schema validation for type-safe responses
+npm install pingpong-fetch.zod
+```
+
+```typescript
+import pingpong from 'pingpong-fetch';
+import { createCache } from 'pingpong-fetch.cache';
+import { createCircuitBreaker } from 'pingpong-fetch.retry';
+import { withZod } from 'pingpong-fetch.zod';
 ```
 
 ## 🚀 Quick Start
@@ -665,6 +688,230 @@ const response5 = await pingpong.get('https://api.example.com/users', {
 - Request-level params override client defaults
 - Array support built-in
 
+### Event Listeners (Interceptors)
+
+```typescript
+import pingpong from 'pingpong-fetch';
+
+// onRequest - Called before each request (can modify request)
+pingpong.onRequest(req => {
+  req.headers = { ...req.headers, 'Authorization': `Bearer ${getToken()}` };
+  return req;  // Return modified request
+});
+
+// onResponse - Called after each response (can modify response)
+pingpong.onResponse(res => {
+  console.log(`${res.status} - ${res.time}ms`);
+  return res;
+});
+
+// onError - Called when a request fails
+pingpong.onError((error, request) => {
+  console.error('Request failed:', request.url, error.message);
+  reportToSentry(error);
+});
+
+// onRetry - Called before each retry attempt
+pingpong.onRetry((attempt, request, response) => {
+  console.log(`Retry ${attempt} for ${request.url} (status: ${response.status})`);
+});
+
+// onAbort - Called when a request is aborted
+pingpong.onAbort(request => {
+  console.log('Request aborted:', request.url);
+});
+```
+
+**Multiple Listeners per Event:**
+
+```typescript
+// Add multiple listeners - all will be called in order
+const unsub1 = pingpong.onRequest(req => {
+  console.log('Logger:', req.method, req.url);
+});
+
+const unsub2 = pingpong.onRequest(req => {
+  req.headers = { ...req.headers, 'X-Request-ID': uuid() };
+  return req;
+});
+
+const unsub3 = pingpong.onRequest(req => {
+  req.headers = { ...req.headers, 'Authorization': `Bearer ${token}` };
+  return req;
+});
+
+// Check listener count
+console.log(pingpong.listenerCount('request'));  // 3
+
+// Unsubscribe individual listeners
+unsub1();  // Remove logger
+console.log(pingpong.listenerCount('request'));  // 2
+
+// Clear all listeners of a type
+pingpong.off('request');
+
+// Clear ALL listeners
+pingpong.off();
+```
+
+**Real-World Example: Auth + Logging + Error Handling:**
+
+```typescript
+import pingpong from 'pingpong-fetch';
+
+const api = pingpong.create({ baseURL: 'https://api.myapp.com' });
+
+// 1. Add auth token
+api.onRequest(req => {
+  const token = localStorage.getItem('token');
+  if (token) {
+    req.headers = { ...req.headers, 'Authorization': `Bearer ${token}` };
+  }
+  return req;
+});
+
+// 2. Log all requests
+api.onRequest(req => {
+  console.log(`→ ${req.method} ${req.url}`);
+});
+
+// 3. Log all responses
+api.onResponse(res => {
+  console.log(`← ${res.status} (${res.time}ms)`);
+  return res;
+});
+
+// 4. Handle 401 errors globally
+api.onResponse(async res => {
+  if (res.status === 401) {
+    console.log('Token expired, redirecting to login...');
+    window.location.href = '/login';
+  }
+  return res;
+});
+
+// 5. Report errors
+api.onError((error, req) => {
+  analytics.track('api_error', { url: req.url, error: error.message });
+});
+
+// Now all requests go through these listeners
+const users = await api.get('/users');
+```
+
+**Benefits:**
+- Multiple listeners per event type
+- Listeners can modify request/response
+- Easy unsubscribe with returned function
+- Clear all with `off()`
+- Per-client listeners (don't affect other clients)
+
+### Built-in Plugins
+
+Ready-to-use event listeners for common use cases. Import and plug in!
+
+```typescript
+import pingpong, { 
+  withAuth,
+  withApiKey,
+  withBasicAuth,
+  withRequestId,
+  withHeaders,
+  withTimeout,
+  withRequestLogging,
+  withResponseLogging,
+  withRetryLogging,
+  withErrorReporting,
+  withValidation,
+  withSlowRequestWarning,
+  withStatusHandlers,
+  withThrowOnStatus,
+} from 'pingpong-fetch';
+```
+
+#### Authentication Plugins
+
+```typescript
+// Bearer token auth
+pingpong.onRequest(withAuth(() => localStorage.getItem('token')));
+pingpong.onRequest(withAuth(async () => await getTokenFromStore())); // Async supported
+
+// API key auth
+pingpong.onRequest(withApiKey('my-api-key'));
+pingpong.onRequest(withApiKey(() => process.env.API_KEY, 'X-Custom-Header'));
+
+// Basic auth
+pingpong.onRequest(withBasicAuth('username', 'password'));
+```
+
+#### Request Enhancement Plugins
+
+```typescript
+// Add unique request ID for tracing
+pingpong.onRequest(withRequestId());  // Adds X-Request-ID header
+pingpong.onRequest(withRequestId('X-Correlation-ID', () => crypto.randomUUID()));
+
+// Add custom headers to all requests
+pingpong.onRequest(withHeaders({ 'X-App-Version': '1.0.0' }));
+pingpong.onRequest(withHeaders(() => ({ 'X-Timestamp': Date.now().toString() })));
+
+// Default timeout for all requests (only if not already set)
+pingpong.onRequest(withTimeout(10000));  // 10 seconds
+```
+
+#### Logging Plugins
+
+```typescript
+// Log requests
+pingpong.onRequest(withRequestLogging());
+pingpong.onRequest(withRequestLogging({ prefix: '🚀', headers: true }));
+
+// Log responses
+pingpong.onResponse(withResponseLogging());
+pingpong.onResponse(withResponseLogging({ prefix: '📥', body: true }));
+
+// Combined logging (returns [requestListener, responseListener])
+const [reqLog, resLog] = withLogging({ prefix: '[API]' });
+pingpong.onRequest(reqLog);
+pingpong.onResponse(resLog);
+
+// Log retry attempts
+pingpong.onRetry(withRetryLogging({ prefix: '🔄' }));
+```
+
+#### Response Processing Plugins
+
+```typescript
+// Custom validation
+pingpong.onResponse(withValidation(data => {
+  if (!data.id) throw new Error('Missing id in response');
+}));
+
+// Warn on slow requests
+pingpong.onResponse(withSlowRequestWarning(3000, (res) => {
+  console.warn(`Slow request: ${res.time}ms`);
+}));
+
+// Handle specific status codes
+pingpong.onResponse(withStatusHandlers({
+  401: () => { window.location.href = '/login'; },
+  403: () => { showForbiddenMessage(); },
+  429: (res) => { console.log('Rate limited!'); },
+}));
+
+// Throw on specific status codes
+pingpong.onResponse(withThrowOnStatus([401, 403, 500]));
+```
+
+#### Error Handling Plugins
+
+```typescript
+// Report errors to external service
+pingpong.onError(withErrorReporting((error, req) => {
+  Sentry.captureException(error, { extra: { url: req.url } });
+}));
+```
+
 ### Case-Insensitive Headers
 
 ```typescript
@@ -953,9 +1200,23 @@ MIT © [0xdps](https://github.com/0xdps)
 
 ## 🔗 Related Packages
 
+**Core Packages:**
 - [`pingpong-cli`](../cli) - Command-line HTTP client
 - [`pingpong-core`](../core) - Core utilities and types
 - [PingPong Extension](https://github.com/0xdps/pingpong-extension) - Browser extension
+
+**Plugin Packages (Lodash-style):**
+Install only what you need:
+- [`pingpong-fetch.cache`](https://www.npmjs.com/package/pingpong-fetch.cache) - Smart caching with memory, localStorage, IndexedDB
+- [`pingpong-fetch.retry`](https://www.npmjs.com/package/pingpong-fetch.retry) - Advanced retry with circuit breaker, rate limiting
+- [`pingpong-fetch.zod`](https://www.npmjs.com/package/pingpong-fetch.zod) - Zod schema validation for type-safe responses
+
+```bash
+# Install plugins separately
+npm install pingpong-fetch.cache
+npm install pingpong-fetch.retry
+npm install pingpong-fetch.zod
+```
 
 ## 💬 Support
 
