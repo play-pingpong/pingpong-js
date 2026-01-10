@@ -222,6 +222,7 @@ export class HttpClient {
       headers: {
         ...this.config.headers,
         ...request.headers,
+        ...options?.headers,
       },
       timeout: request.timeout ?? this.config.timeout,
       proxy: request.proxy ?? this.config.proxy,
@@ -312,6 +313,7 @@ export class HttpClient {
       headers: {
         ...this.config.headers,
         ...request.headers,
+        ...options?.headers,
       },
       timeout: request.timeout ?? this.config.timeout,
       proxy: request.proxy ?? this.config.proxy,
@@ -345,6 +347,7 @@ export class HttpClient {
       {
         method: 'GET',
         url,
+        headers: options?.headers,
       },
       options
     );
@@ -358,6 +361,7 @@ export class HttpClient {
       {
         method: 'GET',
         url,
+        headers: options?.headers,
       },
       options
     );
@@ -441,6 +445,7 @@ export class HttpClient {
       {
         method: 'DELETE',
         url,
+        headers: options?.headers,
       },
       options
     );
@@ -454,6 +459,7 @@ export class HttpClient {
       {
         method: 'HEAD',
         url,
+        headers: options?.headers,
       },
       options
     );
@@ -467,6 +473,7 @@ export class HttpClient {
       {
         method: 'OPTIONS',
         url,
+        headers: options?.headers,
       },
       options
     );
