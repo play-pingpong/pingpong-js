@@ -5,7 +5,7 @@ import prettyMs from 'pretty-ms';
 import { HttpResponse, HistoryItem } from './types';
 
 export class Formatter {
-  static formatResponse(response: HttpResponse, showHeaders = false): string {
+  static formatResponse(response: HttpResponse, showHeaders = false, showBody = true): string {
     const lines: string[] = [];
     
     // Status line with color
@@ -17,15 +17,17 @@ export class Formatter {
     
     lines.push(statusColor.bold(`${response.status} ${response.statusText}`));
     lines.push(chalk.gray(`⏱  ${prettyMs(response.time)} • 📦 ${this.formatBytes(response.size)}`));
-    lines.push('');
     
     // Body (show first - most important)
-    lines.push(chalk.cyan.bold('Body:'));
-    try {
-      const parsed = JSON.parse(response.body);
-      lines.push(this.formatJSON(parsed));
-    } catch {
-      lines.push(response.body);
+    if (showBody) {
+      lines.push('');
+      lines.push(chalk.cyan.bold('Body:'));
+      try {
+        const parsed = JSON.parse(response.body);
+        lines.push(this.formatJSON(parsed));
+      } catch {
+        lines.push(response.body);
+      }
     }
     
     // Headers table (only if --show-headers flag is used)

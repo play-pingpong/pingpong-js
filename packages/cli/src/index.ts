@@ -200,9 +200,12 @@ program
   .option('-x, --proxy <url>', 'Proxy URL (http://host:port)')
   .option('-a, --assert <assertions...>', 'Response assertions')
   .option('-e, --extract <extracts...>', 'Extract variables (varName=$.path format)')
+  .option('-c, --concurrent <number>', 'Send N requests concurrently')
+  .option('-p, --pick <path>', 'Display only a part of the response body (JSONPath, e.g. $.token)')
   .option('--no-redirect', 'Do not follow redirects')
   .option('--no-cookies', 'Disable automatic cookie handling')
   .option('--no-save', 'Do not save to history')
+  .option('--no-body', 'Suppress response body output')
   .option('--show-headers', 'Display response headers')
   .action(async (method: string, url: string, options: any) => {
     try {
@@ -266,18 +269,87 @@ program
         body: resolvedBody
       };
 
-      // Show spinner
+      const config = storage.getConfig();
+      const requestOptions = {
+        timeout: options.timeout ? parseInt(options.timeout) : config.defaultTimeout,
+        followRedirects: options.redirect,
+        proxy: options.proxy
+      };
+
+      // --- Concurrent mode ---
+      const concurrency = options.concurrent ? parseInt(options.concurrent) : 1;
+      if (concurrency > 1) {
+        const spinner = ora({
+          text: `Sending ${chalk.cyan(concurrency)} concurrent ${chalk.cyan(request.method)} requests to ${chalk.gray(url)}`,
+          color: 'cyan'
+        }).start();
+
+        const results = await Promise.allSettled(
+          Array.from({ length: concurrency }, () => client.send(request, requestOptions))
+        );
+
+        spinner.stop();
+
+        let succeeded = 0;
+        let failed = 0;
+        let assertionsFailed = 0;
+        const times: number[] = [];
+
+        for (const result of results) {
+          if (result.status === 'fulfilled') {
+            succeeded++;
+            times.push(result.value.time);
+          } else {
+            failed++;
+          }
+        }
+
+        times.sort((a, b) => a - b);
+        const minTime = times.length > 0 ? times[0] : 0;
+        const maxTime = times.length > 0 ? times[times.length - 1] : 0;
+        const avgTime = times.length > 0 ? Math.round(times.reduce((s, t) => s + t, 0) / times.length) : 0;
+        const p95Time = times.length > 0 ? times[Math.floor(times.length * 0.95)] : 0;
+
+        console.log(chalk.bold.cyan(`\n⚡ Concurrent Results (${concurrency} requests)\n`));
+        console.log(`  ${chalk.green('✓')} Succeeded : ${chalk.green(succeeded)}`);
+        if (failed > 0) {
+          console.log(`  ${chalk.red('✗')} Failed    : ${chalk.red(failed)}`);
+        }
+        console.log(`  ${chalk.gray('⏱')}  Min / Avg / P95 / Max : ${minTime}ms / ${avgTime}ms / ${p95Time}ms / ${maxTime}ms`);
+
+        if (options.assert && options.assert.length > 0) {
+          console.log('\n' + chalk.bold('Assertions (per response):\n'));
+          for (const result of results) {
+            if (result.status !== 'fulfilled') continue;
+            const assertions = AssertionEngine.runAssertions(result.value, options.assert);
+            for (const assertion of assertions) {
+              if (!assertion.passed) {
+                assertionsFailed++;
+                const icon = chalk.red('✗');
+                console.log(`  ${icon} ${chalk.red('FAIL')} ${chalk.gray(assertion.condition)}: ${chalk.dim(assertion.message)}`);
+              }
+            }
+          }
+          const totalChecks = succeeded * options.assert.length;
+          const totalPassed = totalChecks - assertionsFailed;
+          console.log(`\n  ${chalk.gray('Assertions:')} ${chalk.green(totalPassed + '/' + totalChecks)} passed`);
+        }
+
+        console.log();
+
+        if (failed > 0 || assertionsFailed > 0) {
+          process.exit(1);
+        }
+        return;
+      }
+
+      // --- Single request mode ---
       const spinner = ora({
         text: `Sending ${chalk.cyan(request.method)} ${chalk.gray(url)}`,
         color: 'cyan'
       }).start();
 
-      const config = storage.getConfig();
-      const response = await client.send(request, {
-        timeout: options.timeout ? parseInt(options.timeout) : config.defaultTimeout,
-        followRedirects: options.redirect,
-        proxy: options.proxy
-      });
+      const response = await client.send(request, requestOptions);
 
       // Store cookies from response if enabled
       if (options.cookies !== false && response.headers['set-cookie']) {
@@ -294,7 +366,24 @@ program
       spinner.stop();
 
       // Display response
-      console.log('\n' + Formatter.formatResponse(response, options.showHeaders));
+      if (options.pick) {
+        const statusColor = response.status >= 200 && response.status < 300
+          ? chalk.green
+          : response.status >= 400
+          ? chalk.red
+          : chalk.yellow;
+        console.log('\n' + statusColor.bold(`${response.status} ${response.statusText}`));
+        console.log(chalk.gray(`⏱  ${response.time}ms`));
+        try {
+          const responseData = response.json();
+          const picked = JSONPath.extract(responseData, options.pick);
+          console.log('\n' + chalk.cyan.bold(`${options.pick}:`) + '\n' + Formatter.formatJSON(typeof picked === 'object' ? picked : picked));
+        } catch {
+          console.log(`\n  ${chalk.red('✗')} Could not pick ${chalk.cyan(options.pick)} — response is not valid JSON or path not found`);
+        }
+      } else {
+        console.log('\n' + Formatter.formatResponse(response, options.showHeaders, options.body !== false));
+      }
 
       // Run assertions
       if (options.assert && options.assert.length > 0) {

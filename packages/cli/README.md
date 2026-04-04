@@ -86,6 +86,7 @@ Options:
   -x, --proxy <url>          HTTP proxy
   -a, --assert <assertion>   Response assertions
   -e, --extract <var=path>   Extract variables
+  -c, --concurrent <number>  Send N requests concurrently
   --no-redirect              Don't follow redirects
   --no-cookies               Disable cookies
   --no-save                  Don't save to history
