@@ -1,10 +1,11 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Play, StopCircle, RotateCcw, Download, ChevronDown, ChevronUp, CheckCircle, AlertCircle, Clock, ChevronRight, ArrowLeft, Loader2, Pause, RefreshCw, Folder, FolderOpen } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Collection } from '@pingpong-js/core';
 import { CollectionRunner, CollectionRunnerOptions } from '../utils/collectionRunner';
-import { VariableResolver, CookieJar } from '@pingpong-js/core';
 import { v4 as uuidv4 } from 'uuid';
+import { useEnvironmentsContext } from '../contexts/AppStateContext';
+import { allRequests, foldersIn, requestsIn, toRequestData } from '../utils/project';
 
 interface CollectionRunnerResult {
   id: string;
@@ -40,14 +41,12 @@ interface RequestRunResult {
 
 interface CollectionRunnerPanelProps {
   collection: Collection;
-  environment?: Record<string, any>;
   onClose?: () => void;
-  onLoadRequest?: (request: any, response: any) => void;
+  onLoadRequest?: (request: any, response: any, collectionId?: string, requestId?: string, requestName?: string) => void;
 }
 
 export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
   collection,
-  environment = {},
   onClose,
   onLoadRequest,
 }) => {
@@ -57,26 +56,30 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
   const [expandedRequests, setExpandedRequests] = useState<Set<string>>(new Set());
   const [stopOnError, setStopOnError] = useState(false);
   const [delay, setDelay] = useState(0);
-  const [currentRunningRequestId, setCurrentRunningRequestId] = useState<string | null>(null);
+  const [runningIndex, setRunningIndex] = useState<number | null>(null);
+  const { environments, activeEnvironment } = useEnvironmentsContext();
+  const suites = useMemo(() => CollectionRunner.suitesOf(collection), [collection]);
+  const [suite, setSuite] = useState('');
   const [runSettings, setRunSettings] = useState<{ stopOnError: boolean; delay: number; parallel: boolean; maxConcurrent: number } | null>(null);
   const [selectedRequests, setSelectedRequests] = useState<Set<string>>(new Set());
   const [expandedFolders, setExpandedFolders] = useState<Set<string>>(new Set());
   const [isParallel, setIsParallel] = useState(false);
   const [maxConcurrent, setMaxConcurrent] = useState(5);
   const isCancelledRef = useRef(false);
+  const runnerRef = useRef<CollectionRunner | null>(null);
+  const requestsRef = useRef<any[]>([]);
   const isPausedRef = useRef(false);
   const runningRequestRef = useRef<HTMLDivElement | null>(null);
   const resultsContainerRef = useRef<HTMLDivElement | null>(null);
 
   // Initialize selected requests with all requests
   useEffect(() => {
-    const allRequests = flattenRequests(collection);
-    setSelectedRequests(new Set(allRequests.map(r => r.id)));
+    setSelectedRequests(new Set(allRequests(collection).map(r => r.id)));
   }, [collection]);
 
   // Auto-scroll to running request
   useEffect(() => {
-    if (isRunning && currentRunningRequestId && runningRequestRef.current) {
+    if (isRunning && runningIndex !== null && runningRequestRef.current) {
       setTimeout(() => {
         runningRequestRef.current?.scrollIntoView({
           behavior: 'smooth',
@@ -85,324 +88,107 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
         });
       }, 100);
     }
-  }, [currentRunningRequestId, isRunning]);
+  }, [runningIndex, isRunning]);
+
+  /** Runs the requests at these positions of the result list, and shows each result as it arrives */
+  const runRequests = async (initial: CollectionRunnerResult, positions: number[]) => {
+    const runner = runnerRef.current!;
+    const requests = requestsRef.current;
+    const results = [...initial.results];
+    const show = (changes: Partial<CollectionRunnerResult> = {}) => {
+      if (isCancelledRef.current) return;
+      const passedRequests = results.filter(({ passed }) => passed).length;
+      const finished = results.filter(({ statusText }) => !['Pending', 'Cancelled', 'Skipped'].includes(statusText)).length;
+      setResult({ ...initial, results: [...results], passedRequests, failedRequests: finished - passedRequests, ...changes });
+    };
+    const control = { onCancel: () => isCancelledRef.current, onPause: () => isPausedRef.current };
+
+    setIsRunning(true);
+    show();
+    try {
+      if (isParallel && !suite) {
+        for (let i = 0; i < positions.length && !isCancelledRef.current; i += maxConcurrent) {
+          if (delay > 0 && i > 0) await new Promise(resolve => setTimeout(resolve, delay));
+          setRunningIndex(positions[i]);
+          await Promise.all(positions.slice(i, i + maxConcurrent).map(position =>
+            runner.runCollection([requests[position]], {
+              ...control,
+              onProgress: (progress) => {
+                results[position] = progress as RequestRunResult;
+                show();
+              },
+            })
+          ));
+        }
+      } else {
+        setRunningIndex(positions[0]);
+        await runner.runCollection(positions.map(position => requests[position]), {
+          ...control,
+          stopOnError: suite ? suites.get(suite)?.onFailure !== 'continue' : stopOnError,
+          delay,
+          onProgress: (progress, done) => {
+            results[positions[done - 1]] = progress as RequestRunResult;
+            setRunningIndex(positions[done] ?? null);
+            show();
+          },
+        });
+      }
+      if (isCancelledRef.current) return;
+      results.forEach((item, i) => {
+        if (item.statusText === 'Pending') results[i] = { ...item, statusText: 'Skipped' };
+      });
+      const endTime = Date.now();
+      show({ status: 'completed', endTime, duration: endTime - initial.startTime });
+      setTimeout(() => resultsContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' }), 100);
+      const passed = results.filter(item => item.passed).length;
+      (passed === results.length ? toast.success : toast.error)(`${passed} of ${results.length} requests passed`);
+    } finally {
+      setRunningIndex(null);
+      setIsRunning(false);
+    }
+  };
 
   const runCollection = async () => {
-    setIsRunning(true);
     isCancelledRef.current = false;
     setRunSettings({ stopOnError, delay, parallel: isParallel, maxConcurrent });
-    
-    // Get selected requests only
-    const allRequests = flattenRequests(collection);
-    const requestsToRun = allRequests.filter(req => selectedRequests.has(req.id));
-    
-    if (requestsToRun.length === 0) {
-      toast.error('No requests selected');
-      setIsRunning(false);
+    try {
+      const runner = new CollectionRunner(collection, { environments, activeEnvironment, suite: suite || undefined });
+      runnerRef.current = runner;
+      requestsRef.current = suite ? runner.suiteRequests() : allRequests(collection).filter(req => selectedRequests.has(req.id));
+    } catch (error) {
+      toast.error(`Can't run this collection: ${error instanceof Error ? error.message : String(error)}`);
       return;
     }
-    const initialResults: RequestRunResult[] = requestsToRun.map((req) => ({
-      requestId: req.id,
-      requestName: req.name,
-      method: req.method,
-      url: req.url,
-      status: 0,
-      statusText: 'Pending',
-      headers: {},
-      body: '',
-      time: 0,
-      size: 0,
-      passed: false,
-      assertions: [],
-    }));
-
-    const initialResult: CollectionRunnerResult = {
+    const requests = requestsRef.current;
+    if (requests.length === 0) {
+      toast.error('No requests selected');
+      return;
+    }
+    await runRequests({
       id: uuidv4(),
       collectionId: collection.id,
       collectionName: collection.name,
       startTime: Date.now(),
-      totalRequests: requestsToRun.length,
+      totalRequests: requests.length,
       passedRequests: 0,
       failedRequests: 0,
-      results: initialResults,
+      results: requests.map((req) => ({
+        requestId: req.id,
+        requestName: req.name,
+        method: req.method,
+        url: req.url,
+        status: 0,
+        statusText: 'Pending',
+        headers: {},
+        body: '',
+        time: 0,
+        size: 0,
+        passed: false,
+        assertions: [],
+      })),
       extractedVariables: {},
       status: 'running',
-    };
-
-    setResult(initialResult);
-    setCurrentRunningRequestId(requestsToRun.length > 0 ? requestsToRun[0].id : null);
-
-    try {
-      if (isParallel) {
-        await runParallel(requestsToRun, initialResult);
-      } else {
-        await runSequential(requestsToRun, initialResult);
-      }
-    } catch (error) {
-      console.error('Collection run failed:', error);
-      setCurrentRunningRequestId(null);
-      if (result && !isCancelledRef.current) {
-        setResult({
-          ...result,
-          status: 'failed',
-          endTime: Date.now(),
-          duration: Date.now() - result.startTime,
-        });
-        toast.error(
-          `Collection run failed: ${error instanceof Error ? error.message : String(error)}`
-        );
-      }
-    } finally {
-      setIsRunning(false);
-    }
-  };
-
-  const runSequential = async (requestsToRun: any[], initialResult: CollectionRunnerResult) => {
-    try {
-      const runner = new CollectionRunner();
-      const options: CollectionRunnerOptions = {
-        stopOnError,
-        environment,
-        timeout: 30000,
-        delay,
-        onProgress: (result: any, index: number, total: number) => {
-          // Check if cancelled
-          if (isCancelledRef.current) {
-            return;
-          }
-          
-          // Debug logging
-          console.log('[CollectionRunner] onProgress result:', {
-            requestName: result.requestName,
-            assertions: result.assertions,
-            assertionsLength: result.assertions?.length
-          });
-          
-          // index is 1-based (number of completed requests)
-          // The next request to run is at index (0-based)
-          const nextRequestIndex = index < total ? index : null;
-          const nextRequestId = nextRequestIndex !== null && requestsToRun[nextRequestIndex] 
-            ? requestsToRun[nextRequestIndex].id 
-            : null;
-          setCurrentRunningRequestId(nextRequestId);
-          
-          // Update UI with progress
-          setResult((prev: any) => {
-            if (!prev) return null;
-            const updatedResults = prev.results.map((r: any) =>
-              r.requestId === result.requestId ? result : r
-            );
-            const passedCount = updatedResults.filter((r: any) => r.passed && r.status !== 0).length;
-            const failedCount = updatedResults.filter((r: any) => !r.passed && r.status !== 0).length;
-            
-            console.log('[CollectionRunner] Updated results:', {
-              totalResults: updatedResults.length,
-              resultsWithAssertions: updatedResults.filter((r: any) => r.assertions?.length > 0).length,
-              firstResultAssertions: updatedResults[0]?.assertions
-            });
-            
-            return {
-              ...prev,
-              results: updatedResults,
-              passedRequests: passedCount,
-              failedRequests: failedCount,
-            };
-          });
-        },
-        onCancel: () => isCancelledRef.current,
-        onPause: () => isPausedRef.current,
-      };
-
-      // Create a temporary collection with only selected requests
-      // Preserve collection-level assertions
-      const tempCollection = {
-        ...collection,
-        requests: requestsToRun.filter((r: any) => !r.type || r.type !== 'folder'),
-        folders: [],
-        assertions: collection.assertions || [] // Preserve collection-level assertions
-      };
-      
-      const runResult = await runner.runCollection(tempCollection, options);
-      
-      // Check if cancelled before updating result
-      if (isCancelledRef.current) {
-        setResult((prev: any) => {
-          if (!prev) return null;
-          // Mark all pending requests as cancelled
-          const updatedResults = prev.results.map((reqResult: any) => {
-            if (reqResult.status === 0 && reqResult.statusText === 'Pending') {
-              return {
-                ...reqResult,
-                status: 0,
-                statusText: 'Cancelled',
-              };
-            }
-            return reqResult;
-          });
-          
-          return {
-            ...prev,
-            status: 'cancelled',
-            endTime: Date.now(),
-            duration: Date.now() - prev.startTime,
-            results: updatedResults,
-          };
-        });
-        setCurrentRunningRequestId(null);
-        return;
-      }
-      
-      setResult({
-        ...runResult as any,
-        endTime: Date.now(),
-        duration: Date.now() - initialResult.startTime,
-        status: 'completed',
-      });
-      setCurrentRunningRequestId(null);
-      
-      // Scroll to top to show summary
-      setTimeout(() => {
-        resultsContainerRef.current?.scrollTo({
-          top: 0,
-          behavior: 'smooth'
-        });
-      }, 100);
-      
-      toast.success(
-        `Collection run completed: ${runResult.passedRequests}/${runResult.totalRequests} passed`
-      );
-    } catch (error) {
-      throw error;
-    }
-  };
-
-  const runParallel = async (requestsToRun: any[], initialResult: CollectionRunnerResult) => {
-    try {
-      const runner = new CollectionRunner();
-      const completedCount = { value: 0 };
-      const runningRequests = new Set<string>();
-      
-      const executeRequest = async (request: any, index: number) => {
-        if (isCancelledRef.current) return;
-        
-        // Wait while paused
-        while (isPausedRef.current && !isCancelledRef.current) {
-          await new Promise(resolve => setTimeout(resolve, 100));
-        }
-        
-        if (isCancelledRef.current) return;
-        
-        runningRequests.add(request.id);
-        setCurrentRunningRequestId(request.id);
-        
-        try {
-          const tempCollection = {
-            ...collection,
-            requests: [request],
-            folders: [],
-            assertions: collection.assertions || [] // Preserve collection-level assertions
-          };
-          
-          const options: CollectionRunnerOptions = {
-            stopOnError: false, // Don't stop on error in parallel mode
-            environment,
-            timeout: 30000,
-            delay: 0, // No delay in parallel
-            onProgress: (result: any) => {
-              if (isCancelledRef.current) return;
-              
-              setResult((prev: any) => {
-                if (!prev) return null;
-                const updatedResults = prev.results.map((r: any) =>
-                  r.requestId === result.requestId ? result : r
-                );
-                const passedCount = updatedResults.filter((r: any) => r.passed && r.status !== 0).length;
-                const failedCount = updatedResults.filter((r: any) => !r.passed && r.status !== 0).length;
-                return {
-                  ...prev,
-                  results: updatedResults,
-                  passedRequests: passedCount,
-                  failedRequests: failedCount,
-                };
-              });
-            },
-            onCancel: () => isCancelledRef.current,
-            onPause: () => isPausedRef.current,
-          };
-          
-          await runner.runCollection(tempCollection, options);
-          completedCount.value++;
-          
-        } catch (error) {
-          console.error(`Request ${request.name} failed:`, error);
-        } finally {
-          runningRequests.delete(request.id);
-          if (runningRequests.size === 0) {
-            setCurrentRunningRequestId(null);
-          }
-        }
-      };
-      
-      // Run requests in batches
-      for (let i = 0; i < requestsToRun.length; i += maxConcurrent) {
-        if (isCancelledRef.current) break;
-        
-        const batch = requestsToRun.slice(i, i + maxConcurrent);
-        await Promise.all(batch.map((req, idx) => executeRequest(req, i + idx)));
-        
-        // Apply delay between batches if set
-        if (delay > 0 && i + maxConcurrent < requestsToRun.length && !isCancelledRef.current) {
-          await new Promise(resolve => setTimeout(resolve, delay));
-        }
-      }
-      
-      if (isCancelledRef.current) {
-        setResult((prev: any) => {
-          if (!prev) return null;
-          const updatedResults = prev.results.map((reqResult: any) => {
-            if (reqResult.status === 0 && reqResult.statusText === 'Pending') {
-              return { ...reqResult, status: 0, statusText: 'Cancelled' };
-            }
-            return reqResult;
-          });
-          
-          return {
-            ...prev,
-            status: 'cancelled',
-            endTime: Date.now(),
-            duration: Date.now() - prev.startTime,
-            results: updatedResults,
-          };
-        });
-        setCurrentRunningRequestId(null);
-        return;
-      }
-      
-      setResult((prev: any) => {
-        if (!prev) return null;
-        return {
-          ...prev,
-          status: 'completed',
-          endTime: Date.now(),
-          duration: Date.now() - initialResult.startTime,
-        };
-      });
-      setCurrentRunningRequestId(null);
-      
-      setTimeout(() => {
-        resultsContainerRef.current?.scrollTo({
-          top: 0,
-          behavior: 'smooth'
-        });
-      }, 100);
-      
-      const finalResult = result as any;
-      toast.success(
-        `Collection run completed: ${finalResult?.passedRequests || 0}/${requestsToRun.length} passed`
-      );
-    } catch (error) {
-      throw error;
-    }
+    }, requests.map((_, i) => i));
   };
 
   const handlePause = () => {
@@ -426,7 +212,7 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
     isPausedRef.current = false;
     setIsRunning(false);
     setIsPaused(false);
-    setCurrentRunningRequestId(null);
+    setRunningIndex(null);
     if (result) {
       // Mark all pending requests as cancelled
       const updatedResults = result.results.map((reqResult) => {
@@ -459,147 +245,27 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
 
   const retryFailed = async () => {
     if (!result) return;
-    
-    // Find failed requests (not passed, and not still pending or cancelled)
-    const failedRequestResults = result.results.filter(r => 
-      !r.passed && r.statusText !== 'Pending' && r.statusText !== 'Cancelled'
-    );
-    
-    if (failedRequestResults.length === 0) {
+    const failed = result.results.flatMap((r, i) => (!r.passed && !['Pending', 'Cancelled'].includes(r.statusText) ? [i] : []));
+    if (failed.length === 0) {
       toast('No failed requests to retry');
       return;
     }
-    
-    setIsRunning(true);
     isCancelledRef.current = false;
-    setIsPaused(false);
     isPausedRef.current = false;
-    
-    // Get the actual failed request objects from collection
-    const allRequests = flattenRequests(collection);
-    const failedRequestIds = new Set(failedRequestResults.map(r => r.requestId));
-    const requestsToRetry = allRequests.filter(req => failedRequestIds.has(req.id));
-    
-    if (requestsToRetry.length === 0) {
-      toast.error('Failed requests not found in collection');
-      setIsRunning(false);
-      return;
-    }
-    
-    // Reset only failed requests to pending, keep passed ones
-    const updatedResults = result.results.map((reqResult) => {
-      if (!reqResult.passed && reqResult.statusText !== 'Pending' && reqResult.statusText !== 'Cancelled') {
-        return {
-          ...reqResult,
-          status: 0,
-          statusText: 'Pending',
-          error: undefined,
-        };
-      }
-      return reqResult;
-    });
-    
-    setResult({
+    setIsPaused(false);
+    // The same runner, so requests still have what earlier ones extracted
+    await runRequests({
       ...result,
-      results: updatedResults,
+      startTime: Date.now(),
       status: 'running',
-    });
-    
-    setCurrentRunningRequestId(requestsToRetry.length > 0 ? requestsToRetry[0].id : null);
-    
-    try {
-      const runner = new CollectionRunner();
-      const options: CollectionRunnerOptions = {
-        stopOnError,
-        environment,
-        timeout: 30000,
-        delay,
-        onProgress: (progressResult: any, index: number, total: number) => {
-          if (isCancelledRef.current) {
-            return;
-          }
-          
-          const nextRequestIndex = index < total ? index : null;
-          const nextRequestId = nextRequestIndex !== null && requestsToRetry[nextRequestIndex] 
-            ? requestsToRetry[nextRequestIndex].id 
-            : null;
-          setCurrentRunningRequestId(nextRequestId);
-          
-          setResult((prev: any) => {
-            if (!prev) return null;
-            const updatedResultsList = prev.results.map((r: any) =>
-              r.requestId === progressResult.requestId ? progressResult : r
-            );
-            const passedCount = updatedResultsList.filter((r: any) => r.passed && r.status !== 0).length;
-            const failedCount = updatedResultsList.filter((r: any) => !r.passed && r.status !== 0).length;
-            return {
-              ...prev,
-              results: updatedResultsList,
-              passedRequests: passedCount,
-              failedRequests: failedCount,
-            };
-          });
-        },
-        onCancel: () => isCancelledRef.current,
-        onPause: () => isPausedRef.current,
-      };
-      
-      // Create a temporary collection with only failed requests
-      const retryCollection = {
-        ...collection,
-        requests: requestsToRetry,
-        folders: [], // Clear folders for simplicity
-      };
-      
-      await runner.runCollection(retryCollection, options);
-      
-      if (isCancelledRef.current) {
-        setResult((prev: any) => {
-          if (!prev) return null;
-          return {
-            ...prev,
-            status: 'cancelled',
-            endTime: Date.now(),
-          };
-        });
-        setCurrentRunningRequestId(null);
-        return;
-      }
-      
-      setResult((prev: any) => {
-        if (!prev) return null;
-        return {
-          ...prev,
-          status: 'completed',
-          endTime: Date.now(),
-        };
-      });
-      setCurrentRunningRequestId(null);
-      
-      const finalResult = result as any;
-      const finalPassedCount = finalResult.results.filter((r: any) => r.passed && r.status !== 0).length;
-      const finalFailedCount = finalResult.results.filter((r: any) => !r.passed && r.status !== 0).length;
-      
-      toast.success(
-        `Retry completed: ${finalPassedCount}/${finalResult.totalRequests} passed`
-      );
-    } catch (error) {
-      console.error('Retry failed:', error);
-      setCurrentRunningRequestId(null);
-      if (!isCancelledRef.current) {
-        toast.error(
-          `Retry failed: ${error instanceof Error ? error.message : String(error)}`
-        );
-      }
-    } finally {
-      setIsRunning(false);
-    }
+      results: result.results.map((r, i) => (failed.includes(i) ? { ...r, status: 0, statusText: 'Pending', error: undefined, assertions: [] } : r)),
+    }, failed);
   };
 
   const resetResults = () => {
     setResult(null);
     setExpandedRequests(new Set());
-    setCurrentRunningRequestId(null);
+    setRunningIndex(null);
     setRunSettings(null);
   };
 
@@ -615,7 +281,7 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
         timeout: 30000,
       },
       requests: result.results.map((reqResult) => {
-        const originalRequest = flattenRequests(collection).find(r => r.id === reqResult.requestId);
+        const originalRequest = allRequests(collection).find(r => r.id === reqResult.requestId);
         return {
           name: reqResult.requestName,
           method: reqResult.method,
@@ -653,31 +319,8 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
     if (!onLoadRequest) return;
     
     // Find the original request from collection
-    const originalRequest = flattenRequests(collection).find(r => r.id === reqResult.requestId);
+    const originalRequest = allRequests(collection).find(r => r.id === reqResult.requestId);
     if (!originalRequest) return;
-
-    const headersObj: Record<string, string> = {};
-    if (reqResult.headers) {
-      Object.entries(reqResult.headers).forEach(([key, val]) => {
-        headersObj[key] = Array.isArray(val) ? val[0] : val;
-      });
-    }
-
-    const requestData = {
-      method: reqResult.method,
-      url: reqResult.url,
-      headers: headersObj,
-      params: {},
-      auth: { type: 'none' as const },
-      body: originalRequest.body || '',
-      requestSettings: {
-        userAgent: 'Mozilla/5.0 (PingPong API Client)',
-        followRedirects: true,
-        httpVersion: '1.1' as const,
-        timeout: 30000,
-        autoSaveHistory: false, // Don't save to history
-      }
-    };
 
     // Only create responseData if the request has been executed (status > 0)
     // If status is 0, it means the request hasn't been executed yet (pending/cancelled)
@@ -690,22 +333,11 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
       time: reqResult.time,
     } : null;
 
-    onLoadRequest(requestData, responseData);
+    onLoadRequest(toRequestData(originalRequest), responseData, collection.id, originalRequest.id, originalRequest.name);
   };
 
   // Helper to get all request IDs from a folder (recursively)
-  const getFolderRequestIds = (folder: any): string[] => {
-    const ids: string[] = [];
-    folder.requests?.forEach((req: any) => {
-      if (req.type !== 'folder') {
-        ids.push(req.id);
-      }
-    });
-    folder.folders?.forEach((subFolder: any) => {
-      ids.push(...getFolderRequestIds(subFolder));
-    });
-    return ids;
-  };
+  const getFolderRequestIds = (folder: any): string[] => allRequests(folder).map(({ id }) => id);
 
   // Check if all requests in a folder are selected
   const isFolderFullySelected = (folder: any): boolean => {
@@ -833,7 +465,7 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
           {isExpanded && (
             <div>
               {/* Requests in this folder */}
-              {folder.requests?.filter((req: any) => req.type !== 'folder').map((request: any) => (
+              {requestsIn(folder).map((request: any) => (
                 <label
                   key={request.id}
                   className="flex items-center gap-2 px-2 py-1.5 rounded cursor-pointer transition-colors"
@@ -879,7 +511,7 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
               ))}
 
               {/* Nested folders */}
-              {folder.folders && renderFolderTree(folder.folders, depth + 1)}
+              {renderFolderTree(foldersIn(folder), depth + 1)}
             </div>
           )}
         </div>
@@ -887,30 +519,12 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
     });
   };
 
-  const flattenRequests = (coll: Collection): any[] => {
-    const requests: any[] = [...coll.requests];
-    if (coll.folders) {
-      coll.folders.forEach((folder) => {
-        const flattenFolder = (f: any) => {
-          requests.push(...f.requests);
-          if (f.folders) {
-            f.folders.forEach(flattenFolder);
-          }
-        };
-        flattenFolder(folder);
-      });
-    }
-    return requests;
-  };
-
   const toggleExpanded = (requestId: string) => {
     const newExpanded = new Set(expandedRequests);
     if (newExpanded.has(requestId)) {
       newExpanded.delete(requestId);
-      console.log('[CollectionRunner] Collapsed request:', requestId);
     } else {
       newExpanded.add(requestId);
-      console.log('[CollectionRunner] Expanded request:', requestId, 'Total expanded:', newExpanded.size);
     }
     setExpandedRequests(newExpanded);
   };
@@ -946,7 +560,7 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
             className="text-xs px-2 py-1 rounded flex-shrink-0" 
             style={{ backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-muted)' }}
           >
-            {!result && !isRunning ? `${selectedRequests.size}/${flattenRequests(collection).length} Selected` : `${flattenRequests(collection).length} ${flattenRequests(collection).length !== 1 ? 'Requests' : 'Request'}`}
+            {!result && !isRunning ? `${selectedRequests.size}/${allRequests(collection).length} Selected` : `${allRequests(collection).length} ${allRequests(collection).length !== 1 ? 'Requests' : 'Request'}`}
           </div>
         </div>
       </div>
@@ -1070,6 +684,24 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
             >
               <h3 className="text-sm font-semibold mb-3">Options</h3>
               <div className="space-y-3">
+                {suites.size > 0 && (
+                  <div className="flex items-center gap-3">
+                    <label htmlFor="run-suite" className="text-xs flex-shrink-0" style={{ color: 'var(--text-muted)', width: '100px' }}>
+                      Run:
+                    </label>
+                    <select
+                      id="run-suite"
+                      value={suite}
+                      onChange={(e) => setSuite(e.target.value)}
+                      className="px-3 py-2 text-xs rounded-md border flex-1 max-w-xs"
+                      style={{ backgroundColor: 'var(--bg-primary)', borderColor: 'var(--border-color)', color: 'var(--text-primary)' }}
+                    >
+                      <option value="">Selected requests</option>
+                      {[...suites].map(([path, { info }]) => <option key={path} value={path}>Suite: {info.name}</option>)}
+                    </select>
+                  </div>
+                )}
+
                 {/* Delay Input */}
                 <div className="flex items-center gap-3">
                   <label className="text-xs flex-shrink-0" style={{ color: 'var(--text-muted)', width: '100px' }}>
@@ -1132,6 +764,7 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
                   </div>
                 </div>
 
+                {!suite && (<>
                 {/* Run in Parallel */}
                 <div className="flex items-center gap-3">
                   <label className="text-xs flex-shrink-0" style={{ color: 'var(--text-muted)', width: '100px' }}>
@@ -1228,9 +861,11 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
                     </span>
                   )}
                 </div>
+                </>)}
               </div>
             </div>
 
+            {!suite && (<>
             {/* Request Selection */}
             <div
               className="p-4 rounded-md border mt-4"
@@ -1241,13 +876,12 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
             >
               <div className="flex items-center justify-between mb-3">
                 <h3 className="text-sm font-semibold">
-                  Requests ({selectedRequests.size}/{flattenRequests(collection).length})
+                  Requests ({selectedRequests.size}/{allRequests(collection).length})
                 </h3>
                 <div className="flex gap-2">
                   <button
                     onClick={() => {
-                      const allRequests = flattenRequests(collection);
-                      setSelectedRequests(new Set(allRequests.map(r => r.id)));
+                      setSelectedRequests(new Set(allRequests(collection).map(r => r.id)));
                     }}
                     className="text-xs px-2 py-1 rounded transition-colors"
                     style={{ 
@@ -1287,10 +921,10 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
               </div>
               <div className="space-y-1 max-h-64 overflow-y-auto scrollbar-thin">
                 {/* Root level folders */}
-                {collection.folders && collection.folders.length > 0 && renderFolderTree(collection.folders, 0)}
+                {renderFolderTree(foldersIn(collection), 0)}
                 
                 {/* Root level requests (not in folders) */}
-                {collection.requests?.filter(req => (req as any).type !== 'folder').map((req) => (
+                {requestsIn(collection).map((req) => (
                   <label
                     key={req.id}
                     className="flex items-center gap-2 px-2 py-1.5 rounded cursor-pointer transition-colors"
@@ -1330,6 +964,7 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
                 ))}
               </div>
             </div>
+            </>)}
 
             {/* Empty State Message */}
             <div className="text-center py-8" style={{ color: 'var(--text-muted)' }}>
@@ -1347,9 +982,9 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
               <h3 className="text-sm font-semibold">Request Results</h3>
               {result.results.map((reqResult, index) => {
                 const isPending = reqResult.status === 0 && reqResult.statusText === 'Pending';
-                const isCancelled = reqResult.status === 0 && reqResult.statusText === 'Cancelled';
-                const isCurrentlyRunning = isRunning && currentRunningRequestId === reqResult.requestId;
-                const isCompleted = reqResult.status !== 0 && reqResult.statusText !== 'Pending' && reqResult.statusText !== 'Cancelled';
+                const isCancelled = reqResult.status === 0 && ['Cancelled', 'Skipped'].includes(reqResult.statusText);
+                const isCurrentlyRunning = isRunning && runningIndex === index;
+                const isCompleted = !isPending && !isCancelled;
                 const borderColor = isPending 
                   ? 'var(--border-color)' 
                   : isCancelled
@@ -1367,7 +1002,7 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
 
                 return (
                   <div
-                    key={reqResult.requestId}
+                    key={index}
                     ref={isCurrentlyRunning ? runningRequestRef : null}
                     className="rounded-md border overflow-hidden"
                     style={{
@@ -1380,11 +1015,6 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
                       className="px-4 py-3 flex items-start gap-2 cursor-pointer hover:opacity-75 transition-opacity"
                       onClick={() => {
                         if (isCompleted) {
-                          console.log('[CollectionRunner] Expanding request:', {
-                            requestName: reqResult.requestName,
-                            assertions: reqResult.assertions,
-                            assertionsLength: reqResult.assertions?.length
-                          });
                           toggleExpanded(reqResult.requestId);
                           loadRequestResult(reqResult);
                         }
@@ -1416,7 +1046,7 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
                             {isCompleted && (
                               <>
                                 <p className="text-xs" style={{ color: reqResult.passed ? '#10b981' : '#ef4444' }}>
-                                  {reqResult.status}
+                                  {reqResult.status || reqResult.statusText}
                                 </p>
                                 <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
                                   {reqResult.time}ms
@@ -1430,7 +1060,7 @@ export const CollectionRunnerPanel: React.FC<CollectionRunnerPanelProps> = ({
                             )}
                             {isCancelled && (
                               <p className="text-xs" style={{ color: '#f59e0b' }}>
-                                Cancelled
+                                {reqResult.statusText}
                               </p>
                             )}
                             {isCurrentlyRunning && (

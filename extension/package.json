@@ -13,7 +13,8 @@
     "dev:firefox": "TARGET_BROWSER=firefox vite build --watch --config vite.config.ext.mts",
     "dev:pwa": "vite build --config vite.config.pwa.mts --watch --config vite.config.pwa.mts",
     "preview:pwa": "vite preview --outDir ../builds/pwa --port 3000 --config vite.config.pwa.mts",
-    "type-check": "tsc --noEmit"
+    "type-check": "tsc --noEmit",
+    "test": "node --test test/project.test.mjs"
   },
   "dependencies": {
     "@codemirror/lang-json": "^6.0.2",
@@ -25,6 +26,7 @@
     "@pingpong-js/fetch": "workspace:*",
     "@uiw/react-codemirror": "^4.25.2",
     "codemirror": "^6.0.2",
+    "fflate": "^0.8.2",
     "lucide-react": "^0.376.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",

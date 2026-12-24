@@ -16,6 +16,9 @@ interface EnvironmentsContextValue {
   isLoading: boolean;
   setEnvironments: (environments: Environment[]) => Promise<void>;
   setActiveEnvironment: (envName: string) => Promise<void>;
+  addEnvironment: (environment: Environment) => Promise<void>;
+  updateEnvironment: (name: string, environment: Environment) => Promise<void>;
+  deleteEnvironment: (name: string) => Promise<void>;
   getCurrentEnvironment: () => Environment;
   getEnvironmentVariables: () => Record<string, string>;
 }

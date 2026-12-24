@@ -14,6 +14,7 @@ export function useCollectionContext() {
   const [contextPanelMode, setContextPanelMode] = useState<ContextPanelMode>('response');
   const [isCollectionBrowseMode, setIsCollectionBrowseMode] = useState(false);
   const [browsingCollection, setBrowsingCollection] = useState<any>(null);
+  const [runningCollection, setRunningCollection] = useState<any>(null);
 
   // Toggle sidebar mode between history and collections
   const toggleSidebarMode = useCallback(() => {
@@ -55,6 +56,8 @@ export function useCollectionContext() {
     contextPanelMode,
     isCollectionBrowseMode,
     browsingCollection,
+    runningCollection,
+    setRunningCollection,
     setActiveCollectionId: selectCollection,
     setActiveRequestId,
     setSidebarMode,

@@ -1,0 +1,7 @@
+pingpong: "1.0"
+info:
+  name: Stops at the first failure
+environment: dev
+steps:
+  - request: users/missing.yml
+  - request: users/login.yml

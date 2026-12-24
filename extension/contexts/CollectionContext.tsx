@@ -11,6 +11,8 @@ interface CollectionContextValue {
   contextPanelMode: ContextPanelMode;
   isCollectionBrowseMode: boolean;
   browsingCollection: any;
+  runningCollection: any;
+  setRunningCollection: (collection: any) => void;
   setActiveCollectionId: (id: string | null, switchMode?: boolean) => void;
   setActiveRequestId: (id: string | null) => void;
   setSidebarMode: (mode: SidebarMode) => void;

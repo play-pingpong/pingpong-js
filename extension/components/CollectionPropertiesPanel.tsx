@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Play, Settings, Globe, CheckCircle, FileText, Save, X, Plus as PlusIcon } from 'lucide-react';
-import { Collection, Assertion } from '@pingpong-js/core';
+import { Play, Download, Settings, Globe, CheckCircle, FileText, Save, X, Plus as PlusIcon } from 'lucide-react';
+import type { Collection, ProjectAssertion } from '@pingpong-js/core';
 import platformAPI from '../utils/platformAPI';
 import toast from 'react-hot-toast';
 import { CollectionImportExport } from '../utils/collectionImportExport';
@@ -8,6 +8,10 @@ import KeyValueInput from './KeyValueInput';
 import ConfirmationPopup from './ConfirmationPopup';
 import { useConfirmation } from '../hooks/useConfirmation';
 import { AssertionsPanel } from './AssertionsPanel';
+import { useEnvironmentsContext } from '../contexts/AppStateContext';
+import { toProjectAssertion } from '../utils/assertions';
+import { allRequests, collectionToFiles, slug } from '../utils/project';
+import { zipProject } from '../utils/projectZip';
 
 interface CollectionPropertiesPanelProps {
   collection: Collection;
@@ -25,8 +29,8 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
   const [collectionName, setCollectionName] = useState(collection.name || '');
   const [description, setDescription] = useState(collection.description || '');
   const [variables, setVariables] = useState<Array<{ key: string; value: string; enabled: boolean }>>([]);
-  const [assertions, setAssertions] = useState<Assertion[]>([]);
-  const [boundEnvironment, setBoundEnvironment] = useState<string>('default');
+  const [assertions, setAssertions] = useState<ProjectAssertion[]>([]);
+  const [boundEnvironment, setBoundEnvironment] = useState<string>('');
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [newVariableKey, setNewVariableKey] = useState('');
@@ -38,8 +42,9 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
     name: string;
     description: string;
     variables: typeof variables;
+    assertions: typeof assertions;
     boundEnvironment: string;
-  }>({ name: '', description: '', variables: [], boundEnvironment: 'default' });
+  }>({ name: collection.name || '', description: collection.description || '', variables: [], assertions: [], boundEnvironment: '' });
 
   useEffect(() => {
     loadCollectionSettings();
@@ -49,12 +54,15 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
     // Load collection-specific settings from storage
     try {
       const result = await platformAPI.storage.get(`collection_settings_${collection.id}`);
-      const vars = result[`collection_settings_${collection.id}`]?.variables || [];
-      const env = result[`collection_settings_${collection.id}`]?.boundEnvironment || 'default';
+      // Older versions saved these apart from the collection, where nothing used them
+      const older = result[`collection_settings_${collection.id}`] ?? {};
+      const vars = (collection as any).variables ?? older.variables ?? [];
+      const env = collection.environment ?? (older.boundEnvironment === 'default' ? '' : older.boundEnvironment ?? '');
       
       setVariables(vars);
       // Load assertions from collection object first, then fall back to settings
-      setAssertions(collection.assertions || result[`collection_settings_${collection.id}`]?.assertions || []);
+      const checks = (collection.assertions ?? older.assertions ?? []).map(toProjectAssertion);
+      setAssertions(checks);
       setBoundEnvironment(env);
       
       // Store initial values
@@ -62,6 +70,7 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
         name: collection.name || '',
         description: collection.description || '',
         variables: JSON.parse(JSON.stringify(vars)),
+        assertions: checks,
         boundEnvironment: env,
       };
     } catch (error) {
@@ -76,24 +85,16 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
       const result = await platformAPI.storage.get('collections');
       const collections = result.collections || [];
       const updated = collections.map((c: Collection) =>
-        c.id === collection.id ? { ...c, name: collectionName, description, assertions } : c
+        c.id === collection.id ? { ...c, name: collectionName, description, assertions, variables, environment: boundEnvironment || undefined } : c
       );
       await platformAPI.storage.set({ collections: updated });
-      
-      // Save collection settings (variables, environment)
-      await platformAPI.storage.set({
-        [`collection_settings_${collection.id}`]: {
-          variables,
-          assertions,
-          boundEnvironment
-        }
-      });
       
       // Update initial values
       initialValuesRef.current = {
         name: collectionName,
         description,
         variables: JSON.parse(JSON.stringify(variables)),
+        assertions,
         boundEnvironment,
       };
       
@@ -115,6 +116,7 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
       collectionName !== initial.name ||
       description !== initial.description ||
       boundEnvironment !== initial.boundEnvironment ||
+      JSON.stringify(assertions) !== JSON.stringify(initial.assertions) ||
       JSON.stringify(variables) !== JSON.stringify(initial.variables);
     setHasUnsavedChanges(hasChanges);
   };
@@ -123,7 +125,7 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     checkForChanges();
-  }, [collectionName, description, variables, boundEnvironment]);
+  }, [collectionName, description, variables, assertions, boundEnvironment]);
   
   // Keyboard shortcut for save (Cmd+S / Ctrl+S)
   useEffect(() => {
@@ -138,33 +140,35 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
     
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasUnsavedChanges, isSaving]);
+  }); // Runs on every render, so it saves what is on screen now
   
   const discardChanges = () => {
     const initial = initialValuesRef.current;
     setCollectionName(initial.name);
     setDescription(initial.description);
     setVariables(JSON.parse(JSON.stringify(initial.variables)));
+    setAssertions(initial.assertions);
     setBoundEnvironment(initial.boundEnvironment);
     setHasUnsavedChanges(false);
     toast('Changes discarded');
   };
 
-  const flattenRequests = (coll: Collection) => {
-    const requests = [...coll.requests];
-    if (coll.folders) {
-      coll.folders.forEach((folder: any) => {
-        const flattenFolder = (f: any) => {
-          requests.push(...f.requests);
-          if (f.folders) {
-            f.folders.forEach(flattenFolder);
-          }
-        };
-        flattenFolder(folder);
-      });
+  const exportProject = () => {
+    try {
+      const { files, leftOut } = collectionToFiles(collection, environments);
+      const folder = slug(collection.name);
+      const url = URL.createObjectURL(new Blob([zipProject(folder, files)], { type: 'application/zip' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${folder}.zip`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast.success('Project exported. It has the values of its variables, except secret ones.');
+      if (leftOut.length) toast(`Not in the project, because only this extension supports it:\n${leftOut.join('\n')}`, { duration: 10000 });
+    } catch (error) {
+      console.error('Failed to export project:', error);
+      toast.error(`Failed to export project: ${error instanceof Error ? error.message : String(error)}`);
     }
-    return requests;
   };
 
   return (
@@ -205,7 +209,7 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
             }}
           />
           <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
-            {flattenRequests(collection).length} request{flattenRequests(collection).length !== 1 ? 's' : ''}
+            {allRequests(collection).length} request{allRequests(collection).length !== 1 ? 's' : ''}
           </p>
         </div>
 
@@ -245,6 +249,7 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
               color: 'var(--text-primary)'
             }}
           >
+            <option value="">Active environment</option>
             {environments.map((env) => (
               <option key={env.name} value={env.name}>
                 {env.name}
@@ -428,6 +433,15 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
           {/* Secondary Actions */}
           <div className="flex gap-2 border-l pl-3" style={{ borderColor: 'var(--border-color)' }}>
             <button
+              onClick={exportProject}
+              className="flex items-center gap-2 px-4 py-2 rounded-md transition-colors text-sm font-medium hover:bg-[var(--bg-tertiary)]"
+              style={{ color: 'var(--text-secondary)', border: '1px solid var(--border-color)' }}
+              title="Export as project files, which every PingPong client can use"
+            >
+              <Download className="w-4 h-4" />
+              Project
+            </button>
+            <button
               onClick={() => {
                 try {
                   CollectionImportExport.exportCollection(collection);
@@ -451,10 +465,10 @@ const CollectionPropertiesPanel: React.FC<CollectionPropertiesPanelProps> = ({
                 e.currentTarget.style.backgroundColor = 'transparent';
                 e.currentTarget.style.color = 'var(--text-secondary)';
               }}
-              title="Export collection as JSON"
+              title="Export as a Postman collection"
             >
               <FileText className="w-4 h-4" />
-              Export
+              JSON
             </button>
             
             <button

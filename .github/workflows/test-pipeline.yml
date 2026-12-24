@@ -40,8 +40,7 @@ jobs:
       - name: Test Core
         run: |
           cd packages/core
-          pnpm test || echo "No tests defined yet"
-        continue-on-error: true
+          pnpm test
       
       - name: Check package size
         run: |
@@ -196,6 +195,9 @@ jobs:
           pnpm run build:core
           pnpm run build:fetch
       
+      - name: Test Extension
+        run: pnpm --filter pingpong-extension test
+
       - name: Type check Extension
         run: pnpm run type-check
         continue-on-error: true

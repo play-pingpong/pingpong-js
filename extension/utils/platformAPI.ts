@@ -194,13 +194,9 @@ function detectPlatform(): 'chrome' | 'firefox' | 'tauri' | 'pwa' | 'memory' {
     // Not available, continue to fallback
   }
 
-  // Check for PWA mode (web app with localStorage but no extension APIs)
+  // PWA: a web page with localStorage. Extensions have already returned above.
   if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
-    // Check if we're running as a PWA (has localStorage but no extension APIs)
-    const isPWA = !chrome?.runtime && !browser?.runtime;
-    if (isPWA) {
-      return 'pwa';
-    }
+    return 'pwa';
   }
 
   // Fallback to in-memory (for testing)

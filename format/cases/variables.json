@@ -1,0 +1,50 @@
+{
+  "fill": {
+    "columns": ["text", "in", "expect"],
+    "variables": {
+      "name": "Ada",
+      "count": 3,
+      "flag": true,
+      "quote": "say \"hi\"",
+      "host": "example.test",
+      "url": "https://{{host}}/v1",
+      "user": { "id": 7 },
+      "list": "[1,2]"
+    },
+    "literal": { "extracted": "{{name}}" },
+    "checks": [
+      ["Hello {{name}}", "text", "Hello Ada"],
+      ["{{name}}{{name}}", "text", "AdaAda"],
+      ["{{count}}/{{flag}}", "text", "3/true"],
+      ["{{extracted}}", "text", "{{name}}"],
+      ["{{url}}/users", "text", "https://example.test/v1/users"],
+      ["{{user}}", "text", "{\"id\":7}"],
+      ["{{quote}}", "text", "say \"hi\""],
+      ["{\"user\":{{user}},\"n\":{{count}}}", "json", "{\"user\":{\"id\":7},\"n\":3}"],
+      ["{\"list\":{{list}}}", "json", "{\"list\":[1,2]}"],
+      ["{\"q\":\"{{quote}}\"}", "json", { "error": true }],
+      ["{{ name }}", "text", { "error": true }],
+      ["costs $100, ${name}, $name", "text", "costs $100, ${name}, $name"],
+      ["{{notDefined}}", "text", { "error": true }]
+    ]
+  },
+  "extract": {
+    "columns": ["expression", "expect"],
+    "response": {
+      "status": 200,
+      "headers": { "x-session": "s-1" },
+      "body": "{\"token\":\"t-1\",\"user\":{\"id\":7},\"items\":[{\"id\":1}],\"nothing\":null}"
+    },
+    "checks": [
+      ["res.body.token", "t-1"],
+      ["res.body.user.id", 7],
+      ["res.body.user", { "id": 7 }],
+      ["res.body.items[0].id", 1],
+      ["res.headers['x-session']", "s-1"],
+      ["res.status", 200],
+      ["res.body.nothing", null],
+      ["res.body.missing", { "error": true }],
+      ["res.body.token.toUpperCase()", { "error": true }]
+    ]
+  }
+}

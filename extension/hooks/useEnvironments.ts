@@ -3,7 +3,10 @@ import platformAPI from '../utils/platformAPI';
 
 export interface Environment {
   name: string;
-  variables: Array<{ key: string; value: string; enabled: boolean }>;
+  variables: Array<{ key: string; value: string; enabled: boolean; isSecret?: boolean }>;
+  /** Id of the collection this environment was imported with, and its file there */
+  project?: string;
+  file?: { path: string; text: string };
 }
 
 const DEFAULT_ENVIRONMENTS: Environment[] = [
@@ -91,6 +94,10 @@ export function useEnvironments() {
     activeEnvironment,
     isLoading,
     setEnvironments: saveEnvironments,
+    addEnvironment: (environment: Environment) => saveEnvironments([...environments, environment]),
+    updateEnvironment: (name: string, environment: Environment) =>
+      saveEnvironments(environments.map(env => (env.name === name ? environment : env))),
+    deleteEnvironment: (name: string) => saveEnvironments(environments.filter(env => env.name !== name)),
     setActiveEnvironment: saveActiveEnvironment,
     getCurrentEnvironment,
     getEnvironmentVariables,

@@ -3,8 +3,9 @@ import { ExternalLink, Github, Coffee, Settings, Globe, HelpCircle } from 'lucid
 import { Toaster } from 'react-hot-toast';
 import toast from 'react-hot-toast';
 import { HttpClient } from '@pingpong-js/fetch';
-import { VariableResolver, AssertionResult, Assertion } from '@pingpong-js/core';
-import { AssertionValidator } from '../utils/assertions';
+import type { AssertionResult, ProjectAssertion, SavedRequest } from '@pingpong-js/core';
+import { CollectionRunner, NOT_SENT } from '../utils/collectionRunner';
+import { allRequests } from '../utils/project';
 import TabManager, { TabManagerRef } from '../components/TabManager';
 import SidebarHistory from '../components/SidebarHistory';
 // Lazy-loaded panels for code splitting
@@ -18,18 +19,14 @@ import CommandPalette, { CommandItem } from '../components/CommandPalette';
 import ErrorBoundary from '../components/ErrorBoundary';
 import { ThemeProvider } from '../contexts/ThemeContext';
 import { PassphraseProvider, usePassphrase } from '../contexts/PassphraseContext';
-import { AppStateProvider } from '../contexts/AppStateContext';
-import { CollectionProvider } from '../contexts/CollectionContext';
+import { AppStateProvider, useAppSettingsContext, useCookieJarContext, useEnvironmentsContext } from '../contexts/AppStateContext';
+import { CollectionProvider, useCollectionState } from '../contexts/CollectionContext';
 import { encryptData, hasPassphrase } from '../utils/encryption';
 import platformAPI from '../utils/platformAPI';
 import { initDebugMode } from '../utils/debug';
 import pkg from '../../package.json';
 import ConfirmationPopup from '../components/ConfirmationPopup';
 import { useConfirmation } from '../hooks/useConfirmation';
-import { useAppSettings } from '../hooks/useAppSettings';
-import { useEnvironments } from '../hooks/useEnvironments';
-import { useCookieJar } from '../hooks/useCookieJar';
-import { useCollectionContext } from '../hooks/useCollectionContext';
 import { useUIState } from '../hooks/useUIState';
 import { useResizablePanel } from '../hooks/useResizablePanel';
 import { useRequestMetrics } from '../hooks/useRequestMetrics';
@@ -40,7 +37,7 @@ export interface RequestData {
   headers: Record<string, string>;
   params: Record<string, string>;
   auth: {
-    type: 'none' | 'basic' | 'bearer';
+    type: 'none' | 'basic' | 'bearer' | 'inherit' | 'apikey';
     username?: string;
     password?: string;
     token?: string;
@@ -53,7 +50,7 @@ export interface RequestData {
     timeout: number;
     autoSaveHistory: boolean;
   };
-  assertions?: Assertion[];
+  assertions?: ProjectAssertion[];
 }
 
 export interface ResponseData {
@@ -70,16 +67,10 @@ export interface ResponseData {
 function AppContent() {
   const { isOpen, options, showConfirmation, hideConfirmation, handleConfirm } = useConfirmation();
   
-  // Custom hooks for state management
-  const { settings, updateSettings } = useAppSettings();
-  const { 
-    environments, 
-    activeEnvironment, 
-    setEnvironments, 
-    setActiveEnvironment,
-    getEnvironmentVariables 
-  } = useEnvironments();
-  const { cookieJar, saveCookies } = useCookieJar();
+  // Shared with the panels through context
+  const { settings } = useAppSettingsContext();
+  const { environments, activeEnvironment, setActiveEnvironment } = useEnvironmentsContext();
+  const { cookieJar, saveCookies } = useCookieJarContext();
   const {
     activeCollectionId,
     activeRequestId,
@@ -93,7 +84,7 @@ function AppContent() {
     setContextPanelMode,
     browseCollection,
     closeBrowseMode,
-  } = useCollectionContext();
+  } = useCollectionState();
   const {
     activePanel,
     showCommandPalette,
@@ -177,10 +168,6 @@ function AppContent() {
     platformAPI.tabs.create({ url: 'https://github.com/0xdps/pingpong-extension' });
   };
 
-  const handleEnvironmentSwitch = async (envName: string) => {
-    await setActiveEnvironment(envName);
-  };
-
   const openWebsite = () => {
     platformAPI.tabs.create({ url: 'https://pingpong.codes' });
   };
@@ -189,98 +176,41 @@ function AppContent() {
     platformAPI.tabs.create({ url: 'https://www.buymeacoffee.com/0xdps' });
   };
 
-  const handleSendRequest = async (tabId: string, requestData: RequestData) => {
+  const handleSendRequest = async (tabId: string, requestData: RequestData, collectionId?: string | null, requestId?: string | null) => {
     // Switch to response mode when sending a request
     setContextPanelMode('response');
     
     try {
-      // Get environment variables from the hook
-      const variablesObj = getEnvironmentVariables();
-      
-      // Initialize VariableResolver
-      const resolver = new VariableResolver(variablesObj);
-      
-      // Resolve variables in URL
-      const resolvedUrl = resolver.resolve(requestData.url);
-      
-      // Get request settings with fallback to defaults from settings hook
-      const timeout = requestData.requestSettings?.timeout ?? settings.defaultTimeout;
-      const followRedirects = requestData.requestSettings?.followRedirects ?? settings.defaultFollowRedirects;
-      const userAgent = requestData.requestSettings?.userAgent ?? settings.defaultUserAgent;
-      const shouldSaveHistory = requestData.requestSettings?.autoSaveHistory ?? settings.autoSaveHistory;
-      
-      // Use HttpClient from pingpong-fetch
-      const client = new HttpClient({
-        timeout: timeout,
-        followRedirects: followRedirects
-      });
+      const requestSettings = {
+        userAgent: settings.defaultUserAgent,
+        followRedirects: settings.defaultFollowRedirects,
+        httpVersion: settings.defaultHttpVersion,
+        timeout: settings.defaultTimeout,
+        autoSaveHistory: settings.autoSaveHistory,
+        ...requestData.requestSettings
+      };
+      const shouldSaveHistory = requestSettings.autoSaveHistory;
 
-      // Resolve variables in headers
-      const headers: Record<string, string> = {};
-      headers['Content-Type'] = 'application/json';
-      headers['User-Agent'] = userAgent;
-      
-      Object.entries(requestData.headers).forEach(([key, value]) => {
-        headers[key] = resolver.resolve(value);
-      });
-
-      // Add cookies from CookieJar
-      const cookieHeader = cookieJar.getCookieHeader(resolvedUrl);
-      if (cookieHeader && !headers['Cookie']) {
-        headers['Cookie'] = cookieHeader;
+      // A request in a collection can use its variables, and its folders' headers and authorization
+      const { collections = [] } = collectionId ? await platformAPI.storage.get('collections') : {};
+      const collection = collections.find((c: any) => c.id === collectionId) ?? { id: 'none', name: 'Request', requests: [] };
+      let request = allRequests(collection).find(({ id }) => id === requestId);
+      if (!request) {
+        request = { id: 'unsaved', name: 'Request' };
+        collection.requests.push(request);
       }
+      Object.assign(request, requestData, { requestSettings });
+      delete collection.assertions; // They only apply when the whole collection runs
 
-      let body: string | undefined;
-      if (requestData.method !== 'GET' && requestData.method !== 'HEAD' && requestData.body) {
-        // Resolve variables in body
-        body = resolver.resolve(requestData.body);
-      }
+      const runner = new CollectionRunner(collection, { environments, activeEnvironment, cookieJar, anyStatus: true });
+      const response = await runner.runRequest(request as SavedRequest);
+      if (response.status === 0) throw Object.assign(new Error(response.error), { notSent: response.statusText === NOT_SENT });
+      if (response.headers['set-cookie']) await saveCookies();
 
-      const response = await client.send({
-        method: requestData.method as any,
-        url: resolvedUrl,
-        headers,
-        body
-      });
-
-      // Capture cookies from Set-Cookie headers
-      const setCookieHeaders = response.headers['set-cookie'];
-      if (setCookieHeaders) {
-        const cookieArray = Array.isArray(setCookieHeaders) 
-          ? setCookieHeaders 
-          : [setCookieHeaders];
-        
-        cookieArray.forEach((cookieStr: string) => {
-          try {
-            cookieJar.setCookieFromHeader(cookieStr, resolvedUrl);
-          } catch (error) {
-            console.error('Failed to parse Set-Cookie header:', error);
-          }
-        });
-
-        // Save cookies to storage
-        await saveCookies();
-      }
-
-      // Validate assertions if any exist in the current tab
-      let assertionResults: AssertionResult[] = [];
-      if (tabManagerRef.current) {
-        const currentTab = tabManagerRef.current.getActiveTab();
-        if (currentTab?.requestData?.assertions && currentTab.requestData.assertions.length > 0) {
-          assertionResults = AssertionValidator.validate(
-            {
-              status: response.status,
-              statusText: response.statusText,
-              headers: response.headers as any,
-              body: response.body,
-              time: response.time,
-              size: response.size,
-            },
-            currentTab.requestData.assertions
-          );
-        }
-      }
-
+      const assertions: AssertionResult[] = [
+        ...response.assertions,
+        ...(response.error ? [{ type: 'variables', condition: 'extract', passed: false, message: response.error }] : [])
+      ];
       const responseResult: ResponseData = {
         status: response.status,
         statusText: response.statusText,
@@ -289,7 +219,7 @@ function AppContent() {
         size: response.size,
         time: response.time,
         timestamp: new Date().toISOString(),
-        assertions: assertionResults.length > 0 ? assertionResults : undefined
+        assertions: assertions.length > 0 ? assertions : undefined
       };
 
       // Update status bar metrics
@@ -375,7 +305,11 @@ function AppContent() {
       let statusText = 'Error';
       
       // Network/Timeout errors
-      if (error.message?.includes('timeout') || error.code === 'ETIMEDOUT') {
+      if (error.notSent) {
+        statusText = NOT_SENT;
+        errorDetails = 'Nothing was sent. Fix the request and try again.';
+      }
+      else if (error.message?.includes('timeout') || error.code === 'ETIMEDOUT') {
         statusText = 'Timeout Error';
         errorMessage = 'Request timed out';
         errorDetails = `The request took longer than ${requestData.requestSettings?.timeout || 30000}ms. Try increasing the timeout in Settings or check if the server is responding.`;
@@ -458,26 +392,6 @@ function AppContent() {
     }
   };
 
-  const handleOpenCollection = (collection: any) => {
-    setActiveCollectionId(collection.id, true); // true = switch to collections mode
-    setContextPanelMode('collection');
-    
-    // Auto-load first request if available
-    if (collection.requests && collection.requests.length > 0) {
-      const firstRequest = collection.requests[0];
-      const requestData: RequestData = {
-        method: firstRequest.method || 'GET',
-        url: firstRequest.url || '',
-        headers: firstRequest.headers || {},
-        params: {},
-        auth: firstRequest.auth || { type: 'none' },
-        body: firstRequest.body || '',
-        requestSettings: firstRequest.requestSettings
-      };
-      handleLoadRequest(requestData, null, collection.id, firstRequest.id, firstRequest.name);
-    }
-  };
-
   const handlePassphraseSetup = async (passphrase: string) => {
     await setPassphrase(passphrase);
     await platformAPI.storage.set({ passphraseSetupShown: true });
@@ -544,19 +458,19 @@ function AppContent() {
       id: 'switch-env-dev',
       label: 'Switch to Dev Environment',
       description: 'Change active environment to dev',
-      action: () => handleEnvironmentSwitch('dev')
+      action: () => setActiveEnvironment('dev')
     },
     {
       id: 'switch-env-stage',
       label: 'Switch to Stage Environment',
       description: 'Change active environment to stage',
-      action: () => handleEnvironmentSwitch('stage')
+      action: () => setActiveEnvironment('stage')
     },
     {
       id: 'switch-env-prod',
       label: 'Switch to Prod Environment',
       description: 'Change active environment to prod',
-      action: () => handleEnvironmentSwitch('prod')
+      action: () => setActiveEnvironment('prod')
     },
     {
       id: 'clear-history',
@@ -648,8 +562,7 @@ function AppContent() {
                     onOpenEnvironmentManager={() => {
                       setActivePanel('environment');
                     }}
-                    onOpenCollection={handleOpenCollection}
-                    hasUnsavedChanges={tabManagerRef.current?.hasUnsavedChanges() || false}
+                    hasUnsavedChanges={() => tabManagerRef.current?.hasUnsavedChanges() ?? false}
                   />
                 </div>
               </div>

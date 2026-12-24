@@ -28,6 +28,7 @@ interface Tab {
     formDataFields: Record<string, string>;
     xwwwFormFields: Record<string, string>;
   };
+  loads?: number; // How many requests were loaded into this tab
   collectionId?: string | null;
   requestId?: string | null;
   requestName?: string; // Name of the request for editing
@@ -36,7 +37,7 @@ interface Tab {
 }
 
 interface TabManagerProps {
-  onSendRequest: (tabId: string, requestData: RequestData) => Promise<void>;
+  onSendRequest: (tabId: string, requestData: RequestData, collectionId?: string | null, requestId?: string | null) => Promise<void>;
   onOpenHelp?: () => void;
   onOpenSettings?: () => void;
   onOpenWebsite?: () => void;
@@ -66,7 +67,9 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
     setContextPanelMode,
     isCollectionBrowseMode,
     browsingCollection,
-    closeBrowseMode
+    closeBrowseMode,
+    runningCollection,
+    setRunningCollection
   } = useCollectionState();
   
   // Request panel width in rem (default: 40rem = 640px)
@@ -192,7 +195,6 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
   const [renameValue, setRenameValue] = useState<string>('');
   const renameInputRef = useRef<HTMLInputElement>(null);
   const [activeCollection, setActiveCollection] = useState<Collection | null>(null);
-  const [runningCollection, setRunningCollection] = useState<Collection | null>(null);
   const [draggedTabId, setDraggedTabId] = useState<string | null>(null);
   const [dragOverTabId, setDragOverTabId] = useState<string | null>(null);
 
@@ -222,6 +224,12 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
       }
     };
     loadCollection();
+    return platformAPI.storage.onChanged((changes) => {
+      if (!changes.collections) return;
+      loadCollection();
+      // Run what was just saved, not the copy from when the runner was opened
+      setRunningCollection((running: Collection | null) => running && (changes.collections.newValue?.find((c: Collection) => c.id === running.id) ?? null));
+    });
   }, [activeCollectionId]);
 
   const handleRunCollection = React.useCallback((collection: Collection) => {
@@ -441,7 +449,7 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
 
     setTabLoading(tabId, true);
     try {
-      await onSendRequest(tabId, tab.requestData);
+      await onSendRequest(tabId, tab.requestData, tab.collectionId, tab.requestId);
     } finally {
       setTabLoading(tabId, false);
     }
@@ -515,7 +523,7 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
           headers: tab.requestData.headers,
           auth: tab.requestData.auth,
           body: tab.requestData.body,
-          assertions: [],
+          assertions: tab.requestData.assertions,
           requestSettings: tab.requestData.requestSettings
         };
         
@@ -609,6 +617,7 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
                 headers: tab.requestData.headers,
                 auth: tab.requestData.auth,
                 body: tab.requestData.body,
+                assertions: tab.requestData.assertions,
                 requestSettings: tab.requestData.requestSettings
               };
               requestFound = true;
@@ -628,7 +637,8 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
           return false;
         };
 
-        updateRequest(collections[collectionIndex].requests || []);
+        updateRequest(collections[collectionIndex].requests || []) || updateRequest(collections[collectionIndex].folders || []);
+        if (!requestFound) throw new Error('The request is no longer in this collection');
         
         debugLog('Request update result:', {
           requestFound,
@@ -762,6 +772,9 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
       t.id === activeTab.id 
         ? { 
             ...t, 
+            loads: (t.loads ?? 0) + 1,
+            bodyState: undefined,
+            enabledFormFields: {},
             collectionId, 
             requestId, 
             requestName,
@@ -1167,6 +1180,8 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
                 onBodyStateChange={activeTabCallbacks.onBodyStateChange}
                 collectionId={activeTab.collectionId}
                 requestId={activeTab.requestId}
+                loadKey={`${activeTab.id}:${activeTab.loads ?? 0}`}
+                bodyState={activeTab.bodyState}
                 requestName={activeTab.requestName}
                 onRequestNameChange={activeTabCallbacks.onRequestNameChange}
                 onSaveToCollection={activeTabCallbacks.onSaveToCollection}
@@ -1225,13 +1240,14 @@ const TabManager = forwardRef<TabManagerRef, TabManagerProps>(({
             >
               {runningCollection ? (
                 <CollectionRunnerPanel
+                  key={runningCollection.id}
                   collection={runningCollection}
-                  environment={{}}
                   onClose={() => setRunningCollection(null)}
                   onLoadRequest={loadHistoryIntoActiveTab}
                 />
               ) : contextPanelMode === 'collection' && activeCollection ? (
                 <CollectionPropertiesPanel
+                  key={activeCollection.id}
                   collection={activeCollection}
                   onRunCollection={handleRunCollection}
                 />

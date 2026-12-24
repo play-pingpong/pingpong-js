@@ -8,18 +8,20 @@ import ConfirmationPopup from './ConfirmationPopup';
 import { useConfirmation } from '../hooks/useConfirmation';
 import { DEFAULT_SITEMAP_COLLECTION } from '../utils/defaultCollections';
 import platformAPI from '../utils/platformAPI';
+import { useEnvironmentsContext } from '../contexts/AppStateContext';
+import { allRequests, filesToCollection } from '../utils/project';
+import { unzipProject } from '../utils/projectZip';
 
 interface CollectionsPanelProps {
   onSelectRequest?: (request: SavedRequest, collection: Collection) => void;
-  onOpenCollection?: (collection: Collection) => void;
-  hasUnsavedChanges?: boolean;
+  onRunCollection?: (collection: Collection) => void;
 }
 
 export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
   onSelectRequest,
-  onOpenCollection,
-  hasUnsavedChanges = false
+  onRunCollection
 }) => {
+  const { environments, setEnvironments } = useEnvironmentsContext();
   const [collections, setCollections] = useState<Collection[]>([]);
   const [expandedCollections, setExpandedCollections] = useState<Set<string>>(new Set());
   const [editingCollection, setEditingCollection] = useState<string | null>(null);
@@ -228,7 +230,7 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
     if (!draggedItemData) return;
 
     // Insert at new position
-    insertItem(allItems, draggedItemData);
+    if (!insertItem(allItems, draggedItemData)) return; // Dropped on another collection, or on something inside itself
 
     // Update collection
     newCollection.requests = allItems.filter((item: any) => item.type !== 'folder');
@@ -385,15 +387,33 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
     }
   };
 
+  const importProject = async (file: File) => {
+    const { collection, environments: imported, notShown } = filesToCollection(unzipProject(new Uint8Array(await file.arrayBuffer())), uuidv4);
+    const names = new Set(environments.map(({ name }) => name));
+    for (const environment of imported) {
+      const name = environment.name;
+      for (let count = 2; names.has(environment.name); count++) environment.name = `${name} (${count})`;
+    }
+    // Read again, because the list on screen can be older than what is stored
+    const { collections: stored = [] } = await platformAPI.storage.get('collections');
+    await saveCollections([...stored, collection]);
+    if (imported.length) await setEnvironments([...environments, ...imported]);
+    toast.success(`Project "${collection.name}" imported`);
+    if (notShown.length) {
+      toast(`These files can't be shown here, but stay in the project:\n${notShown.join('\n')}`, { duration: 10000 });
+    }
+  };
+
   const importCollection = async () => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = '.json';
+    input.accept = '.json,.zip';
     input.onchange = async (e) => {
       const file = (e.target as HTMLInputElement).files?.[0];
       if (!file) return;
 
       try {
+        if (/\.zip$/i.test(file.name)) return await importProject(file);
         const text = await file.text();
         const imported = CollectionImportExport.importFromJSON(text);
         const updated = [...collections, imported];
@@ -417,22 +437,6 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
       newExpanded.add(id);
     }
     setExpandedCollections(newExpanded);
-  };
-
-  const flattenRequests = (collection: Collection): SavedRequest[] => {
-    const requests: SavedRequest[] = [...collection.requests];
-    if (collection.folders) {
-      collection.folders.forEach((folder) => {
-        const flattenFolder = (f: any) => {
-          requests.push(...f.requests);
-          if (f.folders) {
-            f.folders.forEach(flattenFolder);
-          }
-        };
-        flattenFolder(folder);
-      });
-    }
-    return requests;
   };
 
   // Search and filter logic
@@ -470,8 +474,7 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
     if (collection.name?.toLowerCase().includes(lowerTerm)) return true;
     if (collection.description?.toLowerCase().includes(lowerTerm)) return true;
     
-    const requests = flattenRequests(collection);
-    return requests.some(req => filterRequest(req));
+    return allRequests(collection).some(req => filterRequest(req));
   };
 
   // Filter out hidden collections and apply search/filter
@@ -520,6 +523,10 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
     };
     const updated = [...collections, duplicated];
     await saveCollections(updated);
+    const own = environments.filter(({ project }) => project === collection.id);
+    if (own.length) {
+      await setEnvironments([...environments, ...own.map((environment) => ({ ...environment, name: `${environment.name} (Copy)`, project: duplicated.id }))]);
+    }
     toast.success(`Collection duplicated: ${duplicated.name}`);
   };
 
@@ -775,7 +782,7 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
                             return false;
                           };
                           
-                          deleteRequest(collections[collectionIndex].requests || []);
+                          deleteRequest(collections[collectionIndex].requests || []) || deleteRequest(collections[collectionIndex].folders || []);
                           await platformAPI.storage.set({ collections });
                           await loadCollections();
                           toast.success('Request deleted');
@@ -842,7 +849,7 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
                 e.currentTarget.style.color = 'var(--text-muted)';
                 e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
               }}
-              title="Import Collection"
+              title="Import a project (.zip) or a collection (.json)"
             >
               <Upload className="w-4 h-4" />
             </button>
@@ -957,7 +964,7 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
           <div className="space-y-2 border-b" style={{ borderColor: 'var(--border-color)' }}>
             {visibleCollections.map((collection) => {
               const isExpanded = expandedCollections.has(collection.id);
-              const requestCount = flattenRequests(collection).length;
+              const requestCount = allRequests(collection).length;
               const isDragging = draggedItem?.type === 'collection' && draggedItem.id === collection.id;
               const isDropBefore = dragOverItem?.id === collection.id && dragOverItem.position === 'before';
               const isDropAfter = dragOverItem?.id === collection.id && dragOverItem.position === 'after';
@@ -1063,11 +1070,7 @@ export const CollectionsPanel: React.FC<CollectionsPanelProps> = ({
 
                     <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
                       <button
-                        onClick={() => {
-                          if (onOpenCollection) {
-                            onOpenCollection(collection);
-                          }
-                        }}
+                        onClick={() => onRunCollection?.(collection)}
                         className="p-1.5 rounded transition-colors"
                         style={{ color: 'var(--text-muted)' }}
                         onMouseEnter={(e) => {

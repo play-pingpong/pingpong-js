@@ -11,9 +11,9 @@ import CurlImportModal from './CurlImportModal';
 import { ParsedCurl } from '../utils/curlParser';
 import { detectBodyType, detectRawFormat } from '../utils/bodyTypeDetector';
 import { useState } from 'react';
-import { Assertion } from '@pingpong-js/core';
 import AssertionsPanel from './AssertionsPanel';
 import KeyValueInput from './KeyValueInput';
+import { DEFAULT_SETTINGS, contentTypeOf, formBody, formFields, queryParams, withQuery } from '../utils/project';
 
 interface RequestPanelProps {
   requestData: RequestData;
@@ -33,6 +33,10 @@ interface RequestPanelProps {
   }) => void;
   collectionId?: string | null;
   requestId?: string | null;
+  /** Changes when another request is loaded or another tab is shown, but not when a request is saved */
+  loadKey: string;
+  /** What the tab showed before, unless a request was just loaded into it */
+  bodyState?: { bodyContentType: 'none' | 'form-data' | 'x-www-form-urlencoded' | 'raw' | 'binary'; formDataFields: Record<string, string>; xwwwFormFields: Record<string, string> };
   onSaveToCollection?: () => Promise<void>;
   hasUnsavedChanges?: boolean;
   requestName?: string;
@@ -55,6 +59,8 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
   onBodyStateChange,
   collectionId,
   requestId,
+  loadKey,
+  bodyState,
   onSaveToCollection,
   hasUnsavedChanges = false,
   requestName = '',
@@ -62,25 +68,19 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
 }) => {
   const { resolvedTheme } = useTheme();
   const [activeTab, setActiveTab] = React.useState<RequestTab>('request');
-  const [assertions, setAssertions] = React.useState<Assertion[]>(requestData.assertions || []);
+  const assertions = requestData.assertions || [];
   const [newParamKey, setNewParamKey] = React.useState('');
   const [newParamValue, setNewParamValue] = React.useState('');
   const [newHeaderKey, setNewHeaderKey] = React.useState('');
   const [newHeaderValue, setNewHeaderValue] = React.useState('');
   const [showCurlImport, setShowCurlImport] = React.useState(false);
 
-  // Initialize assertions from requestData when it changes (e.g., loading from collection)
-  React.useEffect(() => {
-    if (requestData.assertions) {
-      setAssertions(requestData.assertions);
-    }
-  }, [requestData.assertions]);
   const [bodyContentType, setBodyContentType] = React.useState<'none' | 'form-data' | 'x-www-form-urlencoded' | 'raw' | 'binary'>('none');
   const [rawFormat, setRawFormat] = React.useState<'text' | 'json' | 'xml' | 'html'>('json');
   const [formDataFields, setFormDataFields] = React.useState<Record<string, string>>({});
   const [xwwwFormFields, setXwwwFormFields] = React.useState<Record<string, string>>({});
 
-  // Notify parent of body state changes
+  // Notify parent of body state changes. The callback is new on every render, so it can't be a dependency.
   React.useEffect(() => {
     if (onBodyStateChange) {
       onBodyStateChange({
@@ -89,7 +89,7 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
         xwwwFormFields
       });
     }
-  }, [bodyContentType, formDataFields, xwwwFormFields, onBodyStateChange]);
+  }, [bodyContentType, formDataFields, xwwwFormFields]);
   const [newFormKey, setNewFormKey] = React.useState('');
   const [newFormValue, setNewFormValue] = React.useState('');
   // Store body state when switching to GET/HEAD
@@ -100,34 +100,15 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
     formDataFields: Record<string, string>;
     xwwwFormFields: Record<string, string>;
   } | null>(null);
-  // Request settings - initialize from requestData with fallback to defaults
-  const [userAgent, setUserAgent] = React.useState(requestData.requestSettings?.userAgent || 'Mozilla/5.0 (PingPong API Client)');
-  const [followRedirects, setFollowRedirects] = React.useState(requestData.requestSettings?.followRedirects ?? true);
-  const [httpVersion, setHttpVersion] = React.useState<'1.1' | '2'>(requestData.requestSettings?.httpVersion || '1.1');
-  const [requestTimeout, setRequestTimeout] = React.useState(requestData.requestSettings?.timeout || 30000);
-  const [autoSaveHistory, setAutoSaveHistory] = React.useState(requestData.requestSettings?.autoSaveHistory ?? true);
-  
-  // Handler to update requestData with local settings and assertions before sending
-  const handleSendRequest = React.useCallback(() => {
-    // Update parent requestData with current settings and assertions
-    setRequestData({
-      ...requestData,
-      requestSettings: {
-        userAgent,
-        followRedirects,
-        httpVersion,
-        timeout: requestTimeout,
-        autoSaveHistory
-      },
-      assertions: assertions.length > 0 ? assertions : undefined
-    });
-    
-    // Small delay to ensure state is updated before sending
-    setTimeout(() => {
-      onSendRequest();
-    }, 0);
-  }, [requestData, userAgent, followRedirects, httpVersion, requestTimeout, autoSaveHistory, assertions, onSendRequest]);
-  
+  const { userAgent, followRedirects, httpVersion, timeout: requestTimeout, autoSaveHistory } = { ...DEFAULT_SETTINGS, ...requestData.requestSettings };
+  const updateSettings = (settings: Partial<typeof DEFAULT_SETTINGS>) =>
+    setRequestData({ ...requestData, requestSettings: { ...DEFAULT_SETTINGS, ...requestData.requestSettings, ...settings } });
+
+  const updateFormFields = (fields: Record<string, string>, enabled = enabledFormFields) => {
+    setXwwwFormFields(fields);
+    setRequestData({ ...requestData, body: formBody(Object.fromEntries(Object.entries(fields).filter(([key]) => enabled[key] !== false))) });
+  };
+
   // Collapse states for request tab sections
   const [expandedSections, setExpandedSections] = useState({
     params: false,
@@ -135,7 +116,6 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
     auth: false,
     settings: false,
   });
-  const updatingUrl = React.useRef(false);
   const newParamKeyRef = React.useRef<HTMLInputElement>(null);
   const newHeaderKeyRef = React.useRef<HTMLInputElement>(null);
   const newFormKeyRef = React.useRef<HTMLInputElement>(null);
@@ -150,7 +130,7 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
       if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
         e.preventDefault();
         if (requestData.url && !isLoading) {
-          handleSendRequest();
+          onSendRequest();
         }
       }
       
@@ -180,7 +160,7 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
   const updateContentTypeHeader = (type: typeof bodyContentType, format?: typeof rawFormat) => {
     const contentTypeMap: Record<string, string> = {
       'none': '',
-      'form-data': 'multipart/form-data',
+      'form-data': '', // Only right with a boundary, which is known once the body is built
       'x-www-form-urlencoded': 'application/x-www-form-urlencoded',
       'raw-text': 'text/plain',
       'raw-json': 'application/json',
@@ -189,7 +169,7 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
       'binary': 'application/octet-stream'
     };
 
-    const key = format ? `${type}-${format}` : type;
+    const key = type === 'raw' ? `raw-${format}` : type;
     const contentType = contentTypeMap[key];
 
     const newHeaders = { ...requestData.headers };
@@ -249,80 +229,18 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
     );
   };
 
-  // Parse URL to extract query parameters
-  const parseUrlParams = (url: string) => {
-    try {
-      // Only parse if URL looks complete enough
-      if (!url.includes('://')) {
-        return { baseUrl: url, params: {} };
-      }
-      
-      const urlObj = new URL(url);
-      const params: Record<string, string> = {};
-      urlObj.searchParams.forEach((value, key) => {
-        if (params[key]) {
-          // Handle multiple values for same key (like id=3&id=5)
-          params[key] = Array.isArray(params[key]) 
-            ? [...params[key] as unknown as string[], value].join(',')
-            : [params[key], value].join(',');
-        } else {
-          params[key] = value;
-        }
-      });
-      return { baseUrl: urlObj.origin + urlObj.pathname, params };
-    } catch {
-      // If URL is incomplete, return it as-is without parsing
-      return { baseUrl: url, params: {} };
-    }
-  };
-
-  // Build URL with query parameters
-  const buildUrlWithParams = (baseUrl: string, params: Record<string, string>) => {
-    try {
-      const urlObj = new URL(baseUrl);
-      urlObj.search = '';
-      Object.entries(params).forEach(([key, value]) => {
-        if (value.includes(',')) {
-          // Handle multiple values (like id=3,5,10 -> id=3&id=5&id=10)
-          value.split(',').forEach(v => urlObj.searchParams.append(key, v.trim()));
-        } else {
-          urlObj.searchParams.set(key, value);
-        }
-      });
-      return urlObj.toString();
-    } catch {
-      return baseUrl;
-    }
-  };
-
   // Handle URL change - extract params from URL
   const handleUrlChange = React.useCallback((url: string) => {
-    const { baseUrl, params } = parseUrlParams(url);
-    updatingUrl.current = true;  // Mark that we're updating URL from user input
-    
-    // Create enabled state for new params - mark them as enabled by default
-    const newEnabledParams = { ...enabledParams };
-    Object.keys(params).forEach(key => {
-      if (!(key in newEnabledParams)) {
-        newEnabledParams[key] = true; // New params are enabled
-      }
-    });
-    
-    setRequestData({ 
-      ...requestData, 
-      url: url,  // Keep the full URL with params
-      params
-    });
-    setEnabledParams(newEnabledParams);
-    setTimeout(() => { updatingUrl.current = false; }, 0);
+    const params = queryParams(url);
+    setRequestData({ ...requestData, url, params });
+    // Whatever is in the URL is sent, so it is enabled
+    setEnabledParams({ ...enabledParams, ...Object.fromEntries(Object.keys(params).map(key => [key, true])) });
   }, [requestData, enabledParams]);
 
   // Handle curl import
   const handleCurlImport = React.useCallback((parsed: ParsedCurl) => {
     // Keep the full URL as-is from curl
-    const { baseUrl, params: urlParams } = parseUrlParams(parsed.url);
-    
-    const allParams = { ...urlParams, ...parsed.params };
+    const allParams = { ...queryParams(parsed.url), ...parsed.params };
     
     // Auto-enable all imported params
     const newEnabledParams: Record<string, boolean> = {};
@@ -354,20 +272,12 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
     setEnabledHeaders(newEnabledHeaders);
   }, [requestData]);
 
-  // Update URL when params change
+  // Update URL when params change. A URL that already has these params stays exactly as it was typed or saved.
   React.useEffect(() => {
-    if (updatingUrl.current) return;
-    
-    // Build URL with only enabled params
-      const { baseUrl } = parseUrlParams(requestData.url);
-    const enabledParams = getEnabledParams();
-    const newUrl = buildUrlWithParams(baseUrl, enabledParams);
-      
-      if (newUrl !== requestData.url) {
-        updatingUrl.current = true;
-        setRequestData({ ...requestData, url: newUrl });
-        setTimeout(() => { updatingUrl.current = false; }, 0);
-      }
+    const params = getEnabledParams();
+    if (JSON.stringify(queryParams(requestData.url)) !== JSON.stringify(params)) {
+      setRequestData({ ...requestData, url: withQuery(requestData.url, params) });
+    }
   }, [requestData.params, enabledParams]);
 
   // Auto-detect body type when body is loaded (e.g., from history)
@@ -494,8 +404,12 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
     { id: 'assertions' as RequestTab, label: 'Assertions', icon: CheckCircle, count: assertions.length }
   ];
 
+  const loaded = React.useRef(loadKey);
+
   // Save and restore body state when switching between methods
   React.useEffect(() => {
+    // Another request is shown now. It has its own body, which the next effect shows.
+    if (loaded.current !== loadKey) return;
     if (shouldDisableBody) {
       // Save current body state before disabling
       if (bodyContentType !== 'none' || requestData.body.trim() || Object.keys(formDataFields).length > 0 || Object.keys(xwwwFormFields).length > 0) {
@@ -524,6 +438,19 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
       }
     }
   }, [shouldDisableBody]);
+
+  // Show the body of the request that was opened, or of the tab that was switched to
+  React.useEffect(() => {
+    if (loaded.current === loadKey) return;
+    loaded.current = loadKey;
+    const contentType = contentTypeOf(requestData.headers);
+    const type = bodyState?.bodyContentType ?? (shouldDisableBody ? 'none' : detectBodyType(requestData.body, contentType));
+    setSavedBodyState(null);
+    setBodyContentType(type);
+    setRawFormat(detectRawFormat(contentType));
+    setFormDataFields(bodyState?.formDataFields ?? {});
+    setXwwwFormFields(bodyState?.xwwwFormFields ?? (type === 'x-www-form-urlencoded' ? formFields(requestData.body) : {}));
+  }, [loadKey]);
 
   return (
     <div 
@@ -591,7 +518,7 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
         {/* Send Button */}
         <div className="flex gap-2 mb-3">
         <button
-          onClick={handleSendRequest}
+          onClick={onSendRequest}
           disabled={!requestData.url || isLoading}
             className="btn-primary flex-1 disabled:opacity-50 disabled:cursor-not-allowed"
           title={isLoading ? '' : 'Send Request (⌘/Ctrl+Enter)'}
@@ -812,11 +739,14 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
                     <label style={{ fontSize: '0.875rem', fontWeight: '500', color: 'var(--text-primary)', minWidth: '60px' }}>Type</label>
                     <CustomSelect
                       value={requestData.auth.type}
-                      onChange={(value) => handleAuthChange({ type: value as 'none' | 'basic' | 'bearer' })}
+                      onChange={(value) => handleAuthChange({ type: value as RequestData['auth']['type'] })}
                       options={[
                         { value: 'none', label: 'No Auth' },
                         { value: 'basic', label: 'Basic Auth' },
-                        { value: 'bearer', label: 'Bearer Token' }
+                        { value: 'bearer', label: 'Bearer Token' },
+                        { value: 'inherit', label: 'Same as its folder or collection' },
+                        // Set in an imported project. It is used, but can't be edited here.
+                        ...(['none', 'basic', 'bearer', 'inherit'].includes(requestData.auth.type) ? [] : [{ value: requestData.auth.type, label: requestData.auth.type }])
                       ]}
                       className="flex-1"
                     />
@@ -888,7 +818,7 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
                     </label>
                     <CustomSelect
                       value={userAgent}
-                      onChange={setUserAgent}
+                      onChange={(userAgent) => updateSettings({ userAgent })}
                       options={[
                         { value: 'Mozilla/5.0 (PingPong API Client)', label: 'PingPong API Client' },
                         { value: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36', label: 'Chrome (Windows)' },
@@ -920,7 +850,7 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
                       <input
                         type="checkbox"
                         checked={followRedirects}
-                        onChange={(e) => setFollowRedirects(e.target.checked)}
+                        onChange={(e) => updateSettings({ followRedirects: e.target.checked })}
                         className="sr-only peer"
                       />
                       <div className="w-11 h-6 bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-500"></div>
@@ -934,7 +864,7 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
                     </label>
                     <CustomSelect
                       value={httpVersion}
-                      onChange={(value) => setHttpVersion(value as '1.1' | '2')}
+                      onChange={(value) => updateSettings({ httpVersion: value as '1.1' | '2' })}
                       options={[
                         { value: '1.1', label: 'HTTP/1.1' },
                         { value: '2', label: 'HTTP/2' }
@@ -954,7 +884,7 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
                     <input
                       type="number"
                       value={requestTimeout}
-                      onChange={(e) => setRequestTimeout(Math.max(1000, parseInt(e.target.value) || 30000))}
+                      onChange={(e) => updateSettings({ timeout: Math.max(1000, parseInt(e.target.value) || 30000) })}
                       min="1000"
                       step="1000"
                       className="input-field w-48"
@@ -978,7 +908,7 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
                       <input
                         type="checkbox"
                         checked={autoSaveHistory}
-                        onChange={(e) => setAutoSaveHistory(e.target.checked)}
+                        onChange={(e) => updateSettings({ autoSaveHistory: e.target.checked })}
                         className="sr-only peer"
                       />
                       <div className="w-11 h-6 bg-gray-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary-500"></div>
@@ -1121,18 +1051,22 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
                         const newFields = { ...xwwwFormFields };
                         delete newFields[key];
                         newFields[newKey] = value;
-                        setXwwwFormFields(newFields);
+                        updateFormFields(newFields);
                       }}
                       onValueChange={(newValue) => {
-                        setXwwwFormFields({ ...xwwwFormFields, [key]: newValue });
+                        updateFormFields({ ...xwwwFormFields, [key]: newValue });
                       }}
                       onDelete={() => {
                         const newFields = { ...xwwwFormFields };
                         delete newFields[key];
-                        setXwwwFormFields(newFields);
+                        updateFormFields(newFields);
                       }}
                       isEnabled={enabledFormFields[key] !== false}
-                      onEnabledChange={(enabled) => setEnabledFormFields({ ...enabledFormFields, [key]: enabled })}
+                      onEnabledChange={(enabled) => {
+                        const next = { ...enabledFormFields, [key]: enabled };
+                        setEnabledFormFields(next);
+                        updateFormFields(xwwwFormFields, next);
+                      }}
                       showDeleteButton={true}
                     />
                   ))}
@@ -1146,7 +1080,7 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
                     onValueChange={setNewFormValue}
                     onAdd={() => {
                       if (newFormKey && newFormValue) {
-                        setXwwwFormFields({ ...xwwwFormFields, [newFormKey]: newFormValue });
+                        updateFormFields({ ...xwwwFormFields, [newFormKey]: newFormValue });
                         setNewFormKey('');
                         setNewFormValue('');
                       }
@@ -1233,7 +1167,7 @@ const RequestPanel: React.FC<RequestPanelProps> = React.memo(({
           <div className="flex-1 flex flex-col overflow-hidden px-4 pt-4 pb-4">
             <AssertionsPanel 
               assertions={assertions}
-              onChange={setAssertions}
+              onChange={(assertions) => setRequestData({ ...requestData, assertions })}
               isCompact={false}
             />
           </div>

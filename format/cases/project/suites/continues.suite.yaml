@@ -1,0 +1,8 @@
+pingpong: "1.0"
+info:
+  name: Continues after a failure
+environment: dev
+onFailure: continue
+steps:
+  - request: users/missing.yml
+  - request: users/login.yml

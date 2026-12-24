@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 <summary><strong>🌐 Browser Extension</strong> - Click to expand</summary>
 
 ### Changed
+- **Shared Project Format**: Requests, assertions and collection runs now use the same engine and rules as the [PingPong project format](format/README.md)
+  - A mistake in a request, such as an unknown variable, is reported before anything is sent
+  - Requests without an `Accept` or `Content-Type` header get the format's defaults
+  - Custom JavaScript assertions, which never ran, are reported as unsupported
 - **Build System Migration**: Migrated from Webpack 5 to Vite 5 for faster builds and better developer experience
   - Faster build times with esbuild
   - Improved hot module replacement in development
@@ -27,10 +31,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Updated documentation to reflect new 4-product architecture (Extension, CLI, Fetch (pingpong-fetch), Core (pingpong-core))
 
 ### Fixed
+- The PWA showed a blank page
+- **Run Collection** did nothing, the collection properties panel crashed, and environment variables couldn't be saved
+- Opening a saved request dropped its authorization and assertions, and rewrote its url
+- Saving a request inside a folder reported success without saving it
+- Settings and form fields from one request or tab showed up in another
+- Url-encoded form fields were never sent
+- Collection variables, environment binding and nested folders were ignored by the runner
+- Dropping a request on another collection deleted it
 - Build errors related to Node.js `node:*` protocol imports
 - Browser extension now correctly uses browser-specific HTTP client entry point
 
 ### Added
+- **Project Import and Export**: Open and save PingPong and OpenCollection projects as `.zip` files. Files, fields and comments the extension doesn't use are kept, and secret values are never exported
+- **Test Suites**: Run the suites that came with a project
 - Support for `pingpong-fetch` universal HTTP client
 - Collections management with folders and organization
 - **Folder Creation UI**: Create new folders within collections with visual UI button and inline form

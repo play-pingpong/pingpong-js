@@ -161,6 +161,13 @@ curl -X POST https://api.mockly.codes/users \
 5. Organize into folders
 6. Run entire collection with **Collection Runner**
 
+### Sharing a Project
+
+A project is a folder of text files that every PingPong client can use. The [format](../format/README.md) describes it.
+
+- **Import**: zip the folder and choose it with the import button above your collections. If the project has test suites, choose one under **Run** in the Collection Runner.
+- **Export**: open a request of the collection and click **Project** in Collection Properties. Secret values are left out, so everyone enters their own under **Manage Variables**.
+
 ### Environment Variables
 
 1. Click **Environments** tab

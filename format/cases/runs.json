@@ -1,0 +1,142 @@
+{
+  "project": "project",
+  "secrets": { "password": "pw-1" },
+  "exchanges": {
+    "login": {
+      "request": {
+        "method": "POST",
+        "url": "https://api.example.test/login",
+        "headers": { "accept": "application/json", "content-type": "application/json" },
+        "body": "{\"user\":\"ada\",\"password\":\"pw-1\"}"
+      },
+      "response": {
+        "status": 200,
+        "headers": { "content-type": "application/json" },
+        "body": "{\"token\":\"t-1\",\"user\":{\"id\":7}}"
+      }
+    },
+    "profile": {
+      "request": {
+        "method": "GET",
+        "url": "https://api.example.test/users/7?verbose=true",
+        "headers": { "accept": "application/json", "authorization": "Bearer t-1" }
+      },
+      "response": {
+        "status": 200,
+        "headers": { "content-type": "application/json" },
+        "body": "{\"id\":7,\"name\":\"Ada\"}"
+      }
+    },
+    "missing": {
+      "request": {
+        "method": "GET",
+        "url": "https://api.example.test/users/999",
+        "headers": { "accept": "application/json" }
+      },
+      "response": {
+        "status": 404,
+        "headers": { "content-type": "application/json" },
+        "body": "{\"error\":\"not found\"}"
+      }
+    }
+  },
+  "runs": [
+    {
+      "suite": "suites/smoke.suite.yaml",
+      "sends": ["login", "profile"],
+      "result": {
+        "suite": "Smoke",
+        "environment": "dev",
+        "passed": true,
+        "steps": [
+          {
+            "request": "users/login.yml",
+            "outcome": "passed",
+            "status": 200,
+            "assertions": [
+              { "expression": "res.status", "operator": "eq", "value": "200", "passed": true },
+              { "expression": "res.body.token", "operator": "isString", "passed": true }
+            ],
+            "extracted": ["token", "userId"]
+          },
+          {
+            "request": "users/profile.yml",
+            "outcome": "passed",
+            "status": 200,
+            "assertions": [
+              { "expression": "res.status", "operator": "eq", "value": "200", "passed": true },
+              { "expression": "res.body.id", "operator": "eq", "value": "{{userId}}", "passed": true },
+              { "expression": "res.headers['content-type']", "operator": "contains", "value": "json", "passed": true }
+            ],
+            "extracted": []
+          }
+        ]
+      }
+    },
+    {
+      "suite": "suites/stops.suite.yaml",
+      "sends": ["missing"],
+      "result": {
+        "suite": "Stops at the first failure",
+        "environment": "dev",
+        "passed": false,
+        "steps": [
+          {
+            "request": "users/missing.yml",
+            "outcome": "failed",
+            "status": 404,
+            "assertions": [
+              { "expression": "res.status", "operator": "eq", "value": "200", "passed": false }
+            ],
+            "extracted": []
+          },
+          { "request": "users/login.yml", "outcome": "skipped" }
+        ]
+      }
+    },
+    {
+      "suite": "suites/continues.suite.yaml",
+      "sends": ["missing", "login"],
+      "result": {
+        "suite": "Continues after a failure",
+        "environment": "dev",
+        "passed": false,
+        "steps": [
+          {
+            "request": "users/missing.yml",
+            "outcome": "failed",
+            "status": 404,
+            "assertions": [
+              { "expression": "res.status", "operator": "eq", "value": "200", "passed": false }
+            ],
+            "extracted": []
+          },
+          {
+            "request": "users/login.yml",
+            "outcome": "passed",
+            "status": 200,
+            "assertions": [
+              { "expression": "res.status", "operator": "eq", "value": "200", "passed": true },
+              { "expression": "res.body.token", "operator": "isString", "passed": true }
+            ],
+            "extracted": ["token", "userId"]
+          }
+        ]
+      }
+    },
+    {
+      "suite": "suites/smoke.suite.yaml",
+      "secrets": {},
+      "sends": [],
+      "result": {
+        "suite": "Smoke",
+        "environment": "dev",
+        "passed": false,
+        "steps": [
+          { "request": "users/login.yml", "outcome": "error" },
+          { "request": "users/profile.yml", "outcome": "skipped" }
+        ]
+      }
+    }
+  ]
+}

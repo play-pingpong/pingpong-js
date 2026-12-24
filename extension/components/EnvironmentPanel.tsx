@@ -24,7 +24,7 @@ const EnvironmentPanel: React.FC = () => {
   const {
     environments,
     activeEnvironment,
-    switchEnvironment,
+    setActiveEnvironment: switchEnvironment,
     addEnvironment,
     deleteEnvironment,
     updateEnvironment
@@ -242,12 +242,12 @@ const EnvironmentPanel: React.FC = () => {
                   type="text"
                   value={newEnvName}
                   onChange={(e) => setNewEnvName(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && addEnvironment()}
+                  onKeyDown={(e) => e.key === 'Enter' && addNewEnvironment()}
                   placeholder="Environment name"
                   className="input-field"
                   autoFocus
                 />
-                <button onClick={addEnvironment} className="btn-primary">
+                <button onClick={addNewEnvironment} className="btn-primary">
                   Add
                 </button>
                 <button onClick={() => { setShowNewEnvInput(false); setNewEnvName(''); }} className="btn-secondary">

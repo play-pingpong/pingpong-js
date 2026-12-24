@@ -7,7 +7,7 @@ Reusable TypeScript utilities for building HTTP testing tools.
 
 ## 🎯 Overview
 
-PingPong Core is a collection of zero-dependency TypeScript utilities for HTTP testing, API automation, and request/response manipulation. Used by the PingPong CLI and Browser Extension.
+PingPong Core is a collection of TypeScript utilities for HTTP testing, API automation, and request/response manipulation. Used by the PingPong CLI and Browser Extension.
 
 ## ✨ Features
 
@@ -20,7 +20,8 @@ PingPong Core is a collection of zero-dependency TypeScript utilities for HTTP t
 - ✅ **AssertionEngine** - Validate responses with intuitive syntax
 - ⚡ **LoadTester** - Performance testing with concurrent request handling
 - 📊 **Metrics Collection** - Latency, throughput, and performance tracking
-- 🎯 **Zero Dependencies** - No external packages required
+- 📁 **Project Format** - Read and run [PingPong projects](https://github.com/0xdps/pingpong-system/tree/trunk/format), in Node and browsers
+- 🎯 **One Dependency** - Only `yaml`, which has none of its own
 - 🔒 **Type-Safe** - Full TypeScript support with strict mode
 - ⚡ **Optimized** - ~37KB gzipped with compiled TypeScript
 
@@ -34,7 +35,7 @@ npm install @pingpong-js/core
 
 - **Bundle Size**: ~37KB gzipped (optimized with minification)
 - **Startup Time**: Instant imports with tree-shakeable modules
-- **Memory Efficiency**: Lightweight utilities with no external dependencies
+- **Memory Efficiency**: Lightweight utilities with one small dependency
 - **Build Size**: ~44KB uncompressed TypeScript output
 
 ## 🚀 Quick Start
@@ -206,6 +207,38 @@ const response: HttpResponse = {
 - `RequestOptions` - Per-request options with params support
 - `RetryOptions` - Retry configuration
 - `StreamResponse` - Streaming response structure
+
+### Project format
+
+Reads a [PingPong project](https://github.com/0xdps/pingpong-system/tree/trunk/format) and runs its test suites. You load the files and make the network calls, so it works in Node and browsers.
+
+```typescript
+import { readProject, runSuite } from '@pingpong-js/core';
+
+// Paths inside the project folder, and the text of each file
+const project = readProject({
+  'opencollection.yml': collectionText,
+  'environments/dev.yml': environmentText,
+  'users/login.yml': loginText,
+  'suites/smoke.suite.yaml': suiteText,
+});
+
+const result = await runSuite(project, 'suites/smoke.suite.yaml', {
+  secrets: { password: 'from-your-own-storage' },
+  send: async ({ method, url, headers, body, timeout }) => {
+    const signal = timeout ? AbortSignal.timeout(timeout) : undefined;
+    const response = await fetch(url, { method, headers, body, signal });
+    return { status: response.status, headers: Object.fromEntries(response.headers), body: await response.text() };
+  },
+});
+
+result.passed; // true or false
+result.steps;  // outcome and assertions for each request
+```
+
+This `send` is the shortest one that works. It doesn't keep cookies or use the redirect settings; the `SendRequest` type lists everything a full client handles. Files that can't be read are listed in `project.problems`.
+
+To run requests one at a time, for example to show progress, use `startRun(project, options)`. It returns a function that takes a request's path. To save an edit, use `updateFile(text, [[['http', 'url'], newUrl]])`: it keeps comments and fields it doesn't know.
 
 ### VariableResolver
 
