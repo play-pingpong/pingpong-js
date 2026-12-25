@@ -1,0 +1,31 @@
+extension/components/SettingsView.tsx
+  s_ab6f2a3c1dd955::t_f765d071ea58fd 24
+extension/README.md
+  s_ab6f2a3c1dd955::t_f765d071ea58fd 10,83,243
+extension/pages/App.tsx
+  s_ab6f2a3c1dd955::t_f765d071ea58fd 87
+extension/test/service-worker.test.mjs
+  s_ab6f2a3c1dd955::t_f765d071ea58fd 7,29
+README.md
+  s_ab6f2a3c1dd955::t_f765d071ea58fd 74
+extension/wrangler.jsonc
+  s_ab6f2a3c1dd955::t_f765d071ea58fd 2,11-12
+packages/cli/README.md
+  s_ab6f2a3c1dd955::t_f765d071ea58fd 330
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6c54e96f274881c9ed0700f87b054ca94c018abe",
+  "prompts": {},
+  "sessions": {
+    "s_ab6f2a3c1dd955": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "05778fcc-6b04-49e2-81a4-e8a2ab1ccd82",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Devendra Pratap <dps.manit@gmail.com>"
+    }
+  }
+}
