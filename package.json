@@ -8,6 +8,7 @@
     "build:firefox": "pnpm --filter pingpong-extension run build:firefox",
     "build:pwa": "pnpm --filter pingpong-extension run build:pwa",
     "build:extension": "pnpm --filter pingpong-extension run build:all",
+    "pack:bridge": "mkdir -p builds && rm -f builds/pingpong-extension.zip && cd bridge && zip -rqX ../builds/pingpong-extension.zip . -x README.md '*.DS_Store'",
     "build:fetch": "pnpm --filter @pingpong-js/fetch run build",
     "build:core": "pnpm --filter @pingpong-js/core run build",
     "build:cli": "pnpm --filter @pingpong-js/cli run build",
