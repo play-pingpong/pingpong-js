@@ -1,0 +1,154 @@
+packages/fetch/examples/basic-get.js
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 11
+packages/cli/examples/cookie-management.sh
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 12,18,35
+CHANGELOG.md
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 25
+packages/cli/examples/load-test-collection.sh
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 13
+packages/fetch/examples/error-handling.js
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 12,23,34,41
+extension/README.md
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 112,119,134
+website/src/pages/blog/extension/introducing-pingpong-extension/page.tsx
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 87
+packages/cli/examples/file-upload.sh
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 17,23,30
+packages/fetch/examples/convenience-methods.js
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 9
+packages/cli/examples/file-from-body.sh
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 28,47
+packages/fetch/examples/abort-signal.js
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 10
+extension/utils/defaultCollections.ts
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 12-112
+website/src/pages/page-simple.tsx
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 132,168
+packages/fetch/README.md
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 65,75,79,91,101,220,232,301,346,465,486,490,492,502,522,525,532,572,585,611,976,1008,1011,1027,1030,1035,1058,1063,1070,1081,1091,1109
+packages/fetch/examples/index.js
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 57,74,92,115,134,151,170,190,193,196,199,202,217,237,257,276,294,309,339,362,394,397-398,413-414,429-430
+packages/cli/examples/proxy-support.sh
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 12,18,25
+website/src/pages/docs/cli/page.tsx
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 138,175-177,249,258,269,278,289,342,462,474,511,522,533,546,580,595,632
+website/src/pages/products/cli/page.tsx
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 175,194
+website/src/pages/blog/extension/managing-collections/page.tsx
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 87
+SUPPORT.md
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 105
+website/src/pages/blog/fetch/introducing-fetch-library/page.tsx
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 65
+README.md
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 95,98,106,120,134,302,326-327,330,333,375,409,425,428,521,526,543,548,553,629,633,648,681,717,824
+packages/fetch/examples/validation-status.js
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 11
+packages/cli/examples/collection-create.sh
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 13
+website/src/pages/products/fetch/page.tsx
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 180
+website/src/components/Footer.tsx
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 122,127
+packages/core/README.md
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 69-70,251,260,263,266,416,424,498,522,559
+extension/utils/workspace.ts
+  s_ab6f2a3c1dd955::t_0dbe766196a2a3 28
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 4,24-27,29
+  s_ab6f2a3c1dd955::t_6d1dbb616bce99 30
+packages/cli/examples/headers-auth.sh
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 12
+packages/fetch/examples/proxy.js
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 18,27,38
+packages/fetch/examples/base-url.js
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 11,34
+packages/fetch/examples/credentials-example.js
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 19,29
+packages/fetch/examples/redirect-handling.js
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 11
+website/src/pages/blog/cli/cicd-integration/page.tsx
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 80
+packages/cli/examples/post-json.sh
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 12
+packages/cli/examples/README.md
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 93
+packages/cli/examples/load-test-advanced.sh
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 12,19,26
+website/src/pages/blog/cli/getting-started-cli/page.tsx
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 50,52,66
+website/src/pages/blog/cli/load-testing-guide/page.tsx
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 51,57
+extension/hooks/useCollections.ts
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 6,23-26
+  s_ab6f2a3c1dd955::t_dce8b732db4493 27
+packages/fetch/examples/README.md
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 79,92,100,129
+website/src/pages/blog/fetch/universal-applications/page.tsx
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 69
+packages/fetch/examples/environment-detection.js
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 12
+packages/cli/examples/load-test-basic.sh
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 12,18
+packages/cli/README.md
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 31,45,48,56,97-99,106,147,150,171,176,192,197,201,224,291,294,302,305
+packages/cli/examples/environment-variables.sh
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 13
+packages/cli/examples/simple-get.sh
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 12
+packages/cli/examples/interactive-mode.sh
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 27
+packages/cli/src/index.ts
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 1272-1273
+packages/fetch/examples/response-json.js
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 11
+packages/fetch/examples/browser-fetch.html
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 125,132,147,169,187
+website/src/pages/docs/core/page.tsx
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 109,118,121,124,330,338,382,409
+website/src/pages/docs/extension/making-requests/page.tsx
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 49,112,125
+packages/cli/examples/assertions-advanced.sh
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 12,28
+website/src/pages/docs/extension/page.tsx
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 173,241
+packages/fetch/examples/timeout.js
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 12,29,38
+website/src/pages/docs/fetch/page.tsx
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 164,169,173,175,274,366,371,382,384,412,422,486,504,528,564,581,584,613,618,682,687,698,703,715,720
+packages/fetch/examples/response-raw.js
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 10
+packages/fetch/examples/retry-logic.js
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 11
+packages/fetch/examples/response-text.js
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 11
+packages/cli/examples/collection-export.sh
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 13
+packages/fetch/examples/post-json.js
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 11
+packages/cli/examples/assertions-basic.sh
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 12,18,24,30
+packages/fetch/examples/headers-auth.js
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 19
+packages/cli/examples/request-chaining.sh
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 12,27
+extension/test/project.test.mjs
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 374-379
+packages/fetch/examples/response-methods.js
+  s_ab6f2a3c1dd955::t_d71aed38d1d786 11,20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "92c1db00c257c5c0ac16a473c515bdb737e1c7c1",
+  "prompts": {},
+  "sessions": {
+    "s_ab6f2a3c1dd955": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "05778fcc-6b04-49e2-81a4-e8a2ab1ccd82",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Devendra Pratap <dps.manit@gmail.com>"
+    }
+  }
+}
