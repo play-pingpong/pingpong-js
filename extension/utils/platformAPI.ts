@@ -14,6 +14,7 @@
  * - Action/BrowserAction API (icon clicks)
  */
 
+import { isWebApp } from './bridge';
 import { databaseStorage } from './database';
 
 // Declare browser global for Firefox
@@ -120,6 +121,9 @@ function detectPlatform(): 'chrome' | 'firefox' | 'tauri' | 'pwa' | 'memory' {
     return 'tauri';
   }
 
+  // A web page can see parts of the extension APIs, in Safari as soon as someone has an extension
+  if (isWebApp && typeof indexedDB !== 'undefined') return 'pwa';
+
   // Check for Firefox FIRST (before Chrome) because Firefox has both chrome and browser APIs
   // Firefox has native browser API, and we can distinguish it by checking for browserAction
   // which is Firefox-specific (Chrome uses 'action' in Manifest V3, but Firefox uses 'browserAction' in Manifest V2)
@@ -149,11 +153,6 @@ function detectPlatform(): 'chrome' | 'firefox' | 'tauri' | 'pwa' | 'memory' {
     }
   } catch (e) {
     // Not available, continue to fallback
-  }
-
-  // PWA: a web page. Extensions have already returned above.
-  if (typeof window !== 'undefined' && typeof indexedDB !== 'undefined') {
-    return 'pwa';
   }
 
   // Fallback to in-memory (for testing)

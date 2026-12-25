@@ -1,10 +1,10 @@
 # Store listing
 
-What the Chrome Web Store and Firefox Add-ons ask for, ready to copy. `pnpm pack:bridge` writes the zip file for both, `builds/pingpong-extension.zip`.
+What the Chrome Web Store, Firefox Add-ons and the App Store ask for, ready to copy. `pnpm pack:bridge` writes the zip file for all three, `builds/pingpong-extension.zip`.
 
 Try the extension once before uploading: see [bridge](../bridge/README.md).
 
-## For both stores
+## For all stores
 
 **Name:** PingPong - API Testing Tool
 
@@ -21,7 +21,7 @@ PingPong is an API client that runs in your browser. This extension lets it send
 
 What the extension does
 • Sends the requests you make in PingPong, also to servers that don't answer web pages (CORS), and to servers on your own computer
-• Signs in to servers with OAuth 2.0
+• Gets OAuth 2.0 tokens from servers that don't answer web pages
 • Shows PingPong in the side panel, next to the page you are working on
 • Opens PingPong from the toolbar
 
@@ -82,12 +82,6 @@ Sends HTTP requests for the PingPong web app, an API client, to the servers that
 Shows the PingPong web app in the side panel, so that people can send requests next to the page they are working on.
 ```
 
-**Why it needs `identity`**
-
-```text
-Opens the sign-in page of a server that the user entered for OAuth 2.0, with launchWebAuthFlow, and gives the resulting address back to the web app. It doesn't read the accounts of the browser.
-```
-
 **Why it needs host permissions**
 
 ```text
@@ -120,6 +114,54 @@ Data: the manifest declares no data collection. The extension only sends the req
 Sidebar: it opens our web app, www.playpingpong.app/table, as an ordinary web page. That page has no access to the APIs of the extension. page.js passes on five kinds of messages, and background.js checks the sender and the address of every request.
 
 Warnings of the validator: "sidePanel" and "service_worker" are for Chrome, which gets the same files.
+```
+
+## App Store, for Safari
+
+It needs a membership in the Apple Developer Program. No Mac is needed: App Store Connect makes the app from the zip file. Safari has no side panel, so leave out the line about it in the description, and `3-side-panel.png`.
+
+1. In App Store Connect, choose **Apps**, **+** and **New App**, with the values below.
+2. Open **Users and Access**, **Xcode Cloud**, **Safari Web Extension Packager**, and upload `pingpong-extension.zip`.
+3. Try the build with TestFlight, then choose it for the app and submit it.
+
+| Field | Value |
+|---|---|
+| Platform | macOS. For iOS the app isn't made for small screens yet |
+| Name | PingPong - API Testing Tool |
+| Subtitle | Send requests to any server |
+| Bundle ID | `app.playpingpong.PingPong`, or another one that is yours. It can't change later |
+| SKU | `pingpong-safari` |
+| Category | Developer Tools |
+| Age rating | Everything "None", which gives the lowest age |
+| Price | Free |
+| App Privacy | Data Not Collected. Apple means data that you or your partners can read, and requests go only to the servers people enter |
+| Encryption | Only what the system has, such as HTTPS, so it is exempt |
+| Screenshots | `1`, `2`, `4` and `5`, for Mac |
+
+**Keywords**
+
+```text
+api,http,rest,graphql,client,request,oauth,cors,json,developer,testing,collection
+```
+
+**Add this to the end of the description**
+
+```text
+After installing
+1. Open the Settings of Safari, choose Extensions and turn on PingPong.
+2. Go to www.playpingpong.app/table, choose PingPong in the toolbar and allow it on this website.
+Safari asks for each server before PingPong may send requests to it.
+```
+
+**Notes for the review**
+
+```text
+No account is needed. The app contains a Safari web extension, and the app itself only explains how to turn it on.
+1. Turn on PingPong in the Settings of Safari, under Extensions.
+2. Open www.playpingpong.app/table, choose PingPong in the toolbar and allow it on this website. Reload the page.
+3. Enter https://example.com and press Send. That server doesn't allow web pages, so PingPong offers "Allow and send again".
+4. Click it and allow access to example.com. The request is sent again, now through the extension, and the answer appears.
+The code of the extension is not minified and has no build step.
 ```
 
 ## After a store has accepted it

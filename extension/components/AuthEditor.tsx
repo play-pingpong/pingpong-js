@@ -5,11 +5,12 @@ import { cn } from 'cn';
 import { useApp } from '../contexts/AppContext';
 import { useExtension } from '../hooks/useExtension';
 import { useStored } from '../hooks/useStored';
-import { STORE_URL, isSafari } from '../utils/bridge';
+import { STORE_URL, allowExtension, isAllowedFor, isWebApp } from '../utils/bridge';
 import type { Auth } from '../utils/draft';
-import { TOKENS, canSignIn, forgetToken, getToken, isExpired, redirectUrl, tokenKey, type Token } from '../utils/oauth';
+import { TOKENS, forgetToken, getToken, isExpired, tokenKey, type Token } from '../utils/oauth';
 import { authSources } from '../utils/project';
 import type { Preview } from '../utils/send';
+import { openSignInWindow, redirectUrl } from '../utils/signIn';
 import { namesIn, originOf } from '../utils/variables';
 import { Method, formatClock, messageOf } from './bits';
 import Choice from './Choice';
@@ -50,7 +51,7 @@ export default function AuthEditor({ auth, place, preview, onChange }: { auth: A
         className={place.kind === 'request' ? undefined : 'w-full'}
         // A folder that sets nothing leaves it to what it is in
         options={AUTH_TYPES.filter(({ value }) => value !== (place.kind === 'folder' ? 'none' : place.kind === 'collection' || (!place.collectionId && auth.type !== 'inherit') ? 'inherit' : ''))}
-        onChange={(type) => change({ type, ...(type === 'apikey' && { placement: auth.placement ?? 'header' }), ...(type === 'oauth2' && { flow: auth.flow ?? (canSignIn() ? 'authorization_code' : 'client_credentials') }) })}
+        onChange={(type) => change({ type, ...(type === 'apikey' && { placement: auth.placement ?? 'header' }), ...(type === 'oauth2' && { flow: auth.flow ?? 'authorization_code' }) })}
       />
       {auth.type === 'none' && <p className="text-muted-foreground">{place.kind === 'collection' ? 'Nothing is set for the requests in it.' : 'Sent without credentials.'}</p>}
       {auth.type === 'inherit' && <Inherited place={place} preview={preview} />}
@@ -151,13 +152,15 @@ function OAuth({ auth, preview, onChange }: { auth: Auth; preview: Preview; onCh
   const [isBusy, setIsBusy] = useState(false);
   const [problem, setProblem] = useState('');
   const { oauth } = preview;
-  useExtension(); // What is possible changes when it connects
+  const extension = useExtension();
   const token = oauth && tokens.value[tokenKey(oauth)];
   const isBrowser = auth.flow === 'authorization_code';
   const renews = !!token?.refresh || !isBrowser;
   const isOver = !!token && isExpired(token);
+  const isTokenBlocked = isWebApp && /^No answer from the token address/.test(problem) && !isAllowedFor(oauth?.accessTokenUrl);
 
   const ask = async () => {
+    if (isBrowser) openSignInWindow();
     setIsBusy(true);
     setProblem('');
     try {
@@ -182,11 +185,17 @@ function OAuth({ auth, preview, onChange }: { auth: Auth; preview: Preview; onCh
           </p>
         </div>
         {token && <Button variant="ghost" onClick={() => void forgetToken(oauth!)}>{isBrowser ? 'Sign out' : 'Forget it'}</Button>}
-        <Button variant="outline" disabled={isBusy || !oauth || (isBrowser && !canSignIn())} onClick={() => void ask()}><RefreshCw className={isBusy ? 'animate-spin' : ''} /> {token ? 'Get a new token' : 'Get a token'}</Button>
+        <Button variant="outline" disabled={isBusy || !oauth} onClick={() => void ask()}><RefreshCw className={isBusy ? 'animate-spin' : ''} /> {token ? 'Get a new token' : 'Get a token'}</Button>
       </div>
       {problem && <p role="alert" className="text-destructive">{problem}</p>}
+      {isTokenBlocked && (
+        <div className="grid justify-items-start gap-2">
+          <p>Many sign-in servers don't answer web pages (CORS). {extension ? 'The PingPong extension can ask for the token, once you allow it.' : STORE_URL ? 'The PingPong extension can ask for the token.' : 'The PingPong extension can ask for the token. It is coming soon.'}</p>
+          {extension && <Button onClick={() => allowExtension(oauth!.accessTokenUrl).then((isAllowed) => isAllowed && setProblem(''), (error) => setProblem(messageOf(error)))}><ShieldCheck /> Allow it</Button>}
+          {!extension && STORE_URL && <Button variant="outline" nativeButton={false} render={<a href={STORE_URL} target="_blank" rel="noreferrer" />}>Get the extension</Button>}
+        </div>
+      )}
       {!oauth && preview.error && <p role="status" className="text-warning">{preview.error}</p>}
-      {isBrowser && !canSignIn() && <p role="status" className="text-warning">Signing in needs the PingPong extension. {isSafari ? 'There is none for Safari, so use' : STORE_URL ? <><a className="underline underline-offset-4" href={STORE_URL} target="_blank" rel="noreferrer">Get the extension</a> or use</> : 'It is coming soon. Until then, use'} the client's own secret.</p>}
       <Row label="How to sign in">
         <Choice label="How to sign in" className="w-full" value={auth.flow ?? ''} options={FLOWS.some(({ value }) => value === auth.flow) ? FLOWS : [...FLOWS, { value: auth.flow ?? '', label: `${auth.flow}, which isn't supported` }]} onChange={(flow) => onChange({ flow })} />
       </Row>
@@ -197,7 +206,7 @@ function OAuth({ auth, preview, onChange }: { auth: Auth; preview: Preview; onCh
         <Field label={isBrowser ? 'Client secret, if it has one' : 'Client secret'} isSecret value={auth.credentials?.clientSecret} onChange={(clientSecret) => setCredentials({ clientSecret })} />
       </div>
       <Field label="Scope" placeholder="orders:read orders:write" value={auth.scope} onChange={(scope) => onChange({ scope })} />
-      {isBrowser && canSignIn() && (
+      {isBrowser && (
         <div className="grid gap-1.5">
           <span className="text-muted-foreground">Redirect address</span>
           <div className="flex items-center gap-2 rounded-md border bg-card py-1 pr-1 pl-3 font-mono text-[13px]">
