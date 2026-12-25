@@ -1,0 +1,143 @@
+extension/components/AssertionsPanel.tsx
+  s_ab6f2a3c1dd955::t_0e1a2265322723 2-3,11-12,81-83,88-89,97-100,113-114,118-122,132,148
+extension/utils/backup.ts
+  s_ab6f2a3c1dd955::t_96432083762215 5,16-17
+extension/components/ui/dropdown-menu.tsx
+  s_ab6f2a3c1dd955::t_0e1a2265322723 23,29,35
+extension/test/text.test.mjs
+  s_ab6f2a3c1dd955::t_383273a920ae2c 40
+extension/components/Switchers.tsx
+  s_ab6f2a3c1dd955::t_96432083762215 55
+extension/components/RunnerView.tsx
+  s_ab6f2a3c1dd955::t_d48c7b298acda3 29,66-70
+extension/components/bits.tsx
+  s_ab6f2a3c1dd955::t_0e1a2265322723 70-76
+extension/hooks/usePreview.ts
+  s_ab6f2a3c1dd955::t_234f83863261fa 1-30
+website/src/pages/docs/extension/page.tsx
+  s_ab6f2a3c1dd955::t_75a1ccd70d8f76 359
+  s_ab6f2a3c1dd955::t_7256f9f6022e81 222,227-228
+  s_ab6f2a3c1dd955::t_66b84502e50b8a 358
+extension/utils/collectionRunner.ts
+  s_ab6f2a3c1dd955::t_22c9af8f8d8ea0 4,10-11,15-19,56-62,79,81-82,95,98-100,144-153,211,217-222,231,235-238
+extension/utils/send.ts
+  s_ab6f2a3c1dd955::t_d48c7b298acda3 24-29
+  s_ab6f2a3c1dd955::t_204df666286ab6 51-53,55,59-64
+  s_ab6f2a3c1dd955::t_22c9af8f8d8ea0 1,13-18,21-22,30-41,46-47,49,54,66-69,71-76,84-85,101,105-106
+  s_ab6f2a3c1dd955::t_f0d254344ffa33 5,42-45,48,50,56-58,65
+extension/utils/files.ts
+  s_ab6f2a3c1dd955::t_22c9af8f8d8ea0 1-19
+packages/core/src/format/run.ts
+  s_ab6f2a3c1dd955::t_96432083762215 196-198
+  s_ab6f2a3c1dd955::t_74c6c63ee7106a 5,13-14,42-47,178-183,185-195,199-206,208,224-242,244,264-265,269,271,277-279,284-287,290,294-295,312-313,353,356-362,374-375
+  s_ab6f2a3c1dd955::t_e87d817edd5c41 266-268,270
+extension/utils/variables.ts
+  s_ab6f2a3c1dd955::t_d48c7b298acda3 1-35
+packages/core/src/format/project.ts
+  s_ab6f2a3c1dd955::t_74c6c63ee7106a 21-35,38,78-103,106,109-110,112-113,118
+extension/components/ResponseView.tsx
+  s_ab6f2a3c1dd955::t_0e1a2265322723 1-2,6-8,10,13-14,16-18,20-22,24,42,57,61,63,69-177,198-207,212,217,221,241,249-251,262
+extension/components/BodyEditor.tsx
+  s_ab6f2a3c1dd955::t_234f83863261fa 1-47,49-155
+  s_ab6f2a3c1dd955::t_431ee44c358265 48
+extension/components/AfterResponse.tsx
+  s_ab6f2a3c1dd955::t_234f83863261fa 1-97
+extension/components/editorExtensions.ts
+  s_ab6f2a3c1dd955::t_234f83863261fa 1-80
+extension/utils/jsonTree.ts
+  s_ab6f2a3c1dd955::t_d48c7b298acda3 2-3
+  s_ab6f2a3c1dd955::t_22c9af8f8d8ea0 1,4-90
+extension/components/CodeEditor.tsx
+  s_ab6f2a3c1dd955::t_0e1a2265322723 8,60,82
+format/README.md
+  s_ab6f2a3c1dd955::t_74c6c63ee7106a 64,66,74-75,141,179
+  s_ab6f2a3c1dd955::t_e87d817edd5c41 76
+extension/utils/curl.ts
+  s_ab6f2a3c1dd955::t_22c9af8f8d8ea0 1-2,7,15-17,44,47,57,91-96,113
+extension/components/CollectionTree.tsx
+  s_ab6f2a3c1dd955::t_96432083762215 77
+extension/hooks/useTabs.ts
+  s_ab6f2a3c1dd955::t_431ee44c358265 173-178,350
+  s_ab6f2a3c1dd955::t_0e1a2265322723 49,182,190,199,222-223,227
+  s_ab6f2a3c1dd955::t_d48c7b298acda3 9,11,13,27-30,93-97,147-148,156-172,179-181,183,185-189,192-198,200-207,209,211,213,218-221,224-226,233-249,267,345-349,351
+extension/components/RequestEditor.tsx
+  s_ab6f2a3c1dd955::t_0e1a2265322723 2,10-11,14-16,32,85-89,102,105-106,108-110,118,121,131-132,138-140,144,148,158-174,177,184,186-187
+  s_ab6f2a3c1dd955::t_18cc0c664fd047 112-114
+  s_ab6f2a3c1dd955::t_204df666286ab6 111,133
+extension/components/AuthEditor.tsx
+  s_ab6f2a3c1dd955::t_234f83863261fa 1-73,75-79,81-161,163-193
+  s_ab6f2a3c1dd955::t_431ee44c358265 74,80,162
+extension/manifests/chrome-manifest.json
+  s_ab6f2a3c1dd955::t_f0d254344ffa33 9-10
+packages/core/CHANGELOG.md
+  s_ab6f2a3c1dd955::t_66b84502e50b8a 12
+extension/hooks/useEnvironments.ts
+  s_ab6f2a3c1dd955::t_0e1a2265322723 43-45
+extension/components/RequestView.tsx
+  s_ab6f2a3c1dd955::t_0e1a2265322723 2,17,23-24,33,49
+PRIVACY.md
+  s_ab6f2a3c1dd955::t_66b84502e50b8a 46-52,59
+extension/utils/assertions.ts
+  s_ab6f2a3c1dd955::t_22c9af8f8d8ea0 19-22,24-25
+extension/utils/draft.ts
+  s_ab6f2a3c1dd955::t_0e1a2265322723 173-174
+  s_ab6f2a3c1dd955::t_96432083762215 1,3,12-17,25-26,48-49,54-56,69-70,72,113,130-136,138-139,150,153-154,156,162,168-171,193-200
+format/cases/requests.json
+  s_ab6f2a3c1dd955::t_74c6c63ee7106a 36-43
+extension/components/FieldTable.tsx
+  s_ab6f2a3c1dd955::t_0e1a2265322723 19,80
+CHANGELOG.md
+  s_ab6f2a3c1dd955::t_66b84502e50b8a 21,66,72-79
+packages/core/README.md
+  s_ab6f2a3c1dd955::t_66b84502e50b8a 241-248
+packages/core/test/format.test.mjs
+  s_ab6f2a3c1dd955::t_74c6c63ee7106a 84,99-103,184-190,193-202,206-221
+  s_ab6f2a3c1dd955::t_e87d817edd5c41 191-192,203-205
+  s_ab6f2a3c1dd955::t_57b11d391f511c 222
+extension/utils/oauth.ts
+  s_ab6f2a3c1dd955::t_22c9af8f8d8ea0 1-23,26-28,30-125
+  s_ab6f2a3c1dd955::t_d48c7b298acda3 24-25,29
+extension/components/CompareView.tsx
+  s_ab6f2a3c1dd955::t_0e1a2265322723 16
+extension/test/project.test.mjs
+  s_ab6f2a3c1dd955::t_20705d1d4621ca 45,540,550,591
+  s_ab6f2a3c1dd955::t_204df666286ab6 657-659
+  s_ab6f2a3c1dd955::t_e87d817edd5c41 563
+  s_ab6f2a3c1dd955::t_431ee44c358265 566
+  s_ab6f2a3c1dd955::t_f0d254344ffa33 520
+  s_ab6f2a3c1dd955::t_383273a920ae2c 13,28-32,41-44,46,488-489,494,501-508,518-519,521-539,541-549,551-559,565,567-590,592-656,660-712
+  s_ab6f2a3c1dd955::t_26dc10dc4c3fbb 560-562,564
+extension/README.md
+  s_ab6f2a3c1dd955::t_66b84502e50b8a 25-27,33,40-41
+extension/utils/project.ts
+  s_ab6f2a3c1dd955::t_96432083762215 2,116-118,121,170-173,175-176,192-193,196,206-243,245-248,270,272-273,276,280,287,290,295-296,298,300,303,305-306,308,322-323,403,444,449-450,539-543
+  s_ab6f2a3c1dd955::t_e87d817edd5c41 120
+  s_ab6f2a3c1dd955::t_431ee44c358265 283-286,301-302
+  s_ab6f2a3c1dd955::t_0e1a2265322723 338-355
+  s_ab6f2a3c1dd955::t_26dc10dc4c3fbb 119
+extension/utils/collectionImportExport.ts
+  s_ab6f2a3c1dd955::t_3f89f534a46af5 4,11-12,216,228,230
+  s_ab6f2a3c1dd955::t_383273a920ae2c 1,29-35,166-168,174-182,187,202-203,229
+extension/components/CollectionView.tsx
+  s_ab6f2a3c1dd955::t_0e1a2265322723 60
+extension/manifests/firefox-manifest.json
+  s_ab6f2a3c1dd955::t_f0d254344ffa33 8
+extension/components/ResponseProblem.tsx
+  s_ab6f2a3c1dd955::t_0e1a2265322723 1-110
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "59c72af8c289ff3dba9916f63cce1258a3298d49",
+  "prompts": {},
+  "sessions": {
+    "s_ab6f2a3c1dd955": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "05778fcc-6b04-49e2-81a4-e8a2ab1ccd82",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Devendra Pratap <dps.manit@gmail.com>"
+    }
+  }
+}
