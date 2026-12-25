@@ -8,6 +8,7 @@ import type { Environment } from '../hooks/useEnvironments';
 import { SIZE, toProjectAssertion } from './assertions';
 import { readBody } from './bytes';
 import { readFile } from './files';
+import { fetchAnywhere } from './bridge';
 import { getToken } from './oauth';
 import { DEFAULT_SETTINGS, allRequests, collectionToFiles, environmentToFile, parentsOf, secretsIn, slug } from './project';
 
@@ -206,7 +207,7 @@ export class CollectionRunner {
     let response: Response;
     let bytes: Uint8Array;
     try {
-      response = await fetch(url, {
+      response = await fetchAnywhere(url, {
         method,
         headers: { 'user-agent': DEFAULT_SETTINGS.userAgent, ...(cookie && { cookie }), ...headers },
         body,

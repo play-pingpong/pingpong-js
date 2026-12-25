@@ -82,7 +82,7 @@ pnpm build:firefox
 
 The same app runs as a web page at `www.playpingpong.app/table`. It needs no browser store, works without a connection after the first visit, and can be installed with the install icon in the address bar.
 
-A web page can only read answers from servers that allow it (CORS). For all other servers, use the browser extension.
+A web page can only read answers from servers that allow it (CORS). For all other servers it uses the small extension in [bridge](../bridge/README.md), when that is installed. `utils/bridge.ts` connects the two.
 
 ### Deploy It
 

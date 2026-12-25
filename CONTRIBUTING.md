@@ -44,7 +44,8 @@ After a change in `packages/core` or `packages/fetch`, build it again (`pnpm bui
 
 ```
 pingpong-js/
-├── extension/        # Browser extension and web app
+├── extension/        # The app: web app, and the full browser extension
+├── bridge/           # Small browser extension that works with the web app
 ├── packages/
 │   ├── core/         # @pingpong-js/core: projects, variables, checks, cookies
 │   ├── fetch/        # @pingpong-js/fetch: HTTP client for Node and browsers

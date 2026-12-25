@@ -1,0 +1,93 @@
+import { fromBase64, toBase64 } from './bytes';
+
+// The web app's connection to the PingPong extension. The other side is in bridge/, at the top of the repository.
+
+export interface Extension { version: string; /** It may send requests to all servers */ isAllowed: boolean; /** Where sign-in pages send people back to */ redirectUrl: string }
+
+/** Its page in the store. Empty until it is out, and then the hints link to it. */
+export const STORE_URL = '';
+/** A page of a website, and not of an extension */
+export const isWebApp = /^http/.test(globalThis.location?.protocol ?? '');
+
+let extension: Extension | null = null;
+const listeners = new Set<() => void>();
+const change = (next: Extension | null) => {
+  extension = next;
+  listeners.forEach((listener) => listener());
+};
+export const getExtension = () => extension;
+export const onExtensionChange = (listener: () => void) => {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+};
+
+type Answer<T> = T & { error?: string; isGone?: boolean };
+function ask<T>(message: object, { patience, signal }: { patience?: number; signal?: AbortSignal | null } = {}): Promise<T> {
+  const id = crypto.randomUUID();
+  return new Promise((resolve, reject) => {
+    const end = () => {
+      clearTimeout(timer);
+      window.removeEventListener('message', onMessage);
+      signal?.removeEventListener('abort', onAbort);
+    };
+    const onMessage = ({ source, origin, data }: MessageEvent) => {
+      if (source !== window || origin !== location.origin || data?.to !== 'pingpong-app' || data.id !== id) return;
+      end();
+      const answer: Answer<T> = data.answer ?? { error: 'The PingPong extension gave no answer' };
+      if (answer.isGone) change(null);
+      if (answer.error) reject(new TypeError(answer.error));
+      else resolve(answer);
+    };
+    const onAbort = () => { end(); reject(signal!.reason); };
+    const timer = patience ? setTimeout(() => { end(); reject(new Error('The PingPong extension is not here')); }, patience) : undefined;
+    window.addEventListener('message', onMessage);
+    signal?.addEventListener('abort', onAbort);
+    window.postMessage({ to: 'pingpong-extension', id, message }, location.origin);
+  });
+}
+
+const connect = () => ask<Extension>({ type: 'hello' }, { patience: 3000 }).then(change, () => change(null));
+if (isWebApp) {
+  void connect();
+  // People change what an extension may do in the browser's settings, and come back
+  window.addEventListener('focus', () => void connect());
+}
+
+/** Has the browser ask whether the extension may send requests to all servers. It only does right after a click. */
+export async function allowExtension(): Promise<boolean> {
+  const { isAllowed } = await ask<{ isAllowed: boolean }>({ type: 'allow' });
+  if (extension) change({ ...extension, isAllowed });
+  return isAllowed;
+}
+
+/** Opens a sign-in page, and gives the address it sent the person back to */
+export const signInThrough = async (url: string): Promise<string | undefined> => (await ask<{ url?: string }>({ type: 'signIn', url })).url;
+
+/** Like `fetch`, but through the extension when it may send requests. A page can't read the answers of every server. */
+export async function fetchAnywhere(url: string, init: { method?: string; headers?: Record<string, string>; body?: string | FormData; redirect?: RequestRedirect; signal?: AbortSignal } = {}): Promise<Response> {
+  if (!extension?.isAllowed) return fetch(url, init);
+  const { signal, body, headers = {}, method, redirect } = init;
+  // The browser turns forms into bytes, and says which type that made
+  const packed = body === undefined ? undefined : new Response(body);
+  const type = packed?.headers.get('content-type');
+  const hasType = Object.keys(headers).some((name) => name.toLowerCase() === 'content-type');
+  const message = { type: 'send', request: crypto.randomUUID(), url, method, redirect, headers: type && !hasType ? { ...headers, 'content-type': type } : headers, body: packed && toBase64(new Uint8Array(await packed.arrayBuffer())) };
+
+  signal?.throwIfAborted();
+
+  const stop = () => void ask({ type: 'stop', request: message.request }).catch(() => {});
+  signal?.addEventListener('abort', stop);
+  try {
+    const answer = await ask<{ isAllowed: boolean; kind: ResponseType; status: number; headers: [string, string][]; body: string }>(message, { signal });
+    if (!answer.isAllowed) {
+      // It was taken back in the browser's settings, and nothing was sent
+      change(extension && { ...extension, isAllowed: false });
+      return fetch(url, init);
+    }
+    const isEmpty = !answer.status || [204, 205, 304].includes(answer.status);
+    const response = new Response(isEmpty ? null : fromBase64(answer.body), { status: answer.status || 200, headers: answer.headers });
+    return Object.defineProperty(response, 'type', { value: answer.kind });
+  } finally {
+    signal?.removeEventListener('abort', stop);
+  }
+}

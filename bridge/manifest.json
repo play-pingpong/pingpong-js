@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "PingPong - API Testing Tool",
+  "version": "1.0.0",
+  "description": "Lets the PingPong web app send requests to any server, also to servers that block web pages, and opens it in the side panel.",
+  "minimum_chrome_version": "116",
+  "permissions": ["sidePanel", "identity"],
+  "host_permissions": ["https://www.playpingpong.app/*"],
+  "optional_host_permissions": ["*://*/*"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": ["https://www.playpingpong.app/table/*"],
+      "js": ["page.js"],
+      "run_at": "document_start",
+      "all_frames": true
+    }
+  ],
+  "action": { "default_title": "Open PingPong" },
+  "side_panel": { "default_path": "panel.html" },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  }
+}
