@@ -24,13 +24,13 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/0xdps/pingpong-system.git",
+    "url": "git+https://github.com/play-pingpong/pingpong-js.git",
     "directory": "packages/cli"
   },
   "bugs": {
-    "url": "https://github.com/0xdps/pingpong-system/issues"
+    "url": "https://github.com/play-pingpong/pingpong-js/issues"
   },
-  "homepage": "https://github.com/0xdps/pingpong-system#readme",
+  "homepage": "https://github.com/play-pingpong/pingpong-js/tree/trunk/packages/cli#readme",
   "engines": {
     "node": ">=18.0.0"
   },
@@ -62,7 +62,6 @@
     "@types/node": "^20.10.0",
     "@types/inquirer": "^8.2.10",
     "typescript": "^5.4.5",
-    "tsc-alias": "^1.8.10",
     "ts-add-js-extension": "^1.6.4"
   }
 }

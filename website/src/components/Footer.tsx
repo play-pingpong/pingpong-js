@@ -69,7 +69,7 @@ export default function Footer() {
               </li>
               <li>
                 <a 
-                  href="https://github.com/0xdps/pingpong-extension" 
+                  href="https://github.com/play-pingpong/pingpong-js"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="hover:text-white transition-colors text-sm"
@@ -102,7 +102,7 @@ export default function Footer() {
               </li>
               <li>
                 <a 
-                  href="https://github.com/0xdps/pingpong-extension/blob/trunk/LICENSE" 
+                  href="https://github.com/play-pingpong/pingpong-js/blob/trunk/LICENSE"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="hover:text-white transition-colors text-sm"

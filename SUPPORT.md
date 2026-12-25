@@ -8,7 +8,7 @@ Need help with PingPong? We're here to assist! This guide will help you get supp
 
 Before seeking support, check our comprehensive documentation:
 
-- **[Main README](README.md)** - Complete guide for all three products
+- **[Main README](README.md)** - What there is, with a guide for each part
 - **[CHANGELOG](CHANGELOG.md)** - Recent changes and version history
 - **[CONTRIBUTING](CONTRIBUTING.md)** - Development and contribution guidelines
 
@@ -21,15 +21,15 @@ Found a bug? We want to fix it!
 ### Before Reporting
 
 1. **Search existing issues**: Your bug might already be reported
-   - [Search issues](https://github.com/0xdps/pingpong-extension/issues)
+   - [Search issues](https://github.com/play-pingpong/pingpong-js/issues)
 2. **Update to latest version**: Bug might be fixed
 - Extension: Reload extension in browser
-- CLI: `npm update -g pingpong-cli`
+- CLI: `npm update -g @pingpong-js/cli`
 3. **Reproduce consistently**: Ensure the bug happens reliably
 
 ### How to Report
 
-[Create a new issue](https://github.com/0xdps/pingpong-extension/issues/new) with:
+[Create a new issue](https://github.com/play-pingpong/pingpong-js/issues/new) with:
 
 **Required information:**
 - Product (Browser Extension / CLI / Core)
@@ -82,7 +82,7 @@ Have an idea? We'd love to hear it!
 
 ### How to Request
 
-[Create a feature request](https://github.com/0xdps/pingpong-extension/issues/new) with:
+[Create a feature request](https://github.com/play-pingpong/pingpong-js/issues/new) with:
 
 - **Problem**: What problem are you trying to solve?
 - **Solution**: How would this feature help?
@@ -119,7 +119,6 @@ pingpong load https://api.lemock.dev -n 100 --output-csv results.csv
 
 For quick questions, use:
 
-- **[GitHub Discussions](https://github.com/0xdps/pingpong-extension/discussions)** - Q&A, ideas, show & tell
 - **[Stack Overflow](https://stackoverflow.com/questions/tagged/pingpong)** - Tag: `pingpong`
 
 ### Common Questions
@@ -141,7 +140,7 @@ A: Right-click extension icon → Manage Extension → Remove. Or use browser's 
 #### CLI
 
 **Q: `command not found: pingpong`**
-A: Install globally with `npm install -g @pingpong-js/cli` or use `npx pingpong-cli`.
+A: Install globally with `npm install -g @pingpong-js/cli` or use `npx @pingpong-js/cli`.
 
 **Q: How to use variables in requests?**
 A: Create an environment with `pingpong env:create dev`, set variables with `pingpong env:set dev API_KEY xxx`, use `{{API_KEY}}` in requests.
@@ -175,7 +174,7 @@ const value = JSONPath.extract(data, '$.path.to.value');
 ```
 
 **Q: TypeScript types not working?**
-A: Ensure `pingpong-core` is in `dependencies` and rebuild your project.
+A: Ensure `@pingpong-js/core` is in `dependencies` and rebuild your project.
 
 ---
 
@@ -187,7 +186,7 @@ A: Ensure `pingpong-core` is in `dependencies` and rebuild your project.
 
 **Report privately to:**
 - 📧 Email: **dps.manit@gmail.com**
-- GitHub: [Private security advisory](https://github.com/0xdps/pingpong-extension/security/advisories/new)
+- GitHub: [Private security advisory](https://github.com/play-pingpong/pingpong-js/security/advisories/new)
 
 We'll respond within 48 hours.
 
@@ -195,7 +194,7 @@ We'll respond within 48 hours.
 
 If you experience widespread issues:
 
-1. Check [GitHub Issues](https://github.com/0xdps/pingpong-extension/issues) for reports
+1. Check [GitHub Issues](https://github.com/play-pingpong/pingpong-js/issues) for reports
 2. Check npm status (for CLI): [status.npmjs.org](https://status.npmjs.org)
 3. Report if no existing issue found
 
@@ -205,10 +204,9 @@ If you experience widespread issues:
 
 ### Support Channels (in order of preference)
 
-1. **🐛 [GitHub Issues](https://github.com/0xdps/pingpong-extension/issues)** - Bugs, feature requests
-2. **💬 [GitHub Discussions](https://github.com/0xdps/pingpong-extension/discussions)** - Q&A, ideas, feedback
-3. **📧 Email: dps.manit@gmail.com** - General inquiries, partnership
-4. **🔒 Email: dps.manit@gmail.com** - Security vulnerabilities only
+1. **🐛 [GitHub Issues](https://github.com/play-pingpong/pingpong-js/issues)** - Bugs, feature requests
+2. **📧 Email: dps.manit@gmail.com** - General inquiries, partnership
+3. **🔒 Email: dps.manit@gmail.com** - Security vulnerabilities only
 
 ### Response Times
 
@@ -225,20 +223,11 @@ We're an open-source project maintained by volunteers:
 
 ## 🌍 Community
 
-### Discussions
-
-Join our community:
-
-- **[GitHub Discussions](https://github.com/0xdps/pingpong-extension/discussions)** - Best place for community help
-- **Show & Tell** - Share your workflows and use cases
-- **Ideas** - Discuss future directions
-- **Q&A** - Get help from the community
-
 ### Contributing
 
 Want to help others? Consider:
 
-- Answering questions in Discussions
+- Answering questions in issues
 - Improving documentation
 - Fixing bugs
 - Adding features
@@ -251,8 +240,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
 
 ### Learning Resources
 
-- **[README.md](README.md)** - Complete feature documentation
-- **Examples** - See README for real-world examples
+- **[README.md](README.md)** - Links to the guide of each part
+- **Examples** - In [packages/cli/examples](packages/cli/examples) and [packages/fetch/examples](packages/fetch/examples)
 - **Sample Collections** - Coming soon
 
 ### Video Tutorials
@@ -271,8 +260,8 @@ Coming soon! Subscribe to stay updated:
 
 Stay informed about updates:
 
-- **GitHub Releases**: [Watch releases](https://github.com/0xdps/pingpong-extension/releases)
-- **npm**: [CLI releases](https://www.npmjs.com/package/pingpong-cli)
+- **GitHub Releases**: [Watch releases](https://github.com/play-pingpong/pingpong-js/releases)
+- **npm**: [CLI releases](https://www.npmjs.com/package/@pingpong-js/cli)
 - **CHANGELOG**: [CHANGELOG.md](CHANGELOG.md)
 
 ---
@@ -312,11 +301,7 @@ Sponsors get:
 
 ### Known Issues
 
-Check [open issues](https://github.com/0xdps/pingpong-extension/issues) for current known issues.
-
-### Roadmap
-
-See [Discussions - Roadmap](https://github.com/0xdps/pingpong-extension/discussions/categories/roadmap) for planned features.
+Check [open issues](https://github.com/play-pingpong/pingpong-js/issues) for current known issues.
 
 ---
 

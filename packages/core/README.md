@@ -20,7 +20,7 @@ PingPong Core is a collection of TypeScript utilities for HTTP testing, API auto
 - ✅ **AssertionEngine** - Validate responses with intuitive syntax
 - ⚡ **LoadTester** - Performance testing with concurrent request handling
 - 📊 **Metrics Collection** - Latency, throughput, and performance tracking
-- 📁 **Project Format** - Read and run [PingPong projects](https://github.com/0xdps/pingpong-system/tree/trunk/format), in Node and browsers
+- 📁 **Project Format** - Read and run [PingPong projects](https://github.com/play-pingpong/pingpong-js/tree/trunk/format), in Node and browsers
 - 🎯 **One Dependency** - Only `yaml`, which has none of its own
 - 🔒 **Type-Safe** - Full TypeScript support with strict mode
 - ⚡ **Optimized** - ~37KB gzipped with compiled TypeScript
@@ -210,7 +210,7 @@ const response: HttpResponse = {
 
 ### Project format
 
-Reads a [PingPong project](https://github.com/0xdps/pingpong-system/tree/trunk/format) and runs its test suites. You load the files and make the network calls, so it works in Node and browsers.
+Reads a [PingPong project](https://github.com/play-pingpong/pingpong-js/tree/trunk/format) and runs its test suites. You load the files and make the network calls, so it works in Node and browsers.
 
 ```typescript
 import { readProject, runSuite } from '@pingpong-js/core';
@@ -618,22 +618,21 @@ import { JSONPath } from '@pingpong-js/core';
 
 - **[@pingpong-js/cli](https://www.npmjs.com/package/@pingpong-js/cli)** - Command-line API testing tool
 - **[@pingpong-js/fetch](https://www.npmjs.com/package/@pingpong-js/fetch)** - Universal HTTP client
-- **[PingPong Extension](https://github.com/0xdps/pingpong-extension)** - Browser extension for API testing
-- **[Full Documentation](https://github.com/0xdps/pingpong-extension)** - Complete project docs
+- **[PingPong Extension](https://github.com/play-pingpong/pingpong-js)** - Browser extension for API testing
+- **[Full Documentation](https://github.com/play-pingpong/pingpong-js)** - Complete project docs
 
 ## 🐛 Issues & Support
 
-- **Bug reports**: [GitHub Issues](https://github.com/0xdps/pingpong-extension/issues)
-- **Questions**: [GitHub Discussions](https://github.com/0xdps/pingpong-extension/discussions)
+- **Bug reports**: [GitHub Issues](https://github.com/play-pingpong/pingpong-js/issues)
 - **Email**: dps.manit@gmail.com
 
 ## 📄 License
 
-MIT License - see [LICENSE](https://github.com/0xdps/pingpong-extension/blob/trunk/LICENSE)
+MIT License - see [LICENSE](https://github.com/play-pingpong/pingpong-js/blob/trunk/LICENSE)
 
 ## 🤝 Contributing
 
-Contributions welcome! See [CONTRIBUTING.md](https://github.com/0xdps/pingpong-extension/blob/trunk/CONTRIBUTING.md)
+Contributions welcome! See [CONTRIBUTING.md](https://github.com/play-pingpong/pingpong-js/blob/trunk/CONTRIBUTING.md)
 
 ---
 

@@ -11,7 +11,7 @@ export default function Support() {
           <p className="text-gray-300 mb-4">Before seeking support, check our comprehensive documentation:</p>
           <ul className="text-gray-300 list-disc list-inside space-y-2 my-4">
             <li><a href="/docs" className="text-accent-cyan hover:text-accent-cyan/80">Documentation</a> - Detailed guides for all products</li>
-            <li><a href="https://github.com/0xdps/pingpong-extension/blob/trunk/CHANGELOG.md" className="text-accent-cyan hover:text-accent-cyan/80">CHANGELOG</a> - Recent changes and version history</li>
+            <li><a href="https://github.com/play-pingpong/pingpong-js/blob/trunk/CHANGELOG.md" className="text-accent-cyan hover:text-accent-cyan/80">CHANGELOG</a> - Recent changes and version history</li>
             <li><a href="/contributing" className="text-accent-cyan hover:text-accent-cyan/80">Contributing</a> - Development and contribution guidelines</li>
           </ul>
 
@@ -20,13 +20,13 @@ export default function Support() {
 
           <h3 className="text-xl font-semibold text-white mt-8 mb-3">Before Reporting</h3>
           <ol className="text-gray-300 list-decimal list-inside space-y-2 my-4">
-            <li><strong>Search existing issues:</strong> Your bug might already be reported at <a href="https://github.com/0xdps/pingpong-extension/issues" className="text-accent-cyan hover:text-accent-cyan/80">GitHub Issues</a></li>
+            <li><strong>Search existing issues:</strong> Your bug might already be reported at <a href="https://github.com/play-pingpong/pingpong-js/issues" className="text-accent-cyan hover:text-accent-cyan/80">GitHub Issues</a></li>
             <li><strong>Update to latest version:</strong> Bug might be fixed</li>
             <li><strong>Reproduce consistently:</strong> Ensure the bug happens reliably</li>
           </ol>
 
           <h3 className="text-xl font-semibold text-white mt-8 mb-3">How to Report</h3>
-          <p className="text-gray-300 mb-4"><a href="https://github.com/0xdps/pingpong-extension/issues/new" className="text-accent-cyan hover:text-accent-cyan/80">Create a new issue</a> with:</p>
+          <p className="text-gray-300 mb-4"><a href="https://github.com/play-pingpong/pingpong-js/issues/new" className="text-accent-cyan hover:text-accent-cyan/80">Create a new issue</a> with:</p>
           <ul className="text-gray-300 list-disc list-inside space-y-2 my-4">
             <li><strong>Product:</strong> Browser Extension / CLI</li>
             <li><strong>Version:</strong> Extension version or CLI <code className="bg-dark-surface px-2 py-1 rounded">pingpong --version</code></li>
@@ -49,7 +49,7 @@ export default function Support() {
           </ol>
 
           <h3 className="text-xl font-semibold text-white mt-8 mb-3">How to Request</h3>
-          <p className="text-gray-300 mb-4"><a href="https://github.com/0xdps/pingpong-extension/issues/new" className="text-accent-cyan hover:text-accent-cyan/80">Create a feature request</a> with:</p>
+          <p className="text-gray-300 mb-4"><a href="https://github.com/play-pingpong/pingpong-js/issues/new" className="text-accent-cyan hover:text-accent-cyan/80">Create a feature request</a> with:</p>
           <ul className="text-gray-300 list-disc list-inside space-y-2 my-4">
             <li><strong>Problem:</strong> What problem are you trying to solve?</li>
             <li><strong>Solution:</strong> How would this feature help?</li>
@@ -63,7 +63,6 @@ export default function Support() {
           <h3 className="text-xl font-semibold text-white mt-8 mb-3">Quick Questions</h3>
           <p className="text-gray-300 mb-4">For quick questions, use:</p>
           <ul className="text-gray-300 list-disc list-inside space-y-2 my-4">
-            <li><a href="https://github.com/0xdps/pingpong-extension/discussions" className="text-accent-cyan hover:text-accent-cyan/80">GitHub Discussions</a> - Q&A, ideas, show & tell</li>
             <li><a href="https://stackoverflow.com/questions/tagged/pingpong" className="text-accent-cyan hover:text-accent-cyan/80">Stack Overflow</a> - Tag: <code className="bg-dark-surface px-2 py-1 rounded">pingpong</code></li>
           </ul>
 
@@ -76,7 +75,7 @@ export default function Support() {
 
           <div className="bg-dark-surface/50 border border-dark-border rounded-lg p-4 my-6">
             <p className="text-gray-300 mb-2"><strong className="text-white">Q: command not found: pingpong</strong></p>
-            <p className="text-gray-300">A: Install globally with <code className="border border-dark-border px-2 py-1 rounded">npm install -g pingpong-cli</code></p>
+            <p className="text-gray-300">A: Install globally with <code className="border border-dark-border px-2 py-1 rounded">npm install -g @pingpong-js/cli</code></p>
           </div>
 
           <div className="bg-dark-surface/50 border border-dark-border rounded-lg p-4 my-6">
@@ -101,7 +100,7 @@ export default function Support() {
           <p className="text-gray-300 mb-4">Report privately to:</p>
           <ul className="text-gray-300 list-disc list-inside space-y-2 my-4">
             <li>📧 Email: <strong>dps.manit@gmail.com</strong></li>
-            <li>GitHub: <a href="https://github.com/0xdps/pingpong-extension/security/advisories/new" className="text-accent-cyan hover:text-accent-cyan/80">Private security advisory</a></li>
+            <li>GitHub: <a href="https://github.com/play-pingpong/pingpong-js/security/advisories/new" className="text-accent-cyan hover:text-accent-cyan/80">Private security advisory</a></li>
           </ul>
           <p className="text-gray-300">We&apos;ll respond within 48 hours.</p>
 
@@ -109,8 +108,7 @@ export default function Support() {
 
           <h3 className="text-xl font-semibold text-white mt-8 mb-3">Support Channels (in order of preference)</h3>
           <ol className="text-gray-300 list-decimal list-inside space-y-3 my-4">
-            <li><strong>🐛 <a href="https://github.com/0xdps/pingpong-extension/issues" className="text-accent-cyan hover:text-accent-cyan/80">GitHub Issues</a></strong> - Bugs, feature requests</li>
-            <li><strong>💬 <a href="https://github.com/0xdps/pingpong-extension/discussions" className="text-accent-cyan hover:text-accent-cyan/80">GitHub Discussions</a></strong> - Q&A, ideas, feedback</li>
+            <li><strong>🐛 <a href="https://github.com/play-pingpong/pingpong-js/issues" className="text-accent-cyan hover:text-accent-cyan/80">GitHub Issues</a></strong> - Bugs, feature requests</li>
             <li><strong>📧 Email: dps.manit@gmail.com</strong> - General inquiries, partnership</li>
             <li><strong>🔒 Email: dps.manit@gmail.com</strong> - Security vulnerabilities only</li>
           </ol>

@@ -46,10 +46,6 @@ This will execute all 20 examples sequentially with colored output showing:
 - **[credentials-example.js](./credentials-example.js)** - Cookie control with credentials (Browser)
 - **[proxy.js](./proxy.js)** - HTTP proxy support (Node.js)
 
-### Streaming
-- **[stream-response.js](./stream-response.js)** - Stream large responses
-- **[stream-upload.js](./stream-upload.js)** - Stream file uploads
-
 ### Environment Detection
 - **[environment-detection.js](./environment-detection.js)** - Automatic Node.js/Browser detection
 - **[browser-fetch.html](./browser-fetch.html)** - Browser usage example
@@ -118,7 +114,6 @@ const users = await api.get('/users');
 | Timeout | timeout.js | Intermediate |
 | Credentials | credentials-example.js | Intermediate |
 | Abort Signal | abort-signal.js | Advanced |
-| Streaming | stream-response.js | Advanced |
 | Proxy | proxy.js | Advanced |
 | Event Listeners | event-listeners.js | Intermediate |
 | Built-in Plugins | plugins.js | Intermediate |
@@ -136,11 +131,11 @@ const users = await api.get('/users');
 
 - Node.js 14+ (for Node.js examples)
 - Modern browser (for browser examples)
-- `pingpong-fetch` installed
+- `@pingpong-js/fetch` installed
 
 ## 🔗 See Also
 
 - [PingPong Fetch Documentation](../README.md)
 - [API Reference](../README.md#-api-reference)
-- [GitHub Repository](https://github.com/0xdps/pingpong-extension)
+- [GitHub Repository](https://github.com/play-pingpong/pingpong-js)
 

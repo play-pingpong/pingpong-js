@@ -260,8 +260,7 @@ We may update this policy if:
 Privacy questions or concerns?
 
 - 📧 Email: **dps.manit@gmail.com**
-- 🐛 GitHub Issues: [github.com/0xdps/pingpong-extension/issues](https://github.com/0xdps/pingpong-extension/issues)
-- 💬 GitHub Discussions: [github.com/0xdps/pingpong-extension/discussions](https://github.com/0xdps/pingpong-extension/discussions)
+- 🐛 GitHub Issues: [github.com/play-pingpong/pingpong-js/issues](https://github.com/play-pingpong/pingpong-js/issues)
 
 ---
 
@@ -313,7 +312,7 @@ All our code is open source. You can verify:
 - No data exfiltration
 - No sketchy third-party libraries
 
-Check the code: [github.com/0xdps/pingpong-extension](https://github.com/0xdps/pingpong-extension)
+Check the code: [github.com/play-pingpong/pingpong-js](https://github.com/play-pingpong/pingpong-js)
 
 ---
 

@@ -73,7 +73,7 @@ export default function InstallationPage() {
               <h3 className="text-2xl font-semibold text-white mb-4 mt-8">Chrome</h3>
               <div className="bg-gray-900/50 backdrop-blur-sm border border-gray-700/50 rounded-xl p-5 mb-4 font-mono text-base text-gray-200 overflow-x-auto">
                 <pre><code>{`# Download the latest release
-curl -LO https://github.com/0xdps/pingpong-extension/releases/latest/download/pingpong-chrome-extension.zip
+curl -LO https://github.com/play-pingpong/pingpong-js/releases/latest/download/pingpong-chrome-extension.zip
 
 # Unzip the file
 unzip pingpong-chrome-extension.zip -d pingpong-chrome`}</code></pre>
@@ -88,7 +88,7 @@ unzip pingpong-chrome-extension.zip -d pingpong-chrome`}</code></pre>
               <h3 className="text-2xl font-semibold text-white mb-4 mt-8">Firefox</h3>
               <div className="bg-gray-900/50 backdrop-blur-sm border border-gray-700/50 rounded-xl p-5 mb-4 font-mono text-base text-gray-200 overflow-x-auto">
                 <pre><code>{`# Download the latest release
-curl -LO https://github.com/0xdps/pingpong-extension/releases/latest/download/pingpong-firefox-extension.zip`}</code></pre>
+curl -LO https://github.com/play-pingpong/pingpong-js/releases/latest/download/pingpong-firefox-extension.zip`}</code></pre>
               </div>
               <ol className="space-y-3 mb-8 marker:text-accent-purple marker:font-bold list-decimal ml-6">
                 <li>Open Firefox and go to <code className="bg-gray-900/50 px-3 py-1.5 rounded-lg text-accent-purple font-mono text-sm">about:debugging#/runtime/this-firefox</code></li>

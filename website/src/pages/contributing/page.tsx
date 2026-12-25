@@ -32,21 +32,21 @@ export default function Contributing() {
           <div className="bg-dark-surface rounded-lg p-4 my-4 overflow-x-auto">
             <pre className="text-sm text-gray-300"><code>{`# Fork and clone the repository
 git clone https://github.com/YOUR_USERNAME/pingpong-extension.git
-cd pingpong-extension
+cd pingpong-js
 
 # Install dependencies
-npm install
+pnpm install
 
 # Build all packages
-npm run build:all
+pnpm build:all
 
 # For browser extension development
-npm run dev:chrome    # Chrome with file watching
-npm run dev:firefox   # Firefox with file watching
+pnpm dev:chrome    # Chrome with file watching
+pnpm dev:firefox   # Firefox with file watching
 
 # For CLI development
 cd packages/cli
-npm run build
+pnpm build
 npm link              # Test CLI globally`}</code></pre>
           </div>
 
@@ -207,8 +207,7 @@ Describe how you tested this change.
 
           <h2 className="text-2xl font-bold text-white mt-12 mb-4">📞 Questions?</h2>
           <ul className="text-gray-300 list-disc list-inside space-y-2 my-4">
-            <li>💬 <a href="https://github.com/0xdps/pingpong-extension/discussions" className="text-accent-cyan hover:text-accent-cyan/80">GitHub Discussions</a></li>
-            <li>🐛 <a href="https://github.com/0xdps/pingpong-extension/issues" className="text-accent-cyan hover:text-accent-cyan/80">GitHub Issues</a></li>
+            <li>🐛 <a href="https://github.com/play-pingpong/pingpong-js/issues" className="text-accent-cyan hover:text-accent-cyan/80">GitHub Issues</a></li>
             <li>📧 Email: dps.manit@gmail.com</li>
           </ul>
 

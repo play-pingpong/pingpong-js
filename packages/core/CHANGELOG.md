@@ -124,6 +124,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## Links
 
 - [npm Package](https://www.npmjs.com/package/pingpong-core)
-- [GitHub Repository](https://github.com/0xdps/pingpong-extension)
-- [Issues](https://github.com/0xdps/pingpong-extension/issues)
-- [Discussions](https://github.com/0xdps/pingpong-extension/discussions)
+- [GitHub Repository](https://github.com/play-pingpong/pingpong-js)
+- [Issues](https://github.com/play-pingpong/pingpong-js/issues)

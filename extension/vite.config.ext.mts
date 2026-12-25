@@ -147,12 +147,7 @@ export default defineConfig({
   resolve: {
     extensions: ['.ts', '.tsx', '.js', '.jsx'],
     alias: {
-      '@': resolve(__dirname, '.'),
-      '@components': resolve(__dirname, 'components'),
-      '@pages': resolve(__dirname, 'pages'),
-      '@lib': resolve(__dirname, 'lib'),
-      // Force browser entry point for pingpong-fetch
-      'pingpong-fetch': resolve(__dirname, '../packages/fetch/dist/browser.js')
+      '@': resolve(__dirname, '.')
     },
     conditions: ['browser']
   },
