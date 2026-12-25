@@ -9,7 +9,7 @@ async function main() {
   // Global timeout for all requests using pingpong.create()
   console.log('📝 Client with global timeout (5 seconds)...');
   const client = pingpong.create({
-    baseURL: 'https://api.mockly.codes',
+    baseURL: 'https://api.lemock.dev',
     timeout: 5000 // 5 seconds for all requests
   });
 
@@ -26,7 +26,7 @@ async function main() {
 
   // Long timeout for slow endpoints
   console.log('\n📝 Long timeout for slow endpoint (30 seconds)...');
-  response = await client.get('/slow-endpoint', {
+  response = await client.get('/users?delay=5000', {
     timeout: 30000 // 30 seconds
   });
   console.log(`Status: ${response.status}`);
@@ -35,7 +35,7 @@ async function main() {
   console.log('\n📝 Testing timeout error (100ms)...');
   const fastClient = pingpong.create({ timeout: 100 });
   try {
-    response = await fastClient.get('/slow');
+    response = await fastClient.get('/users?delay=5000');
     console.log(`Status: ${response.status}`);
   } catch (error) {
     console.log(`Timeout caught: ${error.message}`);

@@ -15,7 +15,7 @@ async function main() {
 
   console.log('📝 Request through global proxy...');
   try {
-    let response = await client.get('https://api.mockly.codes/users/1');
+    let response = await client.get('https://api.lemock.dev/users/1');
     console.log(`Status: ${response.status}`);
   } catch (error) {
     console.log('(Proxy not available - expected if proxy not running)');
@@ -24,7 +24,7 @@ async function main() {
   // Per-request proxy override
   console.log('\n📝 Request through per-request proxy...');
   try {
-    let response = await pingpong.get('https://api.mockly.codes/users', {
+    let response = await pingpong.get('https://api.lemock.dev/users', {
       proxy: 'http://proxy.example.com:3128'
     });
     console.log(`Status: ${response.status}`);
@@ -35,7 +35,7 @@ async function main() {
   // Authenticated proxy
   console.log('\n📝 Request through authenticated proxy...');
   try {
-    let response = await pingpong.get('https://api.mockly.codes/users/1', {
+    let response = await pingpong.get('https://api.lemock.dev/users/1', {
       proxy: 'http://username:password@proxy.example.com:8080'
     });
     console.log(`Status: ${response.status}`);

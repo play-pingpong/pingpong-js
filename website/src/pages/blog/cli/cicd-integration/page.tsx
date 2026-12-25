@@ -77,7 +77,7 @@ export default function BlogPost() {
               <p>Pass secrets safely:</p>
               <div className="bg-gray-900/50 backdrop-blur-sm border border-gray-700/50 rounded-xl p-5 font-mono text-base text-gray-200">
                 <div>export API_KEY={'${{ secrets.API_KEY }}'}</div>
-                <div>pingpong send GET https://api.mockly.codes/users \</div>
+                <div>pingpong send GET https://api.lemock.dev/users \</div>
                 <div>  -H &quot;Authorization: Bearer $API_KEY&quot;</div>
               </div>
 

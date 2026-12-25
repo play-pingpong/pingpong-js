@@ -8,7 +8,7 @@ async function main() {
 
   // Successful request
   console.log('📝 Testing successful request...');
-  const successResponse = await pingpong.get('https://api.mockly.codes/users/1');
+  const successResponse = await pingpong.get('https://api.lemock.dev/users/1');
 
   console.log(`Status: ${successResponse.status}`);
   console.log(`ok(): ${successResponse.ok()}`); // true for 200-299
@@ -17,7 +17,7 @@ async function main() {
 
   // Error request (404)
   console.log('\n📝 Testing error response...');
-  const errorResponse = await pingpong.get('https://api.mockly.codes/users/99999');
+  const errorResponse = await pingpong.get('https://api.lemock.dev/nonexistent');
 
   console.log(`Status: ${errorResponse.status}`);
   console.log(`ok(): ${errorResponse.ok()}`);

@@ -109,14 +109,14 @@ See [PWA_FROM_EXTENSION.md](../PWA_FROM_EXTENSION.md) and [PWA_DEPLOYMENT.md](..
 ### Simple GET Request
 
 1. Open the extension
-2. Enter URL: `https://api.mockly.codes/users`
+2. Enter URL: `https://api.lemock.dev/users`
 3. Click **Send**
 4. View formatted response
 
 ### POST with JSON
 
 1. Select method: **POST**
-2. Enter URL: `https://api.mockly.codes/users`
+2. Enter URL: `https://api.lemock.dev/users`
 3. Select **Body** tab → **raw** → **JSON**
 4. Enter JSON:
 ```json
@@ -131,7 +131,7 @@ See [PWA_FROM_EXTENSION.md](../PWA_FROM_EXTENSION.md) and [PWA_DEPLOYMENT.md](..
 
 1. Copy a cURL command:
 ```bash
-curl -X POST https://api.mockly.codes/users \
+curl -X POST https://api.lemock.dev/users \
   -H "Content-Type: application/json" \
   -d '{"name":"Jane"}'
 ```

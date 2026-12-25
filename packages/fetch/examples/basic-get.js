@@ -8,7 +8,7 @@ async function main() {
 
   // Simple GET request - JSON is auto-parsed! (Axios-style)
   console.log('📝 Fetching user data...');
-  const response = await pingpong.get('https://api.mockly.codes/users/1');
+  const response = await pingpong.get('https://api.lemock.dev/users/1');
 
   console.log(`Status: ${response.status}`);
   console.log(`Status Text: ${response.statusText}`);

@@ -106,7 +106,7 @@ export default function CoreDocs() {
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`const vars = {
-  BASE_URL: 'https://api.mockly.codes',
+  BASE_URL: 'https://api.lemock.dev',
   API_KEY: 'secret123',
   VERSION: 'v1'
 };
@@ -115,13 +115,13 @@ const resolver = new VariableResolver(vars);
 
 // Supports multiple formats
 resolver.resolve('{{BASE_URL}}/{{VERSION}}/users');
-// → https://api.mockly.codes/v1/users
+// → https://api.lemock.dev/v1/users
 
 resolver.resolve('\${BASE_URL}/users');
-// → https://api.mockly.codes/users
+// → https://api.lemock.dev/users
 
 resolver.resolve('\$BASE_URL/users?key=\$API_KEY');
-// → https://api.mockly.codes/users?key=secret123`}</code>
+// → https://api.lemock.dev/users?key=secret123`}</code>
               </pre>
             </div>
           </div>
@@ -327,7 +327,7 @@ jar.import(exported);`}</code>
 
 // Simple load test
 const results = await tester.run({
-  url: 'https://api.mockly.codes/users',
+  url: 'https://api.lemock.dev/users',
   method: 'GET',
   totalRequests: 100,
   concurrency: 10
@@ -335,7 +335,7 @@ const results = await tester.run({
 
 // Advanced configuration
 const results = await tester.run({
-  url: 'https://api.mockly.codes/users',
+  url: 'https://api.lemock.dev/users',
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify({ name: 'Test User' }),
@@ -379,7 +379,7 @@ async function testAPI() {
   const jar = new CookieJar();
   
   // Login
-  const loginResponse = await fetch('https://api.mockly.codes/auth/login', {
+  const loginResponse = await fetch('https://api.lemock.dev/auth/login', {
     method: 'POST',
     body: JSON.stringify({ email: 'user@example.com', password: 'pass' })
   });
@@ -406,7 +406,7 @@ async function testAPI() {
 
 const envs = {
   dev: { BASE_URL: 'https://dev-api.example.com', API_KEY: 'dev_key' },
-  prod: { BASE_URL: 'https://api.mockly.codes', API_KEY: 'prod_key' }
+  prod: { BASE_URL: 'https://api.lemock.dev', API_KEY: 'prod_key' }
 };
 
 const resolver = new VariableResolver(envs.dev);

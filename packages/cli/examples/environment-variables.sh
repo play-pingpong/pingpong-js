@@ -10,7 +10,7 @@ echo ""
 # Create a development environment
 echo "📝 Setting up development environment..."
 pingpong env:create dev
-pingpong env:set dev BASE_URL https://api.mockly.codes
+pingpong env:set dev BASE_URL https://api.lemock.dev
 pingpong env:set dev API_KEY dev_key_12345
 pingpong env:set dev API_VERSION v1
 

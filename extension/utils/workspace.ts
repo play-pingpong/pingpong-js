@@ -1,6 +1,7 @@
 import { readWorkspace, updateFile } from '@pingpong-js/core';
 import type { Collection } from '@pingpong-js/core';
 import type { Environment } from '../hooks/useEnvironments';
+import { DEFAULT_SITEMAP_COLLECTION } from './defaultCollections';
 import { collectionToFiles, environmentToFile, filesToCollection, readVariables, slug, VALID_NAME } from './project';
 
 // Converts workspaces to files and back, in the layout described in /format/README.md
@@ -19,6 +20,13 @@ export interface Workspace {
 export const FIRST_WORKSPACE: Workspace = { id: 'default', name: 'My workspace' };
 
 export const belongsTo = (id: string) => (item: { workspace?: string }): boolean => (item.workspace ?? FIRST_WORKSPACE.id) === id;
+
+/** The example collection that older versions saved calls a service that is gone. LeMock has the same paths. */
+export function withWorkingExample(collection: Collection): Collection {
+  const text = JSON.stringify(collection);
+  const gone = 'https://api.mockly.codes';
+  return collection.id === DEFAULT_SITEMAP_COLLECTION.id && text.includes(gone) ? JSON.parse(text.split(gone).join('https://api.lemock.dev')) : collection;
+}
 
 /** Picks a name that isn't taken yet */
 function claim(taken: Set<string>, folder: string, name: string, extension = ''): string {

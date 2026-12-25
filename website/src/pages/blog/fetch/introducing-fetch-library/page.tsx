@@ -62,7 +62,7 @@ export default function BlogPost() {
                 <div>import {"{{"} HttpClient {"}"} from 'pingpong-fetch'</div>
                 <div></div>
                 <div>const client = new HttpClient()</div>
-                <div>const response = await client.get('https://api.mockly.codes/users')</div>
+                <div>const response = await client.get('https://api.lemock.dev/users')</div>
                 <div>const data = client.json(response)</div>
               </div>
 

@@ -3,7 +3,7 @@ import type { Collection } from '@pingpong-js/core';
 import { useStored } from './useStored';
 import platformAPI from '../utils/platformAPI';
 import { DEFAULT_SITEMAP_COLLECTION } from '../utils/defaultCollections';
-import { belongsTo, withOlderSettings } from '../utils/workspace';
+import { belongsTo, withOlderSettings, withWorkingExample } from '../utils/workspace';
 
 const NONE: Collection[] = [];
 
@@ -19,6 +19,11 @@ export function useCollections(workspace: string) {
       await stored.update((all) => (all.some(({ id }) => id === DEFAULT_SITEMAP_COLLECTION.id) ? all : [DEFAULT_SITEMAP_COLLECTION, ...all]));
     });
   }, []);
+
+  useEffect(() => {
+    if (stored.isLoading || stored.value.every((collection) => withWorkingExample(collection) === collection)) return;
+    stored.update((all) => all.map(withWorkingExample)).catch((error) => console.error('Failed to update the example collection:', error));
+  }, [stored.isLoading]);
 
   useEffect(() => {
     if (stored.isLoading) return;

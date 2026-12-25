@@ -8,7 +8,7 @@ async function main() {
 
   // Fetch user data
   console.log('📝 Fetching users...');
-  const response = await pingpong.get('https://api.mockly.codes/users');
+  const response = await pingpong.get('https://api.lemock.dev/users');
 
   // Parse as JSON
   const users = response.json();

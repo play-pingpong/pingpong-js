@@ -7,7 +7,7 @@ async function main() {
   console.log('🏓 pingpong-fetch - Raw Response Example\n');
 
   console.log('📝 Fetching and inspecting raw response...');
-  const response = await pingpong.get('https://api.mockly.codes/users/1');
+  const response = await pingpong.get('https://api.lemock.dev/users/1');
 
   // Get raw object (base response)
   const raw = response.raw();

@@ -10,7 +10,7 @@ echo ""
 # Create test collection
 echo "📝 Creating test collection..."
 pingpong collection:create load-test \
-  --base-url https://api.mockly.codes
+  --base-url https://api.lemock.dev
 
 pingpong collection:add load-test "get-users" \
   -m GET \

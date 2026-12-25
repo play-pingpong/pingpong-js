@@ -46,7 +46,7 @@ export default function MakingRequests() {
                     <strong className="text-white">Step 1:</strong> Select <code className="bg-gray-900/50 px-3 py-1.5 rounded-lg text-accent-cyan font-mono text-sm">GET</code> from the method dropdown
                   </li>
                   <li>
-                    <strong className="text-white">Step 2:</strong> Enter URL: <code className="bg-gray-900/50 px-3 py-1.5 rounded-lg text-accent-cyan font-mono text-sm">https://api.mockly.codes/users</code>
+                    <strong className="text-white">Step 2:</strong> Enter URL: <code className="bg-gray-900/50 px-3 py-1.5 rounded-lg text-accent-cyan font-mono text-sm">https://api.lemock.dev/users</code>
                   </li>
                   <li>
                     <strong className="text-white">Step 3:</strong> Click <strong className="text-white">Send</strong> button
@@ -109,7 +109,7 @@ export default function MakingRequests() {
               <div className="bg-gray-900/50 backdrop-blur-sm border border-gray-700/50 rounded-xl p-5 mb-6 font-mono text-base text-gray-200 overflow-x-auto">
                 <pre><code>{`{
   "name": "John Doe",
-  "email": "john@mockly.codes",
+  "email": "john@lemock.dev",
   "role": "developer"
 }`}</code></pre>
               </div>
@@ -122,7 +122,7 @@ export default function MakingRequests() {
                 <p className="mb-3 text-white font-semibold">Key-value pairs:</p>
                 <ul className="space-y-2 marker:text-accent-cyan list-disc ml-6">
                   <li><code className="bg-gray-900/50 px-3 py-1.5 rounded-lg text-accent-cyan font-mono text-sm">name</code> = <code className="bg-gray-900/50 px-3 py-1.5 rounded-lg text-accent-cyan font-mono text-sm">John Doe</code></li>
-                  <li><code className="bg-gray-900/50 px-3 py-1.5 rounded-lg text-accent-cyan font-mono text-sm">email</code> = <code className="bg-gray-900/50 px-3 py-1.5 rounded-lg text-accent-cyan font-mono text-sm">john@mockly.codes</code></li>
+                  <li><code className="bg-gray-900/50 px-3 py-1.5 rounded-lg text-accent-cyan font-mono text-sm">email</code> = <code className="bg-gray-900/50 px-3 py-1.5 rounded-lg text-accent-cyan font-mono text-sm">john@lemock.dev</code></li>
                   <li><code className="bg-gray-900/50 px-3 py-1.5 rounded-lg text-accent-cyan font-mono text-sm">file</code> = <code className="bg-gray-900/50 px-3 py-1.5 rounded-lg text-accent-cyan font-mono text-sm">[Select File]</code></li>
                 </ul>
               </div>

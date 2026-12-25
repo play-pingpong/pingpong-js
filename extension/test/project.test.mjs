@@ -371,3 +371,9 @@ test('settings that older versions kept apart from a collection move into it', (
   assert.deepEqual(workspace.withOlderSettings({ id: 'c', variables: [] }, { ...older, assertions: [], boundEnvironment: 'default' }), { id: 'c', variables: [] });
   assert.deepEqual(workspace.withOlderSettings({ id: 'c' }), { id: 'c' });
 });
+
+test('the example collection of older versions gets working addresses, and nothing else changes', () => {
+  const example = { id: 'default-sitemap-collection', name: 'Mine', requests: [{ url: 'https://api.mockly.codes/users' }, { url: 'https://example.com' }] };
+  assert.deepEqual(workspace.withWorkingExample(example), { ...example, requests: [{ url: 'https://api.lemock.dev/users' }, { url: 'https://example.com' }] });
+  for (const other of [{ ...example, id: 'own' }, workspace.withWorkingExample(example)]) assert.equal(workspace.withWorkingExample(other), other);
+});

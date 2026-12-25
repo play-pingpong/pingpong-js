@@ -54,7 +54,7 @@ ${colors.reset}`);
   try {
     log.section('1. Basic GET Request');
     const response = await pingpong.send({
-      url: 'https://api.mockly.codes/users/1',
+      url: 'https://api.lemock.dev/users/1',
       method: 'GET',
     });
     log.success('GET request successful');
@@ -71,7 +71,7 @@ ${colors.reset}`);
   try {
     log.section('2. POST JSON Request');
     const response = await pingpong.send({
-      url: 'https://api.mockly.codes/users',
+      url: 'https://api.lemock.dev/users',
       method: 'POST',
       body: JSON.stringify({ name: 'Alice', email: 'alice@example.com' }),
       headers: { 'Content-Type': 'application/json' },
@@ -89,7 +89,7 @@ ${colors.reset}`);
   try {
     log.section('3. Custom Headers & Authentication');
     const response = await pingpong.send({
-      url: 'https://api.mockly.codes/users/1',
+      url: 'https://api.lemock.dev/users/1',
       method: 'GET',
       headers: {
         'Authorization': 'Bearer fake-token-12345',
@@ -112,7 +112,7 @@ ${colors.reset}`);
   try {
     log.section('4. Response JSON Parsing');
     const response = await pingpong.send({
-      url: 'https://api.mockly.codes/users/1',
+      url: 'https://api.lemock.dev/users/1',
       method: 'GET',
     });
     const data = response.json();
@@ -131,7 +131,7 @@ ${colors.reset}`);
   try {
     log.section('5. Response Text');
     const response = await pingpong.send({
-      url: 'https://api.mockly.codes/users/1',
+      url: 'https://api.lemock.dev/users/1',
       method: 'GET',
     });
     const text = response.text();
@@ -148,7 +148,7 @@ ${colors.reset}`);
   try {
     log.section('6. Response Methods (ok, isError, redirected)');
     const response = await pingpong.send({
-      url: 'https://api.mockly.codes/users/1',
+      url: 'https://api.lemock.dev/users/1',
       method: 'GET',
     });
     log.success('Response methods available');
@@ -167,7 +167,7 @@ ${colors.reset}`);
   try {
     log.section('7. Raw Response Object');
     const response = await pingpong.send({
-      url: 'https://api.mockly.codes/users/1',
+      url: 'https://api.lemock.dev/users/1',
       method: 'GET',
     });
     log.success('Raw response accessed');
@@ -187,19 +187,19 @@ ${colors.reset}`);
   try {
     log.section('8. Convenience Methods (GET, POST, PUT, PATCH, DELETE)');
     
-    const get = await pingpong.get('https://api.mockly.codes/users/1');
+    const get = await pingpong.get('https://api.lemock.dev/users/1');
     log.result(`GET: ${get.status}`);
     
-    const post = await pingpong.post('https://api.mockly.codes/users', { name: 'Bob' });
+    const post = await pingpong.post('https://api.lemock.dev/users', { name: 'Bob' });
     log.result(`POST: ${post.status}`);
     
-    const put = await pingpong.put('https://api.mockly.codes/users/1', { name: 'Charlie' });
+    const put = await pingpong.put('https://api.lemock.dev/users/1', { name: 'Charlie' });
     log.result(`PUT: ${put.status}`);
     
-    const patch = await pingpong.patch('https://api.mockly.codes/users/1', { email: 'new@example.com' });
+    const patch = await pingpong.patch('https://api.lemock.dev/users/1', { email: 'new@example.com' });
     log.result(`PATCH: ${patch.status}`);
     
-    const del = await pingpong.delete('https://api.mockly.codes/users/1');
+    const del = await pingpong.delete('https://api.lemock.dev/users/1');
     log.result(`DELETE: ${del.status}`);
     
     log.success('All convenience methods working');
@@ -214,7 +214,7 @@ ${colors.reset}`);
   try {
     log.section('9. Base URL Configuration');
     const client = pingpong.create({
-      baseURL: 'https://api.mockly.codes',
+      baseURL: 'https://api.lemock.dev',
     });
     const response = await client.get('/users/1');
     log.success('Base URL working');
@@ -234,7 +234,7 @@ ${colors.reset}`);
     log.section('10. Error Handling');
     
     // Test 404 error
-    const response = await pingpong.get('https://api.mockly.codes/nonexistent-endpoint');
+    const response = await pingpong.get('https://api.lemock.dev/nonexistent-endpoint');
     if (response.isError()) {
       log.success('Error detected correctly');
       log.result(`Status: ${response.status}`);
@@ -254,7 +254,7 @@ ${colors.reset}`);
     const client = pingpong.create({
       validateStatus: (status) => status >= 200 && status < 500,
     });
-    const response = await client.get('https://api.mockly.codes/nonexistent');
+    const response = await client.get('https://api.lemock.dev/nonexistent');
     log.success('Custom validation working');
     log.result(`Status: ${response.status} (not throwing error)`);
     successCount++;
@@ -273,7 +273,7 @@ ${colors.reset}`);
       retry: 2,
       retryDelay: 500,
     });
-    const response = await client.get('https://api.mockly.codes/users/1');
+    const response = await client.get('https://api.lemock.dev/users/1');
     log.success('Retry logic configured');
     log.result(`Max retries: 2`);
     log.result(`Retry delay: 500ms`);
@@ -291,7 +291,7 @@ ${colors.reset}`);
     const client = pingpong.create({
       timeout: 5000,
     });
-    const response = await client.get('https://api.mockly.codes/users/1');
+    const response = await client.get('https://api.lemock.dev/users/1');
     log.success('Timeout configured');
     log.result(`Timeout: 5000ms`);
     log.result(`Status: ${response.status}`);
@@ -306,7 +306,7 @@ ${colors.reset}`);
   try {
     log.section('14. Abort Signal');
     const controller = new AbortController();
-    const client = pingpong.create({ baseURL: 'https://api.mockly.codes' });
+    const client = pingpong.create({ baseURL: 'https://api.lemock.dev' });
     
     // Abort during delayed request
     const start = Date.now();
@@ -336,7 +336,7 @@ ${colors.reset}`);
   try {
     log.section('15. Credentials Control (Browser only)');
     const client = pingpong.create({
-      baseURL: 'https://api.mockly.codes',
+      baseURL: 'https://api.lemock.dev',
       credentials: 'include'  // Send cookies with all requests
     });
     
@@ -359,7 +359,7 @@ ${colors.reset}`);
       redirect: 'follow',
       maxRedirects: 5,
     });
-    const response = await client.get('https://api.mockly.codes/users/1');
+    const response = await client.get('https://api.lemock.dev/users/1');
     log.success('Redirect configuration working');
     log.result(`Max redirects: 5`);
     log.result(`Redirected: ${response.redirected()}`);
@@ -391,11 +391,11 @@ ${colors.reset}`);
 
   await delay(300);
 
-  // ==================== MOCKLY API FEATURES ====================
+  // ==================== LEMOCK API FEATURES ====================
 
   try {
-    log.section('18. Mockly API - Pagination');
-    const client = pingpong.create({ baseURL: 'https://api.mockly.codes' });
+    log.section('18. LeMock API - Pagination');
+    const client = pingpong.create({ baseURL: 'https://api.lemock.dev' });
     const response = await client.get('/products?page=1&limit=5');
     const data = response.json();
     log.success('Pagination working');
@@ -410,8 +410,8 @@ ${colors.reset}`);
   await delay(300);
 
   try {
-    log.section('19. Mockly API - Sorting & Filtering');
-    const client = pingpong.create({ baseURL: 'https://api.mockly.codes' });
+    log.section('19. LeMock API - Sorting & Filtering');
+    const client = pingpong.create({ baseURL: 'https://api.lemock.dev' });
     const response = await client.get('/products?sort=price&order=asc&limit=3');
     const data = response.json();
     log.success('Sorting working');
@@ -426,8 +426,8 @@ ${colors.reset}`);
   await delay(300);
 
   try {
-    log.section('20. Mockly API - Delay Simulation');
-    const client = pingpong.create({ baseURL: 'https://api.mockly.codes' });
+    log.section('20. LeMock API - Delay Simulation');
+    const client = pingpong.create({ baseURL: 'https://api.lemock.dev' });
     const start = Date.now();
     const response = await client.get('/products?delay=500&limit=1');
     const elapsed = Date.now() - start;

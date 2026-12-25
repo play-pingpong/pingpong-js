@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - While an encrypted history is locked, new requests aren't added to it. They used to be saved unencrypted
 - Backups and exports no longer contain credentials
 - Needs Chrome 114 or Firefox 128
+- The example collection uses [LeMock](https://www.lemock.dev), because `mockly.codes` is offline. Saved copies are updated
 - **Shared Project Format**: Requests, assertions and collection runs now use the same engine and rules as the [PingPong project format](format/README.md)
   - A mistake in a request, such as an unknown variable, is reported before anything is sent
   - Requests without an `Accept` or `Content-Type` header get the format's defaults

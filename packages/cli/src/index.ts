@@ -1269,8 +1269,8 @@ program
 program.on('--help', () => {
   console.log('');
   console.log('Examples:');
-  console.log('  $ pingpong send GET https://api.mockly.codes/users');
-  console.log('  $ pingpong send POST https://api.mockly.codes/users -H "Content-Type: application/json" -d \'{"name":"John"}\'');
+  console.log('  $ pingpong send GET https://api.lemock.dev/users');
+  console.log('  $ pingpong send POST https://api.lemock.dev/users -H "Content-Type: application/json" -d \'{"name":"John"}\'');
   console.log('  $ pingpong request  # Interactive mode');
   console.log('  $ pingpong history');
   console.log('  $ pingpong config --set defaultTimeout=5000');

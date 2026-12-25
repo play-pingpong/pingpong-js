@@ -16,7 +16,7 @@ async function main() {
 
   // GET request with authentication
   console.log('📝 Getting authenticated user profile...');
-  const response = await client.get('https://api.mockly.codes/users/me', {
+  const response = await client.get('https://api.lemock.dev/users/me', {
     headers: {
       'Authorization': 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9',
       'X-API-Key': 'test-api-key-123',

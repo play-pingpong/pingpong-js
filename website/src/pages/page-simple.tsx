@@ -129,7 +129,7 @@ export default function Home() {
                   <span className="text-accent-purple">$</span>
                   <span className="text-gray-300">pingpong</span>
                   <span className="text-accent-cyan">PUT</span>
-                  <span className="text-primary-300">api.mockly.codes/users</span>
+                  <span className="text-primary-300">api.lemock.dev/users</span>
                 </div>
                 <div className="text-gray-500 pl-4">
                   <div>─ Headers:</div>
@@ -165,7 +165,7 @@ export default function Home() {
                   <span className="text-accent-purple">$</span>
                   <span className="text-gray-300">pingpong</span>
                   <span className="text-accent-emerald">GET</span>
-                  <span className="text-primary-300">api.mockly.codes/users/12</span>
+                  <span className="text-primary-300">api.lemock.dev/users/12</span>
                 </div>
                 <div className="mt-3 pt-3 border-t border-gray-700">
                   <div className="text-accent-emerald flex items-center gap-2">

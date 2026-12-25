@@ -9,20 +9,20 @@ echo ""
 
 # GET request through proxy
 echo "📝 Sending GET request through proxy..."
-pingpong send GET https://api.mockly.codes/users \
+pingpong send GET https://api.lemock.dev/users \
   -x http://localhost:8888 \
   --no-save
 
 echo ""
 echo "📝 Sending POST request through proxy..."
-pingpong send POST https://api.mockly.codes/users \
+pingpong send POST https://api.lemock.dev/users \
   -x http://localhost:3128 \
   -d '{"name":"John","email":"john@example.com"}' \
   --no-save
 
 echo ""
 echo "📝 Sending load test through proxy..."
-pingpong load https://api.mockly.codes/users \
+pingpong load https://api.lemock.dev/users \
   -n 50 \
   -c 5 \
   -x http://proxy.example.com:8080

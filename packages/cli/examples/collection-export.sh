@@ -10,7 +10,7 @@ echo ""
 # Create a collection
 echo "📝 Creating sample collection..."
 pingpong collection:create export-demo \
-  --base-url https://api.mockly.codes
+  --base-url https://api.lemock.dev
 
 pingpong collection:add export-demo "get-users" \
   -m GET \

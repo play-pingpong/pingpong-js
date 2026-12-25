@@ -8,7 +8,7 @@ async function main() {
 
   // Client with custom validation using pingpong.create()
   const client = pingpong.create({
-    baseURL: 'https://api.mockly.codes',
+    baseURL: 'https://api.lemock.dev',
     // Treat 201-299 as success (not just 200-299)
     timeout: 5000
   });

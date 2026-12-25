@@ -9,7 +9,7 @@ echo ""
 
 # POST request with JSON body
 echo "📝 Creating a new user..."
-pingpong send POST https://api.mockly.codes/users \
+pingpong send POST https://api.lemock.dev/users \
   -H "Content-Type: application/json" \
   -d '{
     "name": "John Doe",

@@ -9,7 +9,7 @@ echo ""
 
 # Multiple assertions on single request
 echo "📝 Running advanced assertions..."
-pingpong send POST https://api.mockly.codes/users \
+pingpong send POST https://api.lemock.dev/users \
   -d '{
     "name": "John Doe",
     "email": "john@example.com",
@@ -25,7 +25,7 @@ pingpong send POST https://api.mockly.codes/users \
 
 echo ""
 echo "📝 Testing array responses..."
-pingpong send GET https://api.mockly.codes/users \
+pingpong send GET https://api.lemock.dev/users \
   --assert "status == 200" \
   --assert "time < 2000" \
   --no-save
