@@ -8,7 +8,7 @@ import { isDirty, type RequestTab } from '../hooks/useTabs';
 import { notSentByBrowser } from '../utils/browserHeaders';
 import { fromCurl, toCurl } from '../utils/curl';
 import { Draft, queryFields, toRequest, withQuery } from '../utils/draft';
-import { withInherited } from '../utils/project';
+import { sendingAround, sendingOf, withInherited, withSending, type SendingAround } from '../utils/project';
 import type { Preview } from '../utils/send';
 import { isDialogOpen, keysOf, shortcutOf, type ShortcutId } from '../utils/shortcuts';
 import { Count, Method, messageOf } from './bits';
@@ -20,6 +20,7 @@ import CodeEditor from './CodeEditor';
 import CurlDialog from './CurlDialog';
 import FieldTable from './FieldTable';
 import SaveDialog from './SaveDialog';
+import SendingSettings from './SendingSettings';
 import { Button } from './ui/button';
 import { Checkbox } from './ui/checkbox';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './ui/dropdown-menu';
@@ -188,7 +189,7 @@ export function RequestSections({ tab, preview, isNarrow }: { tab: RequestTab; p
         <AfterResponse tab={tab} onChange={change} />
       </TabsContent>
       <TabsContent value="settings" className={pane}>
-        <RequestSettings settings={draft.settings} onChange={(settings) => change({ settings })} />
+        <RequestSettings settings={draft.settings} around={sendingAround(placeOf(tab.collectionId).collection, tab.requestId)} onChange={(settings) => change({ settings })} />
       </TabsContent>
       <CurlDialog isOpen={isImporting} onClose={() => setIsImporting(false)} onImport={change} />
     </Tabs>
@@ -205,19 +206,14 @@ export const FormRow = ({ label, children }: { label: string; children: React.Re
   </label>
 );
 
-function RequestSettings({ settings, onChange }: { settings: Draft['settings']; onChange: (settings: Draft['settings']) => void }) {
+function RequestSettings({ settings, around, onChange }: { settings: Draft['settings']; around: SendingAround; onChange: (settings: Draft['settings']) => void }) {
   return (
     <div className="grid gap-4">
-      <FormRow label="Timeout in milliseconds, 0 for none">
-        <Input type="number" min={0} step={1000} value={settings.timeout} onChange={(event) => onChange({ ...settings, timeout: Math.max(0, event.target.valueAsNumber || 0) })} />
-      </FormRow>
+      <SendingSettings value={sendingOf(settings)} around={around} onChange={(sending) => onChange(withSending(settings, sending))} />
       <FormRow label="User-Agent">
         <Input className="font-mono" value={settings.userAgent} onChange={(event) => onChange({ ...settings, userAgent: event.target.value })} />
       </FormRow>
       <UserAgentNote />
-      <label className="flex items-center gap-2">
-        <Checkbox checked={settings.followRedirects} onCheckedChange={(followRedirects) => onChange({ ...settings, followRedirects })} /> Follow redirects
-      </label>
       <label className="flex items-center gap-2">
         <Checkbox checked={settings.autoSaveHistory} onCheckedChange={(autoSaveHistory) => onChange({ ...settings, autoSaveHistory })} /> Save to history
       </label>

@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { ArrowUpRight, Clock, Code, ExternalLink, Folder, Settings } from 'lucide-react';
+import { ArrowUpRight, Clock, Code, ExternalLink, Folder, Search, Settings } from 'lucide-react';
 import toast, { Toaster } from 'react-hot-toast';
 import { cn } from 'cn';
 import icon from '../assets/icons/icon.svg';
+import { Keys } from '../components/bits';
 import CollectionView from '../components/CollectionView';
 import CommandPalette from '../components/CommandPalette';
 import CompareView from '../components/CompareView';
@@ -28,7 +29,7 @@ import { PassphraseProvider } from '../contexts/PassphraseContext';
 import { ThemeProvider } from '../contexts/ThemeContext';
 import { isBlank, type ScreenTab, type Tab } from '../hooks/useTabs';
 import platformAPI from '../utils/platformAPI';
-import { isDialogOpen, shortcutOf } from '../utils/shortcuts';
+import { isDialogOpen, keysOf, shortcutOf } from '../utils/shortcuts';
 
 // The side panel is this narrow, and so is a small window
 const narrow = window.matchMedia('(max-width: 719px)');
@@ -89,6 +90,9 @@ function Workbench() {
         <h1 className="mr-1 ml-1.5 text-lg font-semibold">PingPong</h1>
         {!isNarrow && <><Divider /><WorkspaceSwitcher /></>}
         <span className="ml-auto" />
+        {isNarrow
+          ? <Button variant="ghost" size="icon" title={`Search everything (${keysOf('palette')})`} aria-label="Search everything" onClick={() => setIsSearching(true)}><Search className="size-5" /></Button>
+          : <Button variant="outline" className="mr-2 font-normal text-muted-foreground" aria-label="Search everything" onClick={() => setIsSearching(true)}><Search /> Search <Keys>{keysOf('palette')}</Keys></Button>}
         {!isNarrow && <><EnvironmentSwitcher onManage={() => show({ kind: 'environments' })} /><Divider /></>}
         {isNarrow && <Button variant="ghost" size="icon" title="Open in a tab" aria-label="Open in a tab" onClick={() => openInBrowserTab(activeTab)}><ExternalLink className="size-5" /></Button>}
         <Button variant="ghost" size="icon" title="Settings" aria-label="Settings" onClick={() => show({ kind: 'settings' })}><Settings className="size-5" /></Button>

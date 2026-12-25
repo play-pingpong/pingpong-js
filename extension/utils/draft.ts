@@ -1,6 +1,6 @@
 import type { AssertionResult, ProjectAction, ProjectAssertion, ProjectOAuth2, ProjectPart } from '@pingpong-js/core';
 import { toProjectAssertion } from './assertions';
-import { DEFAULT_SETTINGS, contentTypeOf, encodeForm, queryPairs, withFileParts } from './project';
+import { DEFAULT_SETTINGS, contentTypeOf, encodeForm, queryPairs, settingsOf, withFileParts } from './project';
 
 /** A request as it is saved and sent. Entries that are switched off are kept apart, so they are never sent. */
 export interface RequestData {
@@ -15,7 +15,11 @@ export interface RequestData {
   graphql?: { query: string; variables: string };
   /** Values to save from the response */
   actions?: ProjectAction[];
-  requestSettings?: { userAgent: string; followRedirects: boolean; httpVersion: '1.1' | '2'; timeout: number; autoSaveHistory: boolean };
+  requestSettings?: {
+    userAgent: string; followRedirects: boolean; httpVersion: '1.1' | '2'; timeout: number; autoSaveHistory: boolean;
+    /** Those that the request sets itself although they have the value of the default. The others come from its folder or collection. */
+    own?: ('timeout' | 'followRedirects')[];
+  };
   assertions?: ProjectAssertion[];
   disabledParams?: Pair[];
   disabledHeaders?: Pair[];
@@ -154,7 +158,7 @@ export function toDraft(saved: any): Draft {
     graphql: request.graphql ?? { query: '', variables: '' },
     assertions: (request.assertions ?? []).map(toProjectAssertion),
     actions: request.actions,
-    settings: { ...DEFAULT_SETTINGS, ...request.requestSettings },
+    settings: settingsOf(request),
   };
 }
 
@@ -172,7 +176,7 @@ export function toRequest({ method, url, params, headers, auth, bodyType, body, 
     assertions,
     // One without a name yet is still being typed
     actions: actions.filter(({ variable }) => variable.name),
-    requestSettings: settings,
+    requestSettings: { ...settings, own: settings.own ?? [] },
     disabledParams: offIn(params),
     disabledHeaders: offIn(headers),
     disabledForm: offIn(form),
@@ -198,6 +202,13 @@ export function withBodyType(draft: Draft, bodyType: BodyType): Draft {
     ...(bodyType === 'form' && !draft.form.length && { form: draft.parts.filter(({ type }) => type === 'text').map(({ name, value, enabled }) => ({ name, value, enabled })) }),
     ...(bodyType === 'graphql' && draft.method === 'GET' && { method: 'POST' }),
   };
+}
+
+/** The same request, however its parts are ordered. A browser can store them in another order. */
+export function hasSameContent(a: RequestData, b: RequestData): boolean {
+  const text = (data: RequestData) => JSON.stringify(toRequest(toDraft(data)), (_key, value) =>
+    value && typeof value === 'object' && !Array.isArray(value) ? Object.fromEntries(Object.entries(value).sort(([one], [other]) => (one < other ? -1 : 1))) : value);
+  return a.method === b.method && a.url === b.url && text(a) === text(b);
 }
 
 export const isSameDraft = (a: Draft, b: Draft): boolean => JSON.stringify(toRequest(a)) === JSON.stringify(toRequest(b));

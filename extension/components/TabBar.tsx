@@ -7,7 +7,9 @@ import { isDirty, tabName, type RequestTab, type Tab } from '../hooks/useTabs';
 import { changesIn } from '../utils/changes';
 import { Method, messageOf } from './bits';
 import { askToSave } from './Dialogs';
-import { allFolders } from '../utils/project';
+import { hasSameContent, isSameDraft, newDraft, toDraft, toRequest } from '../utils/draft';
+import { allFolders, allRequests } from '../utils/project';
+import SaveDialog from './SaveDialog';
 import { Button } from './ui/button';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from './ui/context-menu';
 
@@ -20,19 +22,35 @@ const SCREENS = {
   past: { icon: Clock, title: 'History' },
 };
 
-/** Closes tabs, after asking when changes would be lost */
-export function useCloseTabs() {
-  const { closeTabs, saveTab } = useApp();
-  return async (tabs: Tab[]) => {
+/** Closes tabs, after asking when something would be lost. The dialog has to be on the page. */
+function useCloseTabs() {
+  const { closeTabs, saveTab, history, collections } = useApp();
+  const [asking, setAsking] = useState<{ tab: RequestTab; answer: (isSaved: boolean) => void } | null>(null);
+  /** Something was typed that is in no collection and not in the history either, where one that was sent can be opened again */
+  const isOnlyHere = (tab: Tab): tab is RequestTab => {
+    if (tab.kind !== 'request' || tab.saved || isSameDraft(tab.draft, newDraft(tab.draft.settings))) return false;
+    const request = toRequest(tab.draft);
+    return !history.some((item) => hasSameContent(item.request, request))
+      && !collections.some((collection) => allRequests(collection).some((other) => other.url === request.url && hasSameContent(toRequest(toDraft(other)), request)));
+  };
+  /** Asks where to save a request, and does it */
+  const askPlace = (tab: RequestTab) => new Promise<boolean>((answer) => setAsking({ tab, answer }));
+
+  const close = async (tabs: Tab[]) => {
     const dirty = tabs.filter((tab): tab is RequestTab => isDirty(tab));
-    if (dirty.length) {
-      const isOne = dirty.length === 1;
+    const unsaved = tabs.filter(isOnlyHere);
+    const count = dirty.length + unsaved.length;
+    if (count) {
       const choice = await askToSave({
-        title: `Save ${isOne ? tabName(dirty[0]) : `${dirty.length} requests`} before closing?`, action: isOne ? 'Save and close' : 'Save all and close', content: <Unsaved tabs={dirty} />,
+        title: count > 1 ? `Save ${count} requests before closing?` : dirty.length ? `Save ${tabName(dirty[0])} before closing?` : 'Save this request before closing?',
+        action: count > 1 ? 'Save all and close' : dirty.length ? 'Save and close' : 'Choose where to save', content: <Unsaved tabs={[...dirty, ...unsaved]} />,
       });
       if (!choice) return;
       try {
-        if (choice === 'save') for (const tab of dirty) await saveTab(tab);
+        if (choice === 'save') {
+          for (const tab of dirty) await saveTab(tab);
+          for (const tab of unsaved) if (!(await askPlace(tab))) return;
+        }
       } catch (error) {
         toast.error(messageOf(error));
         return;
@@ -40,6 +58,13 @@ export function useCloseTabs() {
     }
     closeTabs(tabs.map(({ id }) => id));
   };
+  const dialog = asking && (
+    <SaveDialog
+      key={asking.tab.id} tab={asking.tab} isOpen onClose={() => { setAsking(null); asking.answer(false); }}
+      onSave={async (target) => { await saveTab(asking.tab, target); asking.answer(true); }}
+    />
+  );
+  return { close, dialog };
 }
 
 /** What would be lost, next to what is saved */
@@ -48,7 +73,15 @@ function Unsaved({ tabs }: { tabs: RequestTab[] }) {
   return (
     <div className="grid gap-5">
       {tabs.map((tab) => {
-        const changes = changesIn(tab.saved!, { name: tabName(tab), draft: tab.draft });
+        if (!tab.saved) {
+          return (
+            <section key={tab.id} className="grid gap-1.5">
+              <p className="rounded-md border bg-card px-3 py-2 font-mono text-[13px] break-all"><Method method={tab.draft.method} className="text-[13px]" /> {tab.draft.url || 'No address yet'}</p>
+              <p className="text-muted-foreground">It is in no collection, and not in the history as it is now.</p>
+            </section>
+          );
+        }
+        const changes = changesIn(tab.saved, { name: tabName(tab), draft: tab.draft });
         return (
           <section key={tab.id} className="grid gap-2">
             {tabs.length > 1 && <h3 className="flex gap-2 font-medium"><Method method={tab.draft.method} className="leading-5" /> {tab.saved!.name}</h3>}
@@ -71,7 +104,7 @@ const short = (text?: string): string => (!text ? 'None' : text.length > 120 ? `
 
 export default function TabBar() {
   const { tabs, activeTab, collections, selectTab, moveTab, openRequest } = useApp();
-  const close = useCloseTabs();
+  const { close, dialog } = useCloseTabs();
   const [dragged, setDragged] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -98,6 +131,7 @@ export default function TabBar() {
 
   return (
     <div className="flex h-11 shrink-0 items-end gap-1 border-b px-2">
+      {dialog}
       <div ref={listRef} role="tablist" aria-label="Open tabs" className="flex h-9 min-w-0 gap-1 overflow-x-auto [scrollbar-width:none]">
         {tabs.map((tab, index) => {
           const isActive = tab === activeTab;

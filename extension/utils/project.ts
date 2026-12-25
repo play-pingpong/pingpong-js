@@ -1,5 +1,5 @@
 import { FormatError, readProject, updateFile } from '@pingpong-js/core';
-import type { Collection, ProjectAction, ProjectAuth, ProjectDefaults, ProjectField, ProjectFolder, ProjectPart, ProjectRequest, ProjectVariable } from '@pingpong-js/core';
+import type { Collection, ProjectAction, ProjectAuth, ProjectDefaults, ProjectField, ProjectFolder, ProjectPart, ProjectRequest, ProjectSettings, ProjectVariable } from '@pingpong-js/core';
 import type { Environment } from '../hooks/useEnvironments';
 import type { Auth, RequestData } from './draft';
 import { SIZE, bodyExpression, toProjectAssertion } from './assertions';
@@ -15,6 +15,20 @@ export const DEFAULT_SETTINGS: NonNullable<RequestData['requestSettings']> = {
   timeout: 30000,
   autoSaveHistory: true,
 };
+
+/** What a request, folder or collection says about sending. What it doesn't say comes from what it is in. */
+export interface Sending { timeout?: number; followRedirects?: boolean }
+const SENDING = ['timeout', 'followRedirects'] as const;
+const readSending = ({ timeout, followRedirects }: ProjectSettings = {}): Sending => ({ ...(typeof timeout === 'number' && { timeout }), ...(typeof followRedirects === 'boolean' && { followRedirects }) });
+
+export function sendingOf(settings: NonNullable<RequestData['requestSettings']>): Sending {
+  const isOwn = (key: (typeof SENDING)[number]) => settings[key] !== DEFAULT_SETTINGS[key] || !!settings.own?.includes(key);
+  return { ...(isOwn('timeout') && { timeout: settings.timeout }), ...(isOwn('followRedirects') && { followRedirects: settings.followRedirects }) };
+}
+export const withSending = (settings: NonNullable<RequestData['requestSettings']>, { timeout, followRedirects }: Sending): NonNullable<RequestData['requestSettings']> => ({
+  ...settings, timeout: timeout ?? DEFAULT_SETTINGS.timeout, followRedirects: followRedirects ?? DEFAULT_SETTINGS.followRedirects,
+  own: SENDING.filter((key) => (key === 'timeout' ? timeout : followRedirects) === DEFAULT_SETTINGS[key]),
+});
 
 type Change = Parameters<typeof updateFile>[1][number];
 type Variable = Environment['variables'][number];
@@ -154,7 +168,7 @@ function variableChange(path: string[], variables: Variable[], source: ProjectVa
 export const VALID_NAME = /^[\w.-]+$/;
 
 /** What a collection or folder gives to every request in it. A folder without auth leaves it to what is around it. */
-export interface Defaults { auth: Auth; headers: ProjectField[]; variables: Variable[] }
+export interface Defaults { auth: Auth; headers: ProjectField[]; variables: Variable[]; settings: Sending }
 
 const ROOT = 'opencollection.yml';
 const read = new WeakMap<object, ProjectDefaults>();
@@ -169,23 +183,37 @@ function defaultsInFile({ file }: any): ProjectDefaults {
 }
 /** What was changed here is in the item itself, and comes before what its file says */
 export function defaultsOf(node: any): Defaults {
-  const { auth, headers, variables } = defaultsInFile(node);
+  const { auth, headers, variables, settings } = defaultsInFile(node);
   const written = auth === 'inherit' ? { type: 'inherit' } : auth;
   return {
     auth: node.defaults?.auth ?? written ?? { type: 'none' },
     headers: node.defaults?.headers ?? headers ?? [],
     variables: node.variables ?? readVariables(variables),
+    settings: node.defaults?.settings ?? readSending(settings?.http),
+  };
+}
+
+export type SendingAround = { timeout: { value: number; from?: string }; followRedirects: { value: boolean; from?: string } };
+/** What a request or folder gets when it doesn't say it itself, and from where. The closest one wins. */
+export function sendingAround(collection?: any, id?: string): SendingAround {
+  const nodes = collection ? parentsOf(collection, id).map((node) => ({ from: node.name as string, ...defaultsOf(node).settings })) : [];
+  const [wait, follow] = [nodes.find(({ timeout }) => timeout !== undefined), nodes.find(({ followRedirects }) => followRedirects !== undefined)];
+  return {
+    timeout: wait ? { value: wait.timeout!, from: wait.from } : { value: DEFAULT_SETTINGS.timeout },
+    followRedirects: follow ? { value: follow.followRedirects!, from: follow.from } : { value: DEFAULT_SETTINGS.followRedirects },
   };
 }
 function defaultChanges(node: any, source: ProjectDefaults = {}): Change[] {
-  const { auth, headers } = node.defaults ?? {};
+  const { auth, headers, settings } = node.defaults ?? {};
   const next = auth && toAuth(auth);
+  const written = readSending(source.settings?.http);
   const named = (headers ?? []).filter(({ name }: ProjectField) => name.trim());
   const isKnown = (key: string) => VALID_NAME.test(key) || !!source.variables?.some(({ name }) => name === key);
   return [
     // Nothing set means the same as inheriting, so that isn't written
     ...(!auth || same(next, source.auth) || (next === 'inherit' && !source.auth) ? [] : [[['request', 'auth'], next === 'inherit' ? undefined : next] as Change]),
     ...(!headers || same(named, source.headers ?? []) ? [] : [[['request', 'headers'], named.length ? named : undefined] as Change]),
+    ...(settings ? SENDING.filter((key) => settings[key] !== written[key]).map((key): Change => [['request', 'settings', 'http', key], settings[key]]) : []),
     ...(node.variables ? variableChange(['request', 'variables'], node.variables.filter(({ key }: Variable) => isKnown(key)), source.variables) : []),
   ];
 }
@@ -231,13 +259,16 @@ function readRequest(path: string, { info, http: plain, graphql, runtime, settin
     auth: (http.auth === 'inherit' ? { type: 'inherit' } : http.auth ?? { type: 'none' }) as RequestData['auth'],
     assertions: runtime?.assertions ?? [],
     actions: runtime?.actions ?? [],
-    // shortcut: a timeout or redirect setting inherited from a folder shows as the default here but still applies; show it once folder settings can be edited
-    requestSettings: {
-      ...DEFAULT_SETTINGS,
-      ...(typeof settings?.timeout === 'number' && { timeout: settings.timeout }),
-      ...(typeof settings?.followRedirects === 'boolean' && { followRedirects: settings.followRedirects }),
-    },
+    requestSettings: withSending(DEFAULT_SETTINGS, readSending(settings)),
   };
+}
+
+/** The settings of a request. Older versions didn't say which ones are its own, so its file does. */
+export function settingsOf(request: any): NonNullable<RequestData['requestSettings']> {
+  const settings = { ...DEFAULT_SETTINGS, ...request.requestSettings };
+  if (settings.own) return settings;
+  const inFile = readSending((request.file?.text && readOne(request.file)?.settings) || {});
+  return { ...settings, own: SENDING.filter((key) => settings[key] === DEFAULT_SETTINGS[key] && inFile[key] === settings[key]) };
 }
 
 /** Adds what requests didn't have yet when an older version saved them: values to save, and forms with files */
@@ -284,7 +315,8 @@ function requestChanges(saved: any, path: string, source: ProjectRequest | undef
   const at = request.graphql ? 'graphql' : 'http';
   const details = source?.[at];
   const before = readRequest(path, source ?? ({ http: {} } as ProjectRequest));
-  const settings = { ...DEFAULT_SETTINGS, ...request.requestSettings };
+  const settings = settingsOf(request);
+  const [sending, sendingBefore] = [sendingOf(settings), sendingOf(before.requestSettings)];
   const headers: Record<string, string> = Object.fromEntries(
     Object.entries(request.headers ?? {}).map(([name, value]) => [name, String(Array.isArray(value) ? value[0] : value)])
   );
@@ -343,8 +375,7 @@ function requestChanges(saved: any, path: string, source: ProjectRequest | undef
   change(!same(toAuth(request.auth), toAuth(before.auth)), [at, 'auth'], toAuth(request.auth));
   change(!same(assertions, before.assertions), ['runtime', 'assertions'], assertions.length ? assertions : undefined);
   change(!same(request.actions, before.actions), ['runtime', 'actions'], request.actions.length ? request.actions : undefined);
-  change(settings.timeout !== before.requestSettings.timeout, ['settings', 'timeout'], settings.timeout);
-  change(settings.followRedirects !== before.requestSettings.followRedirects, ['settings', 'followRedirects'], settings.followRedirects);
+  for (const key of SENDING) change(sending[key] !== sendingBefore[key], ['settings', key], sending[key]);
   return changes;
 }
 
@@ -366,10 +397,11 @@ function withoutTyped(item: any): any {
   const inFile = defaultsInFile(item);
   const { auth, headers } = withoutCredentials(item.defaults);
   const defaults = {
+    ...item.defaults,
     ...(auth && { auth: same(toAuth(item.defaults.auth), inFile.auth) ? item.defaults.auth : auth }),
     ...(headers && { headers: headers.map((header: ProjectField, i: number) => (inFile.headers?.some((own) => same(own, item.defaults.headers[i])) ? item.defaults.headers[i] : header)) }),
   };
-  return same(defaults, { auth: item.defaults.auth, headers: item.defaults.headers }) ? item : { ...item, defaults };
+  return same(defaults, item.defaults) ? item : { ...item, defaults };
 }
 
 /**

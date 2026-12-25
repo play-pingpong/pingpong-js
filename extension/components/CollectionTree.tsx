@@ -7,7 +7,7 @@ import { useApp } from '../contexts/AppContext';
 import { useStored } from '../hooks/useStored';
 import { toCurl } from '../utils/curl';
 import { newDraft, toDraft, toRequest } from '../utils/draft';
-import { addItem, allFolders, allRequests, changeItems, copyItem, defaultsOf, foldersIn, isFolder, moveItem, parentsOf, requestsIn, withInherited } from '../utils/project';
+import { addItem, allFolders, allRequests, changeItems, copyItem, defaultsOf, foldersIn, isFolder, moveItem, parentsOf, requestsIn, sendingOf, withInherited, withSending } from '../utils/project';
 import { Method } from './bits';
 import { askText, confirm } from './Dialogs';
 import RowMenu, { type RowAction } from './RowMenu';
@@ -114,11 +114,14 @@ export default function CollectionTree({ search, onOpen }: { search: string; onO
   const addRequest = async (collection: any, parentId: string) => {
     const name = await askText({ title: 'New request', label: 'Name', action: 'Create' });
     if (!name) return;
-    // In a collection with auth, a new request uses that
+    // What the collection or its folder sets comes before what new requests start with
     const whole = collections.find(({ id }) => id === collection.id)!;
     const isIn = [...allFolders(whole).filter(({ id }) => id === parentId), ...parentsOf(whole, parentId)];
     const hasAuth = isIn.some((node) => !['none', 'inherit'].includes(defaultsOf(node).auth.type));
-    const draft = { ...newDraft(requestDefaults), ...(hasAuth && { auth: { type: 'inherit' as const } }) };
+    const { timeout, followRedirects } = sendingOf(requestDefaults);
+    const isSet = (key: 'timeout' | 'followRedirects') => isIn.some((node) => defaultsOf(node).settings[key] !== undefined);
+    const settings = withSending(requestDefaults, { ...(!isSet('timeout') && { timeout }), ...(!isSet('followRedirects') && { followRedirects }) });
+    const draft = { ...newDraft(settings), ...(hasAuth && { auth: { type: 'inherit' as const } }) };
     const request = { id: uuidv4(), type: 'request', name, ...toRequest(draft), createdAt: Date.now(), updatedAt: Date.now() };
     await edit(collection.id, (current) => addItem(current, parentId, request));
     setOpen(parentId, true);
