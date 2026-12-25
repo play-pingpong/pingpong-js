@@ -83,14 +83,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Preview images, and see what changed since the last response to the same request
 - The line of a JSON body that a server complains about is marked, with its message
 - See the address with its variables filled in, and where inherited auth comes from
-- **Collection and Folder Settings**: Set auth, headers, variables and checks once for every request in a collection or a folder, and see which requests use the auth. The overview has the last run, and the values the requests need with a way to fill in what is missing
+- **Collection and Folder Settings**: Set auth, headers, variables, checks, the timeout and redirects once for every request in a collection or a folder, and see which requests use the auth. The overview has the last run, and the values the requests need with a way to fill in what is missing
 - **Suite Editor**: Make test suites, and choose their requests, order, environment, and what happens when a request fails
 - **Environments Side by Side**: Compare and edit the values of all environments in one table, which marks what isn't set
 - **Import**: See what is in a file before it comes in, and update a collection from a newer file without losing ids, secret values or credentials you typed
 - **Export**: Choose the format and the environments, and see what stays on your device. Tokens and passwords you typed can become secret variables with one click
 - **First Start**: Send a request right away, bring your collections, or look at an example
-- **Search Everything**: Find requests, history, variables and commands with `Cmd/Ctrl+Shift+P`, and send a request from there. Type `>` for commands only
-- **Closing a Tab** shows what would be lost, next to what is saved, and can save it. Credentials are hidden
+- **Search Everything**: Find requests, history, variables and commands with the search button or `Cmd/Ctrl+Shift+P` (`Cmd/Ctrl+J` in Firefox), and send a request from there. Type `>` for commands only
+- **Closing a Tab** shows what would be lost, next to what is saved, and can save it. Credentials are hidden. A request that was never saved also asks, unless it is in the history
 - **Storage Meter**: See how full the browser's storage is, and what takes it
 - Choose the text size of the editors
 - The environment menu shows the address of each environment

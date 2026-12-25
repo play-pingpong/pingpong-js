@@ -18,7 +18,7 @@ A powerful, fast, and beautiful API testing tool available as a browser extensio
 - **Full page**: "Open in workspace" continues with the same request in a tab, with collections, request and response next to each other
 - **Light and dark theme**: Follows your system, or choose one in Settings
 - **Keyboard**: Send with `Cmd/Ctrl+Enter`, save with `Cmd/Ctrl+S`. Settings lists all shortcuts
-- **Search**: Find requests, history, variables and commands with `Cmd/Ctrl+Shift+P`
+- **Search**: Find requests, history, variables and commands with the button at the top or `Cmd/Ctrl+Shift+P`, in Firefox `Cmd/Ctrl+J`
 
 ### Requests
 - **HTTP methods**: GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS
@@ -148,7 +148,7 @@ curl -X POST https://api.lemock.dev/users \
 1. Open **Collections** and choose **New collection**
 2. Send a request and save it to the collection with `Cmd/Ctrl+S`
 3. Use the **...** menu of the collection to add folders or to **Run** it
-4. Choose **Collection settings** or **Folder settings** there for auth, headers, variables and checks that all its requests share, and for test suites
+4. Choose **Collection settings** or **Folder settings** there for auth, headers, variables, checks and the timeout that all its requests share, and for test suites
 
 ### Sharing a Project
 

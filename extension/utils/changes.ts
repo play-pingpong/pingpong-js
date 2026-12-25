@@ -3,6 +3,7 @@ import { partRows, queryFields, toRequest } from './draft';
 import { isCredentialHeader } from './backup';
 import { titleOf } from './checks';
 import { compareLines } from './compare';
+import { DEFAULT_SETTINGS, sendingOf } from './project';
 
 // Says what is different between a request as it is saved and as it is in a tab
 
@@ -51,8 +52,9 @@ export function changesIn(saved: Version, now: Version): Change[] {
     ...checks(b).filter((check) => !checks(a).includes(check)).map((after): Change => ({ what: 'Check', after })),
   ];
   const [authA, authB] = [AUTH[a.auth.type], AUTH[b.auth.type]];
-  const seconds = (data: RequestData) => `${(data.requestSettings?.timeout ?? 0) / 1000} seconds`;
-  const yes = (value?: boolean) => (value ? 'Yes' : 'No');
+  const [sendingA, sendingB] = [a, b].map((data) => sendingOf(data.requestSettings ?? DEFAULT_SETTINGS));
+  const seconds = (timeout?: number) => (timeout === undefined ? 'Not set' : `${timeout / 1000} seconds`);
+  const yes = (value?: boolean) => (value === undefined ? 'Not set' : value ? 'Yes' : 'No');
   return [
     ...inOne('Name', saved.name, now.name),
     ...inOne('Method', a.method, b.method),
@@ -67,9 +69,9 @@ export function changesIn(saved: Version, now: Version): Change[] {
     ...inText('Query variables', a.graphql?.variables, b.graphql?.variables),
     ...checkRows,
     ...inList('Saved value', values(a), values(b)),
-    ...inOne('Timeout', seconds(a), seconds(b)),
+    ...inOne('Timeout', seconds(sendingA.timeout), seconds(sendingB.timeout)),
     ...inOne('User-Agent', a.requestSettings?.userAgent, b.requestSettings?.userAgent),
-    ...inOne('Follow redirects', yes(a.requestSettings?.followRedirects), yes(b.requestSettings?.followRedirects)),
+    ...inOne('Follow redirects', yes(sendingA.followRedirects), yes(sendingB.followRedirects)),
     ...inOne('Save to history', yes(a.requestSettings?.autoSaveHistory), yes(b.requestSettings?.autoSaveHistory)),
   ];
 }

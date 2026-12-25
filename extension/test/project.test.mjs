@@ -813,7 +813,7 @@ test('settings of folders and collections are written to their files, without cr
   const read = project.filesToCollection(files, () => String(Math.random()));
   assert.deepEqual(project.collectionToFiles(read.collection).files, files);
   const [outer, inner] = project.allFolders(read.collection).map(project.defaultsOf);
-  assert.deepEqual(project.defaultsOf(read.collection), { auth: { type: 'bearer', token: '' }, headers: [{ name: 'X-All', value: '1' }], variables: [{ key: 'host', value: base, enabled: true }] });
+  assert.deepEqual(project.defaultsOf(read.collection), { auth: { type: 'bearer', token: '' }, headers: [{ name: 'X-All', value: '1' }], variables: [{ key: 'host', value: base, enabled: true }], settings: {} });
   assert.deepEqual([outer.auth, outer.variables], [{ type: 'none' }, [{ key: 'pin', value: '', enabled: true, isSecret: true }, { key: 'kind', value: 'outer', enabled: true }]]);
   assert.deepEqual([inner.auth.type, inner.headers], ['apikey', [{ name: 'X-All', value: '2' }, { name: 'X-Off', value: '3', disabled: true }]]);
 
@@ -962,7 +962,7 @@ test('changes that would be lost are listed, without tokens', () => {
   assert.deepEqual(list.map(({ what, before, after }) => [what, before, after]), [
     ['Name', 'Create order', 'Change order'], ['Method', 'POST', 'PUT'], ['Address', '{{host}}/orders', '{{host}}/orders/1'], ['Parameter', 'a: 2', 'a: 3'], ['Parameter', undefined, 'b: 4'],
     ['Auth', 'No auth', 'Bearer token'], ['Header', `Authorization: ${'\u2022'.repeat(8)}`, 'Authorization: another value'], ['Header', undefined, 'X-Trace: on'], ['Body, line 3', '"qty": 1', '"qty": 0'],
-    ['Check', 'Status is 201', undefined], ['Check', undefined, 'Status is 200'], ['Saved value', undefined, 'id: res.body.id'], ['Timeout', '30 seconds', '5 seconds'], ['Follow redirects', 'Yes', 'No'],
+    ['Check', 'Status is 201', undefined], ['Check', undefined, 'Status is 200'], ['Saved value', undefined, 'id: res.body.id'], ['Timeout', 'Not set', '5 seconds'], ['Follow redirects', 'Not set', 'No'],
   ]);
   assert.doesNotMatch(JSON.stringify(list), /typed-/);
   // The same type of auth with other values says no more than that
@@ -986,4 +986,62 @@ test('the search marks what it found, and knows every variable', () => {
 test('storage is measured by what takes it', () => {
   const kept = { history: 'aaaa', collections: 'bb', openTabs: 'c', 'handoff_1': 'c', environments: 'd', themeMode: 'e' };
   assert.deepEqual(storageUse.useOf(kept, (key) => kept[key].length, 100), { total: 100, used: 10, parts: [{ name: 'History', size: 4 }, { name: 'Collections', size: 2 }, { name: 'Open tabs', size: 2 }, { name: 'Everything else', size: 2 }] });
+});
+
+test('a request waits as long as its folder says, unless it says so itself', async () => {
+  const collection = madeHere();
+  const [, orders] = collection.requests;
+  const [one, refunds] = orders.requests;
+  collection.defaults.settings = { timeout: 9000, followRedirects: false };
+  orders.defaults = { settings: { timeout: 5000 } };
+  const sent = async (all = collection) => Object.fromEntries(await Promise.all(project.allRequests(all).map(async (request) => {
+    const { outgoing } = await new runner.CollectionRunner(stored(all)).prepare(request);
+    return [request.name, [outgoing.timeout, outgoing.followRedirects]];
+  })));
+  assert.deepEqual(await sent(), { 'Sign in': [9000, false], One: [5000, false], Two: [5000, false] });
+  assert.deepEqual(project.sendingAround(collection, 'two'), { timeout: { value: 5000, from: 'Orders' }, followRedirects: { value: false, from: 'Store' } });
+  assert.deepEqual(project.sendingAround(undefined), { timeout: { value: 30000 }, followRedirects: { value: true } });
+
+  // The value of the default counts too, once a request sets it itself
+  one.requestSettings = project.withSending(project.DEFAULT_SETTINGS, { timeout: 30000, followRedirects: true });
+  refunds.requests[0].requestSettings = project.withSending(project.DEFAULT_SETTINGS, { timeout: 0 });
+  assert.deepEqual(await sent(), { 'Sign in': [9000, false], One: [30000, true], Two: [0, false] });
+  const { files } = project.collectionToFiles(project.withoutTypedCredentials(collection).collection);
+  assert.match(files['orders/one.yml'], /settings:\n +timeout: 30000\n +followRedirects: true/);
+  assert.match(files['opencollection.yml'], /settings:\n +http:\n +timeout: 9000\n +followRedirects: false/);
+  assert.doesNotMatch(files['sign-in.yml'], /settings/);
+  const read = project.filesToCollection(files, () => String(Math.random())).collection;
+  assert.deepEqual(project.collectionToFiles(read).files, files);
+  // Secret values aren't in a file
+  const [folder] = project.allFolders(read);
+  folder.variables = project.defaultsOf(folder).variables.map((variable) => (variable.isSecret ? { ...variable, value: 'pw-1' } : variable));
+  assert.deepEqual(await sent(read), await sent());
+
+  // Taking one back leaves it to what is around the request again
+  const own = findRequest(read, 'One');
+  own.requestSettings = project.withSending(project.settingsOf(own), { followRedirects: true });
+  assert.doesNotMatch(project.collectionToFiles(read).files['orders/one.yml'], /timeout/);
+  read.defaults = { settings: { followRedirects: false } };
+  assert.doesNotMatch(project.collectionToFiles(read).files['opencollection.yml'], /timeout/);
+});
+
+test('a project saved by an older version keeps the settings in its files', () => {
+  const file = (settings) => `info:\n  name: Old\n  type: http\nhttp:\n  method: GET\n  url: https://a.test\nsettings:\n${settings}`;
+  const files = { 'opencollection.yml': 'opencollection: "1.0.0"\ninfo:\n  name: Old\n', 'a.yml': file('  timeout: 30000\n  followRedirects: true\n'), 'b.yml': file('  timeout: 0\n  encodeUrl: true\n') };
+  const { collection } = project.filesToCollection(files, () => String(Math.random()));
+  // They didn't say which settings are a request's own
+  for (const request of collection.requests) delete request.requestSettings.own;
+  assert.deepEqual(project.collectionToFiles(stored(collection)).files, files);
+  assert.deepEqual(draft.toDraft(collection.requests[0]).settings.own, ['timeout', 'followRedirects']);
+  const [first] = collection.requests;
+  Object.assign(first, stored(draft.toRequest(draft.toDraft(first))));
+  assert.deepEqual(project.collectionToFiles(collection).files, files);
+});
+
+test('a request is recognized in the history however it was stored', () => {
+  const request = draft.toRequest(draft.toDraft({ method: 'POST', url: 'https://a.test?a=1', headers: { 'X-B': '1', Accept: 'x' }, auth: { type: 'basic', username: 'a', password: 'b' }, body: '{"a":1}' }));
+  const sorted = (value) => (value && typeof value === 'object' && !Array.isArray(value) ? Object.fromEntries(Object.entries(value).sort().map(([key, item]) => [key, sorted(item)])) : value);
+  const { own: _own, ...older } = request.requestSettings;
+  assert.ok(draft.hasSameContent(stored(sorted({ ...request, requestSettings: older })), request));
+  for (const change of [{ body: '{"a":2}' }, { url: 'https://a.test?a=2' }, { headers: { Accept: 'x' } }, { method: 'PUT' }]) assert.ok(!draft.hasSameContent({ ...request, ...change }, request));
 });

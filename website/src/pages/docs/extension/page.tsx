@@ -267,7 +267,7 @@ X-API-Key: your-api-key`}</code>
               Create a new collection and add requests to it.
             </p>
             <p className="text-gray-300 mb-4">
-              The menu of a collection or folder has its settings. Auth, headers, variables and checks that you set there
+              The menu of a collection or folder has its settings. Auth, headers, variables, checks and the timeout that you set there
               apply to every request in it. A collection also has test suites: some of its requests, in an order of their own.
             </p>
           </div>
@@ -473,7 +473,7 @@ $.user.email          // User email`}</code>
             <div>
               <h3 className="text-lg font-semibold text-white mb-3">Everywhere</h3>
               <ul className="space-y-2 text-gray-300 text-sm">
-                <li><kbd className="bg-gray-900 px-2 py-1 rounded">Cmd/Ctrl + Shift + P</kbd> - Search requests, history, variables and commands</li>
+                <li><kbd className="bg-gray-900 px-2 py-1 rounded">Cmd/Ctrl + Shift + P</kbd> - Search requests, history, variables and commands (Cmd/Ctrl + J in Firefox)</li>
                 <li><kbd className="bg-gray-900 px-2 py-1 rounded">Cmd/Ctrl + E</kbd> - Open environments</li>
                 <li><kbd className="bg-gray-900 px-2 py-1 rounded">Cmd/Ctrl + Shift + S</kbd> - Open settings</li>
               </ul>

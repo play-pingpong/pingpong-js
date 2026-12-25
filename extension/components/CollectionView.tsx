@@ -11,7 +11,7 @@ import type { ScreenTab } from '../hooks/useTabs';
 import { toProjectAssertion } from '../utils/assertions';
 import { notSentByBrowser } from '../utils/browserHeaders';
 import type { Auth } from '../utils/draft';
-import { allFolders, allRequests, authUses, changeItems, defaultsOf, foldersIn, parentsOf, requestsIn, type AuthUse } from '../utils/project';
+import { allFolders, allRequests, authUses, changeItems, defaultsOf, foldersIn, parentsOf, requestsIn, sendingAround, sendingOf, settingsOf, withSending, type AuthUse, type Sending } from '../utils/project';
 import { RUNS, type PastRun } from '../utils/runs';
 import { suitesOf } from '../utils/suites';
 import { isSecretName, needsOf } from '../utils/variables';
@@ -24,13 +24,14 @@ import { askText } from './Dialogs';
 import FieldTable from './FieldTable';
 import { FormRow } from './RequestEditor';
 import { whenOf } from './RunResults';
+import SendingSettings from './SendingSettings';
 import SuitesEditor from './SuitesEditor';
 import VariableTable from './VariableTable';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 
-interface Form { name: string; description: string; environment: string; auth: Auth; headers: ProjectField[]; variables: Environment['variables']; assertions: ProjectAssertion[] }
+interface Form { name: string; description: string; environment: string; auth: Auth; headers: ProjectField[]; variables: Environment['variables']; settings: Sending; assertions: ProjectAssertion[] }
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 
 const readForm = (node: any): Form => ({
@@ -44,7 +45,7 @@ function withForm(node: any, before: Form, next: Form): any {
     ...(changed('name') && next.name.trim() && { name: next.name.trim() }),
     ...(changed('description') && { description: next.description }),
     ...(changed('environment') && { environment: next.environment || undefined }),
-    ...((changed('auth') || changed('headers')) && { defaults: { ...node.defaults, ...(changed('auth') && { auth: next.auth }), ...(changed('headers') && { headers: next.headers }) } }),
+    ...((changed('auth') || changed('headers') || changed('settings')) && { defaults: { ...node.defaults, ...(changed('auth') && { auth: next.auth }), ...(changed('headers') && { headers: next.headers }), ...(changed('settings') && { settings: next.settings }) } }),
     ...(changed('variables') && { variables: next.variables }),
     ...(changed('assertions') && { assertions: next.assertions }),
   };
@@ -114,6 +115,8 @@ function Settings({ collection, node, show, isNarrow }: { collection: any; node:
             <textarea rows={3} className="resize-y rounded-md border border-input bg-transparent px-3 py-2 outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40" value={form.description} onChange={(event) => change({ description: event.target.value })} />
           </FormRow>
           {!isFolder && <EnvironmentOf value={form.environment} onChange={(environment) => change({ environment })} />}
+          <SendingSettings value={form.settings} around={sendingAround(isFolder ? collection : undefined, node.id)} onChange={(settings) => change({ settings })} />
+          <OwnSending collection={collection} node={node} settings={form.settings} />
           <Folders collection={collection} node={node} isNarrow={isNarrow} />
         </Halves>
       </TabsContent>
@@ -181,6 +184,27 @@ function EnvironmentOf({ value, onChange }: { value: string; onChange: (environm
       <span className="text-muted-foreground">Environment</span>
       <Choice label="Environment" className="w-full" value={value} options={[{ value: '', label: 'The one in use' }, ...environments.map(({ name }) => ({ value: name, label: `Always ${name}` }))]} onChange={onChange} />
       <span className="text-xs text-muted-foreground">Choose one to always send this collection's requests with it.</span>
+    </div>
+  );
+}
+
+/** Requests that set these themselves don't notice what is set here, so this says which, and can change that */
+function OwnSending({ collection, node, settings }: { collection: any; node: any; settings: Sending }) {
+  const { updateCollections } = useApp();
+  const requests = useMemo(() => allRequests(node).map((request) => ({ id: request.id as string, name: request.name as string, own: sendingOf(settingsOf(request)) })), [node]);
+  const isIn = ({ own }: { own: Sending }) => (settings.timeout !== undefined && own.timeout !== undefined) || (settings.followRedirects !== undefined && own.followRedirects !== undefined);
+  const others = requests.filter(isIn);
+  if (!others.length) return null;
+  const ids = new Set(others.map(({ id }) => id));
+  const use = () => updateCollections((all) => all.map((item) => (item.id !== collection.id ? item : changeItems(item, (entry) => {
+    if (!ids.has(entry.id)) return [entry];
+    const { timeout, followRedirects } = sendingOf(settingsOf(entry));
+    return [{ ...entry, updatedAt: Date.now(), requestSettings: withSending(settingsOf(entry), { ...(settings.timeout === undefined && { timeout }), ...(settings.followRedirects === undefined && { followRedirects }) }) }];
+  }))));
+  return (
+    <div className="flex max-w-md flex-wrap items-center gap-2 text-muted-foreground">
+      <span className="min-w-0 flex-1 basis-48" title={others.map(({ name }) => name).join(', ')}>{others.length === 1 ? `${others[0].name} sets its own.` : `${others.length} requests set their own.`}</span>
+      <Button variant="outline" size="sm" onClick={() => void use()}>Use this for {others.length === 1 ? 'it' : 'them'} too</Button>
     </div>
   );
 }

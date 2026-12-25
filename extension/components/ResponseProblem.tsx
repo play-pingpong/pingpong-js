@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { useApp } from '../contexts/AppContext';
 import type { RequestTab } from '../hooks/useTabs';
 import type { ResponseData } from '../utils/draft';
+import { sendingAround, sendingOf } from '../utils/project';
 import { Method, messageOf } from './bits';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
@@ -19,13 +20,13 @@ const Area = ({ title, children, role }: { title: React.ReactNode; children: Rea
 
 /** While a request is on its way */
 export function Waiting({ tab, url }: { tab: RequestTab; url?: string }) {
-  const { cancel } = useApp();
+  const { cancel, placeOf } = useApp();
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 100);
     return () => clearInterval(timer);
   }, []);
-  const { timeout } = tab.draft.settings;
+  const timeout = sendingOf(tab.draft.settings).timeout ?? sendingAround(placeOf(tab.collectionId).collection, tab.requestId).timeout.value;
   const host = /^\w+:\/\/([^/?#]+)/.exec(url ?? '')?.[1];
   return (
     <>
