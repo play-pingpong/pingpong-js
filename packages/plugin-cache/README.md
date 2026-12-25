@@ -146,3 +146,7 @@ Request deduplication listener.
 ## License
 
 MIT
+
+---
+
+PingPong is a product of [0xlabs.space](https://www.0xlabs.space), developed by [0xdps](https://www.dps.codes/).
