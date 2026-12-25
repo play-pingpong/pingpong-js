@@ -1,9 +1,9 @@
 import { FormatError, readProject, updateFile } from '@pingpong-js/core';
-import type { Collection, ProjectAction, ProjectAuth, ProjectField, ProjectFolder, ProjectPart, ProjectRequest, ProjectVariable } from '@pingpong-js/core';
+import type { Collection, ProjectAction, ProjectAuth, ProjectDefaults, ProjectField, ProjectFolder, ProjectPart, ProjectRequest, ProjectVariable } from '@pingpong-js/core';
 import type { Environment } from '../hooks/useEnvironments';
-import type { RequestData } from './draft';
+import type { Auth, RequestData } from './draft';
 import { SIZE, bodyExpression, toProjectAssertion } from './assertions';
-import { withoutCredentials } from './backup';
+import { isCredentialHeader, withoutCredentials } from './backup';
 
 // Converts collections to PingPong project files and back (see /format in the repository). Runs use the same
 // files as exports, so a request does here exactly what it does in every other client.
@@ -27,7 +27,7 @@ export const foldersIn = (node: any): any[] => [...(node.requests ?? []).filter(
 /** Every request in a collection or folder, in the order they run */
 export const allRequests = (node: any): any[] => [...requestsIn(node), ...foldersIn(node).flatMap(allRequests)];
 
-const allFolders = (node: any): any[] => foldersIn(node).flatMap((folder) => [folder, ...allFolders(folder)]);
+export const allFolders = (node: any): any[] => foldersIn(node).flatMap((folder) => [folder, ...allFolders(folder)]);
 
 /** Rebuilds a collection. `change` gets every request and folder in it, and returns what takes its place. */
 export function changeItems(node: any, change: (item: any) => any[]): any {
@@ -153,6 +153,43 @@ function variableChange(path: string[], variables: Variable[], source: ProjectVa
 /** Names every client accepts. One other name in an environment would stop every request that uses it. */
 export const VALID_NAME = /^[\w.-]+$/;
 
+/** What a collection or folder gives to every request in it. A folder without auth leaves it to what is around it. */
+export interface Defaults { auth: Auth; headers: ProjectField[]; variables: Variable[] }
+
+const ROOT = 'opencollection.yml';
+const read = new WeakMap<object, ProjectDefaults>();
+/** What its own file says, for a collection or folder that came with one */
+function defaultsInFile({ file }: any): ProjectDefaults {
+  if (!file?.text) return {};
+  if (!read.has(file)) {
+    const { collection, folders } = readProject({ [ROOT]: 'opencollection: "1.0.0"', [file.path]: file.text });
+    read.set(file, (file.path === ROOT ? collection : folders.get(file.path))?.request ?? {});
+  }
+  return read.get(file)!;
+}
+/** What was changed here is in the item itself, and comes before what its file says */
+export function defaultsOf(node: any): Defaults {
+  const { auth, headers, variables } = defaultsInFile(node);
+  const written = auth === 'inherit' ? { type: 'inherit' } : auth;
+  return {
+    auth: node.defaults?.auth ?? written ?? { type: 'none' },
+    headers: node.defaults?.headers ?? headers ?? [],
+    variables: node.variables ?? readVariables(variables),
+  };
+}
+function defaultChanges(node: any, source: ProjectDefaults = {}): Change[] {
+  const { auth, headers } = node.defaults ?? {};
+  const next = auth && toAuth(auth);
+  const named = (headers ?? []).filter(({ name }: ProjectField) => name.trim());
+  const isKnown = (key: string) => VALID_NAME.test(key) || !!source.variables?.some(({ name }) => name === key);
+  return [
+    // Nothing set means the same as inheriting, so that isn't written
+    ...(!auth || same(next, source.auth) || (next === 'inherit' && !source.auth) ? [] : [[['request', 'auth'], next === 'inherit' ? undefined : next] as Change]),
+    ...(!headers || same(named, source.headers ?? []) ? [] : [[['request', 'headers'], named.length ? named : undefined] as Change]),
+    ...(node.variables ? variableChange(['request', 'variables'], node.variables.filter(({ key }: Variable) => isKnown(key)), source.variables) : []),
+  ];
+}
+
 /** An environment file, with its secret variables by name only */
 export function environmentToFile({ variables, file }: Environment, name: string): string {
   const original = file?.text ? readProject({ 'opencollection.yml': 'opencollection: "1.0.0"', 'environments/x.yml': file.text }).environments.get('x') : undefined;
@@ -241,8 +278,8 @@ const partsFor = (parts: ProjectPart[], source: ProjectPart[] = []): ProjectPart
 const eachFile = (parts: ProjectPart[] = []) =>
   parts.flatMap(({ value, ...part }) => [value].flat().map((item) => [part.name, part.type, item, part.contentType, !!part.disabled]));
 
-/** Lists what has to change in a request's file. Without a source, that is everything in it. */
-function requestChanges(saved: any, path: string, source: ProjectRequest | undefined, collection: any): Change[] {
+/** Lists what has to change in a request's file. Without a source, that is everything in it. `shared` are the checks of its folders and collection. */
+function requestChanges(saved: any, path: string, source: ProjectRequest | undefined, shared: any[]): Change[] {
   const request = withFileParts(saved);
   const at = request.graphql ? 'graphql' : 'http';
   const details = source?.[at];
@@ -257,7 +294,7 @@ function requestChanges(saved: any, path: string, source: ProjectRequest | undef
   const url: string = request.url ?? '';
   const savedBody: string = request.body ?? '';
   const body = ['GET', 'HEAD'].includes(request.method) && savedBody !== before.body ? '' : savedBody;
-  const assertions = [...(collection.assertions ?? []), ...(request.assertions ?? [])].map(toProjectAssertion).filter(({ expression }) => expression !== SIZE);
+  const assertions = [...shared, ...(request.assertions ?? [])].map(toProjectAssertion).filter(({ expression }) => expression !== SIZE);
 
   // Entries that are switched off. Requests saved before they were kept don't say, so the file does.
   const off = (key: 'disabledParams' | 'disabledHeaders' | 'disabledForm'): Pair[] => request[key] ?? before[key];
@@ -311,14 +348,9 @@ function requestChanges(saved: any, path: string, source: ProjectRequest | undef
   return changes;
 }
 
-/**
- * A copy to share, without the credentials typed in its requests, and the names of the requests that had some. The
- * ones an imported file has itself stay, so a project that wasn't changed is exported unchanged.
- */
-export function withoutTypedCredentials(collection: any): { collection: any; typed: string[] } {
-  const typed: string[] = [];
-  const copy = changeItems(collection, (item) => {
-    if (isFolder(item)) return [item];
+/** What a request, folder or collection looks like without the credentials typed in it. The ones an imported file has itself stay. */
+function withoutTyped(item: any): any {
+  if (!isFolder(item)) {
     const source = item.file?.text && readOne(item.file);
     const inFile = source && readRequest(item.file.path, source);
     const blanked = withoutCredentials({ headers: item.headers ?? {}, auth: item.auth, disabledHeaders: item.disabledHeaders });
@@ -328,29 +360,111 @@ export function withoutTypedCredentials(collection: any): { collection: any; typ
       if (same(item.disabledHeaders, inFile.disabledHeaders)) blanked.disabledHeaders = item.disabledHeaders;
     }
     const safe = { ...item, ...blanked };
-    if (same(safe, { ...item, headers: item.headers ?? {} })) return [item];
-    typed.push(item.name);
-    return [safe];
-  });
-  return { collection: copy, typed };
+    return same(safe, { ...item, headers: item.headers ?? {} }) ? item : safe;
+  }
+  if (!item.defaults) return item;
+  const inFile = defaultsInFile(item);
+  const { auth, headers } = withoutCredentials(item.defaults);
+  const defaults = {
+    ...(auth && { auth: same(toAuth(item.defaults.auth), inFile.auth) ? item.defaults.auth : auth }),
+    ...(headers && { headers: headers.map((header: ProjectField, i: number) => (inFile.headers?.some((own) => same(own, item.defaults.headers[i])) ? item.defaults.headers[i] : header)) }),
+  };
+  return same(defaults, { auth: item.defaults.auth, headers: item.defaults.headers }) ? item : { ...item, defaults };
 }
 
-/** The folders of a request from the closest one out, and then its collection, with the auth that each of them sets */
-export function authSources(collection: any, requestId?: string): { name: string; auth?: ProjectAuth }[] {
+/**
+ * A copy to share, without the credentials typed in it, and the names of the requests and folders that had some. A
+ * project that wasn't changed is exported unchanged.
+ */
+export function withoutTypedCredentials(collection: any): { collection: any; typed: string[] } {
+  const typed: string[] = [];
+  const check = (item: any) => {
+    const safe = withoutTyped(item);
+    if (safe !== item) typed.push(item.name);
+    return safe;
+  };
+  const copy = check(collection);
+  return { collection: changeItems(copy, (item) => [check(item)]), typed };
+}
+
+/** Moves the credentials typed in a collection to secret variables of it, so an export has their names */
+export function withSecretVariables(collection: any): any {
+  const variables: Variable[] = [...(collection.variables ?? [])];
+  const keep = (owner: string, what: string, value?: string) => {
+    if (!value || value.includes('{{')) return value;
+    const existing = variables.find((variable) => variable.isSecret && variable.value === value);
+    if (existing) return `{{${existing.key}}}`;
+    const name = `${slug(owner)}-${what}`.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+    let key = name;
+    for (let count = 2; variables.some((variable) => variable.key === key); count++) key = `${name}_${count}`;
+    variables.push({ key, value, enabled: true, isSecret: true });
+    return `{{${key}}}`;
+  };
+  const inAuth = (owner: string, auth: any) => auth && {
+    ...auth,
+    ...(auth.type === 'bearer' && { token: keep(owner, 'token', auth.token) }),
+    ...(auth.type === 'basic' && { password: keep(owner, 'password', auth.password) }),
+    ...(auth.type === 'apikey' && { value: keep(owner, 'key', auth.value) }),
+    ...(auth.type === 'oauth2' && auth.credentials && { credentials: { ...auth.credentials, clientSecret: keep(owner, 'client_secret', auth.credentials.clientSecret) } }),
+  };
+  const inList = (owner: string, list?: ProjectField[]) => list?.map((header) => (isCredentialHeader(header.name) ? { ...header, value: keep(owner, header.name, header.value) } : header));
+  const change = (item: any): any => {
+    if (withoutTyped(item) === item) return item;
+    if (isFolder(item)) return { ...item, defaults: { ...item.defaults, ...(item.defaults.auth && { auth: inAuth(item.name, item.defaults.auth) }), ...(item.defaults.headers && { headers: inList(item.name, item.defaults.headers) }) } };
+    return {
+      ...item, auth: inAuth(item.name, item.auth), ...(item.disabledHeaders && { disabledHeaders: inList(item.name, item.disabledHeaders) }),
+      headers: Object.fromEntries(Object.entries<string>(item.headers ?? {}).map(([name, value]) => [name, isCredentialHeader(name) ? keep(item.name, name, value) : value])),
+    };
+  };
+  const changed = changeItems(change(collection), (item) => [change(item)]);
+  return { ...changed, variables };
+}
+
+/** The folders that a request or folder is in from the closest one out, and then its collection */
+export function parentsOf(collection: any, id?: string): any[] {
   const wayTo = (node: any): any[] | null => {
-    if (requestsIn(node).some(({ id }) => id === requestId)) return [node];
+    if ([...requestsIn(node), ...foldersIn(node)].some((item) => item.id === id)) return [node];
     for (const folder of foldersIn(node)) {
       const way = wayTo(folder);
       if (way) return [...way, node];
     }
     return null;
   };
-  return (wayTo(collection) ?? [collection]).map((node) => {
-    const files = { 'opencollection.yml': 'opencollection: "1.0.0"', ...(node.file?.text && { [node.file.path]: node.file.text }) };
-    const project = readProject(files);
-    const { auth } = (node === collection ? project.collection.request : project.folders.get(node.file?.path)?.request) ?? {};
-    return { name: node.name, ...(auth && auth !== 'inherit' && { auth }) };
+  return wayTo(collection) ?? [collection];
+}
+/** Those, with the auth that each of them sets */
+export const authSources = (collection: any, requestId?: string): { id: string; name: string; auth?: Exclude<ProjectAuth, 'inherit'> }[] =>
+  parentsOf(collection, requestId).map((node) => {
+    const auth = toAuth(defaultsOf(node).auth);
+    return { id: node.id, name: node.name, ...(auth && auth !== 'inherit' && { auth }) };
   });
+export interface AuthUse { id: string; name: string; method?: string; count: number; type: string; /** The folder that sets it, when that is another one */ from?: string }
+/** Which requests use the auth of a collection or folder, by what is directly in it, and what the others use */
+export function authUses(collection: any, node: any): { using: AuthUse[]; others: AuthUse[] } {
+  const using: AuthUse[] = [];
+  const others: AuthUse[] = [];
+  const typeOf = (auth: ReturnType<typeof toAuth>) => (typeof auth === 'object' ? auth.type : 'none');
+  const place = (request: any, top?: any) => {
+    const source = request.auth?.type === 'inherit' ? authSources(collection, request.id).find(({ auth }) => auth) : undefined;
+    const isHere = source?.id === node.id;
+    // What a folder decides for its requests is one line
+    const folder = isHere ? top : source && top?.id === source.id ? top : undefined;
+    const list = isHere ? using : others;
+    const known = folder && list.find(({ id }) => id === folder.id);
+    if (known) known.count++;
+    else list.push({ ...(folder ? { id: folder.id, name: folder.name } : { id: request.id, name: request.name, method: request.method }), count: 1, type: typeOf(source ? source.auth : toAuth(request.auth)), ...(source && !isHere && !folder && { from: source.name }) });
+  };
+  requestsIn(node).forEach((request) => place(request));
+  foldersIn(node).forEach((folder) => allRequests(folder).forEach((request) => place(request, folder)));
+  return { using, others };
+}
+/** A request with what its folders and collection give it written out, for a client that has neither */
+export function withInherited<T extends RequestData>(request: T, collection: any, requestId?: string): T {
+  if (!collection) return request;
+  const headers = parentsOf(collection, requestId).reverse().flatMap((node) => enabled(defaultsOf(node).headers));
+  const own = new Set(Object.keys(request.headers).map((name) => name.toLowerCase()));
+  const auth = request.auth.type === 'inherit' ? authSources(collection, requestId).find((source) => source.auth)?.auth ?? { type: 'none' } : request.auth;
+  return { ...request, auth, headers: { ...Object.fromEntries(headers.filter(({ name }) => name && !own.has(name.toLowerCase())).map(({ name, value }) => [name, value])), ...request.headers } };
 }
 
 const bySeq = (a: { seq?: number; path: string }, b: { seq?: number; path: string }): number =>
@@ -372,6 +486,8 @@ export interface CollectionFiles {
   environment?: string;
   /** Values of that environment's secret variables, which are not in the files */
   secrets: Record<string, string>;
+  /** Values of the secret variables of folders, by the path of their file */
+  folderSecrets: Record<string, Record<string, string>>;
   /** What the format can't hold */
   leftOut: string[];
 }
@@ -384,6 +500,7 @@ export function collectionToFiles(collection: any, environments: Environment[] =
   const files: Record<string, string> = { ...collection.otherFiles };
   const paths = new Map<string, string>();
   const leftOut: string[] = [];
+  const folderSecrets: Record<string, Record<string, string>> = {};
   const moved = new Map<string, string>();
 
   const own = environments.filter(({ project }) => project === collection.id);
@@ -420,10 +537,11 @@ export function collectionToFiles(collection: any, environments: Environment[] =
     ...((collection.description || undefined) === (source.collection.docs || undefined) || typeof source.collection.docs === 'object'
       ? []
       : [[['docs'], collection.description || undefined] as Change]),
-    ...variableChange(['request', 'variables'], variables, source.collection.request?.variables),
+    ...defaultChanges(collection, source.collection.request),
   ]);
 
-  const writeItems = (node: any, folder: string) => {
+  const writeItems = (node: any, folder: string, around: any[]) => {
+    const shared = [...around, ...(node.assertions ?? [])];
     // Items from a file choose their name first, so a new one can't take it
     const byFile = (items: any[]) => [...items].sort((a, b) => Number(!a.file) - Number(!b.file));
 
@@ -439,15 +557,15 @@ export function collectionToFiles(collection: any, environments: Environment[] =
     requests.forEach((request, i) => {
       const path = requestPaths.get(request)!;
       const original = request.file && source.requests.get(request.file.path);
-      const changes = requestChanges(request, path, original, collection);
+      const changes = requestChanges(request, path, original, shared);
       if (requestSeq[i] !== original?.info?.seq) changes.splice(original ? changes.length : 2, 0, [['info', 'seq'], requestSeq[i]]);
       write(path, textFor(request), changes);
-      if ([...(collection.assertions ?? []), ...(request.assertions ?? [])].some((assertion) => toProjectAssertion(assertion).expression === SIZE)) {
+      if ([...shared, ...(request.assertions ?? [])].some((assertion) => toProjectAssertion(assertion).expression === SIZE)) {
         leftOut.push(`${request.name}: the check on response size`);
       }
       if (request.extracts?.some(({ type }: any) => type === 'regex')) leftOut.push(`${request.name}: a variable extracted with a regular expression`);
       const sentFiles = eachFile(request.multipart).flatMap(([, type, name]) => (type === 'file' && name ? [name] : []));
-      if (sentFiles.length && !request.file) leftOut.push(`${request.name}: the content of ${sentFiles.join(', ')}. Put it in the project folder`);
+      if (sentFiles.length && !request.file?.text) leftOut.push(`${request.name}: the content of ${sentFiles.join(', ')}. Put it in the project folder`);
     });
 
     const folders = foldersIn(node);
@@ -465,12 +583,15 @@ export function collectionToFiles(collection: any, environments: Environment[] =
       if (child.name !== (info?.name ?? (child.file && nameOf(folderOf(child.file.path))))) changes.push([['info', 'name'], child.name]);
       if ((child.description || undefined) !== textOf(info?.description)) changes.push([['info', 'description'], child.description || undefined]);
       if (folderSeq[i] !== info?.seq) changes.push([['info', 'seq'], folderSeq[i]]);
+      changes.push(...defaultChanges(child, original(child)?.request));
+      const own = secretsIn(child.variables ?? []);
+      if (Object.keys(own).length) folderSecrets[path] = own;
       if (changes.length && !child.file?.text) changes.push([['info', 'type'], 'folder']);
       write(path, child.file?.text, changes);
-      writeItems(child, folderPaths.get(child)!);
+      writeItems(child, folderPaths.get(child)!, shared);
     });
   };
-  writeItems(collection, '');
+  writeItems(collection, '', []);
 
   // Suites name requests by path, so they follow a request that was moved to another folder. A copy of it doesn't count.
   for (const [path, { steps }] of source.suites) {
@@ -483,6 +604,7 @@ export function collectionToFiles(collection: any, environments: Environment[] =
   let environment: string | undefined;
   const secrets: Record<string, string> = {};
   const contents = Object.values(files).join('\n');
+  const named = new Set([...source.suites.values()].map((suite) => suite.environment));
   const defined = new Set(variables.filter(({ enabled }) => enabled !== false).map(({ key }) => key));
   for (const item of environments) {
     const isOwn = item.project === collection.id;
@@ -504,7 +626,8 @@ export function collectionToFiles(collection: any, environments: Environment[] =
         }
       }
       list = list.filter((variable) => used.has(variable));
-      if (!list.length) continue;
+      // A suite can name one that has nothing it needs
+      if (!list.length && !named.has(slug(item.name))) continue;
     }
     const path = isOwn && item.file ? item.file.path : claim('environments/', slug(item.name), '.yml');
     const original = isOwn ? source.environments.get(nameOf(path)) : undefined;
@@ -517,7 +640,7 @@ export function collectionToFiles(collection: any, environments: Environment[] =
       Object.assign(secrets, secretsIn(list));
     }
   }
-  return { files, paths, environment, secrets, leftOut };
+  return { files, paths, environment, secrets, folderSecrets, leftOut };
 }
 
 /** Reads project files into a collection and its environments. Files it can't show are kept for the next export. */

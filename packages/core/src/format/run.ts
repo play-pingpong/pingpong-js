@@ -40,6 +40,8 @@ export interface SuiteOptions {
   secrets?: Record<string, string>;
   /** Values for the collection's own `secret: true` variables */
   collectionSecrets?: Record<string, string>;
+  /** Values for the `secret: true` variables of folders, by the path of their `folder.yml` */
+  folderSecrets?: Record<string, Record<string, string>>;
   /** Values that requests saved before this run. A suite starts with none. */
   saved?: Record<string, unknown>;
   /** Reads a file that a form sends. Gets its path as written in the request, and the path of that request. */
@@ -347,7 +349,7 @@ export function startRun(
   project: Project,
   options: SuiteOptions
 ): (path: string, send?: SendRequest) => Promise<SuiteStepResult> {
-  const { environment: environmentName, secrets, collectionSecrets, workspace } = options;
+  const { environment: environmentName, secrets, collectionSecrets, folderSecrets = {}, workspace } = options;
   const environment = findEnvironment(project, environmentName);
   if (workspace) checkEnvironment(workspace.environment, workspace.environment.name);
   const { proxy, clientCertificates } = project.collection.config ?? {};
@@ -372,7 +374,9 @@ export function startRun(
     addVariables(variables, workspace?.environment.variables, workspace?.secrets);
     addVariables(variables, collectionLayer.variables, collectionSecrets);
     addVariables(variables, environment?.variables, secrets);
-    closerLayers.forEach((layer) => addVariables(variables, layer.variables));
+    const parents = path.split('/').slice(0, -1);
+    // The last one is the request itself
+    closerLayers.forEach((layer, index) => addVariables(variables, layer.variables, index < parents.length ? folderSecrets[[...parents.slice(0, index + 1), 'folder.yml'].join('/')] : undefined));
     extracted.forEach((variable, name) => variables.set(name, variable));
 
     const readFile = options.readFile && ((file: string) => options.readFile!(file, path));

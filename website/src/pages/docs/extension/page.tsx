@@ -266,6 +266,10 @@ X-API-Key: your-api-key`}</code>
               Click the &quot;Collections&quot; button in the sidebar to open the Collections panel. 
               Create a new collection and add requests to it.
             </p>
+            <p className="text-gray-300 mb-4">
+              The menu of a collection or folder has its settings. Auth, headers, variables and checks that you set there
+              apply to every request in it. A collection also has test suites: some of its requests, in an order of their own.
+            </p>
           </div>
 
           <div id="collection-runner" className="scroll-mt-20">
@@ -317,7 +321,7 @@ Request 2: GET /users/me
           <div id="creating-environments" className="scroll-mt-20">
             <h3 className="text-2xl font-semibold text-white mb-3">Creating Environments</h3>
             <p className="text-gray-300 mb-4">
-              Open the Environment panel (Cmd/Ctrl + Shift + E) and create environments like:
+              Open Environments (Cmd/Ctrl + Shift + E) and create environments like:
             </p>
             <ul className="list-disc list-inside space-y-2 text-gray-300 mb-4">
               <li><strong className="text-white">dev</strong> - Development environment</li>
@@ -346,7 +350,8 @@ Body: {
             <h3 className="text-2xl font-semibold text-white mb-3">Switching Environments</h3>
             <p className="text-gray-300 mb-4">
               Use the environment dropdown in the top bar to switch between environments. 
-              All variables are automatically updated in your requests.
+              All variables are automatically updated in your requests. The Environments screen shows the values of all
+              environments next to each other, and marks what isn&apos;t set.
             </p>
           </div>
         </div>

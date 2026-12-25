@@ -182,6 +182,22 @@ test('a secret of the collection gets its value from the client, and an environm
   assert.deepEqual(urls, ['https://a.test/pw-1', 'https://a.test/from-dev']);
 });
 
+test('a secret of a folder gets its value from the client, and the closest folder comes first', async () => {
+  const folder = (variables) => ({ info: { name: 'F' }, request: { variables } });
+  const project = projectFrom({
+    'opencollection.yml': { opencollection: '1.0.0', request: { variables: [{ name: 'key', value: 'open' }] } },
+    'a/folder.yml': folder([{ name: 'key', secret: true }]),
+    'a/b/folder.yml': folder([{ name: 'key', secret: true }]),
+    'a/one.yml': { http: { method: 'GET', url: 'https://a.test/{{key}}' } },
+    'a/b/two.yml': { http: { method: 'GET', url: 'https://a.test/{{key}}' } },
+  });
+  const urls = [];
+  const run = startRun(project, { folderSecrets: { 'a/folder.yml': { key: 'pw-1' }, 'a/b/folder.yml': { key: 'pw-2' } }, send: async ({ url }) => (urls.push(url), { status: 200, headers: {}, body: '' }) });
+  await run('a/one.yml');
+  await run('a/b/two.yml');
+  assert.deepEqual(urls, ['https://a.test/pw-1', 'https://a.test/pw-2']);
+});
+
 test('a token is asked for with the variables filled in, and only when the rest of the request is right', async () => {
   const auth = { type: 'oauth2', flow: 'client_credentials', accessTokenUrl: '{{id_url}}/token', credentials: { clientId: 'app', clientSecret: '{{secret}}' } };
   const project = projectFrom({

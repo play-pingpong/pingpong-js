@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Download, Pause, Play, RotateCw, Square } from 'lucide-react';
 import toast from 'react-hot-toast';
-import type { Collection, ProjectSuite } from '@pingpong-js/core';
+import type { Collection } from '@pingpong-js/core';
 import { v4 as uuidv4 } from 'uuid';
 import { cn } from 'cn';
 import { useApp } from '../contexts/AppContext';
@@ -11,6 +11,7 @@ import { CollectionRunner, type RunOptions, type RunResult } from '../utils/coll
 import { allRequests, slug } from '../utils/project';
 import { RUNS, contextOf, rowsOf, rowsOfPast, runsBefore, toPast, trimRuns, type Context, type PastRun, type Row, type Run, type RunItem } from '../utils/runs';
 import { toResponse } from '../utils/send';
+import { environmentsFor, suiteNameOf, suitesOf, type Suite } from '../utils/suites';
 import { updateStored } from '../utils/stored';
 import { withValues } from '../utils/variables';
 import { Count, download, messageOf } from './bits';
@@ -53,10 +54,11 @@ function Runner({ tab, collection, isNarrow }: { tab: Extract<ScreenTab, { kind:
   const setup = { ...FIRST_SETUP, ...setups.value[collection.id] };
   const changeSetup = (changes: Partial<Setup>) => void setups.update((all) => ({ ...all, [collection.id]: { ...FIRST_SETUP, ...all[collection.id], ...changes } }));
   const [chosenEnvironment, setEnvironment] = useState<string | null>(null);
-  const environment = environments.find(({ name }) => name === chosenEnvironment)?.name ?? (collection.environment || activeEnvironment);
   const [file, setFile] = useState<DataFile | null>(null);
   const suite = suites.has(setup.suite) ? setup.suite : '';
-  const steps = useMemo(() => (suite ? stepsOf(collection, suite) : []), [collection, suite]);
+  const steps = suites.get(suite)?.requests ?? [];
+  const ofSuite = environmentsFor(collection, environments).find((item) => suiteNameOf(item) === suites.get(suite)?.info.environment);
+  const environment = environments.find(({ name }) => name === chosenEnvironment)?.name ?? ofSuite?.name ?? (collection.environment || activeEnvironment);
   const chosen = suite ? steps : allRequests(collection).filter(({ id }) => !setup.leftOut.includes(id));
 
   const stored = useStored<PastRun[]>(RUNS, []);
@@ -79,6 +81,19 @@ function Runner({ tab, collection, isNarrow }: { tab: Extract<ScreenTab, { kind:
   const control = useRef<NonNullable<RunOptions['control']>>({});
   // Closing the tab ends the run
   useEffect(() => () => { control.current.isCancelled = true; }, []);
+
+  // What another screen asked to see
+  useEffect(() => {
+    const { suite: path, past: id } = tab.show ?? {};
+    if (path !== undefined) {
+      changeSetup({ suite: path });
+      setSection('setup');
+    }
+    if (!id || stored.isLoading) return;
+    const item = stored.value.find((other) => other.id === id);
+    setOpened(!item || id === run?.id ? null : item);
+    if (item) setSection('results');
+  }, [tab.show, stored.isLoading]);
 
   const isActive = run?.status === 'running' || run?.status === 'paused';
   const rows = useMemo(() => (run ? rowsOf(run, context) : []), [run, context]);
@@ -122,7 +137,7 @@ function Runner({ tab, collection, isNarrow }: { tab: Extract<ScreenTab, { kind:
     setIsDetailOpen(false);
     const change = (position: number, changes: Partial<RunItem>) => show({ ...live.current!, items: live.current!.items.map((item, i) => (i === position ? { ...item, ...changes } : item)) });
     // A suite says itself whether it goes on after a failure
-    const stopOnError = options.suite ? suites.get(options.suite)?.onFailure !== 'continue' : options.stopOnError;
+    const stopOnError = options.suite ? suites.get(options.suite)?.info.onFailure !== 'continue' : options.stopOnError;
     let failed = '';
     try {
       for (const [index, round] of [...new Set(positions.map((position) => base.items[position].round))].entries()) {
@@ -251,26 +266,18 @@ function Runner({ tab, collection, isNarrow }: { tab: Extract<ScreenTab, { kind:
         ))}
         {section === 'earlier' && (compared
           ? <RunCompare before={compared[0]} after={compared[1]} onBack={() => setCompared(null)} />
-          : <EarlierRuns runs={past} suiteName={(path) => suites.get(path)?.info.name ?? path} isNarrow={isNarrow} onOpen={(item) => { setOpened(item.id === run?.id ? null : item); setSection('results'); }} onCompare={(before, after) => setCompared([before, after])} />)}
+          : <EarlierRuns runs={past} suiteName={(path) => suites.get(path)?.info.info.name ?? path} isNarrow={isNarrow} onOpen={(item) => { setOpened(item.id === run?.id ? null : item); setSection('results'); }} onCompare={(before, after) => setCompared([before, after])} />)}
       </div>
       {isNarrow && !(section === 'results' && isDetailOpen) && <footer className="flex shrink-0 gap-2 border-t bg-card p-3 *:flex-1">{main}</footer>}
     </div>
   );
 }
 
-function readSuites(collection: Collection): Map<string, ProjectSuite> {
+function readSuites(collection: Collection): Map<string, Suite> {
   try {
-    return CollectionRunner.suitesOf(collection);
+    return suitesOf(collection);
   } catch (error) {
     console.error('Failed to read the suites:', error);
     return new Map();
-  }
-}
-function stepsOf(collection: Collection, suite: string): any[] {
-  try {
-    return new CollectionRunner(collection, { suite }).suiteRequests();
-  } catch (error) {
-    console.error('Failed to read a suite:', error);
-    return [];
   }
 }

@@ -2,7 +2,7 @@ import { Collection, ProjectPart, SavedRequest, PostmanCollection, PostmanItem }
 import { v4 as uuidv4 } from 'uuid';
 import type { Environment } from '../hooks/useEnvironments';
 import type { Auth, RequestData } from './draft';
-import { VALID_NAME, contentTypeOf, copyItem, encodeForm, foldersIn, requestsIn } from './project';
+import { VALID_NAME, contentTypeOf, copyItem, defaultsOf, encodeForm, foldersIn, parentsOf, requestsIn } from './project';
 import { withBracedVariables } from './workspace';
 
 /** What Postman sends when a request doesn't say it itself */
@@ -38,6 +38,28 @@ function toAuth(auth: any): Auth | undefined {
   }
 }
 
+/** Nothing for a request or folder that uses what is around it, which is what Postman does without auth too */
+function fromAuth(auth?: Auth): any {
+  const fields = (values: Record<string, string | undefined>) => Object.entries(values).map(([key, value]) => ({ key, value: value ?? '', type: 'string' }));
+  switch (auth?.type) {
+    case 'none':
+      return { type: 'noauth' };
+    case 'basic':
+      return { type: 'basic', basic: fields({ username: auth.username, password: auth.password }) };
+    case 'bearer':
+      return { type: 'bearer', bearer: fields({ token: auth.token }) };
+    case 'apikey':
+      return { type: 'apikey', apikey: fields({ key: auth.key, value: auth.value, in: auth.placement ?? 'header' }) };
+    case 'oauth2':
+      return { type: 'oauth2', oauth2: fields({
+        grant_type: auth.flow === 'authorization_code' ? 'authorization_code_with_pkce' : auth.flow, authUrl: auth.authorizationUrl, accessTokenUrl: auth.accessTokenUrl, scope: auth.scope,
+        clientId: auth.credentials?.clientId, clientSecret: auth.credentials?.clientSecret, client_authentication: auth.credentials?.placement === 'body' ? 'body' : 'header',
+      }) };
+    default:
+      return undefined;
+  }
+}
+
 export class CollectionImportExport {
   /**
    * Import a Postman collection and convert it to PingPong format. `leftOut` says what has no place here.
@@ -55,7 +77,7 @@ export class CollectionImportExport {
       name: info.name,
       description: textOf(info.description),
       variables: variables.map(({ key, value, type, disabled }: any) => ({ key, value: String(value ?? ''), enabled: !disabled, ...(type === 'secret' && { isSecret: true }) })),
-      ...this.processPostmanItems(Array.isArray(item) ? item : [], auth, leftOut),
+      ...this.withAuth(auth, 'The collection', false, Array.isArray(item) ? item : [], leftOut),
       createdAt: Date.now(),
       updatedAt: Date.now(),
     };
@@ -73,11 +95,12 @@ export class CollectionImportExport {
         version: '2.1.0',
       },
       item: [],
-      auth: undefined,
-      variable: [],
+      auth: defaultsOf(collection).auth.type === 'none' ? undefined : fromAuth(defaultsOf(collection).auth),
+      // Secret values stay here
+      variable: defaultsOf(collection).variables.filter(({ key }) => key).map(({ key, value, enabled, isSecret }) => ({ key, value: isSecret ? '' : value, ...(isSecret && { type: 'secret' }), ...(enabled === false && { disabled: true }) })) as any,
     };
 
-    postmanCollection.item = [...requestsIn(collection).map((req) => this.convertRequestToPostmanItem(req)), ...foldersIn(collection).map((folder) => this.convertFolderToPostmanItem(folder))];
+    postmanCollection.item = this.itemsOf(collection, collection);
 
     return postmanCollection;
   }
@@ -115,22 +138,29 @@ export class CollectionImportExport {
     }
   }
 
-  /** `inherited` is the auth of the folder or collection the items are in. Here each request gets its own. */
-  private static processPostmanItems(items: any[], inherited: any, leftOut: string[]): { requests: SavedRequest[]; folders: any[] } {
+  /** The items of a folder or collection with the auth it has for them. Without any, they get what is around it: `isAround` says if that is something. */
+  private static withAuth(auth: any, owner: string, isAround: boolean, items: any[], leftOut: string[]) {
+    const own = toAuth(auth);
+    if (!own) leftOut.push(`${owner}: its authorization, of the type ${auth.type}`);
+    const isSet = !!own && own.type !== 'none';
+    return { ...(isSet && { defaults: { auth: own } }), ...this.processPostmanItems(items, isSet || (!auth && isAround), leftOut) };
+  }
+
+  private static processPostmanItems(items: any[], inherits: boolean, leftOut: string[]): { requests: SavedRequest[]; folders: any[] } {
     const requests: SavedRequest[] = [];
     const folders: any[] = [];
     for (const item of items) {
       if (hasScripts(item.event)) leftOut.push(`${item.name}: its scripts`);
       if (Array.isArray(item.item)) {
-        folders.push({ id: uuidv4(), name: item.name, description: textOf(item.description), ...this.processPostmanItems(item.item, item.auth ?? inherited, leftOut) });
+        folders.push({ id: uuidv4(), type: 'folder', name: item.name, description: textOf(item.description), ...this.withAuth(item.auth, item.name, inherits, item.item, leftOut) });
       } else if (item.request) {
-        requests.push(this.convertPostmanItemToRequest(item, inherited, leftOut));
+        requests.push(this.convertPostmanItemToRequest(item, inherits, leftOut));
       }
     }
     return { requests, folders };
   }
 
-  private static convertPostmanItemToRequest(item: any, inherited: any, leftOut: string[]): SavedRequest {
+  private static convertPostmanItemToRequest(item: any, inherits: boolean, leftOut: string[]): SavedRequest {
     const request = typeof item.request === 'string' ? { url: item.request } : item.request;
     const tell = (what: string) => leftOut.push(`${item.name}: ${what}`);
 
@@ -189,8 +219,8 @@ export class CollectionImportExport {
 
     const [made] = /\{\{\$\w+\}\}/.exec(JSON.stringify(request)) ?? [];
     if (made) tell(`the value of ${made}, which only Postman fills in`);
-    const auth = toAuth(request.auth ?? inherited);
-    if (!auth) tell(`its authorization, of the type ${(request.auth ?? inherited).type}`);
+    const auth = !request.auth && inherits ? { type: 'inherit' as const } : toAuth(request.auth);
+    if (!auth) tell(`its authorization, of the type ${request.auth.type}`);
 
     return {
       id: uuidv4(),
@@ -213,18 +243,28 @@ export class CollectionImportExport {
     } as SavedRequest;
   }
 
-  private static convertRequestToPostmanItem(request: SavedRequest & Pick<RequestData, 'multipart' | 'graphql'>): PostmanItem {
+  private static itemsOf(node: any, collection: Collection): PostmanItem[] {
+    return [...requestsIn(node).map((request) => this.convertRequestToPostmanItem(request, collection)), ...foldersIn(node).map((folder) => ({
+      name: folder.name,
+      description: folder.description,
+      ...(defaultsOf(folder).auth.type !== 'none' && { auth: fromAuth(defaultsOf(folder).auth) }),
+      item: this.itemsOf(folder, collection),
+    }))];
+  }
+
+  private static convertRequestToPostmanItem(request: SavedRequest & Pick<RequestData, 'multipart' | 'graphql' | 'disabledHeaders'> & { auth?: Auth }, collection: Collection): PostmanItem {
+    const own = Object.entries(request.headers ?? {}).map(([key, value]) => ({ key, value: String(value) }));
+    // Postman has no headers for a whole folder or collection, so each request gets them
+    const shared = parentsOf(collection, request.id).flatMap((node) => defaultsOf(node).headers.filter(({ name, disabled }) => name && !disabled)).map(({ name, value }) => ({ key: name, value }));
+    const header = [...own, ...shared].filter(({ key }, index, all) => all.findIndex((other) => other.key.toLowerCase() === key.toLowerCase()) === index);
+    const auth = fromAuth(request.auth ?? { type: 'none' });
     return {
       name: request.name,
       description: request.description,
       request: {
+        ...(auth && { auth }),
         method: request.method,
-        header: request.headers
-          ? Object.entries(request.headers).map(([key, value]) => ({
-              key,
-              value: String(value),
-            }))
-          : [],
+        header: [...header, ...(request.disabledHeaders ?? []).map(({ name, value }) => ({ key: name, value, disabled: true }))],
         body: (request.graphql ? { mode: 'graphql', graphql: request.graphql }
           : request.multipart ? { mode: 'formdata', formdata: request.multipart.map(({ name, type, value, disabled }) => ({ key: name, type, ...(type === 'file' ? { src: value } : { value }), ...(disabled && { disabled }) })) }
           : request.body ? { mode: 'raw', raw: request.body } : undefined) as PostmanBody,
@@ -234,16 +274,7 @@ export class CollectionImportExport {
           host: request.url.split('://')[1]?.split('/')[0]?.split('.') || [],
           path: request.url.split('://')[1]?.split('/').slice(1) || [],
         },
-      },
-    };
-  }
-
-  private static convertFolderToPostmanItem(folder: any): PostmanItem {
-    return {
-      name: folder.name,
-      description: folder.description,
-      item: [...requestsIn(folder).map((req) => this.convertRequestToPostmanItem(req)), ...foldersIn(folder).map((child) => this.convertFolderToPostmanItem(child))],
+      } as PostmanItem['request'],
     };
   }
 }
-

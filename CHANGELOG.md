@@ -24,7 +24,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Backups and exports no longer contain credentials, also those typed in a request. A message names the requests they were left out of
 - `{{name}}` is the only way to write a variable. `$name` and `${name}` in your collections are updated once, and `$id` in a GraphQL query stays as it is
 - The history keeps up to about 4 MB, and no bodies over 1 MB, so it can't fill the browser's storage. The limit on the number of requests counts for each workspace
-- **Postman Import** keeps authorization, url-encoded forms, GraphQL bodies, variables, and headers and parameters that are switched off. A message lists what isn't supported
+- **Postman Import** keeps authorization, also of folders and the collection, url-encoded forms, GraphQL bodies, variables, and headers and parameters that are switched off. It lists what isn't supported
+- **Postman Export** has authorization, variables, and headers that are switched off. Secret values are left out
 - Needs Chrome 114 or Firefox 128
 - The example collection uses [LeMock](https://www.lemock.dev), because `mockly.codes` is offline. Saved copies are updated
 - **Shared Project Format**: Requests, assertions and collection runs now use the same engine and rules as the [PingPong project format](format/README.md)
@@ -81,6 +82,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Preview images, and see what changed since the last response to the same request
 - The line of a JSON body that a server complains about is marked, with its message
 - See the address with its variables filled in, and where inherited auth comes from
+- **Collection and Folder Settings**: Set auth, headers, variables and checks once for every request in a collection or a folder, and see which requests use the auth. The overview has the last run, and the values the requests need with a way to fill in what is missing
+- **Suite Editor**: Make test suites, and choose their requests, order, environment, and what happens when a request fails
+- **Environments Side by Side**: Compare and edit the values of all environments in one table, which marks what isn't set
+- **Import**: See what is in a file before it comes in, and update a collection from a newer file without losing ids, secret values or credentials you typed
+- **Export**: Choose the format and the environments, and see what stays on your device. Tokens and passwords you typed can become secret variables with one click
 - **Workspaces**: Keep the collections, environments and history of different products apart
 - **Past Requests**: Open any request from the history to see the address, headers and body as they were sent, its response, how often and how fast it was sent, and what changed in the saved request since. Secret values and credentials are hidden
 - **Compare Responses**: See in words and line by line what changed between two responses, in their bodies and headers. Choose any earlier response for each side

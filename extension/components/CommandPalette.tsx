@@ -24,7 +24,7 @@ export default function CommandPalette({ isOpen, onClose, onRun }: { isOpen: boo
     { id: 'environments', label: 'Open environments', icon: Layers, keys: keysOf('environments'), run: () => openScreen({ kind: 'environments' }) },
     { id: 'settings', label: 'Open settings', icon: Settings, keys: keysOf('settings'), run: () => openScreen({ kind: 'settings' }) },
     { id: 'new-collection', label: 'New collection', icon: Folder, run: createCollection },
-    { id: 'import-collection', label: 'Import collection', icon: Folder, run: importCollection },
+    { id: 'import-collection', label: 'Import a collection or cURL command', icon: Folder, run: importCollection },
     ...environments.filter(({ name }) => name !== activeEnvironment).map(({ name }): Command => ({ id: `environment ${name}`, label: `Use environment ${name}`, icon: Layers, run: () => setActiveEnvironment(name) })),
     ...workspaces.filter(({ id }) => id !== workspace.id).map(({ id, name }): Command => ({ id, label: `Switch to workspace ${name}`, icon: Layers, run: () => switchWorkspace(id) })),
     ...collections.filter(({ isHidden }) => !isHidden).flatMap((collection): Command[] => [

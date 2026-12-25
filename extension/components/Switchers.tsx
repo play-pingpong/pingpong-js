@@ -11,9 +11,9 @@ import { askText, confirm } from './Dialogs';
 import { Button } from './ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from './ui/dropdown-menu';
 
-export const TYPED = 'Tokens and passwords typed in these requests are not in the files. Use a secret variable to share its name:';
+const TYPED = 'Tokens and passwords typed in these requests are not in the files. Use a secret variable to share its name:';
 /** Says which files an import couldn't show, or an export couldn't hold */
-export const tellLeftOut = (title: string, items: string[]) => {
+const tellLeftOut = (title: string, items: string[]) => {
   if (items.length) toast(`${title}\n${items.join('\n')}`, { duration: 10000 });
 };
 

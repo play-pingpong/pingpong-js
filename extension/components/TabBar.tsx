@@ -5,6 +5,7 @@ import { useApp } from '../contexts/AppContext';
 import { isDirty, tabName, type Tab } from '../hooks/useTabs';
 import { Method } from './bits';
 import { confirm } from './Dialogs';
+import { allFolders } from '../utils/project';
 import { Button } from './ui/button';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from './ui/context-menu';
 
@@ -40,6 +41,8 @@ export default function TabBar() {
     if (tab.kind === 'request') return tabName(tab);
     if (tab.kind === 'past') return tab.title;
     const { title } = SCREENS[tab.kind];
+    const folder = tab.kind === 'collection' && tab.folderId && allFolders(collections.find(({ id }) => id === tab.collectionId) ?? {}).find(({ id }: any) => id === tab.folderId);
+    if (folder) return folder.name;
     return 'collectionId' in tab ? `${tab.kind === 'runner' ? 'Run ' : ''}${collections.find(({ id }) => id === tab.collectionId)?.name ?? title}` : title;
   };
   // Arrow keys move between tabs, as in any list of tabs

@@ -1,13 +1,14 @@
 import React, { useMemo } from 'react';
 import { ChevronRight, FileUp, TriangleAlert, X } from 'lucide-react';
 import toast from 'react-hot-toast';
-import type { Collection, ProjectSuite } from '@pingpong-js/core';
+import type { Collection } from '@pingpong-js/core';
 import { cn } from 'cn';
 import type { Environment } from '../hooks/useEnvironments';
 import { MOST_ROUNDS, readRows, type DataRow } from '../utils/dataFile';
-import { allRequests, authSources, foldersIn, requestsIn } from '../utils/project';
+import { allRequests, foldersIn, requestsIn } from '../utils/project';
 import type { Context } from '../utils/runs';
-import { namesIn } from '../utils/variables';
+import type { Suite } from '../utils/suites';
+import { findValue, namesIn, textAround } from '../utils/variables';
 import { EmptyState, Method, messageOf, pickFile } from './bits';
 import Choice from './Choice';
 import { Button } from './ui/button';
@@ -22,7 +23,7 @@ export interface DataFile { name: string; rows: DataRow[] }
 interface RunSetupProps {
   collection: Collection;
   context: Context;
-  suites: Map<string, ProjectSuite>;
+  suites: Map<string, Suite>;
   /** The requests of the suite that is chosen */
   steps: any[];
   environments: Environment[];
@@ -39,12 +40,12 @@ export default function RunSetup(props: RunSetupProps) {
   const { collection, suites, steps, setup, onChange, isNarrow } = props;
   const all = allRequests(collection);
   const count = all.filter(({ id }) => !setup.leftOut.includes(id)).length;
-  const suite = suites.get(setup.suite);
+  const suite = suites.get(setup.suite)?.info;
   const list = (
     <section aria-label="Requests to run" className="grid content-start gap-3 p-4">
       {!!suites.size && (
         <Row label="What to run">
-          <Choice label="What to run" value={suite ? setup.suite : ''} options={[{ value: '', label: 'Requests I choose' }, ...[...suites].map(([path, item]) => ({ value: path, label: item.info.name }))]} onChange={(next) => onChange({ suite: next })} />
+          <Choice label="What to run" value={suite ? setup.suite : ''} options={[{ value: '', label: 'Requests I choose' }, ...[...suites].map(([path, { info }]) => ({ value: path, label: info.info.name }))]} onChange={(next) => onChange({ suite: next })} />
         </Row>
       )}
       <h2 className="flex items-baseline justify-between gap-3 font-semibold">
@@ -84,7 +85,7 @@ const Amount = ({ label, value, unit, min, max, isOff, onChange }: { label: stri
   </span>
 );
 
-function Options({ collection, environments, environment, onEnvironment, setup, onChange, file, onFile, suite, isNarrow }: RunSetupProps & { suite?: ProjectSuite }) {
+function Options({ collection, environments, environment, onEnvironment, setup, onChange, file, onFile, suite, isNarrow }: RunSetupProps & { suite?: Suite['info'] }) {
   const choose = () => pickFile('.csv,.json,.tsv,.txt', async (chosen) => {
     try {
       const rows = readRows(chosen.name, await chosen.text());
@@ -132,15 +133,15 @@ function Options({ collection, environments, environment, onEnvironment, setup, 
 
 /** Warns when a request needs a value that only a request outside the run saves */
 function Missing({ collection, context, environments, environment, setup, onChange, file }: RunSetupProps) {
-  const inherited = useMemo(() => new Map(allRequests(collection).filter(({ auth }) => auth?.type === 'inherit').map(({ id }) => [id, namesIn(JSON.stringify(authSources(collection, id).find((source) => source.auth)?.auth ?? ''))])), [collection]);
+  const names = useMemo(() => new Map(allRequests(collection).map((request) => [request.id, namesIn(textAround(collection, request))])), [collection]);
   const isLeftOut = new Set(setup.leftOut);
-  const known = new Set([
-    ...((collection as any).variables ?? []), ...environments.filter(({ name }) => name === environment).flatMap(({ variables }) => variables),
-  ].filter(({ enabled, value }) => enabled !== false && value).map(({ key }) => key).concat(file ? Object.keys(file.rows[0]) : []));
+  const places = { collection, environments, inUse: environment, saved: {} };
+  const isKnown = (name: string, id: string) => !!file?.rows[0] && name in file.rows[0] || !!findValue(name, places, id)?.value;
   const problems = allRequests(collection).filter(({ id }) => !isLeftOut.has(id)).flatMap((request) =>
-    [...new Set([...context.uses.get(request.id) ?? [], ...inherited.get(request.id) ?? []])]
-      .map((name) => context.savers.get(name) && !known.has(name) ? { name, saver: context.savers.get(name) } : null)
-      .flatMap((need) => (need && isLeftOut.has(need.saver.id) ? [{ request, ...need }] : [])));
+    names.get(request.id)!.flatMap((name) => {
+      const saver = context.savers.get(name);
+      return saver && saver.id !== request.id && isLeftOut.has(saver.id) && !isKnown(name, request.id) ? [{ request, name, saver }] : [];
+    }));
   if (!problems.length) return null;
   const savers = [...new Map(problems.map(({ saver }) => [saver.id, saver])).values()];
   const users = [...new Set(problems.map(({ request }) => request.name as string))];
@@ -155,7 +156,7 @@ function Missing({ collection, context, environments, environment, setup, onChan
 }
 
 /** What a request saves for others, or needs from them */
-function Flow({ id, context }: { id: string; context: Context }) {
+export function Flow({ id, context }: { id: string; context: Context }) {
   const saves = context.saves.get(id) ?? [];
   const names = saves.length ? saves : context.uses.get(id) ?? [];
   if (!names.length) return null;
@@ -163,7 +164,7 @@ function Flow({ id, context }: { id: string; context: Context }) {
 }
 
 /** Requests and folders with checkboxes. A folder's checkbox is for everything in it. */
-function Picker({ node, context, leftOut, onChange, depth = 0 }: { node: any; context: Context; leftOut: string[]; onChange: (leftOut: string[]) => void; depth?: number }) {
+export function Picker({ node, context, leftOut, onChange, depth = 0 }: { node: any; context: Context; leftOut: string[]; onChange: (leftOut: string[]) => void; depth?: number }) {
   const box = (item: any, ids: string[], label: React.ReactNode) => {
     const on = ids.filter((id) => !leftOut.includes(id)).length;
     return (

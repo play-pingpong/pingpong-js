@@ -49,7 +49,7 @@ export function workspaceToFiles(workspace: Workspace, collections: Collection[]
   const entries = collections.map((collection: any) => {
     const folder = collection.folder ?? claim(folders, 'collections', slug(collection.name));
     const safe = withoutTypedCredentials(collection);
-    typed.push(...safe.typed.map((name) => `${collection.name} / ${name}`));
+    typed.push(...safe.typed.map((name) => (name === collection.name ? name : `${collection.name} / ${name}`)));
     const { files: content, leftOut: missing } = collectionToFiles(safe.collection, environments, undefined, false);
     Object.entries(content).forEach(([path, text]) => (files[`${folder}/${path}`] = text));
     leftOut.push(...missing.map((what) => `${collection.name} / ${what}`));

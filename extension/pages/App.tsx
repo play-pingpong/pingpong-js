@@ -19,6 +19,7 @@ import Sidebar from '../components/Sidebar';
 import StatusBar from '../components/StatusBar';
 import { EnvironmentSwitcher, WorkspaceSwitcher } from '../components/Switchers';
 import TabBar from '../components/TabBar';
+import { TransferDialogs } from '../components/TransferDialogs';
 import { Button } from '../components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { AppProvider, useApp } from '../contexts/AppContext';
@@ -140,9 +141,9 @@ function ScreenView({ tab, isNarrow, onPassphrase }: { tab: ScreenTab; isNarrow:
   // One tab shows one after another, and each begins anew
   if (tab.kind === 'compare') return <CompareView key={tab.items.join()} tab={tab} isNarrow={isNarrow} />;
   if (tab.kind === 'past') return <PastView key={tab.item} tab={tab} isNarrow={isNarrow} />;
-  if (tab.kind === 'collection') return <CollectionView collectionId={tab.collectionId} />;
+  if (tab.kind === 'collection') return <CollectionView tab={tab} isNarrow={isNarrow} />;
   if (tab.kind === 'runner') return <RunnerView tab={tab} isNarrow={isNarrow} />;
-  return tab.kind === 'settings' ? <SettingsView onPassphrase={onPassphrase} /> : <EnvironmentsView />;
+  return tab.kind === 'settings' ? <SettingsView onPassphrase={onPassphrase} /> : <EnvironmentsView isNarrow={isNarrow} />;
 }
 
 /** Opens the full page with what is in a tab. It goes through storage, because it can hold credentials that don't belong in an address. */
@@ -174,7 +175,7 @@ export default function App() {
     <ThemeProvider>
       <PassphraseProvider>
         <AppProvider>
-          <Loaded><Workbench /></Loaded>
+          <Loaded><Workbench /><TransferDialogs /></Loaded>
           <Dialogs />
         </AppProvider>
       </PassphraseProvider>

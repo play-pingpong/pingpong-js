@@ -23,16 +23,17 @@ A powerful, fast, and beautiful API testing tool available as a browser extensio
 - **HTTP methods**: GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS
 - **Params, headers and form fields**: Switch rows off without deleting them
 - **Bodies**: JSON, GraphQL, XML, text, and forms with or without files
-- **Authentication**: Basic, bearer token, API key and OAuth 2.0, for one request or from its collection
+- **Authentication**: Basic, bearer token, API key and OAuth 2.0, for one request, or from its folder or collection
 - **Saved values**: Click a value in a response to use it in the next request
 - **cURL**: Paste a command into the address, or copy a request as cURL
 - **Tabs**: Work on several requests at once
 
 ### Workspaces, Collections and Environments
 - **Workspaces**: Separate collections, environments and history, for example one per product
-- **Collections**: Folders, drag and drop, and variables and checks for the whole collection
+- **Collections**: Folders, drag and drop, and auth, headers, variables and checks for a whole collection or folder
+- **Test suites**: Some requests of a collection in an order of their own, to run here or with any other PingPong client
 - **Collection runs**: One after another, several at once, repeated, or once for each row of a CSV or JSON file. Failures are explained, and earlier runs can be compared
-- **Environments**: Use a variable as `{{name}}`. Secret values are never exported
+- **Environments**: Use a variable as `{{name}}`, and compare the values of all environments side by side. Secret values are never exported
 - **Project files**: Import and export the [format](../format/README.md) all PingPong clients share
 
 ### Responses and History
@@ -146,13 +147,14 @@ curl -X POST https://api.lemock.dev/users \
 1. Open **Collections** and choose **New collection**
 2. Send a request and save it to the collection with `Cmd/Ctrl+S`
 3. Use the **...** menu of the collection to add folders or to **Run** it
+4. Choose **Collection settings** or **Folder settings** there for auth, headers, variables and checks that all its requests share, and for test suites
 
 ### Sharing a Project
 
 A project is a folder of text files that every PingPong client can use. The [format](../format/README.md) describes it.
 
-- **Import**: zip the folder and choose it with **+**, then **Import collection**. If the project has test suites, choose one when you run the collection.
-- **Export**: choose **Export** in the **...** menu of the collection. Secret values are left out, so everyone enters their own under **Environments**.
+- **Import**: zip the folder and choose it with **+**, then **Import**. You see what is in it first, and can use it to update a collection you already have. If the project has test suites, choose one when you run the collection.
+- **Export**: choose **Export** in the **...** menu of the collection. Secret values are left out, so everyone enters their own.
 - **Whole workspace**: import and export it from the workspace menu at the top.
 
 ### Environment Variables

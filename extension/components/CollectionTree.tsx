@@ -1,19 +1,17 @@
 import React, { useState } from 'react';
-import { ChevronRight, Copy, Download, FileJson, Folder, FolderOpen, FolderPlus, Pencil, Play, Plus, Settings, Terminal, Trash2 } from 'lucide-react';
+import { ChevronRight, Copy, Download, Folder, FolderOpen, FolderPlus, Pencil, Play, Plus, Settings, Terminal, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { v4 as uuidv4 } from 'uuid';
 import { cn } from 'cn';
 import { useApp } from '../contexts/AppContext';
 import { useStored } from '../hooks/useStored';
-import { CollectionImportExport } from '../utils/collectionImportExport';
 import { toCurl } from '../utils/curl';
 import { newDraft, toDraft, toRequest } from '../utils/draft';
-import { addItem, allRequests, changeItems, collectionToFiles, copyItem, filesToCollection, foldersIn, isFolder, moveItem, requestsIn, slug, withoutTypedCredentials } from '../utils/project';
-import { unzipProject, zipProject } from '../utils/projectZip';
-import { Method, download, messageOf, pickFile } from './bits';
+import { addItem, allFolders, allRequests, changeItems, copyItem, defaultsOf, foldersIn, isFolder, moveItem, parentsOf, requestsIn, withInherited } from '../utils/project';
+import { Method } from './bits';
 import { askText, confirm } from './Dialogs';
 import RowMenu, { type RowAction } from './RowMenu';
-import { TYPED, tellLeftOut } from './Switchers';
+import { openExport, openImport } from './TransferDialogs';
 import { forgetRuns } from '../utils/runs';
 import { Button } from './ui/button';
 
@@ -48,44 +46,10 @@ export function useCollectionActions() {
       const name = await askText({ title: 'New collection', label: 'Name', action: 'Create' });
       if (name) await updateCollections((all) => [...all, { id: uuidv4(), name, requests: [], folders: [], createdAt: Date.now(), updatedAt: Date.now() }]);
     },
-    importCollection: () => pickFile('.json,.zip', async (file) => {
-      try {
-        if (/\.zip$/i.test(file.name)) {
-          const files = unzipProject(new Uint8Array(await file.arrayBuffer()));
-          if (files['workspace.yml']) throw new Error('it has a whole workspace. Use Import workspace in the workspace menu.');
-          const { collection, environments: own, notShown } = filesToCollection(files, uuidv4);
-          await addWithEnvironments(collection, own);
-          toast.success(`${collection.name} imported`);
-          tellLeftOut('These files can\'t be shown here, but stay in the collection:', notShown);
-        } else {
-          const { collection: imported, leftOut } = CollectionImportExport.importFromJSON(await file.text(), environments);
-          const { workspace: _, ...collection } = imported as any;
-          await updateCollections((all) => [...all, collection]);
-          toast.success(`${collection.name} imported`);
-          tellLeftOut('Not imported, because PingPong doesn\'t support it yet:', leftOut);
-        }
-      } catch (error) {
-        toast.error(`This file can't be imported: ${messageOf(error)}`);
-      }
-    }),
-    exportCollection: (collection: any) => {
-      try {
-        const { collection: safe, typed } = withoutTypedCredentials(collection);
-        const { files, leftOut } = collectionToFiles(safe, environments);
-        const folder = slug(collection.name);
-        download(`${folder}.zip`, zipProject(folder, files), 'application/zip');
-        toast.success('Collection exported, without its secret values');
-        tellLeftOut('Not in the files:', leftOut);
-        tellLeftOut(TYPED, typed);
-      } catch (error) {
-        toast.error(`This collection can't be exported: ${messageOf(error)}`);
-      }
-    },
-    exportForPostman: (collection: any) => {
-      const { collection: safe, typed } = withoutTypedCredentials(collection);
-      download(`${slug(collection.name)}.json`, CollectionImportExport.exportAsJSON(safe), 'application/json');
-      tellLeftOut(TYPED, typed);
-    },
+    /** Environments can have the name of one that is there already, so they can get another */
+    addWithEnvironments,
+    importCollection: openImport,
+    exportCollection: (collection: any) => openExport(collection.id),
     duplicateCollection: async (collection: any) => {
       const { folder: _, ...copy } = copyItem(collection, uuidv4);
       const own = environments.filter(({ project }) => project === collection.id).map((environment) => ({ ...environment, name: `${environment.name} copy`, project: copy.id }));
@@ -97,7 +61,7 @@ export function useCollectionActions() {
       await updateCollections((all) => all.filter(({ id }) => id !== collection.id));
       await forgetRuns([collection.id]);
     },
-    openSettings: (collection: any) => openScreen({ kind: 'collection', collectionId: collection.id }),
+    openSettings: (collection: any, folderId?: string) => openScreen({ kind: 'collection', collectionId: collection.id, folderId }),
     openRunner: (collection: any) => openScreen({ kind: 'runner', collectionId: collection.id }),
   };
 }
@@ -150,7 +114,11 @@ export default function CollectionTree({ search, onOpen }: { search: string; onO
   const addRequest = async (collection: any, parentId: string) => {
     const name = await askText({ title: 'New request', label: 'Name', action: 'Create' });
     if (!name) return;
-    const draft = newDraft(requestDefaults);
+    // In a collection with auth, a new request uses that
+    const whole = collections.find(({ id }) => id === collection.id)!;
+    const isIn = [...allFolders(whole).filter(({ id }) => id === parentId), ...parentsOf(whole, parentId)];
+    const hasAuth = isIn.some((node) => !['none', 'inherit'].includes(defaultsOf(node).auth.type));
+    const draft = { ...newDraft(requestDefaults), ...(hasAuth && { auth: { type: 'inherit' as const } }) };
     const request = { id: uuidv4(), type: 'request', name, ...toRequest(draft), createdAt: Date.now(), updatedAt: Date.now() };
     await edit(collection.id, (current) => addItem(current, parentId, request));
     setOpen(parentId, true);
@@ -222,7 +190,7 @@ export default function CollectionTree({ search, onOpen }: { search: string; onO
       const menu: RowAction[] = [
         { label: 'Rename', icon: Pencil, onClick: () => rename(collection, item) },
         { label: 'Duplicate', icon: Copy, onClick: () => editItem(collection.id, item.id, (current) => [current, { ...copyItem(current, uuidv4), name: `${current.name} copy` }]) },
-        { label: 'Copy as cURL', icon: Terminal, onClick: async () => { await navigator.clipboard.writeText(toCurl(toRequest(toDraft(item)))); toast.success('Copied as cURL'); } },
+        { label: 'Copy as cURL', icon: Terminal, onClick: async () => { await navigator.clipboard.writeText(toCurl(withInherited(toRequest(toDraft(item)), collections.find(({ id }) => id === collection.id), item.id))); toast.success('Copied as cURL'); } },
         'separator',
         { label: 'Delete', icon: Trash2, isDestructive: true, onClick: () => remove(collection, item) },
       ];
@@ -244,6 +212,7 @@ export default function CollectionTree({ search, onOpen }: { search: string; onO
     const isCollection = folder.id === collection.id;
     const open = isOpen(folder, isCollection);
     const Icon = open ? FolderOpen : Folder;
+    const isShown = activeTab.kind === 'collection' && (activeTab.folderId ?? activeTab.collectionId) === folder.id;
     const full = isCollection ? collections.find(({ id }) => id === folder.id)! : folder;
     const menu: RowAction[] = [
       { label: 'New request', icon: Plus, onClick: () => addRequest(collection, folder.id) },
@@ -254,17 +223,16 @@ export default function CollectionTree({ search, onOpen }: { search: string; onO
             { label: 'Run', icon: Play, onClick: () => { actions.openRunner(full); onOpen(); } },
             { label: 'Collection settings', icon: Settings, onClick: () => { actions.openSettings(full); onOpen(); } },
             { label: 'Export', icon: Download, onClick: () => actions.exportCollection(full) },
-            { label: 'Export for Postman', icon: FileJson, onClick: () => actions.exportForPostman(full) },
             { label: 'Duplicate', icon: Copy, onClick: () => actions.duplicateCollection(full) },
           ] satisfies RowAction[])
-        : []),
+        : ([{ label: 'Folder settings', icon: Settings, onClick: () => { actions.openSettings(collection, folder.id); onOpen(); } }] satisfies RowAction[])),
       { label: 'Rename', icon: Pencil, onClick: () => rename(collection, folder) },
       { label: 'Delete', icon: Trash2, isDestructive: true, onClick: () => (isCollection ? actions.deleteCollection(full) : remove(collection, folder)) },
     ];
     const { className, ...drag } = dragProps(collection.id, folder);
     return (
       <li key={folder.id}>
-        <RowMenu name={folder.name} actions={menu} className={cn('hover:bg-accent/60', className)} {...drag}>
+        <RowMenu name={folder.name} actions={menu} className={cn(isShown ? 'bg-accent' : 'hover:bg-accent/60', className)} {...drag}>
           <button type="button" data-row={folder.id} aria-expanded={open} className={cn(rowClass, isCollection && 'font-medium')} style={indent(depth)} onClick={() => setOpen(folder.id, !open)} {...(!isCollection && handle(collection.id, folder))}>
             <ChevronRight className={cn('size-4 shrink-0 text-muted-foreground transition-transform', open && 'rotate-90')} />
             <Icon className="size-4 shrink-0 text-muted-foreground" />
