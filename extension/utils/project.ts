@@ -3,6 +3,7 @@ import type { Collection, ProjectAuth, ProjectField, ProjectFolder, ProjectReque
 import type { Environment } from '../hooks/useEnvironments';
 import type { RequestData } from './draft';
 import { SIZE, bodyExpression, toProjectAssertion } from './assertions';
+import { withoutCredentials } from './backup';
 
 // Converts collections to PingPong project files and back (see /format in the repository). Runs use the same
 // files as exports, so a request does here exactly what it does in every other client.
@@ -189,17 +190,17 @@ function readRequest(path: string, { info, http, runtime, settings }: ProjectReq
 }
 
 /** Lists what has to change in a request's file. Without a source, that is everything in it. */
-function requestChanges(request: any, path: string, source: ProjectRequest | undefined, collection: any, fill: (text: string) => string): Change[] {
+function requestChanges(request: any, path: string, source: ProjectRequest | undefined, collection: any): Change[] {
   const before = readRequest(path, source ?? ({ http: {} } as ProjectRequest));
   const settings = { ...DEFAULT_SETTINGS, ...request.requestSettings };
   const headers: Record<string, string> = Object.fromEntries(
-    Object.entries(request.headers ?? {}).map(([name, value]) => [name, fill(String(Array.isArray(value) ? value[0] : value))])
+    Object.entries(request.headers ?? {}).map(([name, value]) => [name, String(Array.isArray(value) ? value[0] : value)])
   );
   if (settings.userAgent !== DEFAULT_SETTINGS.userAgent && !Object.keys(headers).some((name) => name.toLowerCase() === 'user-agent')) {
     headers['User-Agent'] = settings.userAgent;
   }
-  const url = fill(request.url ?? '');
-  const savedBody = fill(request.body ?? '');
+  const url: string = request.url ?? '';
+  const savedBody: string = request.body ?? '';
   const body = ['GET', 'HEAD'].includes(request.method) && savedBody !== before.body ? '' : savedBody;
   const assertions = [...(collection.assertions ?? []), ...(request.assertions ?? [])].map(toProjectAssertion).filter(({ expression }) => expression !== SIZE);
 
@@ -254,6 +255,31 @@ function requestChanges(request: any, path: string, source: ProjectRequest | und
   change(settings.timeout !== before.requestSettings.timeout, ['settings', 'timeout'], settings.timeout);
   change(settings.followRedirects !== before.requestSettings.followRedirects, ['settings', 'followRedirects'], settings.followRedirects);
   return changes;
+}
+
+/**
+ * A copy to share, without the credentials typed in its requests, and the names of the requests that had some. The
+ * ones an imported file has itself stay, so a project that wasn't changed is exported unchanged.
+ */
+export function withoutTypedCredentials(collection: any): { collection: any; typed: string[] } {
+  const typed: string[] = [];
+  const copy = changeItems(collection, (item) => {
+    if (isFolder(item)) return [item];
+    const { path, text } = item.file ?? {};
+    const source = text && readProject({ 'opencollection.yml': 'opencollection: "1.0.0"', [path]: text }).requests.get(path);
+    const inFile = source && readRequest(path, source);
+    const blanked = withoutCredentials({ headers: item.headers ?? {}, auth: item.auth, disabledHeaders: item.disabledHeaders });
+    if (inFile) {
+      for (const [name, value] of Object.entries(item.headers ?? {})) if (inFile.headers[name] === value) blanked.headers[name] = value;
+      if (same(toAuth(item.auth), toAuth(inFile.auth))) blanked.auth = item.auth;
+      if (same(item.disabledHeaders, inFile.disabledHeaders)) blanked.disabledHeaders = item.disabledHeaders;
+    }
+    const safe = { ...item, ...blanked };
+    if (same(safe, { ...item, headers: item.headers ?? {} })) return [item];
+    typed.push(item.name);
+    return [safe];
+  });
+  return { collection: copy, typed };
 }
 
 const bySeq = (a: { seq?: number; path: string }, b: { seq?: number; path: string }): number =>
@@ -313,10 +339,6 @@ export function collectionToFiles(collection: any, environments: Environment[] =
   const source = readProject(originals);
 
   const variables: Variable[] = collection.variables ?? [];
-  const names = new Set([...variables, ...environments.flatMap((environment) => environment.variables)].map(({ key }) => key));
-  // Collections made in the extension could also use ${name} and $name
-  const fill = (text: string) =>
-    text.replace(/\$\{(\w+)\}|\$(\w+)/g, (match, braced, plain) => (names.has(braced ?? plain) ? `{{${braced ?? plain}}}` : match));
 
   const write = (path: string, text: string | undefined, changes: Change[]) => {
     if (text || changes.length) files[path] = changes.length ? updateFile(text ?? '', changes) : text!;
@@ -346,7 +368,7 @@ export function collectionToFiles(collection: any, environments: Environment[] =
     requests.forEach((request, i) => {
       const path = requestPaths.get(request)!;
       const original = request.file && source.requests.get(request.file.path);
-      const changes = requestChanges(request, path, original, collection, original ? (text) => text : fill);
+      const changes = requestChanges(request, path, original, collection);
       if (requestSeq[i] !== original?.info?.seq) changes.splice(original ? changes.length : 2, 0, [['info', 'seq'], requestSeq[i]]);
       write(path, request.file?.text, changes);
       if ([...(collection.assertions ?? []), ...(request.assertions ?? [])].some((assertion) => toProjectAssertion(assertion).expression === SIZE)) {

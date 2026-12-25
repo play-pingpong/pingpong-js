@@ -12,7 +12,7 @@ import { Screen, download, messageOf, pickFile } from './bits';
 import { confirm } from './Dialogs';
 import Choice from './Choice';
 import type { PassphraseTask } from './PassphraseDialog';
-import { FormRow } from './RequestEditor';
+import { FormRow, UserAgentNote } from './RequestEditor';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Switch } from './ui/switch';
@@ -40,8 +40,9 @@ export default function SettingsView({ onPassphrase }: { onPassphrase: (task: Pa
   };
   const importData = () => pickFile('.json', async (file) => {
     try {
-      const data = fromBackup(JSON.parse(await file.text()));
-      if (!(await confirm({ title: `Import ${file.name}?`, description: 'This replaces the workspaces, collections, environments, history and settings you have now with the ones in the file. It can\'t be undone.', action: 'Replace my data' }))) return;
+      const { history } = await platformAPI.storage.get('history');
+      const data = fromBackup(JSON.parse(await file.text()), history);
+      if (!(await confirm({ title: `Import ${file.name}?`, description: 'This replaces the workspaces, collections, environments, history and settings you have now with the ones in the file. Encrypted history is never in a file, so it stays. It can\'t be undone.', action: 'Replace my data' }))) return;
       await platformAPI.storage.set(data);
       location.reload();
     } catch (error) {
@@ -75,6 +76,7 @@ export default function SettingsView({ onPassphrase }: { onPassphrase: (task: Pa
           <FormRow label="User-Agent">
             <Input className="font-mono" defaultValue={settings.defaultUserAgent} key={settings.defaultUserAgent} onBlur={(event) => updateSettings({ defaultUserAgent: event.target.value.trim() || DEFAULT_APP_SETTINGS.defaultUserAgent })} />
           </FormRow>
+          <UserAgentNote />
           <Row label="Follow redirects"><Switch aria-label="Follow redirects" checked={settings.defaultFollowRedirects} onCheckedChange={(defaultFollowRedirects) => updateSettings({ defaultFollowRedirects })} /></Row>
         </Section>
         <Section title="History">

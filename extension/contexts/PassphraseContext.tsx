@@ -1,79 +1,42 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { hashPassphrase, hasPassphrase, verifyPassphrase } from '../utils/encryption';
-import platformAPI from '../utils/platformAPI';
+import React, { createContext, useContext, useState } from 'react';
+import { useStored } from '../hooks/useStored';
+import { isOlderCheck, passphraseCheck, verifyPassphrase } from '../utils/encryption';
 
-interface PassphraseContextType {
-  isPassphraseSet: boolean;
-  currentPassphrase: string | null;
-  setPassphrase: (passphrase: string) => Promise<void>;
-  clearPassphrase: () => Promise<void>;
-  updatePassphrase: (oldPassphrase: string, newPassphrase: string) => Promise<void>;
-  validatePassphrase: (passphrase: string) => Promise<boolean>;
-  requestPassphrase: () => Promise<string | null>;
-}
-
-const PassphraseContext = createContext<PassphraseContextType | undefined>(undefined);
-
-export const usePassphrase = () => {
-  const context = useContext(PassphraseContext);
-  if (!context) {
-    throw new Error('usePassphrase must be used within PassphraseProvider');
-  }
-  return context;
-};
-
-export const PassphraseProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [isPassphraseSet, setIsPassphraseSet] = useState(false);
-  const [currentPassphrase, setCurrentPassphrase] = useState<string | null>(null);
-
-  useEffect(() => {
-    // Check if passphrase is set on mount
-    hasPassphrase().then(setIsPassphraseSet);
-  }, []);
+/** The passphrase of the history. It is only kept while the page is open. */
+function usePassphraseState() {
+  // Text that recognizes the passphrase, or null when none is set
+  const check = useStored<string | null>('passphraseHash', null);
+  const [entered, setEntered] = useState<{ passphrase: string; check: string } | null>(null);
 
   const setPassphrase = async (passphrase: string) => {
-    const hash = await hashPassphrase(passphrase);
-    await platformAPI.storage.set({ passphraseHash: hash });
-    setCurrentPassphrase(passphrase);
-    setIsPassphraseSet(true);
+    const next = await passphraseCheck(passphrase);
+    setEntered({ passphrase, check: next });
+    await check.update(() => next);
   };
-
-  const clearPassphrase = async () => {
-    await platformAPI.storage.remove('passphraseHash');
-    setCurrentPassphrase(null);
-    setIsPassphraseSet(false);
+  return {
+    isLoading: check.isLoading,
+    isPassphraseSet: !!check.value,
+    // When another page sets, changes or removes the passphrase, the one entered here no longer counts
+    currentPassphrase: check.value && entered?.check === check.value ? entered.passphrase : null,
+    setPassphrase,
+    clearPassphrase: () => check.update(() => null),
+    validatePassphrase: async (passphrase: string): Promise<boolean> => !check.value || verifyPassphrase(passphrase, check.value),
+    /** Keeps a passphrase that was validated, to read the history and add to it */
+    unlock: async (passphrase: string) => {
+      if (check.value && isOlderCheck(check.value)) await setPassphrase(passphrase);
+      else setEntered({ passphrase, check: check.value! });
+    },
   };
+}
 
-  const updatePassphrase = async (oldPassphrase: string, newPassphrase: string) => {
-    const isValid = await verifyPassphrase(oldPassphrase);
-    if (!isValid) {
-      throw new Error('Current passphrase is incorrect');
-    }
-    await setPassphrase(newPassphrase);
-  };
+const PassphraseContext = createContext<ReturnType<typeof usePassphraseState> | null>(null);
 
-  const validatePassphrase = async (passphrase: string): Promise<boolean> => {
-    return await verifyPassphrase(passphrase);
-  };
+export function PassphraseProvider({ children }: { children: React.ReactNode }) {
+  return <PassphraseContext.Provider value={usePassphraseState()}>{children}</PassphraseContext.Provider>;
+}
 
-  const requestPassphrase = async (): Promise<string | null> => {
-    // This will be handled by modal in the component
-    return currentPassphrase;
-  };
-
-  return (
-    <PassphraseContext.Provider
-      value={{
-        isPassphraseSet,
-        currentPassphrase,
-        setPassphrase,
-        clearPassphrase,
-        updatePassphrase,
-        validatePassphrase,
-        requestPassphrase
-      }}
-    >
-      {children}
-    </PassphraseContext.Provider>
-  );
-};
+export function usePassphrase() {
+  const context = useContext(PassphraseContext);
+  if (!context) throw new Error('usePassphrase must be used within PassphraseProvider');
+  return context;
+}

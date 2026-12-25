@@ -38,7 +38,7 @@ type View = 'request' | 'history' | 'collections';
 
 function Workbench() {
   const app = useApp();
-  const { tabs, activeTab, openRequest, openScreen } = app;
+  const { tabs, runsElsewhere, activeTab, openRequest, openScreen } = app;
   const isNarrow = useSyncExternalStore(watchNarrow, () => narrow.matches);
   const [view, setView] = useState<View>('request');
   const [isSearching, setIsSearching] = useState(false);
@@ -116,7 +116,7 @@ function Workbench() {
           {(!isNarrow || tabs.length > 1) && <TabBar />}
           <div className="min-h-0 flex-1 overflow-y-auto">
             {activeTab.kind === 'request' && <ErrorBoundary key={activeTab.id}><RequestView tab={activeTab} isNarrow={isNarrow} /></ErrorBoundary>}
-            {tabs.map((tab) => tab.kind !== 'request' && (
+            {[...tabs, ...runsElsewhere].map((tab) => tab.kind !== 'request' && (
               <div key={tab.id} className="h-full" hidden={tab !== activeTab}><ErrorBoundary><ScreenView tab={tab} onPassphrase={setPassphraseTask} /></ErrorBoundary></div>
             ))}
           </div>
@@ -138,7 +138,7 @@ const Divider = () => <span className="mx-2 h-6 w-px bg-border" />;
 function ScreenView({ tab, onPassphrase }: { tab: ScreenTab; onPassphrase: (task: PassphraseTask) => void }) {
   if (tab.kind === 'compare') return <CompareView tab={tab} />;
   if (tab.kind === 'collection') return <CollectionView collectionId={tab.collectionId} />;
-  if (tab.kind === 'runner') return <RunnerView collectionId={tab.collectionId} />;
+  if (tab.kind === 'runner') return <RunnerView tab={tab} />;
   return tab.kind === 'settings' ? <SettingsView onPassphrase={onPassphrase} /> : <EnvironmentsView />;
 }
 

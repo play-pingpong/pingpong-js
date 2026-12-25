@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **PingPong project format** - `readProject` reads a project's files, `runSuite` runs one of its suites, `startRun` runs requests one at a time, and `updateFile` changes a file while keeping the rest of it. Tested against the shared cases in `/format/cases`
 - `yaml` dependency, for reading project files
+- `collectionSecrets` option of `runSuite` and `startRun`, with values for the secret variables of the collection itself
 
 ## [1.2.0] - 2025-12-27
 

@@ -5,6 +5,7 @@ import type { EditorView } from '@codemirror/view';
 import { cn } from 'cn';
 import { useApp } from '../contexts/AppContext';
 import { isDirty, type RequestTab } from '../hooks/useTabs';
+import { notSentByBrowser } from '../utils/browserHeaders';
 import { fromCurl, toCurl } from '../utils/curl';
 import { BodyType, Draft, queryFields, toRequest, withBodyType, withQuery } from '../utils/draft';
 import { formatJson } from '../utils/json';
@@ -104,6 +105,7 @@ export function RequestSections({ tab, isNarrow }: { tab: RequestTab; isNarrow?:
   const { draft } = tab;
   const change = (changes: Partial<Draft>) => updateDraft(tab.id, changes);
   const enabled = (list: { enabled: boolean }[]) => list.filter((item) => item.enabled).length;
+  const replaced = notSentByBrowser(draft.headers.filter((header) => header.enabled).map(({ name }) => name));
   const counts: Partial<Record<Section, number>> = { params: enabled(draft.params), headers: enabled(draft.headers), assertions: draft.assertions.length };
 
   const trigger = (value: Section, label: string) => (
@@ -153,6 +155,7 @@ export function RequestSections({ tab, isNarrow }: { tab: RequestTab; isNarrow?:
       </TabsContent>
       <TabsContent value="headers" className={pane}>
         <FieldTable label="Header" fields={draft.headers} onChange={(headers) => change({ headers })} />
+        {!!replaced.length && <p role="status" className="mt-3 text-warning">This browser doesn't let PingPong set {replaced.join(', ')}. It leaves {replaced.length === 1 ? 'it' : 'them'} out or sends its own.</p>}
       </TabsContent>
       <TabsContent value="body" className="flex min-h-0 flex-col">
         <BodyEditor draft={draft} onChange={change} isNarrow={isNarrow} />
@@ -168,6 +171,9 @@ export function RequestSections({ tab, isNarrow }: { tab: RequestTab; isNarrow?:
     </Tabs>
   );
 }
+
+export const UserAgentNote = () =>
+  notSentByBrowser(['User-Agent']).length ? <p className="-mt-2 text-warning">This browser always sends its own User-Agent. Only other clients use this one, after an export.</p> : null;
 
 export const FormRow = ({ label, children }: { label: string; children: React.ReactNode }) => (
   <label className="grid max-w-md gap-1.5">
@@ -251,6 +257,7 @@ function RequestSettings({ settings, onChange }: { settings: Draft['settings']; 
       <FormRow label="User-Agent">
         <Input className="font-mono" value={settings.userAgent} onChange={(event) => onChange({ ...settings, userAgent: event.target.value })} />
       </FormRow>
+      <UserAgentNote />
       <label className="flex items-center gap-2">
         <Checkbox checked={settings.followRedirects} onCheckedChange={(followRedirects) => onChange({ ...settings, followRedirects })} /> Follow redirects
       </label>

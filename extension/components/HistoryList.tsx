@@ -126,7 +126,7 @@ export default function HistoryList({ search, onPassphrase, onOpen }: { search: 
                       { label: 'Edit request', icon: Pencil, onClick: () => edit(item) },
                       { label: 'Copy as cURL', icon: Terminal, onClick: () => copy(toCurl(item.request), 'cURL command') },
                       { label: 'Copy address', icon: Link, onClick: () => copy(url, 'Address') },
-                      { label: 'Copy response', icon: Copy, onClick: () => copy(item.response.body, 'Response') },
+                      ...(item.response.body ? [{ label: 'Copy response', icon: Copy, onClick: () => copy(item.response.body, 'Response') }] : []),
                       'separator',
                       { label: 'Delete', icon: Trash2, isDestructive: true, onClick: () => deleteFromHistory([item.id]) },
                     ]}

@@ -31,6 +31,10 @@ export interface ResponseData {
   statusText: string;
   headers: Record<string, string | string[]>;
   body: string;
+  /** The bytes of a body that isn't valid text, such as an image */
+  base64?: string;
+  /** The history had no room for the body */
+  isBodyLeftOut?: boolean;
   size: number;
   time: number;
   timestamp?: string;

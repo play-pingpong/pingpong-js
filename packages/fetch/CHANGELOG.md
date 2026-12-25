@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `getStatusText`, the text for a status code
+
 ### Fixed
 - Bundles for browsers no longer include `undici`, which stopped web apps from starting
 

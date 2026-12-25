@@ -16,7 +16,7 @@ function useAppState() {
   const collections = useCollections(id);
   const history = useHistory(id, settings.settings.maxHistoryItems);
   const cookies = useCookieJar();
-  const tabs = useTabs(id, { ...settings, ...environments, ...collections, ...history, ...cookies });
+  const tabs = useTabs(id, { ...settings, ...environments, ...collections, ...history, ...cookies, workspaces: workspaces.workspaces });
 
   // Only the first load counts. Another workspace takes a moment too, but its screens can wait on their own.
   const [isReady, setIsReady] = useState(false);

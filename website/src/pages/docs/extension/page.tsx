@@ -481,7 +481,7 @@ $.user.email          // User email`}</code>
             <h3 className="text-xl font-semibold text-white mb-3">Request Settings</h3>
             <ul className="list-disc list-inside space-y-2 text-gray-300 mb-4">
               <li><strong className="text-white">Default Timeout</strong> - Set default request timeout</li>
-              <li><strong className="text-white">User-Agent</strong> - Custom User-Agent header</li>
+              <li><strong className="text-white">User-Agent</strong> - Custom User-Agent header. Chrome always sends its own</li>
               <li><strong className="text-white">Follow Redirects</strong> - Automatically follow redirects</li>
               <li><strong className="text-white">HTTP Version</strong> - Choose HTTP/1.1 or HTTP/2</li>
             </ul>

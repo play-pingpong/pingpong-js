@@ -161,6 +161,21 @@ test('a server can\'t read a secret by answering with its variable name', async 
   assert.deepEqual(bodies, [undefined, '{{password}}']);
 });
 
+test('a secret of the collection gets its value from the client, and an environment can still change it', async () => {
+  const project = projectFrom({
+    'opencollection.yml': { opencollection: '1.0.0', request: { variables: [{ name: 'token', secret: true }] } },
+    'environments/dev.yml': { name: 'dev', variables: [{ name: 'token', value: 'from-dev' }] },
+    'first.yml': { http: { method: 'GET', url: 'https://a.test/{{token}}' } },
+    'one.suite.yaml': suiteFor('first.yml'),
+  });
+  const urls = [];
+  const send = async ({ url }) => (urls.push(url), { status: 200, headers: {}, body: '' });
+  await runSuite(project, 'one.suite.yaml', { collectionSecrets: { token: 'pw-1' }, send });
+  await runSuite(project, 'one.suite.yaml', { collectionSecrets: { token: 'pw-1' }, environment: 'dev', send });
+  assert.equal((await runSuite(project, 'one.suite.yaml', { send })).steps[0].error, 'Secret {{token}} has no value');
+  assert.deepEqual(urls, ['https://a.test/pw-1', 'https://a.test/from-dev']);
+});
+
 test('one broken file doesn\'t stop the others, and a failed call is an error', async () => {
   const project = readProject({
     'opencollection.yml': 'opencollection: "1.0.0"',

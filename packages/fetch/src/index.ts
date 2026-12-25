@@ -20,6 +20,7 @@ export type {
 export { HttpClient } from './httpClient/index.js';
 export type { IHttpClient } from './httpClient/index.js';
 export { NodeHttpClient, BrowserHttpClient, calculateSize } from './httpClient/index.js';
+export { getStatusText } from './httpClient/statusCodes.js';
 
 // Export event listener types
 export type {

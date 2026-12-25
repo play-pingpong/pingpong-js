@@ -1,6 +1,6 @@
-import type { Collection, CookieJar, RequestRunResult, SavedRequest } from '@pingpong-js/core';
+import type { Collection, CookieJar, SavedRequest } from '@pingpong-js/core';
 import type { Environment } from '../hooks/useEnvironments';
-import { CollectionRunner, NOT_SENT } from './collectionRunner';
+import { CollectionRunner, NOT_SENT, type RunResult } from './collectionRunner';
 import type { RequestData, ResponseData } from './draft';
 import { addItem, allRequests } from './project';
 
@@ -21,7 +21,7 @@ export async function sendRequest(data: RequestData, { collection, requestId, ..
   if (!request) copy = addItem(copy, copy.id, (request = { id: 'unsaved', name: 'Request' }));
   Object.assign(request, data);
 
-  let result: RequestRunResult;
+  let result: RunResult;
   try {
     result = await new CollectionRunner(copy, { ...settings, anyStatus: true }).runRequest(request as SavedRequest);
   } catch (error) {
@@ -31,10 +31,12 @@ export async function sendRequest(data: RequestData, { collection, requestId, ..
   return toResponse(result);
 }
 
-/** What a run gives, as a response to show */
-export function toResponse({ status, statusText, headers, body, size, time, error, assertions, url }: RequestRunResult): ResponseData {
+/** What a run gives, as a response to show. A file is only shown as text if the server says it is text. */
+export function toResponse({ status, statusText, headers, body, base64, size, time, error, assertions, url }: RunResult): ResponseData {
+  const isText = !base64 || /^text\/|json|xml|javascript/i.test(String(headers['content-type'] ?? ''));
   return {
-    status, statusText, headers, body, size, time,
+    status, statusText, headers, body: isText ? body : '', size, time,
+    ...(base64 && { base64 }),
     timestamp: new Date().toISOString(),
     assertions: [...assertions, ...(status && error ? [{ type: 'variables', condition: 'extract', passed: false, message: error }] : [])],
     ...(!status && { error: explain(statusText === NOT_SENT, error ?? '', url) }),

@@ -1,30 +1,56 @@
 import { Collection, SavedRequest, PostmanCollection, PostmanItem } from '@pingpong-js/core';
 import { v4 as uuidv4 } from 'uuid';
-import { copyItem, foldersIn, requestsIn } from './project';
+import type { Environment } from '../hooks/useEnvironments';
+import type { Auth } from './draft';
+import { VALID_NAME, contentTypeOf, copyItem, encodeForm, foldersIn, requestsIn } from './project';
+import { withBracedVariables } from './workspace';
+
+/** What Postman sends when a request doesn't say it itself */
+const RAW_TYPES: Record<string, string> = { json: 'application/json', xml: 'application/xml', html: 'text/html', javascript: 'application/javascript', text: 'text/plain' };
+
+const textOf = (description: any): string | undefined => (typeof description === 'string' ? description : description?.content) || undefined;
+const hasScripts = (events: any): boolean => (events ?? []).some(({ script }: any) => [script?.exec ?? ''].flat().some((line) => line.trim()));
+
+/** Undefined for a type of auth that isn't supported here */
+function toAuth(auth: any): Auth | undefined {
+  if (!auth || auth.type === 'noauth') return { type: 'none' };
+  // Newer collections have a list of names and values, older ones an object
+  const fields = auth[auth.type] ?? {};
+  const read = (name: string): string => String((Array.isArray(fields) ? fields.find(({ key }) => key === name)?.value : fields[name]) ?? '');
+  switch (auth.type) {
+    case 'basic':
+      return { type: 'basic', username: read('username'), password: read('password') };
+    case 'bearer':
+      return { type: 'bearer', token: read('token') };
+    case 'apikey':
+      return { type: 'apikey', key: read('key'), value: read('value'), placement: read('in') === 'query' ? 'query' : 'header' };
+    default:
+      return undefined;
+  }
+}
 
 export class CollectionImportExport {
   /**
-   * Import a Postman collection and convert it to PingPong format
+   * Import a Postman collection and convert it to PingPong format. `leftOut` says what has no place here.
    */
-  static importPostmanCollection(postmanCollection: PostmanCollection): Collection {
-    const collection: Collection = {
+  static importPostmanCollection(postmanCollection: PostmanCollection): { collection: Collection; leftOut: string[] } {
+    const { info, item, variable, auth, event } = postmanCollection as any;
+    const leftOut: string[] = [];
+    if (hasScripts(event)) leftOut.push('The scripts of the collection');
+    const variables = (variable ?? []).filter(({ key }: any) => {
+      if (key && !VALID_NAME.test(key)) leftOut.push(`The variable "${key}", because of its name`);
+      return key && VALID_NAME.test(key);
+    });
+    const collection = {
       id: uuidv4(),
-      name: postmanCollection.info.name,
-      description: postmanCollection.info.description,
-      requests: [],
-      folders: [],
+      name: info.name,
+      description: textOf(info.description),
+      variables: variables.map(({ key, value, type, disabled }: any) => ({ key, value: String(value ?? ''), enabled: !disabled, ...(type === 'secret' && { isSecret: true }) })),
+      ...this.processPostmanItems(Array.isArray(item) ? item : [], auth, leftOut),
       createdAt: Date.now(),
       updatedAt: Date.now(),
     };
-
-    // Process items (requests and folders)
-    if (postmanCollection.item && Array.isArray(postmanCollection.item)) {
-      const processed = this.processPostmanItems(postmanCollection.item);
-      collection.requests = processed.requests;
-      collection.folders = processed.folders;
-    }
-
-    return collection;
+    return { collection, leftOut };
   }
 
   /**
@@ -58,7 +84,7 @@ export class CollectionImportExport {
   /**
    * Parse JSON and import as collection
    */
-  static importFromJSON(json: string): Collection {
+  static importFromJSON(json: string, environments: Environment[] = []): { collection: Collection; leftOut: string[] } {
     try {
       const data = JSON.parse(json);
       
@@ -67,9 +93,9 @@ export class CollectionImportExport {
         return this.importPostmanCollection(data as PostmanCollection);
       }
 
-      // Assume it's already in PingPong format
+      // Assume it's already in PingPong format, from a version that also filled in $name
       if (data.name && Array.isArray(data.requests)) {
-        return copyItem(data, uuidv4) as Collection;
+        return { collection: withBracedVariables(copyItem(data, uuidv4) as Collection, environments), leftOut: [] };
       }
 
       throw new Error('Invalid collection format');
@@ -80,74 +106,75 @@ export class CollectionImportExport {
     }
   }
 
-  private static processPostmanItems(
-    items: PostmanItem[],
-    parentFolderId?: string
-  ): { requests: SavedRequest[]; folders: any[] } {
+  /** `inherited` is the auth of the folder or collection the items are in. Here each request gets its own. */
+  private static processPostmanItems(items: any[], inherited: any, leftOut: string[]): { requests: SavedRequest[]; folders: any[] } {
     const requests: SavedRequest[] = [];
     const folders: any[] = [];
-
-    items.forEach((item) => {
-      if (item.item && Array.isArray(item.item)) {
-        // This is a folder
-        const folder = {
-          id: uuidv4(),
-          name: item.name,
-          description: item.description,
-          requests: [] as SavedRequest[],
-          folders: [] as any[],
-        };
-
-        const processed = this.processPostmanItems(item.item, folder.id);
-        folder.requests = processed.requests;
-        folder.folders = processed.folders;
-        folders.push(folder);
+    for (const item of items) {
+      if (hasScripts(item.event)) leftOut.push(`${item.name}: its scripts`);
+      if (Array.isArray(item.item)) {
+        folders.push({ id: uuidv4(), name: item.name, description: textOf(item.description), ...this.processPostmanItems(item.item, item.auth ?? inherited, leftOut) });
       } else if (item.request) {
-        // This is a request
-        const request = this.convertPostmanItemToRequest(item);
-        requests.push(request);
+        requests.push(this.convertPostmanItemToRequest(item, inherited, leftOut));
       }
-    });
-
+    }
     return { requests, folders };
   }
 
-  private static convertPostmanItemToRequest(item: PostmanItem): SavedRequest {
-    const request = item.request!;
-    
+  private static convertPostmanItemToRequest(item: any, inherited: any, leftOut: string[]): SavedRequest {
+    const request = typeof item.request === 'string' ? { url: item.request } : item.request;
+    const tell = (what: string) => leftOut.push(`${item.name}: ${what}`);
+
+    // Disabled headers and parameters are kept, switched off
+    const list = (entries: any): any[] => (Array.isArray(entries) ? entries : []).filter(({ key }) => key);
+    const on = (entries: any): [string, string][] => list(entries).filter(({ disabled }) => !disabled).map(({ key, value }) => [key, String(value ?? '')]);
+    const off = (entries: any) => list(entries).filter(({ disabled }) => disabled).map(({ key, value }) => ({ name: key, value: String(value ?? '') }));
+
     // Parse URL
     let url = '';
-    if (request.url) {
-      if (typeof request.url === 'string') {
-        url = request.url;
-      } else if (request.url.raw) {
-        url = request.url.raw;
-      } else {
-        // Reconstruct URL from parts
-        const protocol = request.url.protocol || 'https';
-        const host = Array.isArray(request.url.host) ? request.url.host.join('.') : '';
-        const path = Array.isArray(request.url.path) ? request.url.path.join('/') : '';
-        url = `${protocol}://${host}/${path}`;
-      }
+    if (typeof request.url === 'string') {
+      url = request.url;
+    } else if (request.url?.raw) {
+      url = request.url.raw;
+    } else if (request.url) {
+      // Reconstruct URL from parts
+      const { protocol = 'https', host, path, query } = request.url;
+      const search = on(query).map((pair) => pair.join('=')).join('&');
+      url = `${protocol}://${[host ?? ''].flat().join('.')}/${[path ?? ''].flat().join('/')}${search && `?${search}`}`;
     }
+    // Values of parts like /:id, which are written in the url here
+    const parts = Object.fromEntries(on(request.url?.variable));
+    url = url.replace(/\/:([^/?#]+)/g, (part, name) => (parts[name] ? `/${parts[name]}` : part));
 
-    // Parse headers
-    const headers: Record<string, string> = {};
-    if (request.header && Array.isArray(request.header)) {
-      request.header.forEach((h) => {
-        headers[h.key] = h.value;
-      });
-    }
+    const headers: Record<string, string> = Object.fromEntries(on(request.header));
+    const setType = (type?: string) => {
+      if (type && !contentTypeOf(headers)) headers['Content-Type'] = type;
+    };
 
     // Parse body
     let body: string | undefined;
-    if (request.body) {
-      if (typeof request.body === 'string') {
-        body = request.body;
-      } else if (request.body.raw) {
-        body = request.body.raw;
-      }
+    let disabledForm: ReturnType<typeof off> = [];
+    const { mode, raw, urlencoded, graphql, options } = typeof request.body === 'string' ? { raw: request.body } as any : request.body ?? {};
+    if (mode === 'urlencoded') {
+      body = encodeForm(on(urlencoded));
+      disabledForm = off(urlencoded);
+      setType('application/x-www-form-urlencoded');
+    } else if (mode === 'graphql') {
+      const { query = '', operationName, variables = '' } = graphql ?? {};
+      // The variables are text already, and can have a {{name}} that isn't valid JSON
+      body = `${JSON.stringify({ query, operationName }).slice(0, -1)},"variables":${(typeof variables === 'string' ? variables : JSON.stringify(variables)).trim() || '{}'}}`;
+      setType('application/json');
+    } else if (raw) {
+      body = raw;
+      setType(RAW_TYPES[options?.raw?.language]);
+    } else if (mode && mode !== 'raw' && request.body[mode]) {
+      tell(mode === 'formdata' ? 'its multipart form' : 'the file in its body');
     }
+
+    const [made] = /\{\{\$\w+\}\}/.exec(JSON.stringify(request)) ?? [];
+    if (made) tell(`the value of ${made}, which only Postman fills in`);
+    const auth = toAuth(request.auth ?? inherited);
+    if (!auth) tell(`its authorization, of the type ${(request.auth ?? inherited).type}`);
 
     return {
       id: uuidv4(),
@@ -156,12 +183,16 @@ export class CollectionImportExport {
       url,
       headers,
       body,
-      description: item.description,
+      auth: auth ?? { type: 'none' },
+      disabledHeaders: off(request.header),
+      disabledParams: off(request.url?.query),
+      disabledForm,
+      description: textOf(item.description ?? request.description),
       extracts: [],
       assertions: [],
       createdAt: Date.now(),
       updatedAt: Date.now(),
-    };
+    } as SavedRequest;
   }
 
   private static convertRequestToPostmanItem(request: SavedRequest): PostmanItem {

@@ -8,12 +8,12 @@ import { useStored } from '../hooks/useStored';
 import { CollectionImportExport } from '../utils/collectionImportExport';
 import { toCurl } from '../utils/curl';
 import { newDraft, toDraft, toRequest } from '../utils/draft';
-import { addItem, allRequests, changeItems, collectionToFiles, copyItem, filesToCollection, foldersIn, isFolder, moveItem, requestsIn, slug } from '../utils/project';
+import { addItem, allRequests, changeItems, collectionToFiles, copyItem, filesToCollection, foldersIn, isFolder, moveItem, requestsIn, slug, withoutTypedCredentials } from '../utils/project';
 import { unzipProject, zipProject } from '../utils/projectZip';
 import { Method, download, messageOf, pickFile } from './bits';
 import { askText, confirm } from './Dialogs';
 import RowMenu, { type RowAction } from './RowMenu';
-import { tellLeftOut } from './Switchers';
+import { TYPED, tellLeftOut } from './Switchers';
 import { Button } from './ui/button';
 
 const requestCount = (count: number): string => `${count} ${count === 1 ? 'request' : 'requests'}`;
@@ -57,9 +57,11 @@ export function useCollectionActions() {
           toast.success(`${collection.name} imported`);
           tellLeftOut('These files can\'t be shown here, but stay in the collection:', notShown);
         } else {
-          const { workspace: _, ...collection } = CollectionImportExport.importFromJSON(await file.text()) as any;
+          const { collection: imported, leftOut } = CollectionImportExport.importFromJSON(await file.text(), environments);
+          const { workspace: _, ...collection } = imported as any;
           await updateCollections((all) => [...all, collection]);
           toast.success(`${collection.name} imported`);
+          tellLeftOut('Not imported, because PingPong doesn\'t support it yet:', leftOut);
         }
       } catch (error) {
         toast.error(`This file can't be imported: ${messageOf(error)}`);
@@ -67,16 +69,22 @@ export function useCollectionActions() {
     }),
     exportCollection: (collection: any) => {
       try {
-        const { files, leftOut } = collectionToFiles(collection, environments);
+        const { collection: safe, typed } = withoutTypedCredentials(collection);
+        const { files, leftOut } = collectionToFiles(safe, environments);
         const folder = slug(collection.name);
         download(`${folder}.zip`, zipProject(folder, files), 'application/zip');
         toast.success('Collection exported, without its secret values');
         tellLeftOut('Not in the files, because other clients can\'t read it:', leftOut);
+        tellLeftOut(TYPED, typed);
       } catch (error) {
         toast.error(`This collection can't be exported: ${messageOf(error)}`);
       }
     },
-    exportForPostman: (collection: any) => download(`${slug(collection.name)}.json`, CollectionImportExport.exportAsJSON(collection), 'application/json'),
+    exportForPostman: (collection: any) => {
+      const { collection: safe, typed } = withoutTypedCredentials(collection);
+      download(`${slug(collection.name)}.json`, CollectionImportExport.exportAsJSON(safe), 'application/json');
+      tellLeftOut(TYPED, typed);
+    },
     duplicateCollection: async (collection: any) => {
       const { folder: _, ...copy } = copyItem(collection, uuidv4);
       const own = environments.filter(({ project }) => project === collection.id).map((environment) => ({ ...environment, name: `${environment.name} copy`, project: copy.id }));
