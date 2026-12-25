@@ -33,10 +33,11 @@ export interface RequestTab {
 }
 /** Screens that open once, and stay as they are while other tabs are used */
 export type ScreenTab =
-  | { id: string; kind: 'settings' | 'environments' }
+  | { id: string; kind: 'settings' }
+  // `show` asks to see something on the screen, each time it is given
+  | { id: string; kind: 'environments'; show?: { search: string } }
   /** The settings of a collection, or of a folder in it */
-  | { id: string; kind: 'collection'; collectionId: string; folderId?: string }
-  /** `show` asks for a suite to set up or an earlier run to look at, each time it is given */
+  | { id: string; kind: 'collection'; collectionId: string; folderId?: string; show?: { section: 'overview' | 'variables' } }
   | { id: string; kind: 'runner'; collectionId: string; run?: Run; show?: { suite?: string; past?: string } }
   /** Two responses from the history, or one request from it. There is one tab of each, and it shows what was opened last. */
   | { id: string; kind: 'compare'; items: [string, string] }
@@ -63,7 +64,7 @@ type Open = { tabs: Tab[]; activeId: string };
 export const isDirty = (tab: Tab): boolean =>
   tab.kind === 'request' && !!tab.saved && (tab.name !== tab.saved.name || !isSameDraft(tab.draft, tab.saved.draft));
 /** Nothing was typed in it yet */
-const isBlank = (tab: Tab): boolean =>
+export const isBlank = (tab: Tab): boolean =>
   tab.kind === 'request' && !tab.requestId && !tab.response && !tab.isSending && isSameDraft(tab.draft, newDraft(tab.draft.settings));
 export const tabName = (tab: RequestTab): string => tab.name ?? (tab.draft.url ? shortUrl(tab.draft.url) : 'New request');
 
@@ -130,14 +131,15 @@ export function useTabs(workspace: string, deps: Deps) {
     return tab;
   };
 
-  const openSaved = (collection: Collection, request: any, response: ResponseData | null = null) => {
-    const existing = tabs.find((tab) => tab.kind === 'request' && tab.requestId === request.id);
+  const openSaved = (collection: Collection, request: any, response: ResponseData | null = null): RequestTab => {
+    const existing = tabs.find((tab): tab is RequestTab => tab.kind === 'request' && tab.requestId === request.id);
     if (existing) {
       if (response) updateTab(existing.id, () => ({ response }));
-      return selectTab(existing.id);
+      selectTab(existing.id);
+      return existing;
     }
     const draft = toDraft(request);
-    openRequest({ draft, name: request.name, saved: { name: request.name, draft }, collectionId: collection.id, requestId: request.id, response });
+    return openRequest({ draft, name: request.name, saved: { name: request.name, draft }, collectionId: collection.id, requestId: request.id, response });
   };
 
   const openScreen = (screen: NewScreen) => {

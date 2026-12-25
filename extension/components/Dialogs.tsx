@@ -4,8 +4,10 @@ import { Button } from './ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from './ui/dialog';
 import { Input } from './ui/input';
 
+export type SaveChoice = 'save' | 'discard' | null;
 type Question =
   | { kind: 'confirm'; title: string; description: string; action: string; isSafe?: boolean; answer: (yes: boolean) => void }
+  | { kind: 'save'; title: string; action: string; content: React.ReactNode; answer: (choice: SaveChoice) => void }
   | { kind: 'text'; title: string; label: string; action: string; value?: string; answer: (text: string | null) => void };
 
 let show: ((question: Question) => void) | undefined;
@@ -13,6 +15,10 @@ let show: ((question: Question) => void) | undefined;
 /** Asks before something that can't be undone */
 export const confirm = (question: { title: string; description: string; action: string; isSafe?: boolean }): Promise<boolean> =>
   new Promise((answer) => show?.({ kind: 'confirm', ...question, answer }));
+
+/** Asks what to do with changes that aren't saved. Gives null when everything stays as it is. */
+export const askToSave = (question: { title: string; action: string; content: React.ReactNode }): Promise<SaveChoice> =>
+  new Promise((answer) => show?.({ kind: 'save', ...question, answer }));
 
 /** Asks for a name. Gives null when the person changes their mind. */
 export const askText = (question: { title: string; label: string; action: string; value?: string }): Promise<string | null> =>
@@ -53,6 +59,25 @@ export function Dialogs() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+    );
+  }
+  if (question.kind === 'save') {
+    const answer = (choice: SaveChoice) => {
+      setIsOpen(false);
+      question.answer(choice);
+    };
+    return (
+      <Dialog open={isOpen} onOpenChange={(open) => !open && answer(null)}>
+        <DialogContent className="sm:max-w-xl">
+          <DialogHeader><DialogTitle className="pr-8 leading-snug">{question.title}</DialogTitle></DialogHeader>
+          <div className="max-h-[50vh] min-w-0 overflow-y-auto">{question.content}</div>
+          <DialogFooter>
+            <Button variant="ghost" className="sm:mr-auto" onClick={() => answer('discard')}>Close without saving</Button>
+            <Button variant="outline" onClick={() => answer(null)}>Cancel</Button>
+            <Button autoFocus onClick={() => answer('save')}>{question.action}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     );
   }
   const answer = (value: string | null) => {

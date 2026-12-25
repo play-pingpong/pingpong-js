@@ -26,7 +26,7 @@ const variables = ViewPlugin.define((view) => ({
 }), { decorations: (plugin) => plugin.decorations });
 
 const theme = EditorView.theme({
-  '&': { height: '100%', backgroundColor: 'transparent', color: 'var(--foreground)', fontSize: '13px' },
+  '&': { height: '100%', backgroundColor: 'transparent', color: 'var(--foreground)', fontSize: 'var(--editor-text, 13px)' },
   '&.cm-focused': { outline: 'none' },
   '.cm-scroller': { fontFamily: 'var(--font-code)', lineHeight: '1.6' },
   '.cm-gutters': { backgroundColor: 'transparent', color: 'var(--muted-foreground)', borderRight: '1px solid var(--border)' },
@@ -40,6 +40,7 @@ const theme = EditorView.theme({
   '.cm-panels': { backgroundColor: 'var(--popover)', color: 'var(--popover-foreground)', borderColor: 'var(--border)' },
 });
 const singleLineTheme = EditorView.theme({
+  '&': { fontSize: '13px' },
   '.cm-content': { padding: '0' },
   '.cm-line': { padding: '0' },
   '.cm-scroller': { overflowX: 'auto', scrollbarWidth: 'none', alignItems: 'center' },

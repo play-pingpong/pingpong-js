@@ -57,14 +57,15 @@ export default function CollectionView({ tab, isNarrow }: { tab: Extract<ScreenT
   const { collections } = useApp();
   const collection: any = collections.find(({ id }) => id === tab.collectionId);
   const node = tab.folderId ? collection && allFolders(collection).find(({ id }) => id === tab.folderId) : collection;
-  return node ? <Settings collection={collection} node={node} isNarrow={isNarrow} /> : null;
+  return node ? <Settings collection={collection} node={node} show={tab.show} isNarrow={isNarrow} /> : null;
 }
 
-function Settings({ collection, node, isNarrow }: { collection: any; node: any; isNarrow: boolean }) {
+function Settings({ collection, node, show, isNarrow }: { collection: any; node: any; show?: { section: Section }; isNarrow: boolean }) {
   const { updateCollections } = useApp();
   const { exportCollection, openRunner } = useCollectionActions();
   const isFolder = node !== collection;
   const [section, setSection] = useState<Section>('overview');
+  useEffect(() => { if (show) setSection(show.section); }, [show]);
   const saved = readForm(node);
   const [form, change] = useAutosave(saved, (next) => updateCollections((all) => all.map((item) => {
     if (item.id !== collection.id) return item;

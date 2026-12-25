@@ -1,10 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeftRight, Clock, Folder, Layers, Play, Plus, Settings, X } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { cn } from 'cn';
 import { useApp } from '../contexts/AppContext';
-import { isDirty, tabName, type Tab } from '../hooks/useTabs';
-import { Method } from './bits';
-import { confirm } from './Dialogs';
+import { isDirty, tabName, type RequestTab, type Tab } from '../hooks/useTabs';
+import { changesIn } from '../utils/changes';
+import { Method, messageOf } from './bits';
+import { askToSave } from './Dialogs';
 import { allFolders } from '../utils/project';
 import { Button } from './ui/button';
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuSeparator, ContextMenuTrigger } from './ui/context-menu';
@@ -20,13 +22,52 @@ const SCREENS = {
 
 /** Closes tabs, after asking when changes would be lost */
 export function useCloseTabs() {
-  const { closeTabs } = useApp();
+  const { closeTabs, saveTab } = useApp();
   return async (tabs: Tab[]) => {
-    const dirty = tabs.filter(isDirty);
-    const names = dirty.map((tab) => tab.kind === 'request' && tabName(tab)).join(', ');
-    if (!dirty.length || (await confirm({ title: 'Close without saving?', description: `Changes to ${names} will be lost.`, action: 'Close without saving' }))) closeTabs(tabs.map(({ id }) => id));
+    const dirty = tabs.filter((tab): tab is RequestTab => isDirty(tab));
+    if (dirty.length) {
+      const isOne = dirty.length === 1;
+      const choice = await askToSave({
+        title: `Save ${isOne ? tabName(dirty[0]) : `${dirty.length} requests`} before closing?`, action: isOne ? 'Save and close' : 'Save all and close', content: <Unsaved tabs={dirty} />,
+      });
+      if (!choice) return;
+      try {
+        if (choice === 'save') for (const tab of dirty) await saveTab(tab);
+      } catch (error) {
+        toast.error(messageOf(error));
+        return;
+      }
+    }
+    closeTabs(tabs.map(({ id }) => id));
   };
 }
+
+/** What would be lost, next to what is saved */
+function Unsaved({ tabs }: { tabs: RequestTab[] }) {
+  const most = tabs.length > 1 ? 4 : 10;
+  return (
+    <div className="grid gap-5">
+      {tabs.map((tab) => {
+        const changes = changesIn(tab.saved!, { name: tabName(tab), draft: tab.draft });
+        return (
+          <section key={tab.id} className="grid gap-2">
+            {tabs.length > 1 && <h3 className="flex gap-2 font-medium"><Method method={tab.draft.method} className="leading-5" /> {tab.saved!.name}</h3>}
+            <table className="w-full table-fixed border-separate border-spacing-0 overflow-hidden rounded-md border text-left [&_td]:border-t [&_td]:px-3 [&_td]:py-2 [&_td]:align-top [&_td]:break-words [&_td+td]:border-l [&_th]:px-3 [&_th]:py-2 [&_th]:font-normal [&_th]:text-muted-foreground [&_th+th]:border-l">
+              <thead><tr><th className="w-[26%]">Changed</th><th>Saved</th><th>Now</th></tr></thead>
+              <tbody>
+                {changes.slice(0, most).map(({ what, before, after }, index) => (
+                  <tr key={index}><td>{what}</td><td className="font-mono text-[13px] text-muted-foreground">{short(before)}</td><td className="font-mono text-[13px]">{short(after)}</td></tr>
+                ))}
+              </tbody>
+            </table>
+            {changes.length > most && <p className="text-muted-foreground">And {changes.length - most} more {changes.length - most === 1 ? 'change' : 'changes'}</p>}
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+const short = (text?: string): string => (!text ? 'None' : text.length > 120 ? `${text.slice(0, 120)}\u2026` : text);
 
 export default function TabBar() {
   const { tabs, activeTab, collections, selectTab, moveTab, openRequest } = useApp();

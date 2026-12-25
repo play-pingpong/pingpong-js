@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Lock, TriangleAlert } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useApp } from '../contexts/AppContext';
 import { usePassphrase } from '../contexts/PassphraseContext';
@@ -12,8 +13,8 @@ export type PassphraseTask = 'unlock' | 'set' | 'change' | 'remove';
 
 const TEXT: Record<PassphraseTask, { title: string; description: string; action: string }> = {
   unlock: { title: 'Unlock history', description: 'Your history is encrypted. Enter your passphrase to read it and to add new requests.', action: 'Unlock' },
-  set: { title: 'Encrypt history', description: 'Requests and responses in your history are encrypted with this passphrase. If you forget it, nobody can recover them.', action: 'Encrypt history' },
-  change: { title: 'Change passphrase', description: 'Your history is encrypted again with the new passphrase. If you forget it, nobody can recover it.', action: 'Change passphrase' },
+  set: { title: 'Encrypt your history', description: 'Requests, responses and open tabs are encrypted on this device.', action: 'Encrypt history' },
+  change: { title: 'Change passphrase', description: 'Your history and open tabs are encrypted again with the new passphrase.', action: 'Change passphrase' },
   remove: { title: 'Stop encrypting history', description: 'Your history is decrypted and stays readable on this device without a passphrase.', action: 'Stop encrypting' },
 };
 
@@ -94,10 +95,11 @@ export default function PassphraseDialog({ task, onClose }: { task: PassphraseTa
           {asksCurrent && field(shown === 'change' ? 'Current passphrase' : 'Passphrase', current, setCurrent, true, false)}
           {asksNew && field(shown === 'change' ? 'New passphrase' : 'Passphrase', next, setNext, !asksCurrent, true)}
           {asksNew && field('Same passphrase again', again, setAgain, false, true)}
+          {asksNew && <p className="flex gap-2.5 rounded-md bg-warning-muted px-3 py-2.5 text-warning"><TriangleAlert className="mt-0.5 size-4 shrink-0" /> Nobody can recover a forgotten passphrase. You would lose the history, but not your collections.</p>}
           {problem && <p role="alert" className="text-destructive">{problem}</p>}
           <DialogFooter>
             <Button type="button" variant="outline" disabled={isBusy} onClick={onClose}>{shown === 'unlock' ? 'Not now' : 'Cancel'}</Button>
-            <Button type="submit" disabled={isBusy}>{TEXT[shown].action}</Button>
+            <Button type="submit" disabled={isBusy}>{shown === 'set' && <Lock />} {TEXT[shown].action}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

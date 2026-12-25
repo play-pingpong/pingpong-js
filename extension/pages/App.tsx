@@ -9,6 +9,7 @@ import CompareView from '../components/CompareView';
 import { Dialogs } from '../components/Dialogs';
 import EnvironmentsView from '../components/EnvironmentsView';
 import ErrorBoundary from '../components/ErrorBoundary';
+import FirstStart from '../components/FirstStart';
 import InstallPWABanner from '../components/InstallPWABanner';
 import PassphraseDialog, { type PassphraseTask } from '../components/PassphraseDialog';
 import PastView from '../components/PastView';
@@ -25,7 +26,7 @@ import { Tabs, TabsList, TabsTrigger } from '../components/ui/tabs';
 import { AppProvider, useApp } from '../contexts/AppContext';
 import { PassphraseProvider } from '../contexts/PassphraseContext';
 import { ThemeProvider } from '../contexts/ThemeContext';
-import type { ScreenTab, Tab } from '../hooks/useTabs';
+import { isBlank, type ScreenTab, type Tab } from '../hooks/useTabs';
 import platformAPI from '../utils/platformAPI';
 import { isDialogOpen, shortcutOf } from '../utils/shortcuts';
 
@@ -40,7 +41,7 @@ type View = 'request' | 'history' | 'collections';
 
 function Workbench() {
   const app = useApp();
-  const { tabs, runsElsewhere, activeTab, openRequest, openScreen } = app;
+  const { tabs, runsElsewhere, activeTab, openRequest, openScreen, collections, hasHistory, settings } = app;
   const isNarrow = useSyncExternalStore(watchNarrow, () => narrow.matches);
   const [view, setView] = useState<View>('request');
   const [isSearching, setIsSearching] = useState(false);
@@ -76,6 +77,9 @@ function Workbench() {
     if (platformAPI.storage.isSyncAvailable()) platformAPI.storage.remove('recentHistory', 'sync').catch(() => {});
   }, []);
 
+  useEffect(() => { document.documentElement.style.setProperty('--editor-text', `${settings.editorTextSize}px`); }, [settings.editorTextSize]);
+
+  const isFirstStart = !collections.length && !hasHistory && tabs.length === 1 && isBlank(activeTab);
   const isListOpen = !isNarrow || view !== 'request';
   return (
     <div className="flex h-dvh flex-col">
@@ -117,7 +121,7 @@ function Workbench() {
         <main className={cn('flex min-w-0 flex-1 flex-col', isNarrow && isListOpen && 'hidden')}>
           {(!isNarrow || tabs.length > 1) && <TabBar />}
           <div className="min-h-0 flex-1 overflow-y-auto">
-            {activeTab.kind === 'request' && <ErrorBoundary key={activeTab.id}><RequestView tab={activeTab} isNarrow={isNarrow} /></ErrorBoundary>}
+            {activeTab.kind === 'request' && <ErrorBoundary key={activeTab.id}>{isFirstStart ? <FirstStart tab={activeTab} isNarrow={isNarrow} /> : <RequestView tab={activeTab} isNarrow={isNarrow} />}</ErrorBoundary>}
             {[...tabs, ...runsElsewhere].map((tab) => tab.kind !== 'request' && (
               <div key={tab.id} className="h-full" hidden={tab !== activeTab}><ErrorBoundary><ScreenView tab={tab} isNarrow={isNarrow} onPassphrase={setPassphraseTask} /></ErrorBoundary></div>
             ))}
@@ -143,7 +147,7 @@ function ScreenView({ tab, isNarrow, onPassphrase }: { tab: ScreenTab; isNarrow:
   if (tab.kind === 'past') return <PastView key={tab.item} tab={tab} isNarrow={isNarrow} />;
   if (tab.kind === 'collection') return <CollectionView tab={tab} isNarrow={isNarrow} />;
   if (tab.kind === 'runner') return <RunnerView tab={tab} isNarrow={isNarrow} />;
-  return tab.kind === 'settings' ? <SettingsView onPassphrase={onPassphrase} /> : <EnvironmentsView isNarrow={isNarrow} />;
+  return tab.kind === 'settings' ? <SettingsView isNarrow={isNarrow} onPassphrase={onPassphrase} /> : <EnvironmentsView show={tab.show} isNarrow={isNarrow} />;
 }
 
 /** Opens the full page with what is in a tab. It goes through storage, because it can hold credentials that don't belong in an address. */

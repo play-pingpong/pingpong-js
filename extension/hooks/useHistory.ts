@@ -62,6 +62,8 @@ export function useHistory(workspace: string, maxItems: number) {
 
   return {
     history,
+    /** Whether there is a history, also while it is locked or still loading */
+    hasHistory: stored.isLoading || !!own.length,
     /** A passphrase is set but wasn't entered yet. Nothing is saved until it is, because it couldn't be encrypted. */
     isLocked: isPassphraseSet && !currentPassphrase,
     /** An item can say which workspace it was sent from, when that isn't the open one any more */

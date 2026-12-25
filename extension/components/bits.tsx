@@ -41,6 +41,8 @@ export const SearchField = ({ label, value, onChange }: { label: string; value: 
   </div>
 );
 
+export const Keys = ({ children }: { children: React.ReactNode }) => <kbd className="rounded-sm border bg-muted px-1.5 py-0.5 font-sans text-xs text-muted-foreground">{children}</kbd>;
+
 export const Count = ({ children }: { children: React.ReactNode }) => (
   <span className="min-w-5 rounded-sm bg-secondary px-1.5 text-center text-xs leading-5 text-secondary-foreground">{children}</span>
 );

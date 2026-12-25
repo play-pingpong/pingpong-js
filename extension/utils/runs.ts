@@ -60,7 +60,7 @@ export interface Row {
 }
 
 /** Where each request is, such as "Orders / Refunds". Requests that aren't in a folder have nothing. */
-function placesIn(collection: any): Map<string, string> {
+export function placesIn(collection: any): Map<string, string> {
   const places = new Map<string, string>();
   const visit = (node: any, place: string) => {
     requestsIn(node).forEach(({ id }) => places.set(id, place));
