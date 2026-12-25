@@ -106,7 +106,7 @@ export default function BlogPost() {
 
               <h2 className="text-3xl lg:text-4xl font-bold text-white mt-12 mb-6">We Want Your Feedback</h2>
               <p>
-                PingPong is open-source and community-driven. Found a bug? Have a feature request? Want to contribute? Visit us on <a href="https://github.com/0xdps/pingpong-extension" target="_blank" className="text-accent-cyan hover:text-accent-cyan/80 font-semibold transition-colors">GitHub</a> or reach out at dps.manit@gmail.com.
+                PingPong is open-source and community-driven. Found a bug? Have a feature request? Want to contribute? Visit us on <a href="https://github.com/play-pingpong/pingpong-js" target="_blank" className="text-accent-cyan hover:text-accent-cyan/80 font-semibold transition-colors">GitHub</a> or reach out at dps.manit@gmail.com.
               </p>
 
               <div className="bg-gradient-to-br from-accent-cyan/10 to-primary-400/10 border border-accent-cyan/30 rounded-xl p-8 mt-12 backdrop-blur-sm">

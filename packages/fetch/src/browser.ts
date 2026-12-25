@@ -30,7 +30,7 @@ import { HttpClient } from './httpClient/index.js';
 /**
  * Pre-configured HTTP client instance for browser
  * @example
- * import pingpong from 'pingpong-fetch/browser';
+ * import pingpong from '@pingpong-js/fetch/browser';
  * const response = await pingpong.get('https://api.example.com/users');
  */
 export const pingpong = new HttpClient();

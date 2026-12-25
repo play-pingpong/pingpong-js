@@ -108,7 +108,7 @@ export default function BlogPost() {
               <h2 className="text-3xl lg:text-4xl font-bold text-white mt-12 mb-6">Getting Started</h2>
               <p>Build universal applications with confidence:</p>
               <div className="bg-gray-900/50 backdrop-blur-sm border border-gray-700/50 rounded-xl p-5 font-mono text-base text-gray-200">
-                <div>npm install pingpong-fetch</div>
+                <div>npm install @pingpong-js/fetch</div>
               </div>
 
               <div className="bg-gradient-to-br from-accent-emerald/10 to-accent-cyan/10 border border-accent-emerald/30 rounded-xl p-8 mt-12 backdrop-blur-sm">

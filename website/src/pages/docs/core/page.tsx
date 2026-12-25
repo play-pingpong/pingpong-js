@@ -75,7 +75,7 @@ export default function CoreDocs() {
         
         <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
           <pre className="text-sm text-gray-300">
-            <code>{`npm install pingpong-core`}</code>
+            <code>{`npm install @pingpong-js/core`}</code>
           </pre>
         </div>
 
@@ -87,7 +87,7 @@ export default function CoreDocs() {
   AssertionEngine,
   CookieJar,
   LoadTester 
-} from 'pingpong-core';`}</code>
+} from '@pingpong-js/core';`}</code>
           </pre>
         </div>
       </section>
@@ -373,7 +373,7 @@ const results = await tester.run({
             <h3 className="text-xl font-semibold text-white mb-3">API Testing Framework</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
-                <code>{`import { AssertionEngine, CookieJar } from 'pingpong-core';
+                <code>{`import { AssertionEngine, CookieJar } from '@pingpong-js/core';
 
 async function testAPI() {
   const jar = new CookieJar();
@@ -402,7 +402,7 @@ async function testAPI() {
             <h3 className="text-xl font-semibold text-white mb-3">Environment Configuration</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
-                <code>{`import { VariableResolver } from 'pingpong-core';
+                <code>{`import { VariableResolver } from '@pingpong-js/core';
 
 const envs = {
   dev: { BASE_URL: 'https://dev-api.example.com', API_KEY: 'dev_key' },
@@ -423,7 +423,7 @@ const config = {
             <h3 className="text-xl font-semibold text-white mb-3">Response Processing</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
-                <code>{`import { JSONPath } from 'pingpong-core';
+                <code>{`import { JSONPath } from '@pingpong-js/core';
 
 async function processResponse(response: Response) {
   const data = await response.json();
@@ -459,7 +459,7 @@ async function processResponse(response: Response) {
   LoadTestMetrics,
   AssertionResult,
   HttpResponse
-} from 'pingpong-core';`}</code>
+} from '@pingpong-js/core';`}</code>
           </pre>
         </div>
 

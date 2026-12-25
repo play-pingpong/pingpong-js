@@ -149,4 +149,4 @@ pingpong.onResponse(cache.response);
 ## Links
 
 - [npm Package](https://www.npmjs.com/package/pingpong-fetch)
-- [GitHub Repository](https://github.com/0xdps/pingpong-system)
+- [GitHub Repository](https://github.com/play-pingpong/pingpong-js)

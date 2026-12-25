@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Postman Import** keeps authorization, also of folders and the collection, url-encoded forms, GraphQL bodies, variables, and headers and parameters that are switched off. It lists what isn't supported
 - **Postman Export** has authorization, variables, and headers that are switched off. Secret values are left out
 - Needs Chrome 114 or Firefox 128
+- The project is now at [play-pingpong/pingpong-js](https://github.com/play-pingpong/pingpong-js), and its links lead there
 - PingPong starts empty. The 100 example requests that used to be added are now a small example you can open: five requests with checks and a test suite, at [LeMock](https://www.lemock.dev). An example you already have stays, with its addresses updated because `mockly.codes` is offline
 - **Settings** are in one list with a menu. "Export data" and "Import data" are now "Back up everything" and "Restore a backup"
 - **Shared Project Format**: Requests, assertions and collection runs now use the same engine and rules as the [PingPong project format](format/README.md)
@@ -717,9 +718,8 @@ All data stored in `~/.config/pingpong/`:
 
 ## Links
 
-- [GitHub Repository](https://github.com/0xdps/pingpong-extension)
-- [Issues](https://github.com/0xdps/pingpong-extension/issues)
-- [Discussions](https://github.com/0xdps/pingpong-extension/discussions)
+- [GitHub Repository](https://github.com/play-pingpong/pingpong-js)
+- [Issues](https://github.com/play-pingpong/pingpong-js/issues)
 
 ---
 

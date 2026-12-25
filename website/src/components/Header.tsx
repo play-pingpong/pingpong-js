@@ -88,7 +88,7 @@ export default function Header() {
             </div>
 
             <a 
-              href="https://github.com/0xdps/pingpong-extension" 
+              href="https://github.com/play-pingpong/pingpong-js"
               target="_blank" 
               rel="noopener noreferrer"
               className="text-gray-300 hover:text-accent-cyan transition flex items-center gap-1"
@@ -147,7 +147,7 @@ export default function Header() {
             </div>
 
             <a 
-              href="https://github.com/0xdps/pingpong-extension" 
+              href="https://github.com/play-pingpong/pingpong-js"
               target="_blank" 
               rel="noopener noreferrer"
               className="block py-2 text-gray-300 text-sm hover:text-white"

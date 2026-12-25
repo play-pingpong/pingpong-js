@@ -2,12 +2,7 @@
   "name": "@pingpong-js/monorepo",
   "version": "1.0.0",
   "private": true,
-  "description": "PingPong - API Testing Tools (Browser Extension, PWA, CLI, Fetch Library)",
-  "workspaces": [
-    "extension",
-    "packages/*",
-    "website"
-  ],
+  "description": "PingPong for JavaScript: browser extension, web app, CLI and npm packages",
   "scripts": {
     "build:chrome": "pnpm --filter pingpong-extension run build:chrome",
     "build:firefox": "pnpm --filter pingpong-extension run build:firefox",
@@ -32,7 +27,6 @@
     "cli": "pnpm --filter @pingpong-js/cli",
     "type-check": "pnpm --filter pingpong-extension run type-check",
     "type-check:all": "pnpm -r run type-check",
-    "web": "pnpm --filter pingpong-website run dev",
     "release:core": "./scripts/tag-and-push.sh core",
     "release:fetch": "./scripts/tag-and-push.sh fetch",
     "release:cli": "./scripts/tag-and-push.sh cli",

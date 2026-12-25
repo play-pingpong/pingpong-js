@@ -149,6 +149,5 @@ All data stored in `~/.config/pingpong/`:
 ## Links
 
 - [npm Package](https://www.npmjs.com/package/pingpong-cli)
-- [GitHub Repository](https://github.com/0xdps/pingpong-extension)
-- [Issues](https://github.com/0xdps/pingpong-extension/issues)
-- [Discussions](https://github.com/0xdps/pingpong-extension/discussions)
+- [GitHub Repository](https://github.com/play-pingpong/pingpong-js)
+- [Issues](https://github.com/play-pingpong/pingpong-js/issues)

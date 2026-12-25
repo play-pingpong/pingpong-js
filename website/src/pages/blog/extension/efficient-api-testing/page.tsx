@@ -94,7 +94,7 @@ export default function BlogPost() {
               </div>
 
               <p className="pt-8 text-center text-gray-400">
-                Have more tips? Share them with the community on <a href="https://github.com/0xdps/pingpong-extension/discussions" target="_blank" className="text-accent-cyan hover:text-accent-cyan/80 font-semibold transition-colors">GitHub Discussions</a>.
+                Have more tips? Share them in <a href="https://github.com/play-pingpong/pingpong-js/issues" target="_blank" className="text-accent-cyan hover:text-accent-cyan/80 font-semibold transition-colors">an issue on GitHub</a>.
               </p>
             </div>
           </article>

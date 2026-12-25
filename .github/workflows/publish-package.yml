@@ -45,18 +45,22 @@ jobs:
         run: |
           # Build core first (needed by fetch, cli, and plugins)
           if [ "${{ inputs.package-name }}" = "fetch" ] || [ "${{ inputs.package-name }}" = "cli" ] || [[ "${{ inputs.package-name }}" == plugin-* ]]; then
-            echo "Building @pingpongjs/core (dependency)..."
+            echo "Building @pingpong-js/core (dependency)..."
             pnpm run build:core
           fi
           
           # Build fetch (needed by cli and plugins)
           if [ "${{ inputs.package-name }}" = "cli" ] || [[ "${{ inputs.package-name }}" == plugin-* ]]; then
-            echo "Building @pingpongjs/fetch (dependency)..."
+            echo "Building @pingpong-js/fetch (dependency)..."
             pnpm run build:fetch
           fi
 
       - name: Build package
         run: pnpm run build:${{ inputs.package-name }}
+
+      - name: Read the version
+        id: package
+        run: echo "version=$(node -p "require('./packages/${{ inputs.package-name }}/package.json').version")" >> "$GITHUB_OUTPUT"
 
       - name: Run tests (if available)
         run: |
@@ -74,16 +78,16 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v1
         with:
-          tag_name: ${{ inputs.package-name }}-${{ inputs.package-version }}
-          name: '@pingpongjs/${{ inputs.package-name }} v${{ inputs.package-version }}'
+          tag_name: ${{ inputs.package-name }}-v${{ steps.package.outputs.version }}
+          name: '@pingpong-js/${{ inputs.package-name }} v${{ steps.package.outputs.version }}'
           body: |
-            ## @pingpongjs/${{ inputs.package-name }} v${{ inputs.package-version }}
+            ## @pingpong-js/${{ inputs.package-name }} v${{ steps.package.outputs.version }}
             
-            Published to npm: https://www.npmjs.com/package/@pingpongjs/${{ inputs.package-name }}
+            Published to npm: https://www.npmjs.com/package/@pingpong-js/${{ inputs.package-name }}
             
             ### Installation
             ```bash
-            npm install @pingpongjs/${{ inputs.package-name }}
+            npm install @pingpong-js/${{ inputs.package-name }}
             ```
             
             See [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/trunk/packages/${{ inputs.package-name }}/CHANGELOG.md) for details.
@@ -93,6 +97,6 @@ jobs:
       - name: Notify success
         if: success()
         run: |
-          echo "✅ Successfully published @pingpongjs/${{ inputs.package-name }}@${{ inputs.package-version }}"
-          echo "📦 npm: https://www.npmjs.com/package/@pingpongjs/${{ inputs.package-name }}"
-          echo "🏷️  Tag: ${{ inputs.package-name }}-${{ inputs.package-version }}"
+          echo "✅ Successfully published @pingpong-js/${{ inputs.package-name }}@${{ steps.package.outputs.version }}"
+          echo "📦 npm: https://www.npmjs.com/package/@pingpong-js/${{ inputs.package-name }}"
+          echo "🏷️  Tag: ${{ inputs.package-name }}-v${{ steps.package.outputs.version }}"

@@ -59,17 +59,17 @@ A powerful, fast, and beautiful API testing tool available as a browser extensio
 
 ```bash
 # Clone the repository
-git clone https://github.com/0xdps/pingpong-extension.git
-cd pingpong-extension
+git clone https://github.com/play-pingpong/pingpong-js.git
+cd pingpong-js
 
 # Install dependencies
-npm install
+pnpm install
 
 # Build for Chrome
-npm run build:chrome
+pnpm build:chrome
 
 # Build for Firefox
-npm run build:firefox
+pnpm build:firefox
 
 # Load extension
 # Chrome: chrome://extensions → Load unpacked → builds/chrome
@@ -103,8 +103,6 @@ Install PingPong as a standalone app without browser stores!
 - ✅ Standalone app window
 - ✅ Auto updates
 - ✅ Easy sharing via URL
-
-See [PWA_FROM_EXTENSION.md](../PWA_FROM_EXTENSION.md) and [PWA_DEPLOYMENT.md](../PWA_DEPLOYMENT.md) for details.
 
 ---
 
@@ -194,16 +192,16 @@ A project is a folder of text files that every PingPong client can use. The [for
 
 ```bash
 # Development with hot reload
-npm run dev:chrome
-npm run dev:firefox
+pnpm dev:chrome
+pnpm dev:firefox
 
 # Production builds
-npm run build:chrome
-npm run build:firefox
-npm run build:all
+pnpm build:chrome
+pnpm build:firefox
+pnpm build:all
 
 # Type checking
-npm run type-check
+pnpm type-check
 ```
 
 ### Project Structure
@@ -245,8 +243,8 @@ extension/
 ## 📚 More Resources
 
 - **[Full Documentation](https://pingpong.codes/docs/extension)** - Complete guide
-- **[CLI Tool](https://www.npmjs.com/package/pingpong-cli)** - Command-line version
-- **[Fetch Library](https://www.npmjs.com/package/pingpong-fetch)** - Universal HTTP client
+- **[CLI Tool](https://www.npmjs.com/package/@pingpong-js/cli)** - Command-line version
+- **[Fetch Library](https://www.npmjs.com/package/@pingpong-js/fetch)** - Universal HTTP client
 - **[Changelog](../CHANGELOG.md)** - Version history
 - **[Contributing](../CONTRIBUTING.md)** - Development guide
 
@@ -254,8 +252,7 @@ extension/
 
 ## 🐛 Issues & Support
 
-- **Bug Reports**: [GitHub Issues](https://github.com/0xdps/pingpong-extension/issues)
-- **Questions**: [GitHub Discussions](https://github.com/0xdps/pingpong-extension/discussions)
+- **Bug Reports**: [GitHub Issues](https://github.com/play-pingpong/pingpong-js/issues)
 - **Email**: dps.manit@gmail.com
 
 ---

@@ -137,7 +137,7 @@ export default function FetchDocs() {
         
         <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
           <pre className="text-sm text-gray-300">
-            <code>{`npm install pingpong-fetch`}</code>
+            <code>{`npm install @pingpong-js/fetch`}</code>
           </pre>
         </div>
 
@@ -156,7 +156,7 @@ export default function FetchDocs() {
             <h3 className="text-2xl font-semibold text-white mb-3">Basic Usage</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300 overflow-x-auto">
-                <code>{`import { HttpClient } from 'pingpong-fetch';
+                <code>{`import { HttpClient } from '@pingpong-js/fetch';
 
 const client = new HttpClient({ timeout: 5000 });
 
@@ -594,7 +594,7 @@ const response2 = await client.get('https://api.lemock.dev/redirect', {
         
         <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
           <pre className="text-sm text-gray-300">
-            <code>{`import { HttpClient, HttpResponse } from 'pingpong-fetch';
+            <code>{`import { HttpClient, HttpResponse } from '@pingpong-js/fetch';
 
 interface User {
   id: number;
@@ -642,10 +642,10 @@ if (response.ok()) {
           <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
             <pre className="text-sm text-gray-300">
               <code>{`// Browser-only (smaller bundle)
-import { HttpClient } from 'pingpong-fetch/browser';
+import { HttpClient } from '@pingpong-js/fetch/browser';
 
 // Node.js-only (includes undici)
-import { HttpClient } from 'pingpong-fetch/node';`}</code>
+import { HttpClient } from '@pingpong-js/fetch/node';`}</code>
             </pre>
           </div>
         </div>

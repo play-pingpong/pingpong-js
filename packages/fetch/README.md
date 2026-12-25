@@ -1194,7 +1194,7 @@ MIT © [0xdps](https://github.com/0xdps)
 **Core Packages:**
 - [`@pingpong-js/cli`](../cli) - Command-line HTTP client
 - [`@pingpong-js/core`](../core) - Core utilities and types
-- [PingPong Extension](https://github.com/0xdps/pingpong-extension) - Browser extension
+- [PingPong Extension](https://github.com/play-pingpong/pingpong-js) - Browser extension
 
 **Plugin Packages (Lodash-style):**
 Install only what you need:
@@ -1211,4 +1211,4 @@ npm install @pingpong-js/plugin-zod
 
 ## 💬 Support
 
-For questions, issues, or feature requests, please [open an issue](https://github.com/0xdps/pingpong-extension/issues) or contact [dps.manit@gmail.com](mailto:dps.manit@gmail.com).
+For questions, issues, or feature requests, please [open an issue](https://github.com/play-pingpong/pingpong-js/issues) or contact [dps.manit@gmail.com](mailto:dps.manit@gmail.com).

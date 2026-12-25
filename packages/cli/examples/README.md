@@ -21,7 +21,6 @@ This directory contains practical examples for all PingPong CLI features. Each f
 ### Assertions & Testing
 - **[assertions-basic.sh](./assertions-basic.sh)** - Basic response validation
 - **[assertions-advanced.sh](./assertions-advanced.sh)** - Complex assertions and CI/CD integration
-- **[ci-cd-integration.sh](./ci-cd-integration.sh)** - GitHub Actions and CI/CD pipeline setup
 
 ### File Operations
 - **[file-upload.sh](./file-upload.sh)** - Upload files with multipart form data
@@ -86,7 +85,6 @@ pingpong [command] [args]
 | File Upload | file-upload.sh | Intermediate |
 | Load Testing | load-test-basic.sh | Intermediate |
 | Advanced | assertions-advanced.sh | Advanced |
-| CI/CD | ci-cd-integration.sh | Advanced |
 
 ## 💡 Tips
 
@@ -106,5 +104,5 @@ pingpong [command] [args]
 
 - [PingPong CLI Documentation](../README.md)
 - [Full Command Reference](../README.md#-commands)
-- [GitHub Repository](https://github.com/0xdps/pingpong-extension)
+- [GitHub Repository](https://github.com/play-pingpong/pingpong-js)
 

@@ -1,6 +1,6 @@
 # Contributing to PingPong
 
-Thank you for your interest in contributing! This document provides guidelines for contributing to any of the three PingPong products: Browser Extension, CLI, or Core Library.
+Thank you for your interest in contributing! This document provides guidelines for contributing to the browser extension, the CLI, the npm packages, the format and the website.
 
 ## 🌟 Ways to Contribute
 
@@ -16,58 +16,43 @@ Thank you for your interest in contributing! This document provides guidelines f
 
 ### Prerequisites
 
-- Node.js 20+ and npm
-- Git
-- For browser extension: Chrome or Firefox
-- For CLI: Basic terminal knowledge
+- Node.js 20 or newer
+- [pnpm](https://pnpm.io/installation). `npm install` doesn't work here, because the packages use each other directly
+- For the extension: Chrome or Firefox
 
 ### Setup
 
 ```bash
 # Fork and clone the repository
-git clone https://github.com/YOUR_USERNAME/pingpong-extension.git
-cd pingpong-extension
+git clone https://github.com/YOUR_USERNAME/pingpong-js.git
+cd pingpong-js
 
-# Install dependencies
-npm install
+pnpm install
+pnpm build:packages   # the extension and the CLI use the built packages
 
-# Build all packages
-npm run build:all
+# Extension, built again after each change
+pnpm dev:chrome       # or dev:firefox, dev:pwa
 
-# For browser extension development
-npm run dev:chrome    # Chrome with file watching
-npm run dev:firefox   # Firefox with file watching
-
-# For CLI development
-cd packages/cli
-npm run build
-npm link              # Test CLI globally
-
-# For core library development
-cd packages/core
-npm run build
-npm test
+# CLI
+pnpm build:cli
+node packages/cli/dist/index.js --help
 ```
+
+After a change in `packages/core` or `packages/fetch`, build it again (`pnpm build:core`, `pnpm build:fetch`), so the others see it.
 
 ## 📁 Project Structure
 
 ```
-pingpong-extension/
-├── extension/              # Browser extension source
-│   ├── background/         # Background scripts
-│   ├── components/         # React components
-│   ├── pages/              # Main pages
-│   └── utils/              # Utilities
+pingpong-js/
+├── extension/        # Browser extension and web app
 ├── packages/
-│   ├── fetch/              # Fetch library (pingpong-fetch)
-│   │   └── src/
-│   ├── cli/                # CLI tool (pingpong-cli)
-│   │   └── src/
-│   └── core/               # Core library (pingpong-core)
-│       └── src/
-├── builds/                 # Built extensions
-├── assets/                 # Static assets
-└── manifests/              # Browser manifests
+│   ├── core/         # @pingpong-js/core: projects, variables, checks, cookies
+│   ├── fetch/        # @pingpong-js/fetch: HTTP client for Node and browsers
+│   ├── cli/          # @pingpong-js/cli
+│   └── plugin-*/     # Plugins for fetch: cache, retry, zod
+├── format/           # The project format, with the test cases every client passes
+├── website/          # pingpong.codes
+└── builds/           # What the extension's builds write, not in git
 ```
 
 ## 🔀 Git Workflow
@@ -121,9 +106,9 @@ We follow [Conventional Commits](https://www.conventionalcommits.org/):
 
 **Scopes:**
 - `extension`: Browser extension
-- `cli`: CLI tool (pingpong-cli)
-- `fetch`: Fetch library (pingpong-fetch)
-- `core`: Core library (pingpong-core)
+- `cli`: `@pingpong-js/cli`
+- `fetch`: `@pingpong-js/fetch`
+- `core`: `@pingpong-js/core`
 - `build`: Build system
 - `deps`: Dependencies
 
@@ -140,46 +125,23 @@ chore(deps): update undici to v7.16.0
 
 ## 🧪 Testing
 
-### Browser Extension
-
-Manual testing required:
-1. Build extension: `npm run build:chrome`
-2. Load unpacked extension in Chrome
-3. Test all features manually
-4. Check console for errors
-
-### CLI
-
 ```bash
-cd packages/cli
-
-# Run manual tests
-npm run build
-node dist/index.js send GET https://httpbin.org/get
-
-# Test load testing
-node dist/index.js load https://httpbin.org/get -n 50 -c 10
-
-# Test collections
-node dist/index.js collection:create test
-node dist/index.js collection:run test
+pnpm type-check                              # types of the extension
+pnpm --filter pingpong-extension test        # logic of the extension
+pnpm --filter @pingpong-js/core test         # core, against format/cases
+pnpm build:all                               # everything builds
 ```
 
-### Core Library
+Try a change to a screen in the browser too, in a full tab and in the side panel: load `builds/chrome` or `builds/firefox`.
 
-```bash
-cd packages/core
-npm test                 # Run all tests
-npm test -- --watch      # Watch mode
-npm run test:coverage    # Coverage report
-```
+A change to the project format needs a case in `format/cases`, because clients in other languages follow those.
 
 ## 📝 Pull Request Guidelines
 
 ### Before Submitting
 
 - ✅ Code builds without errors
-- ✅ TypeScript type checking passes (`npm run type-check`)
+- ✅ TypeScript type checking passes (`pnpm type-check`)
 - ✅ Manual testing completed
 - ✅ Documentation updated (if applicable)
 - ✅ Commit messages follow convention
@@ -362,8 +324,7 @@ Contributors will be:
 
 ## 📞 Questions?
 
-- 💬 **Discussions**: [GitHub Discussions](https://github.com/0xdps/pingpong-extension/discussions)
-- 🐛 **Issues**: [GitHub Issues](https://github.com/0xdps/pingpong-extension/issues)
+- 🐛 **Issues**: [GitHub Issues](https://github.com/play-pingpong/pingpong-js/issues)
 - 📧 **Email**: dps.manit@gmail.com
 
 ## 📄 License

@@ -59,7 +59,7 @@ export default function BlogPost() {
               <h2 className="text-3xl lg:text-4xl font-bold text-white mt-12 mb-6">Quick Example</h2>
               <div className="bg-gray-900/50 backdrop-blur-sm border border-gray-700/50 rounded-xl p-5 font-mono text-base text-gray-200 overflow-x-auto">
                 <div>// Works in Node.js and browser!</div>
-                <div>import {"{{"} HttpClient {"}"} from 'pingpong-fetch'</div>
+                <div>import {"{{"} HttpClient {"}"} from '@pingpong-js/fetch'</div>
                 <div></div>
                 <div>const client = new HttpClient()</div>
                 <div>const response = await client.get('https://api.lemock.dev/users')</div>
@@ -97,7 +97,7 @@ export default function BlogPost() {
               <div className="bg-gradient-to-br from-accent-emerald/10 to-accent-cyan/10 border border-accent-emerald/30 rounded-xl p-8 mt-12 backdrop-blur-sm">
                 <p className="font-bold text-white text-xl mb-3">🚀 Getting Started</p>
                 <p className="mb-4">
-                  Install with <code className="bg-gray-900/50 px-3 py-1.5 rounded-lg text-accent-emerald font-mono text-sm">npm install pingpong-fetch</code>
+                  Install with <code className="bg-gray-900/50 px-3 py-1.5 rounded-lg text-accent-emerald font-mono text-sm">npm install @pingpong-js/fetch</code>
                 </p>
                 <Link to="/products/fetch" className="text-accent-emerald hover:text-accent-emerald/80 font-semibold inline-flex items-center gap-2 transition-all hover:gap-3 text-lg">
                   Learn more about Fetch →

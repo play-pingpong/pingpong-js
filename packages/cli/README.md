@@ -28,7 +28,7 @@ Fast, beautiful, and powerful command-line API testing tool.
 npm install -g @pingpong-js/cli
 
 # Or use with npx (no install needed)
-npx pingpong-cli send GET https://api.lemock.dev/users
+npx @pingpong-js/cli send GET https://api.lemock.dev/users
 ```
 
 ## ⚡ Performance
@@ -67,7 +67,6 @@ Check out the [examples](./examples) directory for complete working examples of 
 - **[File Operations](./examples/file-upload.sh)** - Upload files and send from files
 - **[Load Testing](./examples/load-test-basic.sh)** - Performance testing
 - **[Advanced Features](./examples/proxy-support.sh)** - Proxies, cookies, interactive mode
-- **[CI/CD Integration](./examples/ci-cd-integration.sh)** - GitHub Actions workflow
 
 See [examples/README.md](./examples/README.md) for complete example documentation.
 
@@ -328,22 +327,21 @@ All data is stored in `~/.config/pingpong/`:
 
 ## 📖 More Resources
 
-- **[Full Documentation](https://github.com/0xdps/pingpong-extension#-cli-tool)** - Complete CLI guide
-- **[Browser Extension](https://github.com/0xdps/pingpong-extension)** - API testing in your browser
+- **[Full Documentation](https://pingpong.codes/docs/cli)** - Complete CLI guide
+- **[Browser Extension](https://github.com/play-pingpong/pingpong-js)** - API testing in your browser
 - **[@pingpong-js/fetch](https://www.npmjs.com/package/@pingpong-js/fetch)** - Universal HTTP client (query params, case-insensitive headers)
 - **[@pingpong-js/core](https://www.npmjs.com/package/@pingpong-js/core)** - Core utilities (HTTP types, URL/header utilities)
-- **[Changelog](https://github.com/0xdps/pingpong-extension/blob/trunk/CHANGELOG.md)** - Version history
-- **[Contributing](https://github.com/0xdps/pingpong-extension/blob/trunk/CONTRIBUTING.md)** - Development guide
+- **[Changelog](https://github.com/play-pingpong/pingpong-js/blob/trunk/CHANGELOG.md)** - Version history
+- **[Contributing](https://github.com/play-pingpong/pingpong-js/blob/trunk/CONTRIBUTING.md)** - Development guide
 
 ## 🐛 Issues & Support
 
-- **Bug reports**: [GitHub Issues](https://github.com/0xdps/pingpong-extension/issues)
-- **Questions**: [GitHub Discussions](https://github.com/0xdps/pingpong-extension/discussions)
+- **Bug reports**: [GitHub Issues](https://github.com/play-pingpong/pingpong-js/issues)
 - **Email**: dps.manit@gmail.com
 
 ## 📄 License
 
-MIT License - see [LICENSE](https://github.com/0xdps/pingpong-extension/blob/trunk/LICENSE)
+MIT License - see [LICENSE](https://github.com/play-pingpong/pingpong-js/blob/trunk/LICENSE)
 
 ## 🙏 Credits
 
