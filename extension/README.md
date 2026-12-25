@@ -93,9 +93,12 @@ To deploy on every push, connect this repository once in the Cloudflare dashboar
 | Setting | Value |
 |---|---|
 | Worker name | `pingpong-table` |
-| Branch | `trunk` |
-| Build command | `pnpm build:core && pnpm build:fetch && pnpm build:pwa` |
-| Deploy command | `pnpm --filter pingpong-extension run deploy:pwa` |
+| Production branch | `trunk` |
+| Root directory | `extension` |
+| Build command | `pnpm -w build:core && pnpm -w build:fetch && pnpm build:pwa` |
+| Deploy command | `pnpm run deploy:pwa` |
+
+Cloudflare looks for `wrangler.jsonc` in the root directory. Connect [pingpong-website](https://github.com/play-pingpong/pingpong-website) first, because it sets up the domain.
 
 A new version is there the next time someone opens or reloads the app. Pages that are open keep running the version they started with.
 
