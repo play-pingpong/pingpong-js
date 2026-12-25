@@ -1,6 +1,6 @@
 import { useRef, useEffect } from 'react';
 import { CookieJar } from '@pingpong-js/core';
-import platformAPI from '../utils/platformAPI';
+import { storage } from '../utils/database';
 
 /**
  * Custom hook to manage cookie jar persistence
@@ -13,7 +13,7 @@ export function useCookieJar() {
   useEffect(() => {
     const loadCookies = async () => {
       try {
-        const result = await platformAPI.storage.get('cookieJar');
+        const result = await storage.get('cookieJar');
         if (result.cookieJar) {
           cookieJarRef.current.fromJSON(result.cookieJar);
         }
@@ -29,7 +29,7 @@ export function useCookieJar() {
   const saveCookies = async () => {
     try {
       const cookieData = cookieJarRef.current.toJSON();
-      await platformAPI.storage.set({ cookieJar: cookieData });
+      await storage.set({ cookieJar: cookieData });
     } catch (error) {
       console.error('Failed to save cookies:', error);
     }

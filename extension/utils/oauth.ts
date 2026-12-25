@@ -1,6 +1,6 @@
 import type { ProjectOAuth2 } from '@pingpong-js/core';
 import { fetchAnywhere } from './bridge';
-import platformAPI from './platformAPI';
+import { storage } from './database';
 import { redirectUrl, signInAt } from './signIn';
 import { updateStored } from './stored';
 
@@ -69,7 +69,7 @@ async function signIn(auth: ProjectOAuth2): Promise<Token> {
   const back = await signInAt(url.href, state).catch((error: Error) => {
     throw new Error(`The sign-in didn't finish: ${error.message}`);
   });
-  const answer = new URL(back ?? redirect_uri).searchParams;
+  const answer = new URL(back).searchParams;
   if (answer.get('error')) throw new Error(`The sign-in was refused: ${[answer.get('error'), answer.get('error_description')].filter(Boolean).join(', ')}`);
   // Otherwise another page could have answered
   if (answer.get('state') !== state || !answer.get('code')) throw new Error('The sign-in gave no valid answer');
@@ -95,7 +95,7 @@ const asking = new Map<string, Promise<Token>>();
 /** The token to send. Gets one when there is none yet, when it ended, or when a new one is asked for. */
 export async function getToken(auth: ProjectOAuth2, isNew = false): Promise<string> {
   const key = tokenKey(auth);
-  const { [TOKENS]: all = {} } = await platformAPI.storage.get(TOKENS);
+  const { [TOKENS]: all = {} } = await storage.get(TOKENS);
   let token: Token | undefined = all[key];
   if (!token || isNew || isExpired(token)) {
     if (!isNew && !token && auth.settings?.autoFetchToken === false) throw new Error('There is no token yet. Get one under Auth.');

@@ -1,4 +1,5 @@
 // Checks that collections survive the way to project files and back, and that they run on the shared engine.
+import './pretend-browser.mjs';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { createServer as createHttpServer } from 'node:http';
@@ -458,10 +459,10 @@ test('the history lets go of the oldest, for each workspace and when it gets too
   const item = (id, workspace, length = 0) => ({ id, workspace, text: 'x'.repeat(length) });
   const ids = (items) => items.map(({ id }) => id).join('');
   assert.equal(ids(history.trimHistory([item('a', 'w1'), item('b'), item('c', 'w1'), item('d', 'default'), item('e', 'w1'), item('f')], 2)), 'abcd');
-  assert.equal(ids(history.trimHistory(['a', 'b', 'c', 'd', 'e'].map((id) => item(id, 'w', 900_000)), 100)), 'abcd');
+  assert.equal(ids(history.trimHistory(['a', 'b', 'c', 'd', 'e'].map((id) => item(id, 'w', 6_000_000)), 100)), 'abcd');
   // One that is too large itself doesn't take the others with it
-  assert.equal(ids(history.trimHistory([item('a', 'w', 4_000_001), item('b', 'w')], 100)), 'b');
-  const response = { body: 'x'.repeat(1_000_001), size: 1 };
+  assert.equal(ids(history.trimHistory([item('a', 'w', 25_000_001), item('b', 'w')], 100)), 'b');
+  const response = { body: 'x'.repeat(5_000_001), size: 1 };
   assert.deepEqual(history.withoutLargeBody(response), { body: '', base64: undefined, isBodyLeftOut: true, size: 1 });
   assert.equal(history.withoutLargeBody({ ...response, body: 'x' }).body, 'x');
 });
@@ -985,7 +986,7 @@ test('the search marks what it found, and knows every variable', () => {
 
 test('storage is measured by what takes it', () => {
   const kept = { history: 'aaaa', collections: 'bb', openTabs: 'c', 'handoff_1': 'c', environments: 'd', themeMode: 'e' };
-  assert.deepEqual(storageUse.useOf(kept, (key) => kept[key].length, 100), { total: 100, used: 10, parts: [{ name: 'History', size: 4 }, { name: 'Collections', size: 2 }, { name: 'Open tabs', size: 2 }, { name: 'Everything else', size: 2 }] });
+  assert.deepEqual(storageUse.useOf(kept, (key) => kept[key].length), { used: 10, parts: [{ name: 'History', size: 4 }, { name: 'Collections', size: 2 }, { name: 'Open tabs', size: 2 }, { name: 'Everything else', size: 2 }] });
 });
 
 test('a request waits as long as its folder says, unless it says so itself', async () => {

@@ -5,7 +5,7 @@ import { useApp } from '../contexts/AppContext';
 import { useExtension } from '../hooks/useExtension';
 import { useLocalAccess } from '../hooks/useLocalAccess';
 import type { RequestTab } from '../hooks/useTabs';
-import { STORE_URL, allowExtension, isAllowedFor, isSafari, isWebApp } from '../utils/bridge';
+import { STORE_URL, allowExtension, isAllowedFor, isSafari } from '../utils/bridge';
 import type { ResponseData } from '../utils/draft';
 import { nearbyOf } from '../utils/nearby';
 import { sendingAround, sendingOf } from '../utils/project';
@@ -55,7 +55,7 @@ export default function ResponseProblem({ tab, error }: { tab: RequestTab; error
   const access = useLocalAccess(extension?.isAllowed ? undefined : error.origin);
   if (error.variable) return <MissingValue key={error.variable} tab={tab} name={error.variable} />;
   // Then the browser may be the reason, and the extension helps
-  const isBlocked = isWebApp && !isAllowedFor(error.origin);
+  const isBlocked = !isAllowedFor(error.origin);
   const allow = async () => {
     try {
       if (await allowExtension(error.origin)) await send(tab);

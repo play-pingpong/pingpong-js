@@ -102,7 +102,6 @@
   }
 }
 
-/* Outside the layers, because Chrome gives the body of extension pages its own font and size, which would win over them */
 :root body {
   @apply bg-background font-sans text-sm text-foreground;
 }

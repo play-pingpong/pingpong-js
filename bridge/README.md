@@ -8,7 +8,7 @@ The app is a web page, at [www.playpingpong.app/table](https://www.playpingpong.
 - **Side panel**: shows the app next to the page you are on. In Chrome, right-click the toolbar button and choose **Open side panel**. In Firefox, choose PingPong in the sidebar. Safari has no side panel
 - **Toolbar button**: opens the app, or goes to the tab that has it
 
-It is for Chrome, Firefox and Safari. There is no build: `pnpm pack:bridge` packs this folder as it is, for all three stores. [store](../store/README.md) has the texts and pictures for them.
+It is for Chrome, Firefox and Safari. There is no build: `pnpm pack:bridge` packs this folder as it is, for all three stores. The texts, pictures and steps for the stores are in [pingpong-website](https://github.com/play-pingpong/pingpong-website/blob/trunk/store/README.md).
 
 | File | What it does |
 |---|---|
@@ -34,7 +34,7 @@ Whoever controls the web app can send requests through this extension, so it doe
 
 **Firefox:** open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on** and pick `manifest.json`. It is gone after a restart. `npx addons-linter bridge` runs Mozilla's check, and its two warnings are about parts that are for Chrome.
 
-**Safari:** turn on **Allow unsigned extensions** in the Developer settings of Safari. Then `xcrun safari-web-extension-packager bridge --macos-only --copy-resources` makes an Xcode project, and running it installs the extension. Its warnings are about the side panel.
+**Safari:** `pnpm pack:safari` makes an Xcode project in `builds/safari`. Open it, choose your team under **Signing & Capabilities** for both targets, and run it. That installs the extension. The warnings are about the side panel.
 
 It connects to the web app that is online.
 
@@ -46,5 +46,6 @@ It connects to the web app that is online.
 
 ## After the first upload to a store
 
+- Keep the `gecko` ID in `manifest.json`. Firefox takes another one for a new extension.
 - Put the address of its store page in `STORES` in `extension/utils/bridge.ts`. The app then links to it, and stops saying that it is coming soon.
 - For Chrome, name its ID in `frame-ancestors` in `extension/manifests/pwa-headers`, as `chrome-extension://<id>`. Until then any extension may show the app in a page.

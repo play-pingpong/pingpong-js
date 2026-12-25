@@ -2,7 +2,7 @@ import { v4 as uuidv4 } from 'uuid';
 import type { Collection } from '@pingpong-js/core';
 import type { Environment } from './useEnvironments';
 import { useStored } from './useStored';
-import platformAPI from '../utils/platformAPI';
+import { storage } from '../utils/database';
 import { forgetRuns } from '../utils/runs';
 import { FIRST_WORKSPACE, Workspace, belongsTo, filesToWorkspace } from '../utils/workspace';
 
@@ -43,7 +43,7 @@ export function useWorkspaces() {
       await collections.update(others);
       await environments.update(others);
       await history.update(others);
-      await platformAPI.storage.remove(activeEnvironmentKey(id));
+      await storage.remove(activeEnvironmentKey(id));
     },
     /** Adds a workspace from its files and opens it. Returns the files that can't be shown. */
     importWorkspace: async (files: Record<string, string>) => {
@@ -52,7 +52,7 @@ export function useWorkspaces() {
       await environments.update((all) => [...all, ...imported.environments]);
       await stored.update((all) => [...all, imported.workspace]);
       const [first] = imported.environments;
-      if (first) await platformAPI.storage.set({ [activeEnvironmentKey(imported.workspace.id)]: first.name });
+      if (first) await storage.set({ [activeEnvironmentKey(imported.workspace.id)]: first.name });
       await switchWorkspace(imported.workspace.id);
       return imported;
     },

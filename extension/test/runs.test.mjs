@@ -1,3 +1,4 @@
+import './pretend-browser.mjs';
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer as createHttpServer } from 'node:http';

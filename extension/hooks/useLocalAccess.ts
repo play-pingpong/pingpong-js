@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { isWebApp } from '../utils/bridge';
 import { nearbyOf } from '../utils/nearby';
 
 /**
@@ -7,7 +6,7 @@ import { nearbyOf } from '../utils/nearby';
  * a request waits for the answer. Gives null for all other servers, and in browsers that don't ask.
  */
 export function useLocalAccess(origin?: string): { place: string; state: PermissionState } | null {
-  const nearby = isWebApp && origin ? nearbyOf(origin) : null;
+  const nearby = origin ? nearbyOf(origin) : null;
   const [state, setState] = useState<PermissionState | null>(null);
   const name = nearby?.permission;
   useEffect(() => {

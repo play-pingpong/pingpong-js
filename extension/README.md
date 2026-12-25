@@ -1,23 +1,16 @@
 <a href="https://www.playpingpong.app/"><img src="https://www.playpingpong.app/logo.png" alt="PingPong" width="96" height="96"></a>
 
-# PingPong Browser Extension
+# PingPong web app
 
-**Modern API Testing** - Test APIs directly in your browser with a beautiful, privacy-first interface.
+The API client, at [www.playpingpong.app/table](https://www.playpingpong.app/table/). It needs no installation, works without a connection after the first visit, and keeps its data in the browser, in IndexedDB. The folder and the package are still called `extension`, because the settings at Cloudflare name them.
 
-![License](https://img.shields.io/badge/license-MIT-green)
-![Platform](https://img.shields.io/badge/platform-Chrome%20%7C%20Firefox-orange)
-
-A powerful, fast, and beautiful API testing tool available as a browser extension and Progressive Web App (PWA).
-
-**🌐 [www.playpingpong.app](https://www.playpingpong.app)**
-
----
+A web page can only read answers from servers that allow it (CORS). For all other servers it uses the browser extension in [bridge](../bridge/README.md), when that is installed. `utils/bridge.ts` connects the two.
 
 ## ✨ Features
 
-### Side Panel and Full Page
-- **Side panel**: The toolbar button opens PingPong next to the page you are on
-- **Full page**: "Open in workspace" continues with the same request in a tab, with collections, request and response next to each other
+### Wide and Narrow
+- **Full page**: Collections, request and response next to each other
+- **Side panel**: The extension shows the app next to the page you are on, and "Open in workspace" continues with the same request in a tab
 - **Light and dark theme**: Follows your system, or choose one in Settings
 - **Keyboard**: Send with `Cmd/Ctrl+Enter`, save with `Cmd/Ctrl+S`. Settings lists all shortcuts
 - **Search**: Find requests, history, variables and commands with the button at the top or `Cmd/Ctrl+Shift+P`, in Firefox `Cmd/Ctrl+J`
@@ -48,45 +41,7 @@ A powerful, fast, and beautiful API testing tool available as a browser extensio
 
 ---
 
-## 🚀 Installation
-
-### Chrome Web Store / Firefox Add-ons
-
-1. Visit [Chrome Web Store](https://chrome.google.com/webstore) or [Firefox Add-ons](https://addons.mozilla.org)
-2. Search for "PingPong"
-3. Click "Add to Browser"
-4. Type an address and send it, or open the example
-
-### Build from Source
-
-```bash
-# Clone the repository
-git clone https://github.com/play-pingpong/pingpong-js.git
-cd pingpong-js
-
-# Install dependencies
-pnpm install
-
-# Build for Chrome
-pnpm build:chrome
-
-# Build for Firefox
-pnpm build:firefox
-
-# Load extension
-# Chrome: chrome://extensions → Load unpacked → builds/chrome
-# Firefox: about:debugging → Load Temporary Add-on → builds/firefox/manifest.json
-```
-
----
-
-## 📱 Web App
-
-The same app runs as a web page at `www.playpingpong.app/table`. It needs no browser store, works without a connection after the first visit, and can be installed with the install icon in the address bar. It keeps its data in the browser, in IndexedDB.
-
-A web page can only read answers from servers that allow it (CORS). For all other servers it uses the small extension in [bridge](../bridge/README.md), when that is installed. `utils/bridge.ts` connects the two.
-
-### Deploy It
+## ☁️ Deploy
 
 `pnpm build:pwa` writes the web app to `builds/pwa`. It works at any path. On Cloudflare it is a Worker that only serves these files: `wrangler.jsonc` has its address and `manifests/pwa-headers` its headers.
 
@@ -110,7 +65,7 @@ A new version is there the next time someone opens or reloads the app. Pages tha
 
 ### Simple GET Request
 
-1. Open the extension
+1. Open the app
 2. Enter URL: `https://api.lemock.dev/users`
 3. Click **Send**
 4. View formatted response
@@ -170,8 +125,7 @@ A project is a folder of text files that every PingPong client can use. The [for
 
 ## 🌐 Browser Support
 
-- **Chrome**: Chrome 114+, Edge, Brave, and other Chromium-based browsers. Where there is no side panel, the toolbar button opens a tab
-- **Firefox**: Firefox 128+
+Current versions of Chrome, Edge, Firefox and Safari.
 
 ---
 
@@ -185,95 +139,33 @@ A project is a folder of text files that every PingPong client can use. The [for
 - **shadcn/ui on Base UI** - Components in `components/ui`
 - **CodeMirror 6** - Code editor
 - **Lucide React** - Icons
-- **Webextension Polyfill** - Cross-browser compatibility
 - **Vite 5** - Build tool
 
-### Build Commands
+### Commands
 
 ```bash
-# Development with hot reload
-pnpm dev:chrome
-pnpm dev:firefox
-
-# Production builds
-pnpm build:chrome
-pnpm build:firefox
-pnpm build:all
-
-# Type checking
+pnpm dev:pwa       # builds it again after each change, into builds/pwa
+pnpm preview:pwa   # shows that at http://localhost:3000
+pnpm build:pwa     # for production
 pnpm type-check
+pnpm test
 ```
 
 ### Project Structure
 
 ```
 extension/
-├── assets/          # Static assets (icons, HTML)
-├── background/      # Background scripts
+├── assets/          # Icons, the page, and the page after signing in
 ├── components/      # React components
-├── config/          # Feature flags
 ├── contexts/        # React contexts
 ├── hooks/           # Custom hooks
-├── manifests/       # Browser manifests
-├── pages/           # Main app pages
+├── manifests/       # Web app manifest, and the headers for Cloudflare
+├── pages/           # Where the app starts
+├── test/            # Tests
 ├── utils/           # Utilities
 └── package.json
 ```
 
 ---
 
-## 🎨 Themes & Customization
-
-- **Theme**: Light or dark, the same as your system unless you choose one in Settings
-- **Syntax Highlighting**: JSON, XML, HTML
-- **Font**: Inter and JetBrains Mono, both included
-
----
-
-## 🔒 Privacy
-
-- ✅ **Local-first**: All data stored locally in browser
-- ✅ **No Tracking**: Zero analytics or tracking
-- ✅ **No Cloud**: No data sent to external servers
-- ✅ **No Accounts**: No login required
-- ✅ **Offline**: Works completely offline
-
----
-
-## 📚 More Resources
-
-- **[Documentation](https://www.playpingpong.app/docs)**
-- **[CLI Tool](https://www.npmjs.com/package/@pingpong-js/cli)** - Command-line version
-- **[Fetch Library](https://www.npmjs.com/package/@pingpong-js/fetch)** - Universal HTTP client
-- **[Changelog](../CHANGELOG.md)** - Version history
-- **[Contributing](../CONTRIBUTING.md)** - Development guide
-
----
-
-## 🐛 Issues & Support
-
-- **Bug Reports**: [GitHub Issues](https://github.com/play-pingpong/pingpong-js/issues)
-- **Email**: dps.manit@gmail.com
-
----
-
-## 📄 License
-
-MIT License - see [LICENSE](../LICENSE) file for details.
-
----
-
-## 🙏 Credits
-
-Built with:
-- [React](https://react.dev/) - UI framework
-- [CodeMirror](https://codemirror.net/) - Code editor
-- [Tailwind CSS](https://tailwindcss.com/) - Styling
-- [Lucide](https://lucide.dev/) - Icons
-
----
-
 PingPong is a product of [0xlabs.space](https://www.0xlabs.space), developed by [0xdps](https://www.dps.codes/).
-
-🏓 **PingPong Extension - Test APIs beautifully** 🚀
-
