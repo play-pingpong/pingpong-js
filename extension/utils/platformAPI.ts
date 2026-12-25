@@ -720,9 +720,8 @@ class PWAPlatformAdapter implements PlatformAPI {
   // Runtime implementation
   runtime = {
     getURL: (path: string): string => {
-      // In PWA mode, paths are relative to the web app root
-      const baseUrl = window.location.origin;
-      return `${baseUrl}/${path.replace(/^\//, '')}`;
+      // The app is one page, which can be at any path
+      return new URL(path.replace(/^\//, ''), window.location.href).href;
     },
     
     getLastError: (): string | undefined => {
