@@ -26,7 +26,9 @@ PingPong is committed to protecting your privacy. This privacy policy explains h
 The extension stores the following **locally** in your browser:
 
 1. **Request History**
-   - URL, method, headers, body of requests you send
+   - URL, method, headers, body of requests you send, and the responses to them
+   - A copy of what was sent, with variables filled in. Values of secret variables and credentials are hidden in it
+   - Encrypted if you set a passphrase
    - Stored in: `chrome.storage.local` or `browser.storage.local`
    - Retention: Until you clear history or uninstall extension
    - Access: Only you, only in your browser
@@ -52,6 +54,7 @@ The extension stores the following **locally** in your browser:
 
 5. **Earlier Runs**
    - How the last 20 runs of each collection went: names of requests, statuses, times and failed checks, but nothing from the headers or bodies of responses
+   - A passphrase for the history doesn't encrypt them
    - Stored in: `chrome.storage.local` or `browser.storage.local`
    - Retention: Until you delete the collection, delete all data or uninstall extension
    - Access: Only you, only in your browser

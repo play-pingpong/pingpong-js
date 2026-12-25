@@ -1,8 +1,9 @@
 import type { Collection, CookieJar, ProjectOAuth2, SavedRequest } from '@pingpong-js/core';
 import type { Environment } from '../hooks/useEnvironments';
+import { isCredentialHeader } from './backup';
 import { CollectionRunner, NOT_SENT, type RunResult } from './collectionRunner';
 import type { RequestData, ResponseData } from './draft';
-import { addItem, allRequests, changeItems, isFolder } from './project';
+import { addItem, allRequests, authSources, changeItems, isFolder } from './project';
 
 interface SendOptions {
   /** Where the request is saved. It can use the collection's variables, and its folders' headers and authorization. */
@@ -66,6 +67,41 @@ export async function previewRequest(data: RequestData, { collection, requestId,
   } catch (error) {
     return { error: (error as Error).message, oauth };
   }
+}
+
+export interface SentRequest { url: string; headers: Record<string, string>; body?: string }
+/** Longer bodies are in the history as they were written, with their variables */
+const MOST_IN_SENT = 100_000;
+
+/** What was sent, for the history: with its variables filled in, but without secret values and credentials */
+export async function describeSent(data: RequestData, { collection, requestId, environments, ...settings }: SendOptions): Promise<SentRequest | undefined> {
+  const { copy, request } = copyFor(data, collection, requestId);
+  // A saved value, or one that was typed just now, is only a value: its variable or its name tells if it is secret
+  const secrets = new Set([copy.variables ?? [], ...environments.map(({ variables }) => variables)].flat().filter(({ isSecret }) => isSecret).map(({ key }) => key));
+  const saved = Object.fromEntries(Object.entries(settings.saved ?? {}).map(([name, value]) => [name, secrets.has(name) || /token|secret|passw|api[-_]?key|session|jwt/i.test(name) ? MARK : value]));
+  const runner = new CollectionRunner({ ...copy, variables: hideSecrets(copy.variables) }, {
+    ...settings, saved, environments: environments.map((item) => ({ ...item, variables: hideSecrets(item.variables) })), getToken: async () => MARK,
+  });
+  const { outgoing } = await runner.prepare(request);
+  if (!outgoing) return undefined;
+  // An API key can be under any name
+  const auth = data.auth.type === 'inherit' ? collection && authSources(collection, requestId).find((source) => source.auth)?.auth : data.auth;
+  const own = typeof auth === 'object' && auth.type === 'apikey' ? auth.key?.toLowerCase() : undefined;
+  const isCredential = (name: string) => name.toLowerCase() === own || isCredentialHeader(name) || /^pass(word|wd)?$/i.test(name);
+  const show = (text: string) => text.split(MARK).join(HIDDEN);
+  const { body } = outgoing;
+  const text = typeof body === 'string' ? body : body && [...body].map(([name, value]) => `${name}: ${typeof value === 'string' ? value : `the file ${value.name}`}`).join('\n');
+  return {
+    url: show(outgoing.url.replace(/([?&])([^=&#]+)=([^&#]*)/g, (all, mark, name) => {
+      try {
+        return isCredential(decodeURIComponent(name)) ? `${mark}${name}=${MARK}` : all;
+      } catch {
+        return all;
+      }
+    })),
+    headers: Object.fromEntries(Object.entries(outgoing.headers).map(([name, value]) => [name, isCredential(name) ? `${/^(basic|bearer) /i.exec(value)?.[0] ?? ''}${HIDDEN}` : show(value)])),
+    ...(text && text.length <= MOST_IN_SENT && { body: show(text) }),
+  };
 }
 
 /**

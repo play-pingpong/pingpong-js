@@ -1,6 +1,8 @@
 import React from 'react';
+import { Search } from 'lucide-react';
 import { cn } from 'cn';
 import type { ResponseData } from '../utils/draft';
+import { Input } from './ui/input';
 
 const METHOD_COLORS: Record<string, string> = {
   GET: 'text-method-get',
@@ -32,6 +34,13 @@ export const StatusBadge = ({ status, statusText, error }: Pick<ResponseData, 's
   </span>
 );
 
+export const SearchField = ({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) => (
+  <div className="relative min-w-0 flex-1">
+    <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+    <Input type="search" className="pl-8" aria-label={label} placeholder={label} value={value} onChange={(event) => onChange(event.target.value)} />
+  </div>
+);
+
 export const Count = ({ children }: { children: React.ReactNode }) => (
   <span className="min-w-5 rounded-sm bg-secondary px-1.5 text-center text-xs leading-5 text-secondary-foreground">{children}</span>
 );
@@ -39,7 +48,7 @@ export const Count = ({ children }: { children: React.ReactNode }) => (
 export const formatSize = (bytes: number): string =>
   bytes < 1024 ? `${bytes} B` : bytes < 1024 ** 2 ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / 1024 ** 2).toFixed(1)} MB`;
 export const formatTime = (ms: number): string => (ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(2)} s`);
-export const formatClock = (timestamp: string): string => new Date(timestamp).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+export const formatClock = (timestamp: string, withSeconds = false): string => new Date(timestamp).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', ...(withSeconds && { second: '2-digit' }) });
 
 /** The day in words, for a list of what happened */
 export function dayOf(timestamp: string): string {

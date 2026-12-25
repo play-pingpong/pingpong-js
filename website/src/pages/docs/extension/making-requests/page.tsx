@@ -166,7 +166,7 @@ export default function MakingRequests() {
                 <li>Use <strong className="text-white">Ctrl/Cmd + Enter</strong> to quickly send requests</li>
                 <li>Click <strong className="text-white">Save</strong> to add requests to collections</li>
                 <li>Use <strong className="text-white">Environment Variables</strong> for dynamic values</li>
-                <li>Check <strong className="text-white">History</strong> panel to revisit past requests</li>
+                <li>Check <strong className="text-white">History</strong> to see past requests as they were sent, compare their responses, and replay them</li>
               </ul>
             </div>
 

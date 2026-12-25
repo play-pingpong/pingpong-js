@@ -14,7 +14,7 @@ import { valueAt, type Path } from '../utils/jsonTree';
 import type { Preview } from '../utils/send';
 import { keysOf } from '../utils/shortcuts';
 import { newAction } from './AfterResponse';
-import { Count, EmptyState, StatusBadge, download, formatClock, formatSize, formatTime, messageOf } from './bits';
+import { Count, EmptyState, StatusBadge, dayOf, download, formatClock, formatSize, formatTime, messageOf } from './bits';
 import CodeEditor from './CodeEditor';
 import { linesOf } from './CompareView';
 import { valueClicks } from './editorExtensions';
@@ -59,7 +59,7 @@ export default function ResponseView({ tab, preview, isNarrow }: { tab: RequestT
       ) : response.error ? (
         <ResponseProblem tab={tab} error={response.error} />
       ) : (
-        <Content key={response.timestamp} tab={tab} response={response} isRaw={!!tab.isRaw} isNarrow={isNarrow} />
+        <ResponseContent key={response.timestamp} tab={tab} response={response} isRaw={!!tab.isRaw} isNarrow={isNarrow} />
       )}
     </section>
   );
@@ -68,7 +68,8 @@ export default function ResponseView({ tab, preview, isNarrow }: { tab: RequestT
 /** What is different from the response before it to the same request */
 function SinceLast({ response }: { response: ResponseData }) {
   const { history, openScreen } = useApp();
-  const index = history.findIndex((item) => item.response.timestamp === response.timestamp);
+  // Very old ones have no time, and would all look like the same one
+  const index = history.findIndex((item) => !!response.timestamp && item.response.timestamp === response.timestamp);
   const current = history[index];
   const last = current && history.slice(index + 1).find((item) =>
     item.request.method === current.request.method && item.request.url === current.request.url && item.environment === current.environment && !item.response.isBodyLeftOut);
@@ -80,9 +81,11 @@ function SinceLast({ response }: { response: ResponseData }) {
   if (!last || !changed) return null;
   const [only] = changed;
   const isStatusNew = last.response.status !== current.response.status;
+  const isSameDay = dayOf(last.timestamp) === dayOf(current.timestamp);
+  const when = isSameDay ? `at ${formatClock(last.timestamp)}` : `${dayOf(last.timestamp)}, ${formatClock(last.timestamp)}`;
   return (
     <p className="shrink-0 border-b px-4 py-1.5 text-xs text-muted-foreground">
-      {isStatusNew ? `The status was ${last.response.status} at ${formatClock(last.timestamp)}. ` : changed.length ? `${changed.length} ${changed.length === 1 ? 'line' : 'lines'} changed since ${formatClock(last.timestamp)}. ` : `Same body as at ${formatClock(last.timestamp)}.`}
+      {isStatusNew ? `The status was ${last.response.status} ${when}. ` : changed.length ? `${changed.length} ${changed.length === 1 ? 'line' : 'lines'} changed since ${when.replace('at ', '')}. ` : `Same body as ${when}.`}
       {!isStatusNew && changed.length === 1 && only.before && <>It was <span className="font-mono text-foreground">{only.before.text.trim().replace(/,$/, '').slice(0, 60)}</span>. </>}
       {(isStatusNew || !!changed.length) && <button type="button" className="rounded-sm text-brand underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => openScreen({ kind: 'compare', items: [last.id, current.id] })}>Compare</button>}
     </p>
@@ -173,7 +176,8 @@ function ImageView({ response, type, onSave }: { response: ResponseData; type: s
   );
 }
 
-function Content({ tab, response, isRaw, isNarrow }: { tab: RequestTab; response: ResponseData; isRaw: boolean; isNarrow?: boolean }) {
+/** The parts of a response. With the tab of its request, a click on a value saves or checks it. */
+export function ResponseContent({ tab, response, isRaw = false, isNarrow }: { tab?: RequestTab; response: ResponseData; isRaw?: boolean; isNarrow?: boolean }) {
   const failed = response.assertions?.some(({ passed }) => !passed);
   const [section, setSection] = useState(failed ? 'assertions' : 'body');
   const [path, setPath] = useState('');
@@ -196,7 +200,7 @@ function Content({ tab, response, isRaw, isNarrow }: { tab: RequestTab; response
 
   const [picked, setPicked] = useState<Picked | null>(null);
   // Paths only fit the whole body, not a part of it
-  const canPick = language === 'json' && !(isFiltering && path.trim());
+  const canPick = !!tab && language === 'json' && !(isFiltering && path.trim());
   const pickable = useMemo(() => (canPick ? valueClicks((position, view) => {
     const found = valueAt(view.state.doc.toString(), position);
     const from = found && view.coordsAtPos(found.from);
@@ -258,7 +262,7 @@ function Content({ tab, response, isRaw, isNarrow }: { tab: RequestTab; response
         ) : (
           <EmptyState className="flex-1" title="The response has no body" />
         )}
-        <ValueMenu tab={tab} picked={picked} onClose={() => setPicked(null)} />
+        {tab && <ValueMenu tab={tab} picked={picked} onClose={() => setPicked(null)} />}
       </TabsContent>
       <TabsContent value="headers" className="overflow-y-auto"><NameValueList items={headers} /></TabsContent>
       <TabsContent value="cookies" className="overflow-y-auto">

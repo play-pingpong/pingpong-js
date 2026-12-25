@@ -6,6 +6,7 @@ import type { RequestData, ResponseData } from '../utils/draft';
 import { decryptData, encryptData } from '../utils/encryption';
 import { trimHistory, withoutLargeBody } from '../utils/history';
 import platformAPI from '../utils/platformAPI';
+import type { SentRequest } from '../utils/send';
 import { belongsTo } from '../utils/workspace';
 import { useStored } from './useStored';
 
@@ -19,20 +20,24 @@ export interface HistoryItem {
   collectionId?: string;
   requestId?: string;
   request: RequestData;
+  /** What was sent for it, without secret values. Older ones don't have it. */
+  sent?: SentRequest;
   response: ResponseData;
 }
 
-type StoredItem = HistoryItem | (Omit<HistoryItem, 'request' | 'response'> & { encrypted: true; request: string; response: string });
+type StoredItem = HistoryItem | (Omit<HistoryItem, 'request' | 'sent' | 'response'> & { encrypted: true; request: string; sent?: string; response: string });
 const NONE: StoredItem[] = [];
 const isEncrypted = (item: any): boolean => item.encrypted === true;
 
 const decryptItem = async (item: any, passphrase: string): Promise<HistoryItem> => {
   const { encrypted: _, ...rest } = item;
-  return { ...rest, request: JSON.parse(await decryptData(item.request, passphrase)), response: JSON.parse(await decryptData(item.response, passphrase)) };
+  const read = async (text: string) => JSON.parse(await decryptData(text, passphrase));
+  return { ...rest, request: await read(item.request), ...(item.sent && { sent: await read(item.sent) }), response: await read(item.response) };
 };
-const encryptItem = async (item: HistoryItem, passphrase: string): Promise<StoredItem> => ({
+const encryptItem = async ({ sent, ...item }: HistoryItem, passphrase: string): Promise<StoredItem> => ({
   ...item,
   encrypted: true,
+  ...(sent && { sent: await encryptData(JSON.stringify(sent), passphrase) }),
   request: await encryptData(JSON.stringify(item.request), passphrase),
   response: await encryptData(JSON.stringify(item.response), passphrase),
 });
