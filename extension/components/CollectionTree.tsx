@@ -81,7 +81,7 @@ type Drop = { id: string; place: 'before' | 'after' | 'inside' };
 export default function CollectionTree({ search, onOpen }: { search: string; onOpen: () => void }) {
   const { collections, activeTab, requestDefaults, updateCollections, openSaved, openRequest } = useApp();
   const actions = useCollectionActions();
-  // Stored, because the side panel shows one thing at a time and is often closed
+  // Stored, because a narrow window shows one thing at a time
   const toggled = useStored<Record<string, boolean>>('openItems', {});
   const [dragged, setDragged] = useState<{ id: string; collectionId: string; isFolder: boolean } | null>(null);
   const [drop, setDrop] = useState<Drop | null>(null);

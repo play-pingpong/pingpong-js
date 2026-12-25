@@ -134,7 +134,7 @@ pnpm --filter @pingpong-js/core test         # core, against format/cases
 pnpm build:all                               # everything builds
 ```
 
-Try a change to a screen in the browser too, in a wide window and in one as narrow as a side panel.
+Try a change to a screen in the browser too, in a wide window and in a narrow one.
 
 A change to the project format needs a case in `format/cases`, because clients in other languages follow those.
 

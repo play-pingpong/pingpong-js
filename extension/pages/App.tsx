@@ -30,7 +30,7 @@ import { isBlank, type ScreenTab, type Tab } from '../hooks/useTabs';
 import { storage } from '../utils/database';
 import { isDialogOpen, keysOf, shortcutOf } from '../utils/shortcuts';
 
-// The side panel is this narrow, and so is a small window
+// There is only room for one thing at a time, for example in a window next to another one
 const narrow = window.matchMedia('(max-width: 719px)');
 const watchNarrow = (onChange: () => void) => {
   narrow.addEventListener('change', onChange);

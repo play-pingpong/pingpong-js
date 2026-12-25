@@ -10,7 +10,7 @@ A web page can only read answers from servers that allow it (CORS). For all othe
 
 ### Wide and Narrow
 - **Full page**: Collections, request and response next to each other
-- **Side panel**: The extension shows the app next to the page you are on, and "Open in workspace" continues with the same request in a tab
+- **Narrow window**: One of them at a time, for example next to the page you are working on
 - **Light and dark theme**: Follows your system, or choose one in Settings
 - **Keyboard**: Send with `Cmd/Ctrl+Enter`, save with `Cmd/Ctrl+S`. Settings lists all shortcuts
 - **Search**: Find requests, history, variables and commands with the button at the top or `Cmd/Ctrl+Shift+P`, in Firefox `Cmd/Ctrl+J`
