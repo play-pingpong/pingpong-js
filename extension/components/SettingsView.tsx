@@ -22,8 +22,7 @@ import { Switch } from './ui/switch';
 
 const LINKS = [
   ['Website', 'https://www.playpingpong.app'],
-  ['Source code', 'https://github.com/play-pingpong/pingpong-js'],
-  ['Report a problem', 'https://github.com/play-pingpong/pingpong-js/issues'],
+  // The source code and its issues can come back here once the repository is public
   ['Buy the author a coffee', 'https://buymeacoffee.com/0xdps'],
 ];
 const SECTIONS = ['Appearance', 'New requests', 'History', 'Your data', 'Shortcuts', 'About'] as const;
