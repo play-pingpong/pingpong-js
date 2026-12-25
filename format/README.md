@@ -1,3 +1,5 @@
+<a href="https://www.playpingpong.app/"><img src="https://www.playpingpong.app/logo.png" alt="PingPong" width="96" height="96"></a>
+
 # PingPong project format 1.0
 
 One folder of text files that every PingPong client reads and writes: CLI, extension, desktop app, or a program in any language.

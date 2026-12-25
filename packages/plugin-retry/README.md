@@ -1,3 +1,5 @@
+<a href="https://www.playpingpong.app/"><img src="https://www.playpingpong.app/logo.png" alt="PingPong" width="96" height="96"></a>
+
 # @pingpong-js/plugin-retry
 
 Advanced retry strategies and resilience patterns for [@pingpong-js/fetch](https://www.npmjs.com/package/@pingpong-js/fetch).
