@@ -16,6 +16,7 @@
     "dev:firefox": "TARGET_BROWSER=firefox vite build --watch --config vite.config.ext.mts",
     "dev:pwa": "vite build --config vite.config.pwa.mts --watch --config vite.config.pwa.mts",
     "preview:pwa": "vite preview --outDir ../builds/pwa --port 3000 --config vite.config.pwa.mts",
+    "deploy:pwa": "npx -y wrangler@4.177.0 deploy",
     "type-check": "tsc --noEmit",
     "test": "node --test test/*.test.mjs"
   },

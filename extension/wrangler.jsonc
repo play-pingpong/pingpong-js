@@ -1,0 +1,14 @@
+{
+  // The web app at playpingpong.app/table. The website has the rest of the domain, in its own repository.
+  "name": "pingpong-table",
+  "compatibility_date": "2026-12-24",
+  // Only files, no code. Their headers are in manifests/pwa-headers.
+  "assets": {
+    "directory": "../builds/pwa",
+    "base_path": "/table"
+  },
+  "routes": [
+    { "pattern": "playpingpong.app/table", "zone_name": "playpingpong.app" },
+    { "pattern": "playpingpong.app/table/*", "zone_name": "playpingpong.app" }
+  ]
+}

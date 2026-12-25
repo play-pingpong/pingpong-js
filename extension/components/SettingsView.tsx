@@ -21,7 +21,7 @@ import { Input } from './ui/input';
 import { Switch } from './ui/switch';
 
 const LINKS = [
-  ['Website', 'https://pingpong.codes'],
+  ['Website', 'https://playpingpong.app'],
   ['Source code', 'https://github.com/play-pingpong/pingpong-js'],
   ['Report a problem', 'https://github.com/play-pingpong/pingpong-js/issues'],
   ['Buy the author a coffee', 'https://buymeacoffee.com/0xdps'],

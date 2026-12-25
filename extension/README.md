@@ -78,31 +78,26 @@ pnpm build:firefox
 
 ---
 
-## 📱 Progressive Web App (PWA)
+## 📱 Web App
 
-Install PingPong as a standalone app without browser stores!
+The same app runs as a web page at `playpingpong.app/table`. It needs no browser store, works without a connection after the first visit, and can be installed with the install icon in the address bar.
 
-### Installation Options
+A web page can only read answers from servers that allow it (CORS). For all other servers, use the browser extension.
 
-**Option 1: From the Extension** (Recommended)
-1. Install the browser extension
-2. Click "Install PWA" banner in the extension
-3. Browser opens PWA with install prompt
-4. Click install icon (⊕) and confirm
-5. Done! PingPong opens as standalone app
+### Deploy It
 
-**Option 2: Direct Installation**
-1. Visit the hosted PWA URL
-2. Click install icon (⊕) in address bar
-3. Click "Install"
+`pnpm build:pwa` writes the web app to `builds/pwa`. It works at any path. On Cloudflare it is a Worker that only serves these files: `wrangler.jsonc` has its address and `manifests/pwa-headers` its headers.
 
-### PWA Benefits
-- ✅ No Extension Store needed
-- ✅ Cross-browser support
-- ✅ Offline functionality
-- ✅ Standalone app window
-- ✅ Auto updates
-- ✅ Easy sharing via URL
+To deploy on every push, connect this repository once in the Cloudflare dashboard, under Workers:
+
+| Setting | Value |
+|---|---|
+| Worker name | `pingpong-table` |
+| Branch | `trunk` |
+| Build command | `pnpm build:core && pnpm build:fetch && pnpm build:pwa` |
+| Deploy command | `pnpm --filter pingpong-extension run deploy:pwa` |
+
+A new version is there the next time someone opens or reloads the app. Pages that are open keep running the version they started with.
 
 ---
 

@@ -1,111 +1,55 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { resolve } from 'path';
-import { copyFileSync, mkdirSync, existsSync, readFileSync, writeFileSync, readdirSync } from 'fs';
+import { copyFileSync, cpSync, readFileSync } from 'fs';
 
 const IS_PRODUCTION = process.env.NODE_ENV === 'production';
+const OUT_DIR = resolve(__dirname, '../builds/pwa');
 
 console.log('Building PWA version...');
 
-// Plugin to copy PWA manifest and assets
-function copyPWAAssets() {
+// Copies the manifest, the headers for the host and the icons
+function copyPWAAssets(): Plugin {
   return {
     name: 'copy-pwa-assets',
     closeBundle() {
-      const outDir = resolve(__dirname, '../builds/pwa');
-      
-      // Copy PWA manifest
-      const manifestSrc = resolve(__dirname, 'manifests/pwa-manifest.webmanifest');
-      const manifestDest = resolve(outDir, 'manifest.webmanifest');
-      copyFileSync(manifestSrc, manifestDest);
-      
-      // Copy icons
-      const iconsSrc = resolve(__dirname, 'assets/icons');
-      const iconsDest = resolve(outDir, 'icons');
-      
-      if (!existsSync(iconsDest)) {
-        mkdirSync(iconsDest, { recursive: true });
-      }
-      
-      const iconFiles = readdirSync(iconsSrc);
-      iconFiles.forEach(file => {
-        copyFileSync(
-          resolve(iconsSrc, file),
-          resolve(iconsDest, file)
-        );
-      });
-
-      console.log('✓ PWA assets copied');
+      copyFileSync(resolve(__dirname, 'manifests/pwa-manifest.webmanifest'), resolve(OUT_DIR, 'manifest.webmanifest'));
+      copyFileSync(resolve(__dirname, 'manifests/pwa-headers'), resolve(OUT_DIR, '_headers'));
+      cpSync(resolve(__dirname, 'assets/icons'), resolve(OUT_DIR, 'icons'), { recursive: true });
     }
   };
 }
 
-// Plugin to generate PWA HTML file
-function generatePWAHtml() {
-  let cssFileName: string | null = null;
-  
+// Writes the page, and tells the service worker which files belong to this version
+function writePage(): Plugin {
   return {
-    name: 'generate-pwa-html',
-    writeBundle(options, bundle) {
-      // Find the CSS file in the bundle
-      const outDir = options.dir || resolve(__dirname, '../builds/pwa');
-      
-      try {
-        const files = readdirSync(outDir);
-        const cssFile = files.find(f => f.endsWith('.css'));
-        if (cssFile) {
-          cssFileName = cssFile;
-        }
-      } catch (e) {
-        // Directory might not exist yet
-      }
-    },
-    closeBundle() {
-      const outDir = resolve(__dirname, '../builds/pwa');
-      
-      // Try to find CSS file one more time
-      if (!cssFileName) {
-        try {
-          const files = readdirSync(outDir);
-          const cssFile = files.find(f => f.endsWith('.css'));
-          if (cssFile) {
-            cssFileName = cssFile;
-          }
-        } catch (e) {
-          console.warn('Could not find CSS file:', e);
-        }
-      }
-      
-      const htmlTemplate = readFileSync(resolve(__dirname, 'assets/pwa-index.html'), 'utf-8');
-      
-      // Build the HTML with CSS and JS references
-      let html = htmlTemplate;
-      
-      // Add CSS link if it exists
-      if (cssFileName) {
-        html = html.replace(
-          '</head>',
-          `  <link rel="stylesheet" href="./${cssFileName}">\n</head>`
-        );
-      }
-      
-      // Add script tag
-      html = html.replace(
-        '</body>',
-        '  <script type="module" src="./app.js"></script>\n</body>'
-      );
-      
-      writeFileSync(resolve(outDir, 'index.html'), html);
-      console.log('✓ PWA HTML generated');
+    name: 'write-page',
+    enforce: 'post', // After Vite has added the styles
+    generateBundle(_options, bundle) {
+      const names = Object.keys(bundle).filter((name) => name !== 'service-worker.js' && !name.endsWith('.map'));
+      const scripts = Object.values(bundle).flatMap((file) => (file.type === 'chunk' && file.isEntry && file.fileName !== 'service-worker.js' ? [file.fileName] : []));
+      const html = readFileSync(resolve(__dirname, 'assets/pwa-index.html'), 'utf-8').replace('</head>', [
+        ...names.filter((name) => name.endsWith('.css')).map((name) => `  <link rel="stylesheet" href="./${name}">\n`),
+        ...scripts.map((name) => `  <script type="module" src="./${name}"></script>\n`),
+        '</head>'
+      ].join(''));
+      this.emitFile({ type: 'asset', fileName: 'index.html', source: html });
+
+      const worker = bundle['service-worker.js'];
+      if (worker?.type !== 'chunk' || !worker.code.includes('__FILES__')) this.error('The service worker has no place for the list of files');
+      worker.code = worker.code.replaceAll('__FILES__', JSON.stringify(['./', ...names.map((name) => `./${name}`)]));
     }
   };
 }
 
 export default defineConfig({
+  // Addresses relative to the page, so the same build works at any path. wrangler.jsonc has the path.
+  base: './',
+
   plugins: [
     react(),
     copyPWAAssets(),
-    generatePWAHtml()
+    writePage()
   ],
   
   build: {
@@ -117,23 +61,14 @@ export default defineConfig({
     rollupOptions: {
       input: {
         app: resolve(__dirname, 'pages/index.tsx'),
+        pwa: resolve(__dirname, 'pwa.ts'),
         'service-worker': resolve(__dirname, 'pwa-service-worker.ts')
       },
       output: {
-        entryFileNames: (chunkInfo) => {
-          // Service worker should be at root level
-          if (chunkInfo.name === 'service-worker') {
-            return 'service-worker.js';
-          }
-          return '[name].js';
-        },
-        chunkFileNames: 'vendors/[name]-[hash].js',
-        assetFileNames: (assetInfo) => {
-          if (assetInfo.name && assetInfo.name.endsWith('.css')) {
-            return '[name][extname]';
-          }
-          return 'assets/[name][extname]';
-        },
+        // Names change with the content, so a new version never mixes with an old one. The service worker keeps its address.
+        entryFileNames: ({ name }) => (name === 'service-worker' ? 'service-worker.js' : 'assets/[name]-[hash].js'),
+        chunkFileNames: 'assets/[name]-[hash].js',
+        assetFileNames: 'assets/[name]-[hash][extname]',
         // Optimize chunk splitting for PWA
         manualChunks: (id) => {
           // Vendor chunks for better caching
