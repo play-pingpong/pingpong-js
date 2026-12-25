@@ -4,8 +4,9 @@ import { fromBase64, toBase64 } from './bytes';
 
 export interface Extension { version: string; /** It may send requests to all servers */ isAllowed: boolean; /** Where sign-in pages send people back to */ redirectUrl: string }
 
-/** Its page in the store. Empty until it is out, and then the hints link to it. */
-export const STORE_URL = '';
+/** Its pages in the stores. Empty until it is out there, and then the hints link to it. */
+const STORES = { chrome: '', firefox: '' };
+export const STORE_URL = STORES[/firefox/i.test(globalThis.navigator?.userAgent ?? '') ? 'firefox' : 'chrome'];
 /** A page of a website, and not of an extension */
 export const isWebApp = /^http/.test(globalThis.location?.protocol ?? '');
 /** There is no extension for Safari, and it never lets a web app call http addresses */
