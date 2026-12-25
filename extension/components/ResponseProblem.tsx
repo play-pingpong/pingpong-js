@@ -2,7 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { Copy, RotateCw, Send, Square } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useApp } from '../contexts/AppContext';
+import { useExtension } from '../hooks/useExtension';
 import type { RequestTab } from '../hooks/useTabs';
+import { STORE_URL, allowExtension, isWebApp } from '../utils/bridge';
 import type { ResponseData } from '../utils/draft';
 import { sendingAround, sendingOf } from '../utils/project';
 import { Method, messageOf } from './bits';
@@ -45,7 +47,17 @@ export function Waiting({ tab, url }: { tab: RequestTab; url?: string }) {
 /** Why there is no response, and what helps */
 export default function ResponseProblem({ tab, error }: { tab: RequestTab; error: NonNullable<ResponseData['error']> }) {
   const { send } = useApp();
+  const extension = useExtension();
   if (error.variable) return <MissingValue key={error.variable} tab={tab} name={error.variable} />;
+  // Then the browser may be the reason, and the extension helps
+  const isBlocked = isWebApp && !extension?.isAllowed;
+  const allow = async () => {
+    try {
+      if (await allowExtension()) await send(tab);
+    } catch (error) {
+      toast.error(messageOf(error));
+    }
+  };
   const again = <Button onClick={() => void send(tab)}><RotateCw /> Send again</Button>;
   if (!error.origin) {
     return (
@@ -63,10 +75,13 @@ export default function ResponseProblem({ tab, error }: { tab: RequestTab; error
         <li>The server isn't running, or it uses another port.</li>
         {error.origin.startsWith('https') && <li>The address starts with https, and the server only has http.</li>}
         {error.origin.startsWith('https') && <li>The server has a certificate that the browser doesn't trust. <a className="text-brand underline underline-offset-4" href={error.origin} target="_blank" rel="noreferrer">Open it in a tab</a> and accept it there.</li>}
-        {/^http/.test(location.protocol) && <li>The server doesn't let web pages read its answers (CORS). The browser extension can read them.</li>}
+        {isBlocked && error.origin.startsWith('http:') && !/^http:\/\/(localhost|127\.0\.0\.1)(:|$)/.test(error.origin) && <li>The address starts with http. The browser only lets the web app call https addresses, and this computer.</li>}
+        {isBlocked && <li>The server doesn't let web pages read its answers (CORS).</li>}
       </ul>
+      {isBlocked && <p>{extension ? 'The PingPong extension can send this request, once you allow it.' : `The PingPong extension can send requests like this one.${STORE_URL ? '' : ' It is coming soon.'}`}</p>}
       <div className="flex flex-wrap gap-2">
-        {again}
+        {isBlocked && extension ? <Button onClick={() => void allow()}><RotateCw /> Allow and send again</Button> : again}
+        {isBlocked && !extension && STORE_URL && <Button variant="outline" nativeButton={false} render={<a href={STORE_URL} target="_blank" rel="noreferrer" />}>Get the extension</Button>}
         <Button variant="ghost" onClick={async () => { await navigator.clipboard.writeText(`${tab.draft.method} ${tab.draft.url}\n${error.message}`); toast.success('Copied'); }}><Copy /> Copy the details</Button>
       </div>
     </Area>

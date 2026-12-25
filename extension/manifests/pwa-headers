@@ -1,6 +1,7 @@
-# The app may send requests to any address, but only runs its own code
+# The app may send requests to any address, but only runs its own code. Only extensions may show it inside a page, for the side panel.
+# shortcut: any extension may, until the store has given ours an ID to name here
 /*
-  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src *; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src *; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors chrome-extension:
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   Strict-Transport-Security: max-age=31536000

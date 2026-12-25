@@ -1,4 +1,5 @@
 import type { ProjectOAuth2 } from '@pingpong-js/core';
+import { allowExtension, fetchAnywhere, getExtension, signInThrough } from './bridge';
 import platformAPI from './platformAPI';
 import { updateStored } from './stored';
 
@@ -16,11 +17,11 @@ export const tokenKey = ({ flow, authorizationUrl, accessTokenUrl, credentials, 
   JSON.stringify([flow, authorizationUrl, accessTokenUrl, credentials?.clientId, scope]);
 export const isExpired = ({ expiresAt }: Token): boolean => !!expiresAt && expiresAt < Date.now() + 10_000;
 
-/** Lets a person sign in on a page of the server. Only browser extensions can, and every page there has it. */
+/** Lets a person sign in on a page of the server. Only browser extensions can, so the web app does it through one. */
 const identity = (globalThis as any).browser?.identity ?? (globalThis as any).chrome?.identity;
-export const canSignIn = !!identity?.launchWebAuthFlow;
+export const canSignIn = (): boolean => !!identity?.launchWebAuthFlow || !!getExtension();
 /** The address the server has to know, because it sends the browser there afterwards */
-export const redirectUrl = (): string => identity.getRedirectURL();
+export const redirectUrl = (): string => identity?.getRedirectURL() ?? getExtension()!.redirectUrl;
 
 const changeTokens = (change: (all: Record<string, Token>) => Record<string, Token>) => updateStored<Record<string, Token>>(TOKENS, {}, change);
 export const forgetToken = (auth: ProjectOAuth2) => changeTokens((all) => Object.fromEntries(Object.entries(all).filter(([key]) => key !== tokenKey(auth))));
@@ -33,7 +34,7 @@ async function askForToken({ accessTokenUrl, credentials = {} }: ProjectOAuth2, 
   const { clientId = '', clientSecret, placement } = credentials;
   const inBody = !clientSecret || placement === 'body';
   const body = new URLSearchParams(Object.entries({ ...fields, ...(inBody && { client_id: clientId, client_secret: clientSecret }) }).filter((entry): entry is [string, string] => !!entry[1]));
-  const response = await fetch(url, {
+  const response = await fetchAnywhere(url, {
     method: 'POST',
     headers: {
       accept: 'application/json',
@@ -58,9 +59,11 @@ async function askForToken({ accessTokenUrl, credentials = {} }: ProjectOAuth2, 
 
 async function signIn(auth: ProjectOAuth2): Promise<Token> {
   const { authorizationUrl, credentials, scope, pkce } = auth;
-  if (!canSignIn) throw new Error('Signing in needs the browser extension. The web app can only use the client\'s own secret.');
+  if (!canSignIn()) throw new Error('Signing in needs the PingPong extension. Without it, only the client\'s own secret works.');
   if (!authorizationUrl) throw new Error('Auth has no sign-in address');
   if (pkce?.method && pkce.method !== 'S256') throw new Error(`PKCE with the method ${pkce.method} is not supported`);
+  // Few sign-in servers let a web page ask for the token, which comes after signing in
+  if (getExtension()?.isAllowed === false) await allowExtension();
   const state = random();
   const verifier = random();
   const redirect_uri = redirectUrl();
@@ -71,7 +74,7 @@ async function signIn(auth: ProjectOAuth2): Promise<Token> {
   };
   for (const [name, value] of Object.entries({ response_type: 'code', client_id: credentials?.clientId, redirect_uri, scope, state, ...challenge })) if (value) url.searchParams.set(name, value);
 
-  const back: string | undefined = await identity.launchWebAuthFlow({ url: url.href, interactive: true }).catch((error: Error) => {
+  const back: string | undefined = await (identity ? identity.launchWebAuthFlow({ url: url.href, interactive: true }) : signInThrough(url.href)).catch((error: Error) => {
     throw new Error(`The sign-in didn't finish: ${error.message}`);
   });
   const answer = new URL(back ?? redirect_uri).searchParams;
