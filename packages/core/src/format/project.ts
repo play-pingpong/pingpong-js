@@ -18,8 +18,24 @@ export interface ProjectVariable {
   disabled?: boolean;
 }
 
+/** OAuth 2.0. PingPong uses the flows `authorization_code` and `client_credentials`. */
+export interface ProjectOAuth2 {
+  type: 'oauth2';
+  flow?: string;
+  authorizationUrl?: string;
+  accessTokenUrl?: string;
+  refreshTokenUrl?: string;
+  credentials?: { clientId?: string; clientSecret?: string; placement?: 'basic_auth_header' | 'body' };
+  scope?: string;
+  pkce?: { disabled?: boolean; method?: string };
+  tokenConfig?: { placement?: { header?: string; query?: string }; source?: string };
+  settings?: { autoFetchToken?: boolean; autoRefreshToken?: boolean };
+  [other: string]: unknown;
+}
+
 export type ProjectAuth =
   | 'inherit'
+  | ProjectOAuth2
   | { type: 'basic'; username?: string; password?: string }
   | { type: 'bearer'; token?: string }
   | { type: 'apikey'; key?: string; value?: string; placement?: 'header' | 'query' };
@@ -59,29 +75,47 @@ export interface ProjectEnvironment {
   [other: string]: unknown;
 }
 
+/** One part of a form with files. The value of a file is its path in the project folder, or several. */
+export interface ProjectPart {
+  name: string;
+  type: 'text' | 'file';
+  value: string | string[];
+  contentType?: string;
+  disabled?: boolean;
+}
+
+/** Saves a value from the response for later requests. In the scope `environment`, a client keeps it there too. */
+export interface ProjectAction {
+  type: string;
+  phase?: string;
+  selector: { expression: string; method: string };
+  variable: { name: string; scope: string };
+  disabled?: boolean;
+}
+
+interface ProjectDetails {
+  method: string;
+  url: string;
+  headers?: ProjectField[];
+  params?: (ProjectField & { type: 'query' | 'path' })[];
+  auth?: ProjectAuth;
+}
+
 export interface ProjectRequest {
   info?: { name?: string; type?: string; seq?: number; description?: unknown };
-  http: {
-    method: string;
-    url: string;
-    headers?: ProjectField[];
-    params?: (ProjectField & { type: 'query' | 'path' })[];
+  http: ProjectDetails & {
     body?:
       | { type: 'json' | 'text' | 'xml'; data: string }
-      | { type: 'form-urlencoded'; data: ProjectField[] };
-    auth?: ProjectAuth;
+      | { type: 'form-urlencoded'; data: ProjectField[] }
+      | { type: 'multipart-form'; data: ProjectPart[] };
   };
+  /** Takes the place of `http` when `info.type` is `graphql` */
+  graphql?: ProjectDetails & { body?: { query?: string; variables?: string } };
   runtime?: {
     variables?: ProjectVariable[];
     scripts?: unknown[];
     assertions?: ProjectAssertion[];
-    actions?: {
-      type: string;
-      phase?: string;
-      selector: { expression: string; method: string };
-      variable: { name: string; scope: string };
-      disabled?: boolean;
-    }[];
+    actions?: ProjectAction[];
   };
   settings?: ProjectSettings;
 }

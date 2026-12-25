@@ -16,11 +16,13 @@ const OPERATORS: Record<string, string> = {
   jsonPath: 'isDefined',
 };
 
+/** `['users', 0, 'name']` becomes `res.body.users[0].name` */
+export const expressionOf = (path: (string | number)[]): string =>
+  'res.body' + path.map((step) => (typeof step === 'number' ? `[${step}]` : /^[A-Za-z_$][\w$]*$/.test(step) ? `.${step}` : step.includes("'") ? `["${step}"]` : `['${step}']`)).join('');
+
 /** `$.users[0].name` becomes `res.body.users[0].name` */
-export function bodyExpression(jsonPath: string): string {
-  const steps = jsonPath.replace('$', '').split(/[.[\]/]+/).filter(Boolean).map((step) => step.replace(/^['"]|['"]$/g, ''));
-  return 'res.body' + steps.map((step) => (/^\d+$/.test(step) ? `[${step}]` : /^[A-Za-z_$][\w$]*$/.test(step) ? `.${step}` : `['${step}']`)).join('');
-}
+export const bodyExpression = (jsonPath: string): string =>
+  expressionOf(jsonPath.replace('$', '').split(/[.[\]/]+/).filter(Boolean).map((step) => step.replace(/^['"]|['"]$/g, '')).map((step) => (/^\d+$/.test(step) ? Number(step) : step)));
 
 /** Headers and the raw body are always text, but the format reads an unquoted `200` or `true` as another type. */
 export function quoteText(text: string): string {

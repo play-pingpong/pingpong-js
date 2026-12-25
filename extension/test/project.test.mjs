@@ -10,7 +10,7 @@ import { createServer } from 'vite';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const sample = fileURLToPath(new URL('../../format/cases/project/', import.meta.url));
 
-let vite, api, base, project, runner, zip, assertions, workspace, draft, backup, history, postman, encryption, send;
+let vite, api, base, project, runner, zip, assertions, workspace, draft, backup, history, postman, encryption, send, files, oauth, jsonTree, variables, curl;
 const received = [];
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0xff, 0x00, 0xfe]);
 before(async () => {
@@ -25,6 +25,11 @@ before(async () => {
   postman = (await vite.ssrLoadModule('/utils/collectionImportExport.ts')).CollectionImportExport;
   encryption = await vite.ssrLoadModule('/utils/encryption.ts');
   send = await vite.ssrLoadModule('/utils/send.ts');
+  files = await vite.ssrLoadModule('/utils/files.ts');
+  oauth = await vite.ssrLoadModule('/utils/oauth.ts');
+  jsonTree = await vite.ssrLoadModule('/utils/jsonTree.ts');
+  variables = await vite.ssrLoadModule('/utils/variables.ts');
+  curl = await vite.ssrLoadModule('/utils/curl.ts');
   assertions = await vite.ssrLoadModule('/utils/assertions.ts');
 
   api = createHttpServer(async (request, response) => {
@@ -33,6 +38,12 @@ before(async () => {
     received.push({ method: request.method, url: request.url, headers: request.headers, body });
     const reply = (status, data) => response.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(data));
     if (request.url === '/login') return reply(200, { token: 't-1', user: { id: 7 } });
+    if (request.url === '/token') {
+      const fields = Object.fromEntries(new URLSearchParams(body));
+      const isKnown = request.headers.authorization === `Basic ${Buffer.from('app:s-1').toString('base64')}`;
+      const count = received.filter(({ url }) => url === '/token').length;
+      return isKnown ? reply(200, { access_token: `${fields.grant_type}-${count}`, expires_in: count === 1 ? 1 : 3600, refresh_token: 'r-1' }) : reply(401, { error: 'invalid_client' });
+    }
     if (request.url === '/logo') return response.writeHead(200, { 'content-type': 'image/png' }).end(PNG);
     if (request.url === '/slow') return setTimeout(() => reply(200, {}), 1500);
     if (request.url.startsWith('/users/7')) return request.headers.authorization === 'Bearer t-1' ? reply(200, { id: 7 }) : reply(401, {});
@@ -474,20 +485,27 @@ test('a Postman collection keeps its auth, forms, variables and what is switched
         { name: 'Key', request: { auth: { type: 'apikey', apikey: list({ key: 'k', value: 'v', in: 'query' }) }, url: 'https://a.test' } },
         { name: 'Open', request: { auth: { type: 'noauth' }, url: 'https://a.test' } },
       ] },
-      { name: 'Graph', request: { method: 'POST', auth: { type: 'oauth2' }, url: '{{host}}/graphql', body: { mode: 'graphql', graphql: { query: 'query Q($id: ID!) { a }', variables: '{"id": {{off}}}' } } } },
-      { name: 'Upload', request: { method: 'POST', url: '{{host}}/{{$guid}}', body: { mode: 'formdata', formdata: [{ key: 'file', type: 'file' }] } } },
+      { name: 'Graph', request: { method: 'POST', auth: { type: 'digest' }, url: '{{host}}/graphql', body: { mode: 'graphql', graphql: { query: 'query Q($id: ID!) { a }', variables: '{"id": {{off}}}' } } } },
+      { name: 'Upload', request: { method: 'POST', url: '{{host}}/{{$guid}}', body: { mode: 'formdata', formdata: [{ key: 'file', type: 'file', src: '/Users/me/tote.jpg' }, { key: 'name', type: 'text', value: 'Tote', disabled: true }] }, auth: { type: 'oauth2', oauth2: list({ grant_type: 'client_credentials', accessTokenUrl: '{{host}}/token', clientId: 'app', clientSecret: 's-1', scope: 'read', client_authentication: 'body' }) } } },
       { name: 'Raw', request: { method: 'POST', url: '{{host}}/raw', body: { mode: 'raw', raw: '<a/>', options: { raw: { language: 'xml' } } } } },
       { name: 'Short', request: 'https://a.test/short' },
     ],
   }));
-  assert.deepEqual(leftOut, ['The variable "not valid", because of its name', 'User: its scripts', 'Graph: its authorization, of the type oauth2', 'Upload: its multipart form', 'Upload: the value of {{$guid}}, which only Postman fills in'].sort((a, b) => leftOut.indexOf(a) - leftOut.indexOf(b)));
+  assert.deepEqual(leftOut, ['The variable "not valid", because of its name', 'User: its scripts', 'Graph: its authorization, of the type digest', 'Upload: the value of {{$guid}}, which only Postman fills in'].sort((a, b) => leftOut.indexOf(a) - leftOut.indexOf(b)));
   assert.equal(collection.description, 'About it');
   assert.deepEqual(collection.variables, [{ key: 'host', value: base, enabled: true }, { key: 'token', value: 't-1', enabled: true, isSecret: true }, { key: 'off', value: '1', enabled: false }]);
   const at = (name) => findRequest(collection, name);
   assert.deepEqual([at('Form').body, at('Form').disabledForm, at('Form').disabledHeaders, at('Form').disabledParams], ['name=Ada%20L', [{ name: 'q', value: 'a & {{off}}' }], [{ name: 'X-Off', value: '2' }], [{ name: 'b', value: '2' }]]);
   assert.deepEqual(['User', 'Key', 'Open', 'Graph'].map((name) => at(name).auth), [{ type: 'basic', username: 'me', password: 'pw' }, { type: 'apikey', key: 'k', value: 'v', placement: 'query' }, { type: 'none' }, { type: 'none' }]);
   assert.equal(at('User').url, '{{host}}/users/7');
-  assert.equal(at('Graph').body, '{"query":"query Q($id: ID!) { a }","variables":{"id": {{off}}}}');
+  assert.deepEqual(at('Graph').graphql, { query: 'query Q($id: ID!) { a }', variables: '{"id": {{off}}}' });
+  assert.deepEqual(at('Upload').multipart, [{ name: 'file', type: 'file', value: ['tote.jpg'] }, { name: 'name', type: 'text', value: 'Tote', disabled: true }]);
+  assert.deepEqual(at('Upload').auth, { type: 'oauth2', flow: 'client_credentials', authorizationUrl: '', accessTokenUrl: '{{host}}/token', scope: 'read', credentials: { clientId: 'app', clientSecret: 's-1', placement: 'body' } });
+  const back = JSON.parse(postman.exportAsJSON(collection)).item.map(({ request }) => request?.body).filter((body) => ['graphql', 'formdata'].includes(body?.mode));
+  assert.deepEqual(back, [
+    { mode: 'graphql', graphql: { query: 'query Q($id: ID!) { a }', variables: '{"id": {{off}}}' } },
+    { mode: 'formdata', formdata: [{ key: 'file', type: 'file', src: ['tote.jpg'] }, { key: 'name', type: 'text', value: 'Tote', disabled: true }] },
+  ]);
   assert.equal(at('Raw').headers['Content-Type'], 'application/xml');
   assert.equal(at('Short').url, 'https://a.test/short');
 
@@ -496,4 +514,199 @@ test('a Postman collection keeps its auth, forms, variables and what is switched
   assert.equal(error, undefined);
   const { url, body, headers } = received[0];
   assert.deepEqual([url, body, headers.authorization, headers['x-on'], headers['x-off']], ['/form?a=1', 'name=Ada+L', 'Bearer t-1', '1', undefined]);
+});
+
+/** Saves what is in an editor, the way the app does */
+const save = (request, changes) => stored({ ...request, ...draft.toRequest({ ...draft.toDraft(request), ...changes }) });
+const yamlOf = (collection, path) => project.collectionToFiles(collection).files[path];
+
+test('a request can become GraphQL or a form with files and back, and keeps the rest of its file', () => {
+  const files = { 'opencollection.yml': 'opencollection: "1.0.0"\n', 'a.yml': `info:
+  name: A
+  type: http
+  seq: 1
+http:
+  method: POST
+  url: https://a.test/{{x}}
+  headers: # these stay
+    - name: X-One
+      value: "1"
+  body:
+    type: json
+    data: "{}"
+  auth: inherit
+docs: Kept
+` };
+  const { collection } = importFiles(files);
+  const [request] = collection.requests;
+  const put = (item) => ({ ...collection, requests: [item] });
+
+  const graphql = save(request, { bodyType: 'graphql', graphql: { query: '{ me { id } }', variables: '' } });
+  assert.equal(graphql.body, '');
+  const asGraphql = yamlOf(put(graphql), 'a.yml');
+  assert.match(asGraphql, /type: graphql/);
+  assert.doesNotMatch(asGraphql, /^http:|variables|type: json/m);
+  for (const kept of [/^graphql:/m, /X-One/, /auth: inherit/, /docs: Kept/, /query: "?\{ me \{ id \} \}/]) assert.match(asGraphql, kept);
+  const again = importFiles({ ...files, 'a.yml': asGraphql }).collection;
+  assert.equal(draft.toDraft(again.requests[0]).bodyType, 'graphql');
+  assert.equal(yamlOf(again, 'a.yml'), asGraphql);
+  const plain = yamlOf({ ...again, requests: [save(again.requests[0], { bodyType: 'text', body: 'hi' })] }, 'a.yml');
+  assert.match(plain, /^http:/m);
+  assert.doesNotMatch(plain, /graphql/);
+
+  const form = save(request, { bodyType: 'multipart', parts: [{ name: 'photo', type: 'file', value: 'a.jpg', enabled: true }, { name: 'name', type: 'text', value: 'Tote', enabled: false }] });
+  const { files: written, leftOut } = project.collectionToFiles({ ...put(form), requests: [{ ...form, file: undefined }] });
+  assert.match(written['a.yml'], /type: multipart-form/);
+  // Bruno needs to be told where the token goes
+  const oauth2 = { type: 'oauth2', flow: 'client_credentials', accessTokenUrl: 'https://a.test/token', token: 'left over' };
+  const withToken = yamlOf(put({ ...save(request, { auth: oauth2 }) }), 'a.yml');
+  assert.match(withToken, /tokenConfig:\s+placement:\s+header: Bearer/);
+  assert.doesNotMatch(withToken, /left over/);
+  assert.deepEqual(leftOut, ['A: the content of a.jpg. Put it in the project folder']);
+  assert.doesNotMatch(yamlOf(put({ ...form, method: 'GET' }), 'a.yml'), /multipart/);
+});
+
+test('several files in one part are shown, and only an edit rewrites them', () => {
+  const text = `info:
+  name: Up
+  type: http
+http:
+  method: POST
+  url: https://a.test/
+  body:
+    type: multipart-form
+    data:
+      - name: photo
+        type: file
+        value: [images/a.jpg, images/b.jpg]
+        description: Both sides
+runtime:
+  actions:
+    - type: set-variable
+      phase: after-response
+      selector: { expression: res.body.id, method: jsonq }
+      variable: { name: id, scope: environment }
+`;
+  const files = { 'opencollection.yml': 'opencollection: "1.0.0"\n', 'up.yml': text };
+  const { collection } = importFiles(files);
+  const [request] = collection.requests;
+  const opened = draft.toDraft(request);
+  assert.deepEqual(opened.parts.map(({ value }) => value), ['images/a.jpg', 'images/b.jpg']);
+  assert.equal(opened.actions[0].variable.name, 'id');
+  assert.equal(yamlOf({ ...collection, requests: [save(request, {})] }, 'up.yml'), text);
+  // Saved by a version that didn't know about these fields
+  const { multipart: _multipart, actions: _actions, graphql: _graphql, ...older } = request;
+  assert.equal(yamlOf({ ...collection, requests: [older] }, 'up.yml'), text);
+  assert.equal(draft.toDraft(older).bodyType, 'multipart');
+  const edited = yamlOf({ ...collection, requests: [save(request, { parts: opened.parts.slice(0, 1), actions: [] })] }, 'up.yml');
+  assert.match(edited, /description: Both sides/);
+  assert.doesNotMatch(edited, /b\.jpg|actions|set-variable/);
+});
+
+const sendIt = (data, options = {}) => send.sendRequest({ method: 'POST', url: `${base}/echo`, headers: {}, auth: { type: 'none' }, body: '', ...data }, { environments: [], activeEnvironment: '', ...options });
+
+test('a form sends the chosen files, and says which ones are gone', async () => {
+  const parts = [{ name: 'name', type: 'text', value: 'Tote' }, { name: 'photo', type: 'file', value: ['tote.jpg'] }];
+  received.length = 0;
+  const missing = await sendIt({ multipart: parts }, { filesOf: 'tab-1' });
+  assert.match(missing.response.error.message, /Choose tote\.jpg again/);
+  assert.equal(received.length, 0);
+  files.chooseFile('tab-1', 'tote.jpg', new File(['the bytes'], 'tote.jpg', { type: 'image/jpeg' }));
+  files.moveFiles('tab-1', 'saved-1');
+  await sendIt({ multipart: parts }, { filesOf: 'saved-1' });
+  assert.match(received[0].headers['content-type'], /^multipart\/form-data; boundary=/);
+  assert.match(received[0].body, /name="name"\r\n\r\nTote\r\n/);
+  assert.match(received[0].body, /name="photo"; filename="tote\.jpg"\r\nContent-Type: image\/jpeg\r\n\r\nthe bytes/);
+});
+
+test('values are saved from a response, used by the next request, and a missing one is named', async () => {
+  const action = (name, expression, scope) => ({ type: 'set-variable', phase: 'after-response', selector: { expression, method: 'jsonq' }, variable: { name, scope } });
+  const login = await sendIt({ url: `${base}/login`, headers: { 'Content-Type': 'application/json' }, body: '{"password":"pw-1"}', actions: [action('token', 'res.body.token', 'runtime'), action('kept', 'res.body.token', 'environment')] });
+  assert.deepEqual([login.saved, login.forEnvironment], [{ token: 't-1', kept: 't-1' }, ['kept']]);
+  const next = { method: 'GET', url: `${base}/x`, auth: { type: 'bearer', token: '{{token}}' } };
+  assert.equal((await sendIt(next)).response.error.variable, 'token');
+  received.length = 0;
+  await sendIt(next, { saved: login.saved });
+  assert.equal(received[0].headers.authorization, 'Bearer t-1');
+
+  const environment = { name: 'dev', variables: [{ key: 'a', value: '', enabled: false, isSecret: true }] };
+  assert.deepEqual(variables.withValues(environment, { a: 'x', b: { c: 1 } }, true).variables, [{ key: 'a', value: 'x', enabled: true, isSecret: true }, { key: 'b', value: '{"c":1}', enabled: true, isSecret: true }]);
+  const place = { collection: { id: 'c', name: 'Shop', variables: [{ key: 'a', enabled: true }] }, environments: [{ name: 'dev', variables: [{ key: 'a', enabled: true }, { key: 'b', enabled: true }] }], inUse: 'dev', saved: {} };
+  assert.deepEqual(['a', 'b', 'c'].map((name) => variables.originOf(name, place)), ['comes from Shop', 'comes from dev', undefined]);
+  assert.match(variables.originOf('a', { ...place, saved: { a: { by: 'Sign in', at: 0 } } }), /^was saved by Sign in at .*, for dev$/);
+});
+
+test('a request on its way can be cancelled', async () => {
+  const controller = new AbortController();
+  const start = performance.now();
+  const sent = sendIt({ method: 'GET', url: `${base}/slow` }, { signal: controller.signal });
+  setTimeout(() => controller.abort(), 20);
+  assert.equal(await sent, null);
+  assert.ok(performance.now() - start < 150);
+});
+
+test('a preview fills in variables, hides secrets and sends nothing', async () => {
+  received.length = 0;
+  const environments = [{ name: 'dev', variables: [{ key: 'host', value: base, enabled: true }, { key: 'key', value: 's 1/2', enabled: true, isSecret: true }] }];
+  const options = { environments, activeEnvironment: 'dev' };
+  const request = { method: 'GET', url: '{{host}}/x?key={{key}}', headers: {}, auth: { type: 'bearer', token: '{{key}}' }, body: '' };
+  const { url, headers } = await send.previewRequest(request, options);
+  assert.match(url, /\/x\?key=\u2022+$/);
+  assert.match(headers.authorization, /^Bearer \u2022+$/);
+  assert.equal((await send.previewRequest({ ...request, url: '{{gone}}/x' }, options)).error, 'Unknown variable {{gone}}');
+  const partly = await send.previewRequest({ ...request, auth: { type: 'bearer', token: '{{gone}}' } }, options);
+  assert.match(partly.url, /\/x\?key=/);
+  assert.equal(partly.error, 'Unknown variable {{gone}}');
+  const auth = { type: 'oauth2', flow: 'client_credentials', accessTokenUrl: '{{host}}/token' };
+  assert.equal((await send.previewRequest({ ...request, auth }, options)).oauth.accessTokenUrl, `${base}/token`);
+  assert.equal(received.length, 0);
+});
+
+test('OAuth gets one token for several requests, renews it, and explains a refusal', async () => {
+  // Node 20 and 22 have no locks
+  if (!globalThis.navigator?.locks) Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { locks: { request: (_name, run) => run() } } });
+  const auth = { type: 'oauth2', flow: 'client_credentials', accessTokenUrl: `${base}/token`, credentials: { clientId: 'app', clientSecret: 's-1' }, scope: 'read' };
+  received.length = 0;
+  const all = await Promise.all([1, 2, 3].map(() => sendIt({ auth })));
+  assert.ok(all.every(({ response }) => response.status));
+  const tokens = received.filter(({ url }) => url === '/token');
+  assert.equal(tokens.length, 1);
+  assert.equal(tokens[0].body, 'grant_type=client_credentials&scope=read');
+  assert.ok(received.filter(({ url }) => url === '/echo').every(({ headers }) => headers.authorization === 'Bearer client_credentials-1'));
+  // The first one ends after a second, which is too soon to use it again
+  await sendIt({ auth });
+  assert.equal(received.at(-1).headers.authorization, 'Bearer refresh_token-2');
+  const refused = await sendIt({ auth: { ...auth, credentials: { clientId: 'app', clientSecret: 'wrong' }, scope: 'other' } });
+  assert.equal(refused.response.error.message, 'The token address gave no token: invalid_client');
+  assert.equal((await sendIt({ auth: { ...auth, flow: 'authorization_code' } })).response.error.title, 'Not sent');
+  await oauth.forgetToken(auth);
+  assert.deepEqual(backup.toBackup({ collections: [{ id: 'c', name: 'C', requests: [{ auth }] }], oauthTokens: { x: { access: 'secret' } } }), { collections: [{ id: 'c', name: 'C', requests: [{ auth: { ...auth, credentials: { clientId: 'app', clientSecret: '' } } }] }] });
+});
+
+test('a value in JSON knows its path, and a server\'s complaint finds its place in the body', () => {
+  const text = JSON.stringify({ id: 7, 'first-name': 'Ada', items: [{ sku: 'A' }, { sku: 'B', qty: 0 }], none: null }, null, 2);
+  const at = (found) => { const { path, value } = jsonTree.valueAt(text, text.indexOf(found) + 1); return [assertions.expressionOf(path), value]; };
+  assert.deepEqual(at('7'), ['res.body.id', 7]);
+  assert.deepEqual(at('"Ada"'), ["res.body['first-name']", 'Ada']);
+  assert.deepEqual(at('"B"'), ['res.body.items[1].sku', 'B']);
+  assert.deepEqual(at('null'), ['res.body.none', null]);
+  assert.equal(jsonTree.valueAt(text, text.indexOf('"sku"') + 2), null);
+
+  const place = text.indexOf('0');
+  const found = (response) => jsonTree.complaints(text, JSON.stringify(response)).map(({ from, message }) => [from === place ? 'qty' : text.slice(from, from + 5), message]);
+  assert.deepEqual(found({ error: 'Validation failed', field: 'items[1].qty', message: 'Must be at least 1' }), [['qty', 'Must be at least 1']]);
+  assert.deepEqual(found({ detail: [{ loc: ['body', 'items', 1, 'qty'], msg: 'too small' }] }), [['qty', 'too small']]);
+  assert.deepEqual(found({ errors: [{ source: { pointer: '/items/1/qty' }, title: 'Too small' }] }), [['qty', 'Too small']]);
+  assert.deepEqual(found({ errors: { 'first-name': ['is taken'], other: ['x'] } }), [['"Ada"', 'is taken']]);
+  assert.deepEqual(found({ message: 'items is wrong', id: 'id' }), []);
+  assert.deepEqual(jsonTree.complaints(text, 'not JSON'), []);
+});
+
+test('commands with a form are read and written', () => {
+  const { method, bodyType, parts } = curl.fromCurl(`curl https://a.test -F name=Tote -F 'photo=@/tmp/a b.jpg;type=image/jpeg' --form-string 'raw=@x'`);
+  assert.deepEqual([method, bodyType], ['POST', 'multipart']);
+  assert.deepEqual(parts.map(({ name, type, value, contentType }) => [name, type, value, contentType]), [['name', 'text', 'Tote', undefined], ['photo', 'file', 'a b.jpg', 'image/jpeg'], ['raw', 'text', '@x', undefined]]);
+  const request = { method: 'POST', url: 'https://a.test', headers: {}, auth: { type: 'none' }, body: '' };
+  assert.match(curl.toCurl({ ...request, multipart: [{ name: 'a', type: 'file', value: ['b.jpg'] }, { name: 'c', type: 'text', value: '@d' }] }), /-F 'a=@b\.jpg' \\\n {2}--form-string 'c=@d'$/);
+  assert.match(curl.toCurl({ ...request, graphql: { query: '{ a }', variables: '' } }), /--data-raw '\{"query":"\{ a \}","variables":\{\}\}'$/);
 });

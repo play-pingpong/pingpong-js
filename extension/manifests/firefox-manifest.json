@@ -5,6 +5,7 @@
   "description": "A powerful API testing tool for developers - test HTTP requests, inspect responses, and manage your API workflow",
   "permissions": [
     "storage",
+    "identity",
     "<all_urls>"
   ],
   "background": {

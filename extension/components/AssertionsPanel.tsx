@@ -1,6 +1,6 @@
 import React from 'react';
-import { Plus, X } from 'lucide-react';
-import type { ProjectAssertion } from '@pingpong-js/core';
+import { Check, Minus, Plus, X } from 'lucide-react';
+import type { AssertionResult, ProjectAssertion } from '@pingpong-js/core';
 import Choice from './Choice';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
@@ -8,6 +8,8 @@ import { SIZE, quoteText, unquoteText } from '../utils/assertions';
 
 interface AssertionsPanelProps {
   assertions: ProjectAssertion[];
+  /** What the last response gave */
+  results?: AssertionResult[];
   onChange: (assertions: ProjectAssertion[]) => void;
 }
 
@@ -76,12 +78,14 @@ function conditionsFor(assertion: ProjectAssertion) {
   return isListed ? conditions : [...conditions, { value: assertion.operator, label: Object.values(CONDITIONS).flat().find(({ value }) => value === assertion.operator)?.label ?? assertion.operator }];
 }
 
-const headerName = (expression: string) => expression.replace(/^res\.headers(\.|\[['"])/, '').replace(/['"]\]$/, '');
-const jsonPath = (expression: string) => expression.replace(/^res\.(text|body)/, '').replace(/^(?=.)/, '$');
-const fromJsonPath = (path: string) => {
+export const headerName = (expression: string) => expression.replace(/^res\.headers(\.|\[['"])/, '').replace(/['"]\]$/, '');
+export const jsonPath = (expression: string) => expression.replace(/^res\.(text|body)/, '').replace(/^(?=.)/, '$');
+export const fromJsonPath = (path: string) => {
   const steps = path.replace(/^\$/, '');
   return steps ? `res.body${/^[.[]/.test(steps) ? '' : '.'}${steps}` : 'res.text';
 };
+
+export const toHeader = (name: string) => `res.headers['${name.toLowerCase().replace(/['\\]/g, '')}']`;
 
 const needsValue = ({ operator }: ProjectAssertion) => !operator.startsWith('is');
 /** What is compared is always text, so a number typed here has to stay text */
@@ -90,7 +94,10 @@ const isText = ({ expression, operator }: ProjectAssertion) =>
 const shownValue = (assertion: ProjectAssertion) => (isText(assertion) ? unquoteText(assertion.value ?? '') : assertion.value ?? '');
 
 /** What a response has to look like. A run fails when one of these doesn't hold. */
-export default function AssertionsPanel({ assertions, onChange }: AssertionsPanelProps) {
+export default function AssertionsPanel({ assertions, results = [], onChange }: AssertionsPanelProps) {
+  // One that was changed since then has no result
+  const resultOf = ({ expression, operator, value }: ProjectAssertion) => results.find((result) => result.type === expression && result.condition === operator && result.expected === value);
+
   const update = (index: number, updates: Partial<ProjectAssertion>) => {
     const next = { ...assertions[index], ...updates };
     const value = updates.value ?? shownValue(assertions[index]);
@@ -103,10 +110,16 @@ export default function AssertionsPanel({ assertions, onChange }: AssertionsPane
     <div className="grid gap-3">
       {assertions.map((assertion, index) => {
         const type = typeOf(assertion);
-        const name = `Assertion ${index + 1}`;
+        const name = `Check ${index + 1}`;
+        const result = resultOf(assertion);
         return (
           <fieldset key={index} className="relative flex flex-wrap items-center gap-2 pr-9">
             <legend className="sr-only">{name}</legend>
+            {!!results.length && (
+              <span role="img" title={result?.message.replace(/ ✓$/, '')} aria-label={!result ? 'Not checked yet' : result.passed ? 'Passed' : 'Failed'} className="[&_svg]:size-4">
+                {!result ? <Minus className="text-muted-foreground" /> : result.passed ? <Check className="text-success" /> : <X className="text-destructive" />}
+              </span>
+            )}
             <Choice
               label={`${name}: what to check`}
               value={type}
@@ -116,7 +129,7 @@ export default function AssertionsPanel({ assertions, onChange }: AssertionsPane
               }}
             />
             {type === 'header' && (
-              <Input className="w-36 font-mono" aria-label={`${name}: header name`} placeholder="content-type" value={headerName(assertion.expression)} onChange={(event) => update(index, { expression: `res.headers['${event.target.value.toLowerCase().replace(/['\\]/g, '')}']` })} />
+              <Input className="w-36 font-mono" aria-label={`${name}: header name`} placeholder="content-type" value={headerName(assertion.expression)} onChange={(event) => update(index, { expression: toHeader(event.target.value) })} />
             )}
             {type === 'body' && (
               <Input className="w-36 font-mono" aria-label={`${name}: path in the body`} placeholder="$.user.id" value={jsonPath(assertion.expression)} onChange={(event) => update(index, { expression: fromJsonPath(event.target.value) })} />
@@ -132,7 +145,7 @@ export default function AssertionsPanel({ assertions, onChange }: AssertionsPane
         );
       })}
       <Button variant="outline" size="sm" className="justify-self-start" onClick={() => onChange([...assertions, { expression: 'res.status', operator: 'eq', value: '200' }])}>
-        <Plus /> Add assertion
+        <Plus /> Add a check
       </Button>
     </div>
   );

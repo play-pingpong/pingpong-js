@@ -16,7 +16,7 @@ interface FieldTableProps {
   keyLabel?: string;
 }
 
-const cell = 'h-9 w-full min-w-0 bg-transparent px-3 font-mono text-[13px] outline-none placeholder:font-sans placeholder:text-muted-foreground focus:bg-accent/60 focus:shadow-[inset_0_0_0_1px_var(--ring)]';
+export const cell = 'h-9 w-full min-w-0 bg-transparent px-3 font-mono text-[13px] outline-none placeholder:font-sans placeholder:text-muted-foreground focus:bg-accent/60 focus:shadow-[inset_0_0_0_1px_var(--ring)]';
 
 /** Names and values that can be switched on and off. Typing in the last row adds one. */
 export default function FieldTable({ label, fields, onChange, canBeSecret, keyLabel = 'Key' }: FieldTableProps) {
@@ -77,7 +77,7 @@ export default function FieldTable({ label, fields, onChange, canBeSecret, keyLa
   );
 }
 
-const RowButton = ({ label, isShown, onClick, children }: { label: string; isShown?: boolean; onClick: () => void; children: React.ReactNode }) => (
+export const RowButton = ({ label, isShown, onClick, children }: { label: string; isShown?: boolean; onClick: () => void; children: React.ReactNode }) => (
   <button
     type="button"
     title={label}

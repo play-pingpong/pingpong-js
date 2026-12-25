@@ -61,9 +61,9 @@ Secret values, cookies, history and window state are never written to the folder
 
 ## Requests
 
-Every client supports: method, URL, path and query parameters, headers, bodies (`json`, `text`, `xml`, `form-urlencoded`), auth (`basic`, `bearer`, `apikey`, `inherit`), and the settings `timeout`, `followRedirects` and `maxRedirects`. Defaults are 30000 ms, `true` and `5`. A timeout of 0 means no limit. A client that runs in a browser can't limit redirects, keep cookies between steps, or read the response to a redirect it doesn't follow. It reports the last one as an error.
+Every client supports: method, URL, path and query parameters, headers, bodies (`json`, `text`, `xml`, `form-urlencoded`, `multipart-form`), GraphQL requests, auth (`basic`, `bearer`, `apikey`, `inherit`), and the settings `timeout`, `followRedirects` and `maxRedirects`. Defaults are 30000 ms, `true` and `5`. A timeout of 0 means no limit. A client that runs in a browser can't limit redirects, keep cookies between steps, or read the response to a redirect it doesn't follow. It reports the last one as an error.
 
-A client may support more, such as file uploads or OAuth. File paths must stay inside the project folder.
+A client may support more, such as OAuth 2.0.
 
 - **URL:** starts with `http://` or `https://`. Characters that aren't allowed are percent-encoded, as browsers do. Existing encoding is kept.
 - **Query:** the query in `url` is what gets sent. Write each query parameter in both `url` and `params`. An enabled query parameter that is missing from `url` is an error.
@@ -71,6 +71,9 @@ A client may support more, such as file uploads or OAuth. File paths must stay i
 - **Headers:** collection, then folder, then request. The last one wins, ignoring case. Entries with `disabled: true` don't count, here or anywhere else.
 - **Auth:** `inherit` uses the closest folder that sets its own auth, then the collection. No `auth` means none is sent. Auth is added last and replaces a header with the same name.
 - **Content type:** `application/json`, `text/plain`, `application/xml` or `application/x-www-form-urlencoded` by body type, unless a header sets it.
+- **Forms with files:** the value of a `file` part is its path in the project folder, or a list of paths that are sent as parts with the same name. A path that leaves the folder is an error, and so is a file that can't be read. The file name that is sent is the last part of the path. In a browser, the person chooses the files. The client sets the content type, because it holds the form's boundary, so a header can't change it.
+- **GraphQL:** a request with `info.type: graphql` has a `graphql` section in place of `http`. Its body is sent as JSON with `query` and `variables`, and `variables` is `{}` when there are none. The method is `POST` when none is given, and `GET` is an error. Write one operation in each request, because the format has no place for the name of the one to run.
+- **OAuth 2.0** (optional): the token is sent as `Authorization: Bearer <token>`. With `tokenConfig.placement.query` it is a query parameter of that name instead. `tokenConfig.placement.header` is the word before the token, so write `Bearer`: that is how Bruno uses it, although the schema calls it the name of a header. `Authorization` there also means `Bearer`. Tokens stay on the device, like secrets. `callbackUrl` differs between clients, so each uses its own.
 - **Settings:** the closest one wins, and `inherit` looks further out. `encodeUrl: true` is the only supported value.
 - **Redirects** never send `Authorization` to another host, whatever `forwardAuthorizationHeader` says.
 - **JSON bodies** are sent exactly as written after variables are filled in. If the result isn't valid JSON, that is an error.
@@ -135,7 +138,7 @@ Any other operator is an error. Regular expressions can't use lookaround or back
 
 ## Extracting variables
 
-A `set-variable` action with `phase: after-response`, `method: jsonq` and `scope: runtime` saves a value for later steps. See [`login.yml`](cases/project/users/login.yml). Other phases and scopes are errors.
+A `set-variable` action with `phase: after-response`, `method: jsonq` and `scope: runtime` saves a value for later steps. See [`login.yml`](cases/project/users/login.yml). With `scope: environment` it does the same, and a client that keeps environments also stores the value in the one in use, as a secret unless the variable is there already. Other phases and scopes are errors.
 
 Extraction happens before assertions, and an assertion can use the new values. A missing value is an error. Null is a value.
 
@@ -173,7 +176,7 @@ Clients report a run as JSON in the shape shown in [`cases/runs.json`](cases/run
 |---|---|
 | [`assertions.json`](cases/assertions.json) | Response, assertion, and whether it should `pass`, `fail` or be an `error` |
 | [`variables.json`](cases/variables.json) | Filling in variables, and extracting values. `literal` lists extracted values. |
-| [`requests.json`](cases/requests.json) | What one request sends. `request` is the request file, `collection` and `folder` are the `request` part of the files around it, `environment` and `workspace` are the environments in use, and `null` means the header must not be sent. |
+| [`requests.json`](cases/requests.json) | What one request sends. `request` is the request file, `collection` and `folder` are the `request` part of the files around it, `environment` and `workspace` are the environments in use, and `null` means the header must not be sent. `form` lists the parts of a form. The content of each file in it is its path. |
 | [`workspaces.json`](cases/workspaces.json) | Which collections and environments a workspace has, and which paths are `problems` |
 | [`runs.json`](cases/runs.json) | Whole suites: what must be sent, in order, and the exact result |
 

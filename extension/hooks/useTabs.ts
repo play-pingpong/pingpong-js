@@ -6,9 +6,11 @@ import type { Environment } from './useEnvironments';
 import type { HistoryItem } from './useHistory';
 import { useKeptTabs } from './useKeptTabs';
 import type { Run } from '../utils/collectionRunner';
+import { moveFiles } from '../utils/files';
 import { Draft, ResponseData, isSameDraft, newDraft, shortUrl, toDraft, toRequest } from '../utils/draft';
-import { addItem, allRequests, changeItems } from '../utils/project';
+import { addItem, allRequests, changeItems, withFileParts } from '../utils/project';
 import { sendRequest } from '../utils/send';
+import { withValues, type SavedValue } from '../utils/variables';
 import type { Workspace } from '../utils/workspace';
 
 export interface RequestTab {
@@ -22,6 +24,10 @@ export interface RequestTab {
   requestId?: string;
   response: ResponseData | null;
   isSending: boolean;
+  /** When it was sent, in milliseconds since 1970 */
+  sentAt?: number;
+  /** The part of the request that is shown. Null shows none. */
+  section?: string | null;
   /** Shows the response as it was received, instead of formatted */
   isRaw?: boolean;
 }
@@ -40,6 +46,7 @@ interface Deps {
   requestDefaults: Draft['settings'];
   environments: Environment[];
   activeEnvironment: string;
+  updateEnvironment: (name: string, change: (environment: Environment) => Environment) => Promise<void>;
   collections: Collection[];
   updateCollections: (change: (own: any[]) => any[]) => Promise<void>;
   addToHistory: (item: Omit<HistoryItem, 'id' | 'timestamp' | 'workspace'>) => Promise<void>;
@@ -83,7 +90,11 @@ export function useTabs(workspace: string, deps: Deps) {
     (left) => {
       setOpen((all) => {
         const next = { ...all };
-        for (const [id, { tabs, activeId }] of left.flatMap(Object.entries<Open>)) {
+        // An older version can have left drafts without everything that is in one now
+        const complete = (tab: Tab): Tab => tab.kind !== 'request' ? tab : {
+          ...tab, draft: { ...newDraft(), ...tab.draft }, ...(tab.saved && { saved: { ...tab.saved, draft: { ...newDraft(), ...tab.saved.draft } } }),
+        };
+        for (const [id, { tabs, activeId }] of left.flatMap(Object.entries<Open>).map(([id, item]) => [id, { ...item, tabs: item.tabs.map(complete) }] as const)) {
           const here = next[id]?.tabs.every(isBlank) ? [] : next[id]?.tabs ?? [];
           const merged = [...tabs.filter((tab) => !here.some((item) => item.id === tab.id)), ...here];
           const active = here.length ? next[id].activeId : activeId;
@@ -133,7 +144,8 @@ export function useTabs(workspace: string, deps: Deps) {
     change((current) => ({ tabs: [...current.tabs, tab], activeId: tab.id }));
   };
 
-  const closeTabs = (ids: string[]) =>
+  const closeTabs = (ids: string[]) => {
+    ids.forEach(cancel);
     change((current) => {
       const left = current.tabs.filter(({ id }) => !ids.includes(id));
       const remaining = left.length ? left : [blank()];
@@ -141,33 +153,98 @@ export function useTabs(workspace: string, deps: Deps) {
       const isOpen = remaining.some(({ id }) => id === current.activeId);
       return { tabs: remaining, activeId: isOpen ? current.activeId : remaining[Math.min(index, remaining.length - 1)].id };
     });
+  };
 
-  /** Sends what is in a tab and adds it to the history */
-  const send = async (tab: RequestTab, environment = latest.current.activeEnvironment) => {
-    if (!tab.draft.url.trim() || tab.isSending) return;
-    updateTab(tab.id, () => ({ isSending: true }));
+  // Values that requests saved, by collection and environment, so a token of one server never goes to another
+  const saved = useRef<Record<string, Record<string, SavedValue>>>({});
+  const [, showSaved] = useState(0);
+  const placeOf = (collectionId: string | undefined, environment = latest.current.activeEnvironment) => {
+    const collection = latest.current.collections.find(({ id }) => id === collectionId);
+    const inUse = collection?.environment || environment;
+    const key = JSON.stringify([collectionId, inUse]);
+    return { collection, inUse, key, saved: saved.current[key] ?? {} };
+  };
+  const saveValues = (collectionId: string | undefined, environment: string | undefined, by: string, values: Record<string, unknown>) => {
+    const { key } = placeOf(collectionId, environment);
+    const at = Date.now();
+    saved.current[key] = { ...saved.current[key], ...Object.fromEntries(Object.entries(values).map(([name, value]) => [name, { value, by, at }])) };
+    showSaved((count) => count + 1);
+  };
+  const forgetValue = (collectionId: string | undefined, name: string) => {
+    const { key } = placeOf(collectionId);
+    const { [name]: _forgotten, ...rest } = saved.current[key] ?? {};
+    saved.current[key] = rest;
+    showSaved((count) => count + 1);
+  };
+  /** Keeps values in the environment that is in use, also after PingPong closes */
+  const keepInEnvironment = async (collectionId: string | undefined, values: Record<string, unknown>, { environment, isSecret }: { environment?: string; isSecret?: boolean } = {}) => {
+    const { inUse } = placeOf(collectionId, environment);
+    if (Object.keys(values).length) await latest.current.updateEnvironment(inUse, (current) => withValues(current, values, isSecret));
+  };
+
+  type Sent = Pick<RequestTab, 'id' | 'name' | 'collectionId' | 'requestId' | 'draft'>;
+  const sending = useRef(new Map<string, AbortController>());
+  const cancel = (id: string) => sending.current.get(id)?.abort();
+
+  /** Sends a request, saves its values and adds it to the history. Gives null when it was cancelled. */
+  const deliver = async ({ id, name, collectionId, requestId, draft }: Sent, environment: string, { given = {}, onResponse }: { given?: Record<string, unknown>; onResponse?: (response: ResponseData) => void } = {}): Promise<ResponseData | null> => {
     const { environments, cookieJar, saveCookies } = latest.current;
-    const request = toRequest(tab.draft);
+    const { collection, saved: values } = placeOf(collectionId, environment);
+    const request = toRequest(draft);
+    const controller = new AbortController();
+    sending.current.set(id, controller);
+    const sent = await sendRequest(request, {
+      collection, requestId, environments, cookieJar,
+      activeEnvironment: environment,
+      saved: { ...Object.fromEntries(Object.entries(values).map(([key, { value }]) => [key, value])), ...given },
+      filesOf: requestId ?? id,
+      signal: controller.signal,
+    }).finally(() => sending.current.delete(id));
+    if (!sent) return null;
+    const { response, forEnvironment } = sent;
+    onResponse?.(response);
+    const isKept = ([key]: [string, unknown]) => forEnvironment.includes(key);
+    saveValues(collectionId, environment, name ?? shortUrl(request.url), Object.fromEntries(Object.entries(sent.saved).filter((entry) => !isKept(entry))));
     try {
-      const response = await sendRequest(request, {
-        collection: latest.current.collections.find(({ id }) => id === tab.collectionId),
-        requestId: tab.requestId,
-        environments,
-        activeEnvironment: environment,
-        cookieJar,
-      });
-      updateTab(tab.id, () => ({ response }));
+      await keepInEnvironment(collectionId, Object.fromEntries(Object.entries(sent.saved).filter(isKept)), { environment, isSecret: true });
       if (response.headers['set-cookie']) await saveCookies();
-      if (!response.error && tab.draft.settings.autoSaveHistory) {
+      if (!response.error && draft.settings.autoSaveHistory) {
         // The one of now, because a passphrase can have been set since this was sent
-        await latest.current.addToHistory({ environment, name: tab.name, collectionId: tab.collectionId, requestId: tab.requestId, request, response });
+        await latest.current.addToHistory({ environment, name, collectionId, requestId, request, response });
       }
     } catch (error) {
       console.error('Failed to save the request to the history:', error);
       toast.error('This request could not be added to the history');
+    }
+    return response;
+  };
+
+  /** Sends what is in a tab. `given` are values that were typed just now, and may not be in the environment yet. */
+  const send = async (tab: RequestTab, environment = latest.current.activeEnvironment, given?: Record<string, unknown>) => {
+    if (!tab.draft.url.trim() || sending.current.has(tab.id)) return;
+    updateTab(tab.id, () => ({ isSending: true, sentAt: Date.now() }));
+    try {
+      await deliver(tab, environment, { given, onResponse: (response) => updateTab(tab.id, () => ({ response, isSending: false })) });
     } finally {
       updateTab(tab.id, () => ({ isSending: false }));
     }
+  };
+
+  /** The saved request that gives a variable its value */
+  const saverOf = (tab: RequestTab, name: string): any => {
+    const { collection } = placeOf(tab.collectionId);
+    return collection && allRequests(collection).find((request) => request.id !== tab.requestId && withFileParts(request).actions.some(({ variable, disabled }: any) => !disabled && variable.name === name));
+  };
+  /** Sends another request for a value it saves, and then the one in the tab */
+  const sendAfter = async (tab: RequestTab, request: any) => {
+    updateTab(tab.id, () => ({ isSending: true, sentAt: Date.now() }));
+    const response = await deliver({ id: tab.id, name: request.name, collectionId: tab.collectionId, requestId: request.id, draft: toDraft(request) }, latest.current.activeEnvironment)
+      .finally(() => updateTab(tab.id, () => ({ isSending: false })));
+    if (!response) return;
+    if (response.error || response.assertions?.some(({ passed }) => !passed)) {
+      toast.error(`${request.name} didn't work, so ${tabName(tab)} wasn't sent`);
+      openSaved(placeOf(tab.collectionId).collection!, request, response);
+    } else await send(tab);
   };
 
   /** Shows a request from the history again, with the response it got */
@@ -187,6 +264,7 @@ export function useTabs(workspace: string, deps: Deps) {
     if (target) {
       const request = { id: uuidv4(), type: 'request', name: target.name, ...data, createdAt: Date.now(), updatedAt: Date.now() };
       await updateCollections((own) => own.map((item) => (item.id === target.collectionId ? addItem(item, target.parentId, request) : item)));
+      moveFiles(tab.id, request.id);
       updateTab(tab.id, ({ draft }) => ({ name: target.name, saved: { name: target.name, draft: tab.draft }, draft, collectionId: target.collectionId, requestId: request.id }));
       return;
     }
@@ -264,6 +342,13 @@ export function useTabs(workspace: string, deps: Deps) {
         return { ...current, tabs: next };
       }),
     send,
+    cancel,
+    sendAfter,
+    saverOf,
+    placeOf,
+    saveValues,
+    forgetValue,
+    keepInEnvironment,
     saveTab,
   };
 }

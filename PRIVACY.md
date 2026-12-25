@@ -43,12 +43,20 @@ The extension stores the following **locally** in your browser:
    - Retention: Until you close the tab in PingPong, delete all data or uninstall extension
    - Access: Only you, only in your browser
 
+4. **Sign-in Tokens**
+   - Tokens from servers you sign in to with OAuth 2.0
+   - Never part of an export or a backup. A passphrase for the history doesn't encrypt them
+   - Stored in: `chrome.storage.local` or `browser.storage.local`
+   - Retention: Until you sign out under Auth, delete all data or uninstall extension
+   - Access: Only you, only in your browser
+
 ### Permissions
 
 The extension requests these permissions:
 
 - **`storage`**: To save request history locally
 - **`sidePanel`** (Chrome): To show PingPong in the browser's side panel
+- **`identity`**: To open the sign-in page of a server you choose, when a request uses OAuth 2.0. PingPong doesn't read your browser's accounts
 - **`<all_urls>` (Chrome) / `<all_urls>` (Firefox)**: To send HTTP requests to any URL you specify
   - This is required for API testing functionality
   - Requests are only sent when you explicitly click "Send"

@@ -74,7 +74,7 @@ export function useCollectionActions() {
         const folder = slug(collection.name);
         download(`${folder}.zip`, zipProject(folder, files), 'application/zip');
         toast.success('Collection exported, without its secret values');
-        tellLeftOut('Not in the files, because other clients can\'t read it:', leftOut);
+        tellLeftOut('Not in the files:', leftOut);
         tellLeftOut(TYPED, typed);
       } catch (error) {
         toast.error(`This collection can't be exported: ${messageOf(error)}`);

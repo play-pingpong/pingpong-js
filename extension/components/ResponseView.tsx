@@ -1,17 +1,27 @@
-import React, { useMemo, useState } from 'react';
-import { CheckCircle2, Copy, Download, Ellipsis, Filter, WrapText, XCircle } from 'lucide-react';
+import React, { useMemo, useRef, useState } from 'react';
+import { Bookmark, CheckCircle2, Code, Copy, Download, Ellipsis, Filter, ListChecks, WrapText, XCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { JSONPath } from '@pingpong-js/core';
 import { cn } from 'cn';
-import type { RequestTab } from '../hooks/useTabs';
+import { useApp } from '../contexts/AppContext';
+import { tabName, type RequestTab } from '../hooks/useTabs';
+import { expressionOf, quoteText } from '../utils/assertions';
 import { fromBase64 } from '../utils/bytes';
+import { compareLines } from '../utils/compare';
 import type { ResponseData } from '../utils/draft';
 import { formatJson } from '../utils/json';
+import { valueAt, type Path } from '../utils/jsonTree';
+import type { Preview } from '../utils/send';
 import { keysOf } from '../utils/shortcuts';
-import { Count, EmptyState, StatusBadge, download, formatSize, formatTime, messageOf } from './bits';
+import { newAction } from './AfterResponse';
+import { jsonPath } from './AssertionsPanel';
+import { Count, EmptyState, StatusBadge, download, formatClock, formatSize, formatTime, messageOf } from './bits';
 import CodeEditor from './CodeEditor';
+import { linesOf } from './CompareView';
+import { valueClicks } from './editorExtensions';
+import ResponseProblem, { Waiting } from './ResponseProblem';
 import { Button } from './ui/button';
-import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from './ui/dropdown-menu';
 import { Input } from './ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 
@@ -29,7 +39,7 @@ export const languageOf = ({ headers, body }: Pick<ResponseData, 'headers' | 'bo
 
 const cookiesIn = ({ headers }: ResponseData): string[] => [headers['set-cookie'] ?? []].flat();
 
-export default function ResponseView({ tab, isNarrow }: { tab: RequestTab; isNarrow?: boolean }) {
+export default function ResponseView({ tab, preview, isNarrow }: { tab: RequestTab; preview: Preview; isNarrow?: boolean }) {
   const { response, isSending } = tab;
   return (
     <section aria-label="Response" aria-busy={isSending} className="flex h-full min-h-0 flex-col">
@@ -44,22 +54,127 @@ export default function ResponseView({ tab, isNarrow }: { tab: RequestTab; isNar
         )}
       </header>
       {isSending ? (
-        <EmptyState className="flex-1" title="Waiting for the response"><span className="size-2 animate-ping rounded-full bg-brand" /></EmptyState>
+        <Waiting tab={tab} url={preview.url} />
       ) : !response ? (
         <EmptyState className="flex-1" title="Send a request. See what comes back.">{!isNarrow && <p>Press {keysOf('send')} to send from anywhere.</p>}</EmptyState>
       ) : response.error ? (
-        <div role="alert" className="m-4 rounded-md bg-destructive-muted p-4">
-          <p className="font-medium text-destructive">{response.error.title}</p>
-          <p className="mt-1">{response.error.message}</p>
-        </div>
+        <ResponseProblem tab={tab} error={response.error} />
       ) : (
-        <Content key={response.timestamp} response={response} isRaw={!!tab.isRaw} isNarrow={isNarrow} />
+        <Content key={response.timestamp} tab={tab} response={response} isRaw={!!tab.isRaw} isNarrow={isNarrow} />
       )}
     </section>
   );
 }
 
-function Content({ response, isRaw, isNarrow }: { response: ResponseData; isRaw: boolean; isNarrow?: boolean }) {
+/** What is different from the response before it to the same request */
+function SinceLast({ response }: { response: ResponseData }) {
+  const { history, openScreen } = useApp();
+  const index = history.findIndex((item) => item.response.timestamp === response.timestamp);
+  const current = history[index];
+  const last = current && history.slice(index + 1).find((item) =>
+    item.request.method === current.request.method && item.request.url === current.request.url && item.environment === current.environment && !item.response.isBodyLeftOut);
+  const changed = useMemo(() => {
+    // Longer ones take a moment, and can still be compared from the history
+    if (!last || current.response.isBodyLeftOut || last.response.body.length + current.response.body.length > 200_000) return null;
+    return compareLines(linesOf(last), linesOf(current)).flatMap((row) => (row.kind === 'changed' ? [row] : []));
+  }, [current?.id, last?.id]);
+  if (!last || !changed) return null;
+  const [only] = changed;
+  const isStatusNew = last.response.status !== current.response.status;
+  return (
+    <p className="shrink-0 border-b px-4 py-1.5 text-xs text-muted-foreground">
+      {isStatusNew ? `The status was ${last.response.status} at ${formatClock(last.timestamp)}. ` : changed.length ? `${changed.length} ${changed.length === 1 ? 'line' : 'lines'} changed since ${formatClock(last.timestamp)}. ` : `Same body as at ${formatClock(last.timestamp)}.`}
+      {!isStatusNew && changed.length === 1 && only.before && <>It was <span className="font-mono text-foreground">{only.before.text.trim().replace(/,$/, '').slice(0, 60)}</span>. </>}
+      {(isStatusNew || !!changed.length) && <button type="button" className="rounded-sm text-brand underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => openScreen({ kind: 'compare', items: [last.id, current.id] })}>Compare</button>}
+    </p>
+  );
+}
+
+/** A name for a value: its own, with what it belongs to when that says little */
+function nameFor(path: Path, url: string): string {
+  const words = path.filter((step): step is string => typeof step === 'string');
+  const own = words.pop() ?? 'value';
+  const parent = words.pop() ?? url.replace(/[?#].*$/, '').split('/').filter((part) => /^[a-z][a-z_-]*$/i.test(part) && !/^v\d/.test(part)).pop();
+  const name = /^(id|name|value|key|code|type)$/i.test(own) && parent ? `${parent.replace(/ies$/, 'y').replace(/s$/, '')}_${own}` : own;
+  return name.replace(/[^\w.-]+/g, '_');
+}
+
+interface Picked { path: Path; value: unknown; box: DOMRect }
+
+/** What can be done with a value that was clicked in the response */
+function ValueMenu({ tab, picked, onClose }: { tab: RequestTab; picked: Picked | null; onClose: () => void }) {
+  const { updateDraft, updateTab, saveValues } = useApp();
+  // Kept while the menu fades out
+  const last = useRef(picked);
+  if (picked) last.current = picked;
+  if (!last.current) return null;
+  const { path, value, box } = last.current;
+  const expression = expressionOf(path);
+  const shown = typeof value === 'string' ? value : JSON.stringify(value);
+  const { actions, assertions } = tab.draft;
+  const showAfter = () => updateTab(tab.id, () => ({ section: 'after' }));
+  const save = () => {
+    const first = nameFor(path, tab.draft.url);
+    let name = first;
+    for (let n = 2; actions.some(({ variable }) => variable.name === name); n++) name = `${first}_${n}`;
+    updateDraft(tab.id, { actions: [...actions, newAction(name, expression)] });
+    saveValues(tab.collectionId, undefined, tabName(tab), { [name]: value });
+    showAfter();
+    toast.success(`Saved as ${name}`);
+  };
+  const check = () => {
+    updateDraft(tab.id, { assertions: [...assertions, value === null ? { expression, operator: 'isNull' } : { expression, operator: 'eq', value: typeof value === 'string' ? quoteText(value) : JSON.stringify(value) }] });
+    showAfter();
+  };
+  const copy = async (text: string) => { await navigator.clipboard.writeText(text); toast.success('Copied'); };
+  return (
+    <DropdownMenu open={!!picked} onOpenChange={(open) => !open && onClose()}>
+      <DropdownMenuContent anchor={{ getBoundingClientRect: () => box }} className="w-auto max-w-72">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="truncate font-normal"><span className="font-mono text-foreground">{jsonPath(expression)}</span> is <span className="font-mono text-foreground">{shown.slice(0, 40)}</span></DropdownMenuLabel>
+          <DropdownMenuItem onClick={save}><Bookmark /> Save as a variable</DropdownMenuItem>
+          <DropdownMenuItem onClick={check}><ListChecks /> Check this value</DropdownMenuItem>
+          <DropdownMenuItem onClick={() => void copy(shown)}><Copy /> Copy the value</DropdownMenuItem>
+          <DropdownMenuItem onClick={() => void copy(jsonPath(expression))}><Code /> Copy the path</DropdownMenuItem>
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+function ImageView({ response, type, onSave }: { response: ResponseData; type: string; onSave: () => void }) {
+  const [size, setSize] = useState('');
+  const [isBroken, setIsBroken] = useState(false);
+  const imageRef = useRef<HTMLImageElement>(null);
+  const copy = async () => {
+    try {
+      // The clipboard only takes PNG
+      const { naturalWidth: width, naturalHeight: height } = imageRef.current!;
+      const canvas = Object.assign(document.createElement('canvas'), { width, height });
+      canvas.getContext('2d')!.drawImage(imageRef.current!, 0, 0);
+      const png = new Promise<Blob>((resolve, reject) => canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('it could not be read'))), 'image/png'));
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
+      toast.success('Copied');
+    } catch (error) {
+      toast.error(`The image can't be copied: ${messageOf(error)}`);
+    }
+  };
+  return (
+    <>
+      <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto bg-card p-4">
+        {isBroken ? <p className="text-muted-foreground">The browser can't show this image.</p>
+          : <img ref={imageRef} alt="The response" className="max-h-full max-w-full object-contain" src={`data:${type};base64,${response.base64}`} onLoad={({ currentTarget: { naturalWidth, naturalHeight } }) => setSize(`${naturalWidth} by ${naturalHeight}`)} onError={() => setIsBroken(true)} />}
+      </div>
+      <div className="flex shrink-0 flex-wrap items-center gap-2 border-t px-4 py-2">
+        <span className="mr-auto text-muted-foreground">{[type, size].filter(Boolean).join(', ')}</span>
+        {!isBroken && <Button variant="ghost" onClick={() => void copy()}><Copy /> Copy image</Button>}
+        <Button variant="outline" onClick={onSave}><Download /> Save to a file</Button>
+      </div>
+    </>
+  );
+}
+
+function Content({ tab, response, isRaw, isNarrow }: { tab: RequestTab; response: ResponseData; isRaw: boolean; isNarrow?: boolean }) {
   const failed = response.assertions?.some(({ passed }) => !passed);
   const [section, setSection] = useState(failed ? 'assertions' : 'body');
   const [path, setPath] = useState('');
@@ -80,19 +195,30 @@ function Content({ response, isRaw, isNarrow }: { response: ResponseData; isRaw:
     }
   }, [response.body, isRaw, language, path, isFiltering]);
 
+  const [picked, setPicked] = useState<Picked | null>(null);
+  // Paths only fit the whole body, not a part of it
+  const canPick = language === 'json' && !(isFiltering && path.trim());
+  const pickable = useMemo(() => (canPick ? valueClicks((position, view) => {
+    const found = valueAt(view.state.doc.toString(), position);
+    const from = found && view.coordsAtPos(found.from);
+    const to = found && view.coordsAtPos(found.to);
+    if (found && from && to) setPicked({ path: found.path, value: found.value, box: new DOMRect(from.left, from.top, Math.max(1, to.left - from.left), from.bottom - from.top) });
+  }) : []), [canPick]);
+
   const isFile = !!response.base64 && !response.body;
   const type = String(response.headers['content-type'] ?? '').split(';')[0];
   const extension = isFile ? /\/(?:x-)?(\w{2,5})$/.exec(type)?.[1] ?? 'bin' : { json: 'json', xml: 'xml', text: 'txt' }[language];
   const save = () => download(`response.${extension}`, response.base64 ? fromBase64(response.base64) : response.body, 'application/octet-stream');
+  const isImage = isFile && /^image\//.test(type);
   return (
     <Tabs value={section} onValueChange={(value) => setSection(String(value))} className="min-h-0 flex-1">
       <div className="flex shrink-0 items-center border-b pr-2">
         <TabsList className="min-w-0 flex-1 border-0">
-          <TabsTrigger value="body">Body</TabsTrigger>
+          <TabsTrigger value="body">{isImage ? 'Preview' : 'Body'}</TabsTrigger>
           <TabsTrigger value="headers">Headers <Count>{headers.length}</Count></TabsTrigger>
           {!!cookies.length && <TabsTrigger value="cookies">Cookies <Count>{cookies.length}</Count></TabsTrigger>}
           {!!response.assertions?.length && (
-            <TabsTrigger value="assertions">Assertions <span className={cn('rounded-sm px-1.5 text-xs leading-5', failed ? 'bg-destructive-muted text-destructive' : 'bg-success-muted text-success')}>{response.assertions.filter(({ passed }) => passed).length}/{response.assertions.length}</span></TabsTrigger>
+            <TabsTrigger value="assertions">Checks <span className={cn('rounded-sm px-1.5 text-xs leading-5', failed ? 'bg-destructive-muted text-destructive' : 'bg-success-muted text-success')}>{response.assertions.filter(({ passed }) => passed).length}/{response.assertions.length}</span></TabsTrigger>
           )}
         </TabsList>
         <Button variant="ghost" size="icon-sm" aria-label="Copy" title="Copy" disabled={section === 'body' && !text} onClick={async () => {
@@ -112,6 +238,7 @@ function Content({ response, isRaw, isNarrow }: { response: ResponseData; isRaw:
         )}
       </div>
       <TabsContent value="body" className="flex min-h-0 flex-col">
+        <SinceLast response={response} />
         {isFiltering && language === 'json' && !isRaw && (
           <div className="border-b px-4 py-2">
             <Input autoFocus aria-label="JSON path" className="font-mono" placeholder="$.items[0].sku" value={path} onChange={(event) => setPath(event.target.value)} />
@@ -119,7 +246,9 @@ function Content({ response, isRaw, isNarrow }: { response: ResponseData; isRaw:
           </div>
         )}
         {response.body ? (
-          <CodeEditor label="Response body" className="min-h-0 flex-1" language={isRaw ? 'text' : language} value={text} wrap={isNarrow || wrap} />
+          <CodeEditor label="Response body" className="min-h-0 flex-1" language={isRaw ? 'text' : language} value={text} wrap={isNarrow || wrap} extensions={pickable} />
+        ) : isImage ? (
+          <ImageView response={response} type={type} onSave={save} />
         ) : isFile ? (
           <EmptyState className="flex-1" title="This response isn't text">
             <p>{[type, formatSize(response.size)].filter(Boolean).join(', ')}</p>
@@ -130,6 +259,7 @@ function Content({ response, isRaw, isNarrow }: { response: ResponseData; isRaw:
         ) : (
           <EmptyState className="flex-1" title="The response has no body" />
         )}
+        <ValueMenu tab={tab} picked={picked} onClose={() => setPicked(null)} />
       </TabsContent>
       <TabsContent value="headers" className="overflow-y-auto"><NameValueList items={headers} /></TabsContent>
       <TabsContent value="cookies" className="overflow-y-auto">

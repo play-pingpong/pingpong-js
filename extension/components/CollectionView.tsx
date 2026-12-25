@@ -57,7 +57,7 @@ export default function CollectionView({ collectionId }: { collectionId: string 
           <VariableTable variables={form.variables} onChange={(variables) => change({ variables })} />
         </section>
         <section className="grid gap-3">
-          <h2 className="font-semibold">Assertions</h2>
+          <h2 className="font-semibold">Checks</h2>
           <p className="text-muted-foreground">Checked after every request when the collection runs.</p>
           <AssertionsPanel assertions={form.assertions} onChange={(assertions) => change({ assertions })} />
         </section>

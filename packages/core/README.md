@@ -238,6 +238,14 @@ result.steps;  // outcome and assertions for each request
 
 This `send` is the shortest one that works. It doesn't keep cookies or use the redirect settings; the `SendRequest` type lists everything a full client handles. Files that can't be read are listed in `project.problems`.
 
+`body` can be a `FormData`, which `fetch` takes as it is. Some requests need more from you:
+
+- `readFile(path, request)` gives a file that a form sends, as a `Blob`
+- `getToken(auth)` gets a token for OAuth 2.0
+- `saved` has values that earlier requests saved, for sending a single request
+
+Without the first two, a request that needs them is reported as an error.
+
 To run requests one at a time, for example to show progress, use `startRun(project, options)`. It returns a function that takes a request's path. To save an edit, use `updateFile(text, [[['http', 'url'], newUrl]])`: it keeps comments and fields it doesn't know.
 
 ### VariableResolver

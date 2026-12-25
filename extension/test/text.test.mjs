@@ -37,7 +37,7 @@ test('commands are read like curl reads them', () => {
 
 test('a copied command gives the same request back', () => {
   const request = { method: 'PATCH', url: '{{base}}/x?q=it\'s', headers: { 'Content-Type': 'application/json', 'X-Quote': `a "b" 'c' $d \\e` }, auth: { type: 'basic', username: 'u', password: 'p' }, body: '{\n  "a": "\'\\n"\n}' };
-  const { disabledParams, disabledHeaders, disabledForm, assertions, requestSettings, ...back } = draft.toRequest(draft.toDraft(curl.fromCurl(curl.toCurl(request)) && { ...draft.toRequest({ ...draft.newDraft(), ...curl.fromCurl(curl.toCurl(request)) }) }));
+  const { disabledParams, disabledHeaders, disabledForm, assertions, actions, multipart, graphql, requestSettings, ...back } = draft.toRequest(draft.toDraft(curl.fromCurl(curl.toCurl(request)) && { ...draft.toRequest({ ...draft.newDraft(), ...curl.fromCurl(curl.toCurl(request)) }) }));
   assert.deepEqual(back, request);
   assert.match(curl.toCurl({ ...request, method: 'GET', auth: { type: 'apikey', key: 'k', value: 'v 1', placement: 'query' } }), /^curl '\{\{base\}\}\/x\?q=it'\\''s&k=v%201'/);
 });

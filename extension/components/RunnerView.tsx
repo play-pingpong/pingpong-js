@@ -26,7 +26,7 @@ const toKeep = (run: Run): Run => ({
 const stopped = (run: Run): Run => ({ ...run, status: 'cancelled', items: run.items.map((item) => (item.state === 'done' ? item : { ...item, state: 'not run' })) });
 
 export default function RunnerView({ tab }: { tab: Extract<ScreenTab, { kind: 'runner' }> }) {
-  const { collections, environments, activeEnvironment, openSaved, keepRun } = useApp();
+  const { collections, environments, activeEnvironment, openSaved, keepRun, keepInEnvironment } = useApp();
   const collection = collections.find(({ id }) => id === tab.collectionId);
   const suites = useMemo(() => (collection ? readSuites(collection) : new Map<string, ProjectSuite>()), [collection]);
   const [suite, setSuite] = useState(tab.run?.suite ?? '');
@@ -63,7 +63,11 @@ export default function RunnerView({ tab }: { tab: Extract<ScreenTab, { kind: 'r
       concurrent: suite ? 1 : concurrent,
       control: current,
       onStart: (index) => update(index, { state: 'running' }),
-      onResult: (result, index) => update(index, { state: 'done', result }),
+      onResult: (result, index) => {
+        update(index, { state: 'done', result });
+        const kept = Object.entries(result.extractedVariables ?? {}).filter(([name]) => result.forEnvironment?.includes(name));
+        void keepInEnvironment(collection.id, Object.fromEntries(kept), { isSecret: true }).catch((error) => toast.error(`A value could not be kept in the environment: ${messageOf(error)}`));
+      },
     });
     if (current.isCancelled) return;
     setRun((previous) => previous && {

@@ -5,6 +5,7 @@ import { xml } from '@codemirror/lang-xml';
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import { Decoration, EditorView, MatchDecorator, ViewPlugin, keymap } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
+import { graphqlLanguage } from './editorExtensions';
 
 const highlight = syntaxHighlighting(HighlightStyle.define([
   { tag: [tags.propertyName, tags.tagName], color: 'var(--code-key)' },
@@ -56,7 +57,7 @@ interface CodeEditorProps {
   onChange?: (value: string) => void;
   /** What a screen reader calls it */
   label: string;
-  language?: 'json' | 'xml' | 'text';
+  language?: 'json' | 'xml' | 'graphql' | 'text';
   placeholder?: string;
   isSingleLine?: boolean;
   wrap?: boolean;
@@ -78,7 +79,7 @@ export default function CodeEditor({ value, onChange, label, language = 'text', 
     highlight,
     variables,
     EditorView.contentAttributes.of({ 'aria-label': label }),
-    ...(language === 'json' ? [json()] : language === 'xml' ? [xml()] : []),
+    ...(language === 'json' ? [json()] : language === 'xml' ? [xml()] : language === 'graphql' ? [graphqlLanguage] : []),
     ...(wrap ? [EditorView.lineWrapping] : []),
     ...(isSingleLine
       ? [

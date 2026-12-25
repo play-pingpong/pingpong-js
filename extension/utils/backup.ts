@@ -2,7 +2,7 @@ const LISTS = ['collections', 'environments', 'history', 'workspaces'];
 const VALUES = /^(activeWorkspace|activeEnvironment(_.+)?|appSettings|themeMode|defaultCollectionLoaded|variablesConverted)$/;
 
 const CREDENTIAL_HEADER = /^(authorization|proxy-authorization|(set-)?cookie|(x-)?api[-_]?key|(x-)?(auth|access|session|csrf|xsrf)[-_]?(token|key|id)?|token|bearer|secret.*|session.*)$/i;
-const CREDENTIAL = /^(password|token|value)$/;
+const CREDENTIAL = /^(password|token|value|clientSecret)$/;
 
 /** Text that only names variables, such as "Bearer {{token}}", gives nothing away */
 const isOnlyVariables = (text: unknown): boolean => typeof text === 'string' && /^(\s*(bearer|basic|token)\s+)?(\{\{[\w.-]+\}\}\s*)+$/i.test(text);
@@ -13,7 +13,8 @@ export function withoutCredentials(value: any, key = ''): any {
   if (!value || typeof value !== 'object') return value;
   const change = (keep: (name: string, item: any) => any) => Object.fromEntries(Object.entries(value).map(([name, item]) => [name, keep(name, item)]));
   if (key === 'headers') return change((name, item) => (CREDENTIAL_HEADER.test(name) ? blank(item) : item));
-  if (key === 'auth') return change((name, item) => (CREDENTIAL.test(name) ? blank(item) : item));
+  // OAuth 2.0 has its client's secret one level deeper
+  if (key === 'auth' || key === 'credentials' || key === 'resourceOwner') return change((name, item) => (CREDENTIAL.test(name) ? blank(item) : item && typeof item === 'object' ? withoutCredentials(item, name) : item));
   if (value.isSecret || (typeof value.name === 'string' && 'value' in value && CREDENTIAL_HEADER.test(value.name))) return { ...value, value: blank(value.value) };
   return change((name, item) => withoutCredentials(item, name));
 }
