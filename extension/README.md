@@ -7,7 +7,7 @@
 
 A powerful, fast, and beautiful API testing tool available as a browser extension and Progressive Web App (PWA).
 
-**🌐 [Visit the Official Website](https://pingpong.codes/)** - Documentation, guides, and more
+**🌐 [playpingpong.app](https://playpingpong.app)**
 
 ---
 
@@ -93,9 +93,12 @@ To deploy on every push, connect this repository once in the Cloudflare dashboar
 | Setting | Value |
 |---|---|
 | Worker name | `pingpong-table` |
-| Branch | `trunk` |
-| Build command | `pnpm build:core && pnpm build:fetch && pnpm build:pwa` |
-| Deploy command | `pnpm --filter pingpong-extension run deploy:pwa` |
+| Production branch | `trunk` |
+| Root directory | `extension` |
+| Build command | `pnpm -w build:core && pnpm -w build:fetch && pnpm build:pwa` |
+| Deploy command | `pnpm run deploy:pwa` |
+
+Cloudflare looks for `wrangler.jsonc` in the root directory. Connect [pingpong-website](https://github.com/play-pingpong/pingpong-website) first, because it sets up the domain.
 
 A new version is there the next time someone opens or reloads the app. Pages that are open keep running the version they started with.
 
@@ -156,7 +159,7 @@ A project is a folder of text files that every PingPong client can use. The [for
 1. Open **Environments** below your collections
 2. Choose **New environment** and name it "dev"
 3. Add variables:
-   - `BASE_URL` = `https://pingpong.codes/`
+   - `BASE_URL` = `https://api.lemock.dev`
    - `API_KEY` = `dev_key_123`
 4. Use in requests: `{{BASE_URL}}/users`
 5. Switch environments at the top of the window
@@ -237,7 +240,7 @@ extension/
 
 ## 📚 More Resources
 
-- **[Full Documentation](https://pingpong.codes/docs/extension)** - Complete guide
+- **[Documentation](https://playpingpong.app/docs)**
 - **[CLI Tool](https://www.npmjs.com/package/@pingpong-js/cli)** - Command-line version
 - **[Fetch Library](https://www.npmjs.com/package/@pingpong-js/fetch)** - Universal HTTP client
 - **[Changelog](../CHANGELOG.md)** - Version history

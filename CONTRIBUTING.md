@@ -1,6 +1,6 @@
 # Contributing to PingPong
 
-Thank you for your interest in contributing! This document provides guidelines for contributing to the browser extension, the CLI, the npm packages, the format and the website.
+Thank you for your interest in contributing! This document provides guidelines for contributing to the browser extension, the CLI, the npm packages and the format.
 
 ## 🌟 Ways to Contribute
 
@@ -51,7 +51,6 @@ pingpong-js/
 │   ├── cli/          # @pingpong-js/cli
 │   └── plugin-*/     # Plugins for fetch: cache, retry, zod
 ├── format/           # The project format, with the test cases every client passes
-├── website/          # pingpong.codes
 └── builds/           # What the extension's builds write, not in git
 ```
 

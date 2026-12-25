@@ -131,7 +131,7 @@ pingpong collection:run my-api --show-headers
 ```bash
 # Create environment
 pingpong env:create dev
-pingpong env:set dev BASE_URL https://pingpong.codes/
+pingpong env:set dev BASE_URL https://api.lemock.dev
 pingpong env:set dev API_KEY dev_key_123
 
 # Use in requests
@@ -327,7 +327,7 @@ All data is stored in `~/.config/pingpong/`:
 
 ## 📖 More Resources
 
-- **[Full Documentation](https://pingpong.codes/docs/cli)** - Complete CLI guide
+- **[Documentation](https://playpingpong.app/docs)**
 - **[Browser Extension](https://github.com/play-pingpong/pingpong-js)** - API testing in your browser
 - **[@pingpong-js/fetch](https://www.npmjs.com/package/@pingpong-js/fetch)** - Universal HTTP client (query params, case-insensitive headers)
 - **[@pingpong-js/core](https://www.npmjs.com/package/@pingpong-js/core)** - Core utilities (HTTP types, URL/header utilities)

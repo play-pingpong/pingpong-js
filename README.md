@@ -15,7 +15,6 @@ PingPong sends requests to an API and checks what comes back. It works in the br
 | **Core** | Reads and runs PingPong projects, plus variables, checks and cookies | [`@pingpong-js/core`](packages/core/README.md) |
 | **Fetch plugins** | [Cache](packages/plugin-cache/README.md), [retry](packages/plugin-retry/README.md) and [validation with Zod](packages/plugin-zod/README.md) | `packages/plugin-*` |
 | **Project format** | How collections, environments and test suites are written to files | [format](format/README.md) |
-| **Website** | [pingpong.codes](https://pingpong.codes/) with the documentation | [website](website/README.md) |
 
 ## Try it
 
@@ -58,21 +57,21 @@ pnpm build:chrome     # writes builds/chrome
 |---|---|
 | `pnpm dev:chrome`, `pnpm dev:firefox`, `pnpm dev:pwa` | Builds the extension or web app again after each change |
 | `pnpm build:extension` | Builds it for Chrome, Firefox and the web |
-| `pnpm build:all` | Builds everything, with the packages and the website |
+| `pnpm build:all` | Builds the packages and the extension |
 | `pnpm type-check` | Checks the types of the extension |
 | `pnpm --filter pingpong-extension test` | Tests the extension |
 | `pnpm --filter @pingpong-js/core test` | Tests `core` against the shared cases in `format/cases` |
-| `pnpm dev:website` | Starts the website |
 
 [CONTRIBUTING.md](CONTRIBUTING.md) has the rest, and [CHANGELOG.md](CHANGELOG.md) what is new in the extension. Each package has its own changelog.
 
-## Other languages
+## Other repositories
 
 Clients in other languages get a repository of their own. They share no code. They read and write the same project files and pass the same test cases, so a collection made with one works in all of them.
 
 | Repository | What is in it | State |
 |---|---|---|
 | **pingpong-js** | This one | In use |
+| [pingpong-website](https://github.com/play-pingpong/pingpong-website) | The website, [playpingpong.app](https://playpingpong.app). The web app at `/table` comes from this repository. | In use |
 | [pingpong-format](https://github.com/play-pingpong/pingpong-format) | The project format, once a second client uses it. Until then it is in [format](format/README.md). | Reserved |
 | [pingpong-rust](https://github.com/play-pingpong/pingpong-rust) | Engine, CLI and desktop app in Rust | Reserved |
 | [pingpong-python](https://github.com/play-pingpong/pingpong-python) | Library and runner for Python | Reserved |
