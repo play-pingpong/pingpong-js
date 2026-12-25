@@ -82,4 +82,4 @@ Clients in other languages get a repository of their own. They share no code. Th
 
 Something is wrong or missing? [Open an issue](https://github.com/play-pingpong/pingpong-js/issues). [SUPPORT.md](SUPPORT.md) has common questions, and [PRIVACY.md](PRIVACY.md) says what is stored where.
 
-MIT licensed, see [LICENSE](LICENSE). Made with ❤️ by [0xdps](https://0xdps.xyz).
+MIT licensed, see [LICENSE](LICENSE). PingPong is a product of [0xlabs.space](https://www.0xlabs.space), developed by [0xdps](https://www.dps.codes/).
