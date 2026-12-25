@@ -1,0 +1,120 @@
+packages/fetch/src/browser.ts
+  s_ab6f2a3c1dd955::t_ad9a5e68893552 19
+extension/pages/App.tsx
+  s_ab6f2a3c1dd955::t_5f3079616aaa9a 41,119,141
+extension/components/RequestEditor.tsx
+  s_ab6f2a3c1dd955::t_603a70d98b9898 108,158,175-177,260
+  s_ab6f2a3c1dd955::t_ec55bb5724022c 8
+extension/contexts/AppContext.tsx
+  s_ab6f2a3c1dd955::t_5f3079616aaa9a 19
+extension/hooks/useTabs.ts
+  s_ab6f2a3c1dd955::t_f16b6d9a79373e 77,243
+  s_ab6f2a3c1dd955::t_5f3079616aaa9a 7-8,12,31-32,38-39,54-56,74-76,78-97,108-109,111,149,162-163,209,224-227,233,244-248
+extension/components/Switchers.tsx
+  s_ab6f2a3c1dd955::t_08d2552e17fe14 14,51,56
+extension/components/CollectionTree.tsx
+  s_ab6f2a3c1dd955::t_603a70d98b9898 61,64
+  s_ab6f2a3c1dd955::t_43bc1957d66b83 60
+  s_ab6f2a3c1dd955::t_08d2552e17fe14 11,16,72-73,78,83-87
+PRIVACY.md
+  s_ab6f2a3c1dd955::t_a2d17b7b27c4ba 39-45
+extension/hooks/useHistory.ts
+  s_ab6f2a3c1dd955::t_f16b6d9a79373e 71-75
+  s_ab6f2a3c1dd955::t_beefce68cc1942 81-82
+  s_ab6f2a3c1dd955::t_8bf9a2416242c5 7-8,63-65,69,84
+extension/hooks/useCollections.ts
+  s_ab6f2a3c1dd955::t_43bc1957d66b83 6,40-41
+  s_ab6f2a3c1dd955::t_08d2552e17fe14 34-39,42-43
+extension/components/SettingsView.tsx
+  s_ab6f2a3c1dd955::t_08d2552e17fe14 43-45
+  s_ab6f2a3c1dd955::t_603a70d98b9898 15,79
+extension/utils/workspace.ts
+  s_ab6f2a3c1dd955::t_08d2552e17fe14 5,41-42,45,51-53,74,123-127,129-137
+  s_ab6f2a3c1dd955::t_43bc1957d66b83 128
+  s_ab6f2a3c1dd955::t_d5b2e275435e0c 138-139
+extension/utils/browserHeaders.ts
+  s_ab6f2a3c1dd955::t_603a70d98b9898 1-10
+extension/utils/history.ts
+  s_ab6f2a3c1dd955::t_8bf9a2416242c5 1-19,24-25
+  s_ab6f2a3c1dd955::t_f16b6d9a79373e 20-23
+extension/utils/bytes.ts
+  s_ab6f2a3c1dd955::t_8bf9a2416242c5 1-17
+packages/fetch/src/index.ts
+  s_ab6f2a3c1dd955::t_ad9a5e68893552 23
+extension/components/HistoryList.tsx
+  s_ab6f2a3c1dd955::t_ad9a5e68893552 129
+extension/test/project.test.mjs
+  s_ab6f2a3c1dd955::t_f16b6d9a79373e 447-448
+  s_ab6f2a3c1dd955::t_ec55bb5724022c 13,15,24-27,36,116-117,132,256,366-370,388-401,404-446,449-499
+  s_ab6f2a3c1dd955::t_43bc1957d66b83 402-403
+extension/contexts/PassphraseContext.tsx
+  s_ab6f2a3c1dd955::t_8bf9a2416242c5 1-3,5-9,12-14,16-28,30,32,34-36,38-42
+extension/utils/project.ts
+  s_ab6f2a3c1dd955::t_08d2552e17fe14 6,193,197,202-203,260-284,371
+extension/components/PassphraseDialog.tsx
+  s_ab6f2a3c1dd955::t_8bf9a2416242c5 23,51-55
+  s_ab6f2a3c1dd955::t_f16b6d9a79373e 22,47-50
+extension/utils/send.ts
+  s_ab6f2a3c1dd955::t_ad9a5e68893552 1,3,24,34-36,38-39
+extension/utils/encryption.ts
+  s_ab6f2a3c1dd955::t_8bf9a2416242c5 6,69,83,105,107-108,110-116
+extension/utils/platformAPI.ts
+  s_ab6f2a3c1dd955::t_8bf9a2416242c5 539-547,707-708,710
+extension/components/ResponseView.tsx
+  s_ab6f2a3c1dd955::t_ad9a5e68893552 7,83-86,109,123-129
+  s_ab6f2a3c1dd955::t_5f3079616aaa9a 98
+packages/fetch/src/node.ts
+  s_ab6f2a3c1dd955::t_ad9a5e68893552 19
+extension/hooks/useKeptTabs.ts
+  s_ab6f2a3c1dd955::t_cec08f77335fee 30,32-34
+  s_ab6f2a3c1dd955::t_5f3079616aaa9a 1-9,13-29,31,35-39,41,43-62,64-77,85
+  s_ab6f2a3c1dd955::t_f16b6d9a79373e 10-12,40,42,63,78-84
+packages/fetch/CHANGELOG.md
+  s_ab6f2a3c1dd955::t_43bc1957d66b83 10-12
+packages/core/src/format/run.ts
+  s_ab6f2a3c1dd955::t_153df88caa3186 39-40,280,299
+packages/core/CHANGELOG.md
+  s_ab6f2a3c1dd955::t_43bc1957d66b83 13
+packages/core/test/format.test.mjs
+  s_ab6f2a3c1dd955::t_5e2d7b3504d39a 164-178
+website/src/pages/docs/extension/page.tsx
+  s_ab6f2a3c1dd955::t_43bc1957d66b83 484
+extension/utils/backup.ts
+  s_ab6f2a3c1dd955::t_08d2552e17fe14 2,11,28-32,43-45
+  s_ab6f2a3c1dd955::t_603a70d98b9898 33
+  s_ab6f2a3c1dd955::t_8bf9a2416242c5 42
+extension/utils/draft.ts
+  s_ab6f2a3c1dd955::t_beefce68cc1942 34-37
+extension/components/CompareView.tsx
+  s_ab6f2a3c1dd955::t_ad9a5e68893552 10,16-19,33
+extension/utils/collectionImportExport.ts
+  s_ab6f2a3c1dd955::t_43bc1957d66b83 3,6,87,96,98
+  s_ab6f2a3c1dd955::t_ec55bb5724022c 163-165,171,174-175
+  s_ab6f2a3c1dd955::t_603a70d98b9898 4-5,7-30,34,36-44,46-49,53,109-110,113-116,118,120,124-132,135-143,145-147,149-152,156-162,166-170,176-178,186-190,195
+CHANGELOG.md
+  s_ab6f2a3c1dd955::t_43bc1957d66b83 23-26,53-60
+extension/components/RunnerView.tsx
+  s_ab6f2a3c1dd955::t_5f3079616aaa9a 4,7-8,18-26,28-30,32,37,43-47,51,55,57,77,79,82,84-88,92-102,105,210,233
+  s_ab6f2a3c1dd955::t_08d2552e17fe14 113-114
+extension/utils/collectionRunner.ts
+  s_ab6f2a3c1dd955::t_beefce68cc1942 6,9,12-13,26-27,38,103-104,125,128,138,147,149,185,187-200,202,213
+  s_ab6f2a3c1dd955::t_153df88caa3186 84
+  s_ab6f2a3c1dd955::t_ad9a5e68893552 204-205,212
+  s_ab6f2a3c1dd955::t_5f3079616aaa9a 14-25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7d125b3b62805d584f1a2bf03cf529df813fe421",
+  "prompts": {},
+  "sessions": {
+    "s_ab6f2a3c1dd955": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "05778fcc-6b04-49e2-81a4-e8a2ab1ccd82",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Devendra Pratap <dps.manit@gmail.com>"
+    }
+  }
+}
