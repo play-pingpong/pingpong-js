@@ -40,7 +40,9 @@ export function useEnvironments(workspace: string) {
     activeEnvironment: current.name,
     isLoading: stored.isLoading || active.isLoading,
     addEnvironments: (added: Environment[]) => update((own) => [...own, ...added]),
-    updateEnvironment: (name: string, environment: Environment) => update((own) => own.map((item) => (item.name === name ? environment : item))),
+    /** A function gets the environment as it is stored now, for changes that can follow each other quickly */
+    updateEnvironment: (name: string, environment: Environment | ((current: Environment) => Environment)) =>
+      update((own) => own.map((item) => (item.name !== name ? item : typeof environment === 'function' ? environment(item) : environment))),
     deleteEnvironment: (name: string) => update((own) => own.filter((item) => item.name !== name)),
     setActiveEnvironment: (name: string) => active.update(() => name),
     getCurrentEnvironment: () => current,

@@ -81,6 +81,7 @@ for (const { name, workspace, collection, environment, folder, request, sends, e
     const sent = [];
     const run = () => runSuite(project, 'one.suite.yaml', {
       send: async (outgoing) => (sent.push(outgoing), { status: 200, headers: {}, body: '' }),
+      readFile: async (file) => new Blob([file]),
       ...(environment && { environment: 'own' }),
       ...(workspace && { workspace: { environment: workspace } }),
     });
@@ -95,7 +96,11 @@ for (const { name, workspace, collection, environment, folder, request, sends, e
       return;
     }
     assert.equal(result.steps[0].error, undefined);
-    const { headers = {}, ...rest } = sends;
+    const { headers = {}, form, ...rest } = sends;
+    if (form) {
+      const parts = await Promise.all([...sent[0].body].map(async ([name, value]) => [name, typeof value === 'string' ? value : { name: value.name, content: await value.text() }]));
+      assert.deepEqual(parts, form);
+    }
     for (const [key, value] of Object.entries(rest)) assert.equal(sent[0][key], value, key);
     for (const [key, value] of Object.entries(headers)) assert.equal(sent[0].headers[key] ?? null, value, key);
   });
@@ -174,6 +179,45 @@ test('a secret of the collection gets its value from the client, and an environm
   await runSuite(project, 'one.suite.yaml', { collectionSecrets: { token: 'pw-1' }, environment: 'dev', send });
   assert.equal((await runSuite(project, 'one.suite.yaml', { send })).steps[0].error, 'Secret {{token}} has no value');
   assert.deepEqual(urls, ['https://a.test/pw-1', 'https://a.test/from-dev']);
+});
+
+test('a token is asked for with the variables filled in, and only when the rest of the request is right', async () => {
+  const auth = { type: 'oauth2', flow: 'client_credentials', accessTokenUrl: '{{id_url}}/token', credentials: { clientId: 'app', clientSecret: '{{secret}}' } };
+  const project = projectFrom({
+    'opencollection.yml': { opencollection: '1.0.0', request: { auth, variables: [{ name: 'id_url', value: 'https://id.test' }, { name: 'secret', secret: true }] } },
+    'header.yml': { http: { method: 'GET', url: 'https://a.test/', auth: 'inherit' } },
+    'query.yml': { http: { method: 'GET', url: 'https://a.test/', auth: { ...auth, tokenConfig: { placement: { query: 'access_token' } } } } },
+    'wrong.yml': { http: { method: 'GET', url: '{{unknown}}', auth: 'inherit' } },
+    'scheme.yml': { http: { method: 'GET', url: 'https://a.test/', auth: { ...auth, tokenConfig: { placement: { header: 'Token' } } } } },
+    'name.yml': { http: { method: 'GET', url: 'https://a.test/', auth: { ...auth, tokenConfig: { placement: { header: 'Authorization' } } } } },
+  });
+  const asked = [];
+  const sent = [];
+  const options = { collectionSecrets: { secret: 'pw-1' }, send: async (request) => (sent.push(request), { status: 200, headers: {}, body: '' }) };
+  const run = startRun(project, { ...options, getToken: async (filled) => (asked.push(filled), 't 1') });
+  await run('header.yml');
+  await run('query.yml');
+  assert.equal((await run('wrong.yml')).error, 'Unknown variable {{unknown}}');
+  assert.deepEqual([asked.length, asked[0].accessTokenUrl, asked[0].credentials.clientSecret], [2, 'https://id.test/token', 'pw-1']);
+  assert.deepEqual([sent[0].headers.authorization, sent[1].url], ['Bearer t 1', 'https://a.test/?access_token=t%201']);
+  await run('scheme.yml');
+  await run('name.yml');
+  assert.deepEqual(sent.slice(2).map(({ headers }) => headers.authorization), ['Token t 1', 'Bearer t 1']);
+  assert.equal((await startRun(project, options)('header.yml')).error, 'Unsupported auth: oauth2');
+});
+
+test('values saved before a run count as extracted, and files need a client that can read them', async () => {
+  const project = projectFrom({
+    'opencollection.yml': { opencollection: '1.0.0', request: { variables: [{ name: 'id', value: 'from-collection' }] } },
+    'get.yml': { http: { method: 'GET', url: 'https://a.test/{{id}}' }, runtime: { actions: [{ type: 'set-variable', phase: 'after-response', selector: { expression: 'res.body.next', method: 'jsonq' }, variable: { name: 'id', scope: 'environment' } }] } },
+    'file.yml': { http: { method: 'POST', url: 'https://a.test/', body: { type: 'multipart-form', data: [{ name: 'a', type: 'file', value: 'a.txt' }] } } },
+  });
+  const urls = [];
+  const run = startRun(project, { saved: { id: 7 }, send: async ({ url }) => (urls.push(url), { status: 200, headers: {}, body: '{"next":"{{id}}"}' }) });
+  assert.deepEqual((await run('get.yml')).extracted, ['id']);
+  await run('get.yml');
+  assert.deepEqual(urls, ['https://a.test/7', 'https://a.test/%7B%7Bid%7D%7D']);
+  assert.equal((await run('file.yml')).error, 'Files are not supported here');
 });
 
 test('one broken file doesn\'t stop the others, and a failed call is an error', async () => {

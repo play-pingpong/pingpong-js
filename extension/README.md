@@ -22,21 +22,23 @@ A powerful, fast, and beautiful API testing tool available as a browser extensio
 ### Requests
 - **HTTP methods**: GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS
 - **Params, headers and form fields**: Switch rows off without deleting them
-- **Bodies**: JSON, XML, text and `x-www-form-urlencoded`
-- **Authentication**: Basic and Bearer Token
+- **Bodies**: JSON, GraphQL, XML, text, and forms with or without files
+- **Authentication**: Basic, bearer token, API key and OAuth 2.0, for one request or from its collection
+- **Saved values**: Click a value in a response to use it in the next request
 - **cURL**: Paste a command into the address, or copy a request as cURL
 - **Tabs**: Work on several requests at once
 
 ### Workspaces, Collections and Environments
 - **Workspaces**: Separate collections, environments and history, for example one per product
-- **Collections**: Folders, drag and drop, and variables and assertions for the whole collection
+- **Collections**: Folders, drag and drop, and variables and checks for the whole collection
 - **Collection runner**: One after another with variable chaining, or several at once
 - **Environments**: Use a variable as `{{name}}`. Secret values are never exported
 - **Project files**: Import and export the [format](../format/README.md) all PingPong clients share
 
 ### Responses and History
 - **Formatted responses**: Highlighted JSON, XML and HTML, with a JSONPath filter
-- **Assertions**: Check status, headers, body, time and size
+- **Checks**: Status, headers, body, time and size
+- **Image preview**, and every file saved as it was sent
 - **History**: Replay or edit any earlier request, optionally encrypted with a passphrase
 - **Compare**: See what changed between two responses
 

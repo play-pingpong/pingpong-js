@@ -1,12 +1,14 @@
-import { Collection, SavedRequest, PostmanCollection, PostmanItem } from '@pingpong-js/core';
+import { Collection, ProjectPart, SavedRequest, PostmanCollection, PostmanItem } from '@pingpong-js/core';
 import { v4 as uuidv4 } from 'uuid';
 import type { Environment } from '../hooks/useEnvironments';
-import type { Auth } from './draft';
+import type { Auth, RequestData } from './draft';
 import { VALID_NAME, contentTypeOf, copyItem, encodeForm, foldersIn, requestsIn } from './project';
 import { withBracedVariables } from './workspace';
 
 /** What Postman sends when a request doesn't say it itself */
 const RAW_TYPES: Record<string, string> = { json: 'application/json', xml: 'application/xml', html: 'text/html', javascript: 'application/javascript', text: 'text/plain' };
+
+type PostmanBody = NonNullable<PostmanItem['request']>['body'];
 
 const textOf = (description: any): string | undefined => (typeof description === 'string' ? description : description?.content) || undefined;
 const hasScripts = (events: any): boolean => (events ?? []).some(({ script }: any) => [script?.exec ?? ''].flat().some((line) => line.trim()));
@@ -24,6 +26,13 @@ function toAuth(auth: any): Auth | undefined {
       return { type: 'bearer', token: read('token') };
     case 'apikey':
       return { type: 'apikey', key: read('key'), value: read('value'), placement: read('in') === 'query' ? 'query' : 'header' };
+    case 'oauth2': {
+      const flow = { authorization_code: 'authorization_code', authorization_code_with_pkce: 'authorization_code', client_credentials: 'client_credentials' }[read('grant_type')];
+      return flow ? {
+        type: 'oauth2', flow, authorizationUrl: read('authUrl'), accessTokenUrl: read('accessTokenUrl'), scope: read('scope'),
+        credentials: { clientId: read('clientId'), clientSecret: read('clientSecret'), ...(read('client_authentication') === 'body' && { placement: 'body' }) },
+      } : undefined;
+    }
     default:
       return undefined;
   }
@@ -154,21 +163,28 @@ export class CollectionImportExport {
     // Parse body
     let body: string | undefined;
     let disabledForm: ReturnType<typeof off> = [];
-    const { mode, raw, urlencoded, graphql, options } = typeof request.body === 'string' ? { raw: request.body } as any : request.body ?? {};
+    let multipart: ProjectPart[] | undefined;
+    let query: { query: string; variables: string } | undefined;
+    const { mode, raw, urlencoded, formdata, graphql, options } = typeof request.body === 'string' ? { raw: request.body } as any : request.body ?? {};
     if (mode === 'urlencoded') {
       body = encodeForm(on(urlencoded));
       disabledForm = off(urlencoded);
       setType('application/x-www-form-urlencoded');
     } else if (mode === 'graphql') {
-      const { query = '', operationName, variables = '' } = graphql ?? {};
-      // The variables are text already, and can have a {{name}} that isn't valid JSON
-      body = `${JSON.stringify({ query, operationName }).slice(0, -1)},"variables":${(typeof variables === 'string' ? variables : JSON.stringify(variables)).trim() || '{}'}}`;
-      setType('application/json');
+      const { query: text = '', operationName, variables = '' } = graphql ?? {};
+      query = { query: text, variables: typeof variables === 'string' ? variables : JSON.stringify(variables, null, 2) };
+      if (operationName && (text.match(/^\s*(query|mutation|subscription)\b/gm) ?? []).length > 1) tell(`that it runs ${operationName}. Keep only that operation in its query`);
+    } else if (mode === 'formdata') {
+      multipart = list(formdata).map(({ key, type, value, src, disabled }) => ({
+        name: key,
+        ...(type === 'file' ? { type: 'file' as const, value: [src ?? []].flat().map((path) => String(path).split(/[\\/]/).pop()!) } : { type: 'text' as const, value: String(value ?? '') }),
+        ...(disabled && { disabled: true }),
+      }));
     } else if (raw) {
       body = raw;
       setType(RAW_TYPES[options?.raw?.language]);
     } else if (mode && mode !== 'raw' && request.body[mode]) {
-      tell(mode === 'formdata' ? 'its multipart form' : 'the file in its body');
+      tell('the file in its body');
     }
 
     const [made] = /\{\{\$\w+\}\}/.exec(JSON.stringify(request)) ?? [];
@@ -183,6 +199,8 @@ export class CollectionImportExport {
       url,
       headers,
       body,
+      multipart,
+      graphql: query,
       auth: auth ?? { type: 'none' },
       disabledHeaders: off(request.header),
       disabledParams: off(request.url?.query),
@@ -195,7 +213,7 @@ export class CollectionImportExport {
     } as SavedRequest;
   }
 
-  private static convertRequestToPostmanItem(request: SavedRequest): PostmanItem {
+  private static convertRequestToPostmanItem(request: SavedRequest & Pick<RequestData, 'multipart' | 'graphql'>): PostmanItem {
     return {
       name: request.name,
       description: request.description,
@@ -207,7 +225,9 @@ export class CollectionImportExport {
               value: String(value),
             }))
           : [],
-        body: request.body ? { mode: 'raw', raw: request.body } : undefined,
+        body: (request.graphql ? { mode: 'graphql', graphql: request.graphql }
+          : request.multipart ? { mode: 'formdata', formdata: request.multipart.map(({ name, type, value, disabled }) => ({ key: name, type, ...(type === 'file' ? { src: value } : { value }), ...(disabled && { disabled }) })) }
+          : request.body ? { mode: 'raw', raw: request.body } : undefined) as PostmanBody,
         url: {
           raw: request.url,
           protocol: request.url.split('://')[0],

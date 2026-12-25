@@ -2,7 +2,7 @@ import { FormatError, UNREADABLE, fillVariables, parsePath, parseResponse, readV
 import type { Variables } from './values.js';
 import { checkAssertion, validateAssertion } from './assertions.js';
 import type {
-  Project, ProjectAuth, ProjectDefaults, ProjectEnvironment, ProjectRequest, ProjectSettings, ProjectVariable,
+  Project, ProjectAuth, ProjectDefaults, ProjectEnvironment, ProjectOAuth2, ProjectRequest, ProjectSettings, ProjectVariable,
 } from './project.js';
 
 export interface OutgoingRequest {
@@ -10,7 +10,8 @@ export interface OutgoingRequest {
   url: string;
   /** Names are lower case */
   headers: Record<string, string>;
-  body?: string;
+  /** A form with files has no `content-type` here, because the network call adds it with the form's boundary */
+  body?: string | FormData;
   /** Milliseconds. 0 means no limit. */
   timeout: number;
   followRedirects: boolean;
@@ -38,6 +39,12 @@ export interface SuiteOptions {
   secrets?: Record<string, string>;
   /** Values for the collection's own `secret: true` variables */
   collectionSecrets?: Record<string, string>;
+  /** Values that requests saved before this run. A suite starts with none. */
+  saved?: Record<string, unknown>;
+  /** Reads a file that a form sends. Gets its path as written in the request, and the path of that request. */
+  readFile?: (file: string, request: string) => Promise<Blob>;
+  /** Gets a token for OAuth 2.0. The variables in `auth` are filled in already. */
+  getToken?: (auth: ProjectOAuth2) => Promise<string>;
   /** The workspace's environment in use. The collection's own variables and environment come before it. */
   workspace?: { environment: ProjectEnvironment; secrets?: Record<string, string> };
 }
@@ -168,11 +175,37 @@ function buildUrl({ url, params }: ProjectRequest['http'], variables: Variables,
   }
 }
 
-function buildBody(body: ProjectRequest['http']['body'], variables: Variables): string | undefined {
+/** Paths can't leave the project folder, so a request from a stranger can't send any other file */
+const isInside = (path: unknown): path is string => typeof path === 'string' && /^(?!.*(^|\/)\.\.(\/|$))[^/\\:][^\\:]*$/.test(path);
+
+type ReadFile = (file: string) => Promise<Blob>;
+
+async function buildBody(body: ProjectRequest['http']['body'], variables: Variables, readFile?: ReadFile): Promise<string | FormData | undefined> {
   if (body === undefined || body === null) return undefined;
-  if (Array.isArray(body) || !Object.prototype.hasOwnProperty.call(CONTENT_TYPES, body.type)) {
-    throw new FormatError(`Unsupported body: ${Array.isArray(body) ? 'variants' : body.type}`);
+  if (Array.isArray(body)) throw new FormatError('Unsupported body: variants');
+  if (body.type === 'multipart-form') {
+    const form = new FormData();
+    for (const { name, type, value, contentType } of active(body.data, 'The form body')) {
+      const field = fillVariables(name, variables);
+      if (type === 'text') {
+        if (contentType) throw new FormatError(`The text ${field} has its own content type, which is not supported`);
+        form.append(field, fillVariables(value as string, variables));
+        continue;
+      }
+      if (type !== 'file') throw new FormatError(`Unsupported form part: ${type}`);
+      const paths = [value].flat();
+      if (!paths.length || paths.includes('')) throw new FormatError(`${field} has no file`);
+      for (const written of paths) {
+        const path = fillVariables(written, variables);
+        if (!isInside(path)) throw new FormatError(`Not a file inside the project: ${path}`);
+        if (!readFile) throw new FormatError('Files are not supported here');
+        const file = await readFile(path);
+        form.append(field, contentType ? new Blob([file], { type: contentType }) : file, path.split('/').pop());
+      }
+    }
+    return form;
   }
+  if (!Object.prototype.hasOwnProperty.call(CONTENT_TYPES, body.type)) throw new FormatError(`Unsupported body: ${body.type}`);
   if (body.type === 'form-urlencoded') {
     const fields = active(body.data, 'The form body');
     return new URLSearchParams(fields.map(({ name, value }) => [fillVariables(name, variables), fillVariables(value, variables)])).toString();
@@ -188,8 +221,27 @@ function buildBody(body: ProjectRequest['http']['body'], variables: Variables): 
   return text;
 }
 
+function buildQuery(body: NonNullable<ProjectRequest['graphql']>['body'], variables: Variables): string {
+  if (Array.isArray(body)) throw new FormatError('Unsupported body: variants');
+  if (!body?.query) throw new FormatError('The request has no GraphQL query');
+  let values: unknown;
+  try {
+    values = JSON.parse(fillVariables(body.variables ?? '', variables).trim() || '{}');
+  } catch (error) {
+    if (error instanceof FormatError) throw error;
+    throw new FormatError('The GraphQL variables are not valid JSON after filling in variables');
+  }
+  return JSON.stringify({ query: fillVariables(body.query, variables), variables: values });
+}
+
+const fillAll = (value: unknown, variables: Variables): any =>
+  typeof value === 'string' ? fillVariables(value, variables)
+  : Array.isArray(value) ? value.map((item) => fillAll(item, variables))
+  : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([key, item]) => [key, fillAll(item, variables)]))
+  : value;
+
 /** Turns auth into one header or one query parameter */
-function buildAuth(auth: ProjectAuth | undefined, variables: Variables): { header?: [string, string]; query?: string } {
+async function buildAuth(auth: ProjectAuth | undefined, variables: Variables, getToken: SuiteOptions['getToken']): Promise<{ header?: [string, string]; query?: string }> {
   if (auth === undefined || auth === null || auth === 'inherit') return {};
   const fill = (text: string | undefined, field: string) => {
     if (typeof text !== 'string') throw new FormatError(`${auth.type} auth has no ${field}`);
@@ -209,24 +261,38 @@ function buildAuth(auth: ProjectAuth | undefined, variables: Variables): { heade
       if (auth.placement === 'query') return { query: `${encodeURIComponent(key)}=${encodeURIComponent(value)}` };
       throw new FormatError('apikey auth needs a placement: header or query');
     }
+    case 'oauth2': {
+      if (!getToken) throw new FormatError('Unsupported auth: oauth2');
+      // The schema calls `header` the name of a header, but Bruno writes the word before the token there
+      const { header = 'Bearer', query } = auth.tokenConfig?.placement ?? {};
+      const scheme = /^authorization$/i.test(header) ? 'Bearer' : header;
+      const token = await getToken(fillAll(auth, variables));
+      return query ? { query: `${encodeURIComponent(query)}=${encodeURIComponent(token)}` } : { header: ['authorization', `${scheme} ${token}`.trim()] };
+    }
     default:
       throw new FormatError(`Unsupported auth: ${(auth as { type: string }).type}`);
   }
 }
 
-function buildRequest(request: ProjectRequest, layers: ProjectDefaults[], variables: Variables): OutgoingRequest {
+async function buildRequest(
+  request: ProjectRequest, layers: ProjectDefaults[], variables: Variables, readFile?: ReadFile, getToken?: SuiteOptions['getToken']
+): Promise<OutgoingRequest> {
   const { method } = request.http;
   if (typeof method !== 'string' || !/^[a-z]+$/i.test(method)) throw new FormatError(`Invalid method: ${method}`);
 
   const nearestAuth = [...layers].reverse().find(({ auth }) => auth && auth !== 'inherit')?.auth;
-  const auth = buildAuth(request.http.auth === 'inherit' ? nearestAuth : request.http.auth, variables);
-  const body = buildBody(request.http.body, variables);
+  // Everything else is checked first, so a mistake doesn't start a sign-in
+  buildUrl(request.http, variables, '');
+  const body = request.graphql ? buildQuery(request.graphql.body, variables) : await buildBody(request.http.body, variables, readFile);
+  if (request.graphql && /^(get|head)$/i.test(method)) throw new FormatError(`GraphQL with the method ${method} is not supported`);
 
   const headers = new Map<string, string>();
-  if (body !== undefined) headers.set('content-type', CONTENT_TYPES[request.http.body!.type]);
+  if (typeof body === 'string') headers.set('content-type', CONTENT_TYPES[request.graphql ? 'json' : request.http.body!.type]);
   for (const { name, value } of layers.flatMap((layer) => active(layer.headers, 'headers'))) {
     headers.set(fillVariables(name, variables).toLowerCase(), fillVariables(value, variables));
   }
+  if (body instanceof FormData) headers.delete('content-type');
+  const auth = await buildAuth(request.http.auth === 'inherit' ? nearestAuth : request.http.auth, variables, getToken);
   if (auth.header) headers.set(...auth.header);
 
   return {
@@ -243,8 +309,8 @@ function validateRequest(request: ProjectRequest, layers: ProjectDefaults[]): vo
   if (layers.some(({ scripts }) => scripts?.length)) throw new FormatError('Scripts are not supported');
   active(request.runtime?.assertions, 'assertions').forEach(validateAssertion);
   for (const { type, phase, selector, variable } of active(request.runtime?.actions, 'actions')) {
-    if (type !== 'set-variable' || phase !== 'after-response' || selector?.method !== 'jsonq' || variable?.scope !== 'runtime') {
-      throw new FormatError('Only set-variable actions with phase after-response, method jsonq and scope runtime are supported');
+    if (type !== 'set-variable' || phase !== 'after-response' || selector?.method !== 'jsonq' || !['runtime', 'environment'].includes(variable?.scope)) {
+      throw new FormatError('Only set-variable actions with phase after-response, method jsonq and scope runtime or environment are supported');
     }
     parsePath(selector.expression);
     if (!/^[\w.-]+$/.test(variable.name)) throw new FormatError(`Invalid variable name: ${variable.name}`);
@@ -284,12 +350,16 @@ export function startRun(
   if (proxy && !proxy.inherit && !proxy.disabled) throw new FormatError('The collection uses a proxy, which is not supported');
   if (clientCertificates?.length) throw new FormatError('The collection uses client certificates, which are not supported');
 
-  const extracted: Variables = new Map();
+  const extracted: Variables = new Map(Object.entries(options.saved ?? {}).map(([name, value]) => [name, { value, literal: true }]));
 
   async function runStep(path: string, send: SendRequest): Promise<SuiteStepResult> {
-    const request = project.requests.get(path);
-    if (!request) throw new FormatError(project.problems.get(path) ?? `No request at ${path}`);
-    if (!request.http || (request.info?.type ?? 'http') !== 'http') throw new FormatError('Only http requests are supported');
+    const written = project.requests.get(path);
+    if (!written) throw new FormatError(project.problems.get(path) ?? `No request at ${path}`);
+    const { graphql, ...rest } = written;
+    const type = written.info?.type ?? 'http';
+    if (!(type === 'graphql' ? graphql : type === 'http' && rest.http)) throw new FormatError('Only http and graphql requests are supported');
+    // A GraphQL request is an http request with a query as its body
+    const request: ProjectRequest = type === 'graphql' ? { ...rest, graphql, http: { ...graphql!, method: graphql!.method ?? 'POST', body: undefined } } : rest;
     const layers = layersFor(project, path, request);
     validateRequest(request, layers);
 
@@ -301,7 +371,8 @@ export function startRun(
     closerLayers.forEach((layer) => addVariables(variables, layer.variables));
     extracted.forEach((variable, name) => variables.set(name, variable));
 
-    const outgoing = buildRequest(request, layers, variables);
+    const readFile = options.readFile && ((file: string) => options.readFile!(file, path));
+    const outgoing = await buildRequest(request, layers, variables, readFile, options.getToken);
     const start = performance.now();
     const raw = await send(outgoing);
     const response = parseResponse(raw, Math.round(performance.now() - start));

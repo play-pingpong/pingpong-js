@@ -1,16 +1,22 @@
 import { CookieJar, parseResponse, readProject, readValue, startRun } from '@pingpong-js/core';
 import type {
   AssertionResult, Collection, IncomingResponse, OutgoingRequest, Project, ProjectAssertion,
-  ProjectSuite, RequestRunResult, SavedRequest, SendRequest,
+  ProjectSuite, RequestRunResult, SavedRequest, SuiteOptions,
 } from '@pingpong-js/core';
 import { getStatusText } from '@pingpong-js/fetch';
 import type { Environment } from '../hooks/useEnvironments';
 import { SIZE, toProjectAssertion } from './assertions';
 import { readBody } from './bytes';
+import { readFile } from './files';
+import { getToken } from './oauth';
 import { DEFAULT_SETTINGS, allRequests, collectionToFiles, environmentToFile, secretsIn } from './project';
 
 /** `base64` has the bytes of a body that isn't valid text */
-export type RunResult = RequestRunResult & { base64?: string };
+export type RunResult = RequestRunResult & {
+  base64?: string;
+  /** Which of the `extractedVariables` belong in the environment in use */
+  forEnvironment?: string[];
+};
 /** A run on screen. The responses are left out when it is kept for the next time PingPong opens. */
 export interface Run {
   status: 'running' | 'paused' | 'done' | 'cancelled';
@@ -47,6 +53,13 @@ export interface RunSettings {
   /** Don't expect a 2xx from requests that don't check their status */
   anyStatus?: boolean;
   cookieJar?: CookieJar;
+  /** Values that requests before this saved */
+  saved?: SuiteOptions['saved'];
+  /** Whose chosen files to send, when that isn't the request itself */
+  filesOf?: string;
+  getToken?: SuiteOptions['getToken'];
+  /** Stops waiting for the response */
+  signal?: AbortSignal;
 }
 
 /** Status text of a request that has a mistake in it, or uses something unsupported */
@@ -63,8 +76,10 @@ export class CollectionRunner {
   private anyStatus: boolean;
   private cookieJar: CookieJar;
   private suite?: ProjectSuite;
+  private signal?: AbortSignal;
 
-  constructor(private collection: Collection, { environments, activeEnvironment, suite, anyStatus = suite !== undefined, cookieJar }: RunSettings = {}) {
+  constructor(private collection: Collection, { environments, activeEnvironment, suite, anyStatus = suite !== undefined, cookieJar, saved, filesOf, signal, ...settings }: RunSettings = {}) {
+    this.signal = signal;
     const inUse = collection.environment || activeEnvironment;
     const { files, paths, environment, secrets } = collectionToFiles(collection, environments, inUse, false);
     this.project = readProject(files);
@@ -77,8 +92,12 @@ export class CollectionRunner {
     const shared = environments?.find(({ name, project }) => name === inUse && project !== collection.id);
     this.suite = suite === undefined ? undefined : this.project.suites.get(suite);
     const suiteEnvironment = environment === undefined ? this.suite?.environment : undefined;
+    const idOf = (path: string) => [...paths].find(([, file]) => file === path)?.[0] ?? path;
     this.runStep = startRun(this.project, {
       send: (request) => this.send(request),
+      saved,
+      readFile: (file, request) => readFile(filesOf ?? idOf(request), file),
+      getToken: settings.getToken ?? ((auth) => getToken(auth)),
       environment: suiteEnvironment ?? environment,
       secrets: suiteEnvironment ? secretsOf(environments, collection.id, suiteEnvironment) : secrets,
       collectionSecrets: secretsIn((collection as any).variables ?? []),
@@ -120,6 +139,16 @@ export class CollectionRunner {
     };
     await Promise.all(Array.from({ length: concurrent }, work));
     return results;
+  }
+
+  /** What a request would send, without sending it */
+  async prepare(request: SavedRequest): Promise<{ outgoing?: OutgoingRequest; error?: string }> {
+    let outgoing: OutgoingRequest | undefined;
+    const step = await this.runStep(this.paths.get(request.id) ?? request.id, async (ready) => {
+      outgoing = ready;
+      throw new Error(NOT_SENT);
+    });
+    return outgoing ? { outgoing } : { error: step.outcome === 'error' ? step.error : '' };
   }
 
   async runRequest(request: SavedRequest): Promise<RunResult> {
@@ -179,12 +208,18 @@ export class CollectionRunner {
       passed: assertions.every(({ passed }) => passed),
       assertions,
       extractedVariables: Object.fromEntries(extracted.map(({ variable, selector }) => [variable.name, read(selector.expression)])),
+      forEnvironment: extracted.filter(({ variable }) => variable.scope === 'environment').map(({ variable }) => variable.name),
     };
   }
 
   private async send({ method, url, headers, body, timeout, followRedirects }: OutgoingRequest): Promise<Received> {
     const cookie = this.cookieJar.getCookieHeader(url);
-    const signal = timeout ? AbortSignal.timeout(timeout) : undefined;
+    const controller = new AbortController();
+    const stop = () => controller.abort();
+    let isLate = false;
+    const timer = timeout ? setTimeout(() => { isLate = true; stop(); }, timeout) : undefined;
+    this.signal?.addEventListener('abort', stop);
+    if (this.signal?.aborted) stop();
     let response: Response;
     let bytes: Uint8Array;
     try {
@@ -193,11 +228,14 @@ export class CollectionRunner {
         headers: { 'user-agent': DEFAULT_SETTINGS.userAgent, ...(cookie && { cookie }), ...headers },
         body,
         redirect: followRedirects ? 'follow' : 'manual',
-        signal,
+        signal: controller.signal,
       });
       bytes = new Uint8Array(await response.arrayBuffer());
     } catch (error) {
-      throw signal?.aborted ? new Error(`Request timeout: no response within ${timeout} ms`) : error;
+      throw isLate ? new Error(`Request timeout: no response within ${timeout} ms`) : error;
+    } finally {
+      clearTimeout(timer);
+      this.signal?.removeEventListener('abort', stop);
     }
     if (response.type === 'opaqueredirect') throw new Error('The server redirected. A browser can\'t show a redirect unless it follows it.');
 

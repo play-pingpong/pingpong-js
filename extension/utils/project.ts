@@ -1,5 +1,5 @@
 import { FormatError, readProject, updateFile } from '@pingpong-js/core';
-import type { Collection, ProjectAuth, ProjectField, ProjectFolder, ProjectRequest, ProjectVariable } from '@pingpong-js/core';
+import type { Collection, ProjectAction, ProjectAuth, ProjectField, ProjectFolder, ProjectPart, ProjectRequest, ProjectVariable } from '@pingpong-js/core';
 import type { Environment } from '../hooks/useEnvironments';
 import type { RequestData } from './draft';
 import { SIZE, bodyExpression, toProjectAssertion } from './assertions';
@@ -113,6 +113,12 @@ function toAuth(auth: any): ProjectAuth | undefined {
       return { type: 'bearer', token: auth.token ?? '' };
     case 'apikey':
       return { type: 'apikey', key: auth.key ?? '', value: auth.value ?? '', placement: auth.placement };
+    case 'oauth2': {
+      // Without what was typed for another type
+      const { username: _username, password: _password, token: _token, key: _key, value: _value, placement: _placement, ...rest } = auth;
+      // Written out, because Bruno doesn't send the token without it
+      return { ...rest, tokenConfig: rest.tokenConfig ?? { placement: { header: 'Bearer' } } };
+    }
     default:
       return undefined;
   }
@@ -161,8 +167,13 @@ export function environmentToFile({ variables, file }: Environment, name: string
 export const secretsIn = (variables: Variable[]): Record<string, string> =>
   Object.fromEntries(variables.filter(({ isSecret, enabled, value }) => isSecret && enabled !== false && value).map(({ key, value }) => [key, value]));
 
+/** A request as its own file has it */
+const readOne = ({ path, text }: { path: string; text: string }): ProjectRequest | undefined =>
+  readProject({ 'opencollection.yml': 'opencollection: "1.0.0"', [path]: text }).requests.get(path);
+
 /** What the extension shows for a request file */
-function readRequest(path: string, { info, http, runtime, settings }: ProjectRequest) {
+function readRequest(path: string, { info, http: plain, graphql, runtime, settings }: ProjectRequest) {
+  const http: ProjectRequest['http'] = graphql ? { ...graphql, method: graphql.method ?? 'POST', body: undefined } : plain;
   const headers = Object.fromEntries(enabled(http.headers).map(({ name, value }) => [name, value]));
   const body = http.body?.type === 'form-urlencoded'
     ? encodeForm(enabled(http.body.data).map(({ name, value }) => [name, value]))
@@ -178,8 +189,11 @@ function readRequest(path: string, { info, http, runtime, settings }: ProjectReq
     url: http.url,
     headers,
     body,
+    multipart: http.body?.type === 'multipart-form' ? http.body.data : undefined,
+    graphql: graphql && { query: graphql.body?.query ?? '', variables: graphql.body?.variables ?? '' },
     auth: (http.auth === 'inherit' ? { type: 'inherit' } : http.auth ?? { type: 'none' }) as RequestData['auth'],
     assertions: runtime?.assertions ?? [],
+    actions: runtime?.actions ?? [],
     // shortcut: a timeout or redirect setting inherited from a folder shows as the default here but still applies; show it once folder settings can be edited
     requestSettings: {
       ...DEFAULT_SETTINGS,
@@ -189,8 +203,49 @@ function readRequest(path: string, { info, http, runtime, settings }: ProjectReq
   };
 }
 
+/** Adds what requests didn't have yet when an older version saved them: values to save, and forms with files */
+export function withFileParts(request: any): any {
+  if (request.actions) return request;
+  const source = request.file?.text && readOne(request.file);
+  if (source) {
+    const { actions, multipart } = readRequest(request.file.path, source);
+    return { ...request, actions, ...(!request.body && { multipart }) };
+  }
+  const actions = (request.extracts ?? []).filter(({ type }: any) => type !== 'regex').map(({ name, path, type }: any): ProjectAction => ({
+    type: 'set-variable',
+    phase: 'after-response',
+    selector: { expression: type === 'header' ? `res.headers['${path.toLowerCase()}']` : bodyExpression(path), method: 'jsonq' },
+    variable: { name, scope: 'runtime' },
+  }));
+  return { ...request, actions };
+}
+
+/** The text of an item's file. A request that became GraphQL, or no longer is, has its details under another name. */
+function textFor(item: any): string | undefined {
+  const text: string | undefined = item.file?.text;
+  const [from, to] = item.graphql ? ['http', 'graphql'] as const : ['graphql', 'http'] as const;
+  if (!text || isFolder(item) || !new RegExp(`^${from}:`, 'm').test(text)) return text;
+  const { body: _body, ...details } = readOne(item.file)![from]!;
+  return updateFile(text, [[['info', 'type'], to], [[from], undefined], [[to], details]]);
+}
+
+/** Entries as they were in the file, with the fields that aren't shown, when one still has the same name and type */
+const partsFor = (parts: ProjectPart[], source: ProjectPart[] = []): ProjectPart[] => {
+  const left = [...source];
+  return parts.map((part) => {
+    const index = left.findIndex(({ name, type }) => name === part.name && type === part.type);
+    const { disabled: _disabled, contentType: _contentType, ...rest } = index < 0 ? {} as Partial<ProjectPart> : left.splice(index, 1)[0];
+    return { ...rest, ...part };
+  });
+};
+const eachFile = (parts: ProjectPart[] = []) =>
+  parts.flatMap(({ value, ...part }) => [value].flat().map((item) => [part.name, part.type, item, part.contentType, !!part.disabled]));
+
 /** Lists what has to change in a request's file. Without a source, that is everything in it. */
-function requestChanges(request: any, path: string, source: ProjectRequest | undefined, collection: any): Change[] {
+function requestChanges(saved: any, path: string, source: ProjectRequest | undefined, collection: any): Change[] {
+  const request = withFileParts(saved);
+  const at = request.graphql ? 'graphql' : 'http';
+  const details = source?.[at];
   const before = readRequest(path, source ?? ({ http: {} } as ProjectRequest));
   const settings = { ...DEFAULT_SETTINGS, ...request.requestSettings };
   const headers: Record<string, string> = Object.fromEntries(
@@ -212,46 +267,45 @@ function requestChanges(request: any, path: string, source: ProjectRequest | und
   const change = (changed: boolean, path: string[], value: unknown) => changed && changes.push([path, value]);
 
   change(!source || request.name !== before.name, ['info', 'name'], request.name);
-  change(!source, ['info', 'type'], 'http');
+  change(!source, ['info', 'type'], at);
   change((request.description || undefined) !== before.description, ['info', 'description'], request.description || undefined);
-  change(request.method !== before.method, ['http', 'method'], request.method);
-  change(url !== before.url, ['http', 'url'], url);
+  change(request.method !== before.method, [at, 'method'], request.method);
+  change(url !== before.url, [at, 'url'], url);
   if (url !== before.url || offChanged('disabledParams')) {
     const params = [
-      ...(source?.http.params?.filter(({ type }) => type === 'path') ?? []),
+      ...(details?.params?.filter(({ type }) => type === 'path') ?? []),
       ...off('disabledParams').map((entry) => ({ ...entry, type: 'query' as const, disabled: true })),
       ...queryPairs(url).map(([name, value]) => ({ name, value, type: 'query' as const })),
     ];
-    changes.push([['http', 'params'], params.length ? params : undefined]);
+    changes.push([[at, 'params'], params.length ? params : undefined]);
   }
 
-  const bodyChanged = body !== before.body || (!!body && contentTypeOf(headers) !== contentTypeOf(before.headers)) || offChanged('disabledForm');
+  const sameParts = (parts?: ProjectPart[]) => !!parts === !!before.multipart && same(eachFile(parts), eachFile(before.multipart));
+  // Left out with these methods, like a body
+  const multipart: ProjectPart[] | undefined = ['GET', 'HEAD'].includes(request.method) && !sameParts(request.multipart) ? undefined : request.multipart;
+  const partsChanged = !sameParts(multipart);
+  const bodyChanged = body !== before.body || (!!body && contentTypeOf(headers) !== contentTypeOf(before.headers)) || offChanged('disabledForm') || partsChanged || !same(request.graphql, before.graphql);
   if (bodyChanged || !same(headers, before.headers) || offChanged('disabledHeaders')) {
     // The extension shows a content type that the body type already implies, so it isn't written
-    const implied = source?.http.body && !enabled(source.http.headers).some(({ name }) => name.toLowerCase() === 'content-type');
+    const implied = details?.body && !enabled(details.headers).some(({ name }) => name.toLowerCase() === 'content-type');
     const impliedType = toBody(body, contentTypeOf(headers))?.type ?? '';
     const list: ProjectField[] = [
       ...Object.entries(headers)
         .filter(([name, value]) => !(implied && name.toLowerCase() === 'content-type' && value === CONTENT_TYPES[impliedType]))
-        .map(([name, value]) => ({ ...source?.http.headers?.find((header) => header.name === name && !header.disabled), name, value })),
-      ...off('disabledHeaders').map((entry) => ({ ...source?.http.headers?.find((header) => header.name === entry.name && header.disabled), ...entry, disabled: true })),
+        .map(([name, value]) => ({ ...details?.headers?.find((header) => header.name === name && !header.disabled), name, value })),
+      ...off('disabledHeaders').map((entry) => ({ ...details?.headers?.find((header) => header.name === entry.name && header.disabled), ...entry, disabled: true })),
     ];
-    change(!same(list, source?.http.headers ?? []), ['http', 'headers'], list.length ? list : undefined);
+    change(!same(list, details?.headers ?? []), [at, 'headers'], list.length ? list : undefined);
   }
-  const fileBody = toBody(body, contentTypeOf(headers)) ?? (off('disabledForm').length ? { type: 'form-urlencoded' as const, data: [] } : undefined);
+  const written = source?.http?.body;
+  const fileBody: ProjectRequest['http']['body'] = multipart
+    ? { type: 'multipart-form', data: partsFor(multipart, written?.type === 'multipart-form' ? written.data : []) }
+    : toBody(body, contentTypeOf(headers)) ?? (off('disabledForm').length ? { type: 'form-urlencoded' as const, data: [] } : undefined);
   if (fileBody?.type === 'form-urlencoded') fileBody.data.push(...off('disabledForm').map((entry) => ({ ...entry, disabled: true })));
-  change(bodyChanged, ['http', 'body'], fileBody);
-  change(!same(toAuth(request.auth), toAuth(before.auth)), ['http', 'auth'], toAuth(request.auth));
+  change(bodyChanged, [at, 'body'], request.graphql ? { query: request.graphql.query, ...(request.graphql.variables.trim() && { variables: request.graphql.variables }) } : fileBody);
+  change(!same(toAuth(request.auth), toAuth(before.auth)), [at, 'auth'], toAuth(request.auth));
   change(!same(assertions, before.assertions), ['runtime', 'assertions'], assertions.length ? assertions : undefined);
-  if (!source) {
-    const actions = (request.extracts ?? []).filter(({ type }: any) => type !== 'regex').map(({ name, path, type }: any) => ({
-      type: 'set-variable',
-      phase: 'after-response',
-      selector: { expression: type === 'header' ? `res.headers['${path.toLowerCase()}']` : bodyExpression(path), method: 'jsonq' },
-      variable: { name, scope: 'runtime' },
-    }));
-    change(actions.length > 0, ['runtime', 'actions'], actions);
-  }
+  change(!same(request.actions, before.actions), ['runtime', 'actions'], request.actions.length ? request.actions : undefined);
   change(settings.timeout !== before.requestSettings.timeout, ['settings', 'timeout'], settings.timeout);
   change(settings.followRedirects !== before.requestSettings.followRedirects, ['settings', 'followRedirects'], settings.followRedirects);
   return changes;
@@ -265,9 +319,8 @@ export function withoutTypedCredentials(collection: any): { collection: any; typ
   const typed: string[] = [];
   const copy = changeItems(collection, (item) => {
     if (isFolder(item)) return [item];
-    const { path, text } = item.file ?? {};
-    const source = text && readProject({ 'opencollection.yml': 'opencollection: "1.0.0"', [path]: text }).requests.get(path);
-    const inFile = source && readRequest(path, source);
+    const source = item.file?.text && readOne(item.file);
+    const inFile = source && readRequest(item.file.path, source);
     const blanked = withoutCredentials({ headers: item.headers ?? {}, auth: item.auth, disabledHeaders: item.disabledHeaders });
     if (inFile) {
       for (const [name, value] of Object.entries(item.headers ?? {})) if (inFile.headers[name] === value) blanked.headers[name] = value;
@@ -280,6 +333,24 @@ export function withoutTypedCredentials(collection: any): { collection: any; typ
     return [safe];
   });
   return { collection: copy, typed };
+}
+
+/** The folders of a request from the closest one out, and then its collection, with the auth that each of them sets */
+export function authSources(collection: any, requestId?: string): { name: string; auth?: ProjectAuth }[] {
+  const wayTo = (node: any): any[] | null => {
+    if (requestsIn(node).some(({ id }) => id === requestId)) return [node];
+    for (const folder of foldersIn(node)) {
+      const way = wayTo(folder);
+      if (way) return [...way, node];
+    }
+    return null;
+  };
+  return (wayTo(collection) ?? [collection]).map((node) => {
+    const files = { 'opencollection.yml': 'opencollection: "1.0.0"', ...(node.file?.text && { [node.file.path]: node.file.text }) };
+    const project = readProject(files);
+    const { auth } = (node === collection ? project.collection.request : project.folders.get(node.file?.path)?.request) ?? {};
+    return { name: node.name, ...(auth && auth !== 'inherit' && { auth }) };
+  });
 }
 
 const bySeq = (a: { seq?: number; path: string }, b: { seq?: number; path: string }): number =>
@@ -329,7 +400,7 @@ export function collectionToFiles(collection: any, environments: Environment[] =
   };
 
   const originals: Record<string, string> = { 'opencollection.yml': 'opencollection: "1.0.0"\n', ...collection.otherFiles };
-  const addOriginals = (items: any[]) => items.forEach(({ file }) => file?.text && (originals[file.path] = file.text));
+  const addOriginals = (items: any[]) => items.forEach((item) => item.file?.text && (originals[item.file.path] = textFor(item)!));
   const visit = (node: any) => {
     addOriginals([...requestsIn(node), ...foldersIn(node)]);
     foldersIn(node).forEach(visit);
@@ -370,11 +441,13 @@ export function collectionToFiles(collection: any, environments: Environment[] =
       const original = request.file && source.requests.get(request.file.path);
       const changes = requestChanges(request, path, original, collection);
       if (requestSeq[i] !== original?.info?.seq) changes.splice(original ? changes.length : 2, 0, [['info', 'seq'], requestSeq[i]]);
-      write(path, request.file?.text, changes);
+      write(path, textFor(request), changes);
       if ([...(collection.assertions ?? []), ...(request.assertions ?? [])].some((assertion) => toProjectAssertion(assertion).expression === SIZE)) {
         leftOut.push(`${request.name}: the check on response size`);
       }
       if (request.extracts?.some(({ type }: any) => type === 'regex')) leftOut.push(`${request.name}: a variable extracted with a regular expression`);
+      const sentFiles = eachFile(request.multipart).flatMap(([, type, name]) => (type === 'file' && name ? [name] : []));
+      if (sentFiles.length && !request.file) leftOut.push(`${request.name}: the content of ${sentFiles.join(', ')}. Put it in the project folder`);
     });
 
     const folders = foldersIn(node);
@@ -463,8 +536,11 @@ export function filesToCollection(files: Record<string, string>, newId: () => st
   const requests: { path: string; seq?: number; item: any }[] = [];
   for (const [path, data] of project.requests) {
     try {
-      if (!data.http || (data.info?.type ?? 'http') !== 'http') throw new FormatError('only http requests are supported');
-      if (typeof data.http.url !== 'string' || typeof data.http.method !== 'string') throw new FormatError('it has no url or method');
+      const type = data.info?.type ?? 'http';
+      const details = type === 'http' || type === 'graphql' ? data[type] : undefined;
+      if (!details) throw new FormatError('only http and graphql requests are supported');
+      if (typeof details.url !== 'string' || typeof (details.method ?? (data.graphql && 'POST')) !== 'string') throw new FormatError('it has no url or method');
+      if (Array.isArray(data.graphql?.body)) throw new FormatError('it has several versions of its query');
       const item = { id: newId(), ...readRequest(path, data), createdAt: now, updatedAt: now };
       requests.push({ path, seq: data.info?.seq, item: { ...item, file: take(path) } });
     } catch (error) {

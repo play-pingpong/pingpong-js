@@ -1,9 +1,10 @@
-import { toDraft, type Draft, type RequestData } from './draft';
+import type { ProjectPart } from '@pingpong-js/core';
+import { partRows, toDraft, type Draft, type RequestData } from './draft';
 
 const quote = (text: string): string => `'${text.replace(/'/g, "'\\''")}'`;
 
 /** The request as a command for a terminal. Variables stay as {{names}}. */
-export function toCurl({ method, url, headers, auth, body }: RequestData): string {
+export function toCurl({ method, url, headers, auth, body, multipart, graphql }: RequestData): string {
   const key = auth.type === 'apikey' && auth.key ? { name: auth.key, value: auth.value ?? '' } : null;
   const full = key && auth.placement === 'query' ? `${url}${url.includes('?') ? '&' : '?'}${encodeURIComponent(key.name)}=${encodeURIComponent(key.value)}` : url;
   const parts = [`curl ${method === 'GET' ? '' : method === 'HEAD' ? '-I ' : `-X ${method} `}${quote(full)}`];
@@ -11,6 +12,9 @@ export function toCurl({ method, url, headers, auth, body }: RequestData): strin
   if (key && auth.placement !== 'query') parts.push(`-H ${quote(`${key.name}: ${key.value}`)}`);
   if (auth.type === 'basic') parts.push(`-u ${quote(`${auth.username ?? ''}:${auth.password ?? ''}`)}`);
   if (auth.type === 'bearer') parts.push(`-H ${quote(`Authorization: Bearer ${auth.token ?? ''}`)}`);
+  if (auth.type === 'oauth2') parts.push(`-H ${quote('Authorization: Bearer {{access_token}}')}`);
+  for (const { name, type, value, enabled } of partRows(multipart)) if (enabled) parts.push(type === 'file' ? `-F ${quote(`${name}=@${value}`)}` : `--form-string ${quote(`${name}=${value}`)}`);
+  if (graphql) parts.push(`-H 'Content-Type: application/json'`, `--data-raw ${quote(`{"query":${JSON.stringify(graphql.query)},"variables":${graphql.variables.trim() || '{}'}}`)}`);
   if (body && !['GET', 'HEAD'].includes(method)) parts.push(`--data-raw ${quote(body)}`);
   return parts.join(' \\\n  ');
 }
@@ -37,10 +41,10 @@ function words(text: string): string[] {
 }
 
 const SHORT: Record<string, string> = { X: 'request', H: 'header', d: 'data', u: 'user', A: 'user-agent', b: 'cookie', e: 'referer', I: 'head', G: 'get', o: 'output', m: 'max-time', x: 'proxy', w: 'write-out', c: 'cookie-jar', F: 'form' };
-const WITH_VALUE = new Set(['request', 'header', 'data', 'data-raw', 'data-binary', 'data-ascii', 'data-urlencode', 'json', 'user', 'user-agent', 'cookie', 'referer', 'url', 'output', 'max-time', 'connect-timeout', 'proxy', 'write-out', 'cookie-jar', 'form', 'cacert', 'cert', 'key', 'retry']);
+const WITH_VALUE = new Set(['request', 'header', 'data', 'data-raw', 'data-binary', 'data-ascii', 'data-urlencode', 'json', 'user', 'user-agent', 'cookie', 'referer', 'url', 'output', 'max-time', 'connect-timeout', 'proxy', 'write-out', 'cookie-jar', 'form', 'form-string', 'cacert', 'cert', 'key', 'retry']);
 
 /** What a curl command sends, or null when the text isn't one */
-export function fromCurl(text: string): Pick<Draft, 'method' | 'url' | 'params' | 'headers' | 'auth' | 'bodyType' | 'body' | 'form'> | null {
+export function fromCurl(text: string): Pick<Draft, 'method' | 'url' | 'params' | 'headers' | 'auth' | 'bodyType' | 'body' | 'form' | 'parts'> | null {
   const [command, ...args] = words(text.trim());
   if (command !== 'curl') return null;
 
@@ -50,6 +54,7 @@ export function fromCurl(text: string): Pick<Draft, 'method' | 'url' | 'params' 
   let asQuery = false;
   const headers: Record<string, string> = {};
   const data: string[] = [];
+  const multipart: ProjectPart[] = [];
   const addHeader = (name: string, value: string) => {
     if (!Object.keys(headers).some((existing) => existing.toLowerCase() === name.toLowerCase())) headers[name] = value;
   };
@@ -83,7 +88,12 @@ export function fromCurl(text: string): Pick<Draft, 'method' | 'url' | 'params' 
       } else if (name === 'user-agent') headers['User-Agent'] = value;
       else if (name === 'cookie') headers.Cookie = value;
       else if (name === 'referer') headers.Referer = value;
-      else if (name === 'json') {
+      else if (name === 'form' || name === 'form-string') {
+        const [, key, text] = /^([^=]*)=([^]*)$/.exec(value) ?? ['', value, ''];
+        // After the value can be settings, such as ;type=image/png
+        const [, file, type] = (name === 'form' && /^[@<]"?([^";]+)"?(?:;.*?\btype=([^;]+))?/.exec(text)) || [];
+        multipart.push(file ? { name: key, type: 'file', value: [file.split('/').pop()!], ...(type && { contentType: type }) } : { name: key, type: 'text', value: text });
+      } else if (name === 'json') {
         data.push(value);
         addHeader('Content-Type', 'application/json');
         addHeader('Accept', 'application/json');
@@ -100,6 +110,6 @@ export function fromCurl(text: string): Pick<Draft, 'method' | 'url' | 'params' 
   if (asQuery && body) url += `${url.includes('?') ? '&' : '?'}${body}`;
   const hasBody = data.length > 0 && !asQuery;
   if (hasBody) addHeader('Content-Type', 'application/x-www-form-urlencoded');
-  const { settings: _settings, assertions: _assertions, ...draft } = toDraft({ method: method || (hasBody ? 'POST' : 'GET'), url, headers, auth, body: hasBody ? body : '' });
+  const { settings: _settings, assertions: _assertions, actions: _actions, graphql: _graphql, ...draft } = toDraft({ method: method || (hasBody || multipart.length ? 'POST' : 'GET'), url, headers, auth, body: hasBody ? body : '', ...(multipart.length && { multipart }) });
   return draft;
 }

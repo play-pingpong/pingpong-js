@@ -67,6 +67,13 @@ export function download(name: string, content: BlobPart, type: string): void {
 
 export const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
+/** Asks for one or more files of any type. Nothing happens when none is chosen. */
+export function pickFiles(use: (files: File[]) => void, multiple = false): void {
+  const input = Object.assign(document.createElement('input'), { type: 'file', multiple });
+  input.onchange = () => input.files?.length && use([...input.files]);
+  input.click();
+}
+
 /** Asks for a file. Nothing happens when none is chosen. */
 export function pickFile(accept: string, use: (file: File) => Promise<void>): void {
   const input = Object.assign(document.createElement('input'), { type: 'file', accept });

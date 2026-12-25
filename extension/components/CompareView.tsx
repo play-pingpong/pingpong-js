@@ -13,7 +13,7 @@ import { languageOf } from './ResponseView';
 import { Button } from './ui/button';
 import { Switch } from './ui/switch';
 
-const linesOf = ({ response }: HistoryItem): string[] =>
+export const linesOf = ({ response }: HistoryItem): string[] =>
   response.isBodyLeftOut ? [`Too large for the history, ${formatSize(response.size)}`]
   : response.base64 && !response.body ? [`Not text, ${formatSize(response.size)}`]
   : (languageOf(response) === 'json' ? formatJson(response.body) : response.body).split('\n');

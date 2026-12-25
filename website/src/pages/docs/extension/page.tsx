@@ -219,11 +219,13 @@ X-API-Key: your-api-key`}</code>
           <div id="authentication" className="scroll-mt-20">
             <h3 className="text-2xl font-semibold text-white mb-3">Authentication</h3>
             <p className="text-gray-300 mb-4">
-              PingPong supports two authentication methods:
+              PingPong supports these authentication methods:
             </p>
             <ul className="list-disc list-inside space-y-2 text-gray-300 mb-4">
               <li><strong className="text-white">Basic Auth</strong> - Username and password</li>
               <li><strong className="text-white">Bearer Token</strong> - Token-based authentication</li>
+              <li><strong className="text-white">API Key</strong> - In a header or in the address</li>
+              <li><strong className="text-white">OAuth 2.0</strong> - Sign in with your browser, or with the client's own secret</li>
             </ul>
             <p className="text-gray-300 text-sm">
               Authentication headers are automatically added to your requests.
@@ -353,7 +355,8 @@ Body: {
         <h2 className="text-3xl font-bold text-white mb-4">Assertions</h2>
         
         <p className="text-gray-300 mb-6">
-          Assertions let you validate responses automatically. Use them to ensure your APIs 
+          In the extension, assertions are called checks. You find them under After response. They
+          let you validate responses automatically. Use them to ensure your APIs
           return the expected data and meet performance requirements.
         </p>
 

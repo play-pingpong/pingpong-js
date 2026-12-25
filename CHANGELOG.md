@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **New Design**: Every screen is rebuilt, with a light and a dark theme that follow your system
 - **Side Panel**: The toolbar button opens PingPong next to the page you are on instead of in a new tab. "Open in workspace" continues in a full tab
 - Settings, environments, collection settings and runs open in tabs, so open requests stay as they are
+- Assertions are called checks. The settings of a request are in its menu
 - The question about a passphrase waits in History instead of appearing on the first start
 - While an encrypted history is locked, new requests aren't added to it. They used to be saved unencrypted
 - Backups and exports no longer contain credentials, also those typed in a request. A message names the requests they were left out of
@@ -62,12 +63,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Browser extension now correctly uses browser-specific HTTP client entry point
 
 ### Removed
-- `form-data` and binary bodies, which never worked
+- Binary bodies, which never worked
 - Settings for the HTTP version, which browsers don't let extensions choose, and for the headers view, debug mode, and hiding time and size
 - The help panel. Settings lists the keyboard shortcuts
 - The copy of the last 15 requests that was kept in the browser account and never used
 
 ### Added
+- **After Response**: Checks and saved values are together in one tab. Click a value in a response to save it as a variable or to check it, and keep it for this session or in the environment
+- **Missing Values**: When a variable has no value, fill it in on the spot, or first send the request that saves it
+- **Forms with Files**, which drop in from your computer, and **GraphQL** requests with their own editor and variables
+- **OAuth 2.0**: Sign in with your browser and PKCE, or with the client's own secret. Tokens are renewed and never exported. The extension asks for the `identity` permission for this
+- Cancel a request that is on its way
+- Preview images, and see what changed since the last response to the same request
+- The line of a JSON body that a server complains about is marked, with its message
+- See the address with its variables filled in, and where inherited auth comes from
 - **Workspaces**: Keep the collections, environments and history of different products apart
 - **Compare Responses**: See what changed between two responses in the history
 - Replay or edit any request from the history
