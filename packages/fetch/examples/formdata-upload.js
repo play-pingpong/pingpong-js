@@ -45,7 +45,7 @@ async function main() {
     const response = await client.post('https://httpbin.org/post', form);
     
     console.log(`Status: ${response.status}`);
-    console.log(`Headers: ${JSON.stringify(response.getHeaders())}`);
+    console.log(`Headers: ${JSON.stringify(response.headers)}`);
     
     // Note: The response shows that FormData was properly sent with multipart headers
     console.log('✅ FormData uploaded successfully\n');

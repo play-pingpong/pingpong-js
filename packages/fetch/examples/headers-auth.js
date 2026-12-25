@@ -26,7 +26,7 @@ async function main() {
 
   console.log(`Status: ${response.status}`);
   console.log('Headers received:');
-  console.log(response.getHeaders());
+  console.log(response.headers);
 
   console.log('\nUser data:');
   const user = response.json();

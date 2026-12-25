@@ -47,7 +47,7 @@ async function main() {
   console.log('📝 HEAD request...');
   response = await pingpong.head(baseUrl);
   console.log(`HEAD: ${response.status}`);
-  console.log(`Headers: ${JSON.stringify(response.getHeaders())}`);
+  console.log(`Headers: ${JSON.stringify(response.headers)}`);
 
   console.log('\n✅ Done!');
 }
