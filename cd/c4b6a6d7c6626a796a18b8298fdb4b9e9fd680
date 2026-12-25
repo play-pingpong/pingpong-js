@@ -1,0 +1,45 @@
+.github/workflows/test-pipeline.yml
+  s_4ec2a7dc5bbdb0::t_6dfe3e0a513ffb 113,141-143
+packages/cli/CHANGELOG.md
+  s_4ec2a7dc5bbdb0::t_af7c34e888b6bf 8-20
+packages/cli/README.md
+  s_4ec2a7dc5bbdb0::t_4c1e737513429e 28-29,91,95,111-114,117-119,121-122,125-127,148-149,174,177-185,188-189,236-239,242-245,248,259-260
+packages/cli/examples/collection-create.sh
+  s_4ec2a7dc5bbdb0::t_ead7fbd496eac0 4,12,16-17,19-20,23-24,26-27,31-35,38
+packages/cli/examples/collection-export.sh
+  s_4ec2a7dc5bbdb0::t_c2d26f952f62f3 36
+packages/cli/examples/collection-run.sh
+  s_4ec2a7dc5bbdb0::t_68f9e750f90a99 11,13,18,22,25-28,32
+packages/cli/examples/load-test-collection.sh
+  s_4ec2a7dc5bbdb0::t_1afad4b962d952 19-21,32,35
+packages/cli/examples/request-chaining.sh
+  s_4ec2a7dc5bbdb0::t_2a1fe9ef16e3fa 10-12,15-17,19-21
+packages/cli/package.json
+  s_4ec2a7dc5bbdb0::t_a252807f500f3b 35,41
+packages/cli/src/formatter.ts
+  s_4ec2a7dc5bbdb0::t_dcf49ab7fe8a01 150-151
+packages/cli/src/index.ts
+  s_4ec2a7dc5bbdb0::t_973ea40408d748 7,9,17,31-78,100,169,178-181,282,287-290,323,387,396,446-454,555,716-726,728-732,752,774-779,825,864,880,892,1082,1094,1205
+packages/cli/src/loadTestReporter.ts
+  s_4ec2a7dc5bbdb0::t_1384ee99f606b0 1,220
+packages/cli/src/storage.ts
+  s_4ec2a7dc5bbdb0::t_d1c951268356da 1,73,77
+packages/cli/test/cli.test.mjs
+  s_4ec2a7dc5bbdb0::t_27816525bc0b67 1-115
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cdc4b6a6d7c6626a796a18b8298fdb4b9e9fd680",
+  "prompts": {},
+  "sessions": {
+    "s_4ec2a7dc5bbdb0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c1a961f8-1c1d-450a-b73f-442f43864e0d",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Devendra Pratap <dps.manit@gmail.com>"
+    }
+  }
+}
