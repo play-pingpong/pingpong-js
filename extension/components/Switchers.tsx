@@ -1,12 +1,14 @@
 import React from 'react';
-import { Check, ChevronDown, Download, Layers, Pencil, Plus, SlidersHorizontal, Trash2, Upload } from 'lucide-react';
+import { Check, ChevronDown, Download, Layers, Pencil, Plus, Trash2, Upload } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { cn } from 'cn';
 import { useApp } from '../contexts/AppContext';
+import type { Environment } from '../hooks/useEnvironments';
 import { slug } from '../utils/project';
 import { unzipProject, zipProject } from '../utils/projectZip';
+import { keysOf } from '../utils/shortcuts';
 import { workspaceToFiles } from '../utils/workspace';
-import { download, messageOf, pickFile } from './bits';
+import { Keys, download, messageOf, pickFile } from './bits';
 import { askText, confirm } from './Dialogs';
 import { Button } from './ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from './ui/dropdown-menu';
@@ -17,7 +19,9 @@ const tellLeftOut = (title: string, items: string[]) => {
   if (items.length) toast(`${title}\n${items.join('\n')}`, { duration: 10000 });
 };
 
-const Current = ({ isCurrent }: { isCurrent: boolean }) => <Check className={cn(!isCurrent && 'invisible')} aria-hidden={!isCurrent} />;
+const Current = () => <Check role="img" aria-label="In use" className="ml-auto text-brand" />;
+/** The first address in an environment, which tells it apart better than its name */
+const addressOf = ({ variables }: Environment): string | undefined => variables.find(({ value, enabled, isSecret }) => enabled !== false && !isSecret && /^https?:\/\//i.test(value))?.value;
 
 export function WorkspaceSwitcher({ withIcon }: { withIcon?: boolean }) {
   const { workspaces, workspace, collections, environments, switchWorkspace, createWorkspace, renameWorkspace, deleteWorkspace, importWorkspace } = useApp();
@@ -69,11 +73,11 @@ export function WorkspaceSwitcher({ withIcon }: { withIcon?: boolean }) {
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-60">
         {workspaces.map(({ id, name }) => (
-          <DropdownMenuItem key={id} onClick={() => switchWorkspace(id)}><Current isCurrent={id === workspace.id} /> <span className="truncate">{name}</span></DropdownMenuItem>
+          <DropdownMenuItem key={id} onClick={() => switchWorkspace(id)}><span className="truncate">{name}</span>{id === workspace.id && <Current />}</DropdownMenuItem>
         ))}
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={create}><Plus /> New workspace</DropdownMenuItem>
-        <DropdownMenuItem onClick={importZip}><Upload /> Import workspace</DropdownMenuItem>
+        <DropdownMenuItem onClick={importZip}><Upload /> Import a workspace</DropdownMenuItem>
         <DropdownMenuItem onClick={exportZip}><Download /> Export {workspace.name}</DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onClick={rename}><Pencil /> Rename {workspace.name}</DropdownMenuItem>
@@ -93,12 +97,20 @@ export function EnvironmentSwitcher({ onManage }: { onManage: () => void }) {
         <span className="truncate">{activeEnvironment}</span>
         <ChevronDown />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
-        {environments.map(({ name }) => (
-          <DropdownMenuItem key={name} onClick={() => setActiveEnvironment(name)}><Current isCurrent={name === activeEnvironment} /> <span className="truncate">{name}</span></DropdownMenuItem>
-        ))}
+      <DropdownMenuContent align="end" className="w-72">
+        {environments.map((environment) => {
+          const { name } = environment;
+          const address = addressOf(environment);
+          return (
+            <DropdownMenuItem key={name} className="gap-3 px-2 py-1.5" onClick={() => setActiveEnvironment(name)}>
+              <span className={cn('size-2 shrink-0 rounded-full', name === activeEnvironment ? 'bg-success' : 'border border-muted-foreground')} />
+              <span className="min-w-0"><span className={cn('block truncate', name === activeEnvironment && 'font-medium')}>{name}</span>{address && <span className="block truncate font-mono text-xs text-muted-foreground">{address}</span>}</span>
+              {name === activeEnvironment && <Current />}
+            </DropdownMenuItem>
+          );
+        })}
         <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={onManage}><SlidersHorizontal /> Edit environments</DropdownMenuItem>
+        <DropdownMenuItem onClick={onManage}><Layers /> Edit environments <span className="ml-auto"><Keys>{keysOf('environments')}</Keys></span></DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

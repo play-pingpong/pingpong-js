@@ -75,11 +75,11 @@ export default function RunSetup(props: RunSetupProps) {
 const Row = ({ label, note, children }: { label: string; note?: React.ReactNode; children: React.ReactNode }) => (
   <div className="grid min-w-0 content-start gap-1.5"><span className="font-medium">{label}</span>{children}{note && <span className="text-xs text-muted-foreground">{note}</span>}</div>
 );
-const Amount = ({ label, value, unit, min, max, isOff, onChange }: { label: string; value: number; unit?: string; min: number; max: number; isOff?: boolean; onChange: (value: number) => void }) => (
+export const Amount = ({ label, value, unit, min, max, isOff, onChange }: { label: string; value: number; unit?: string; min: number; max: number; isOff?: boolean; onChange: (value: number) => void }) => (
   <span className="relative block">
     <Input
       type="number" aria-label={label} min={min} max={max} disabled={isOff} key={value} defaultValue={value} className={cn('[appearance:textfield]', unit && 'pr-14')}
-      onBlur={(event) => onChange(Math.min(max, Math.max(min, Math.round(event.target.valueAsNumber) || min)))} onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
+      onBlur={(event) => { if (event.target.valueAsNumber !== value) onChange(Math.min(max, Math.max(min, Math.round(event.target.valueAsNumber) || min))); }} onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
     />
     {unit && <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-muted-foreground">{unit}</span>}
   </span>

@@ -3,13 +3,13 @@ export const SHORTCUTS = [
   { id: 'send', label: 'Send the request', key: 'Enter', shift: false },
   { id: 'save', label: 'Save the request', key: 's', shift: false },
   { id: 'address', label: 'Go to the address', key: 'k', shift: false },
-  { id: 'palette', label: 'Search requests and commands', key: 'p', shift: true },
+  { id: 'palette', label: 'Search everything', key: 'p', shift: true },
   { id: 'environments', label: 'Open environments', key: 'e', shift: false },
   { id: 'settings', label: 'Open settings', key: 's', shift: true },
 ] as const;
 export type ShortcutId = (typeof SHORTCUTS)[number]['id'];
 
-const isMac = /Mac/i.test(globalThis.navigator?.platform ?? '');
+export const isMac = /Mac/i.test(globalThis.navigator?.platform ?? '');
 
 export function keysOf(id: ShortcutId): string {
   const { key, shift } = SHORTCUTS.find((shortcut) => shortcut.id === id)!;

@@ -1,7 +1,7 @@
 import { readWorkspace, updateFile } from '@pingpong-js/core';
 import type { Collection } from '@pingpong-js/core';
 import type { Environment } from '../hooks/useEnvironments';
-import { DEFAULT_SITEMAP_COLLECTION } from './defaultCollections';
+import { OLD_EXAMPLE } from './example';
 import { allRequests, changeItems, collectionToFiles, environmentToFile, filesToCollection, isFolder, readVariables, slug, VALID_NAME, withoutTypedCredentials } from './project';
 
 // Converts workspaces to files and back, in the layout described in /format/README.md
@@ -25,7 +25,7 @@ export const belongsTo = (id: string) => (item: { workspace?: string }): boolean
 export function withWorkingExample(collection: Collection): Collection {
   const text = JSON.stringify(collection);
   const gone = 'https://api.mockly.codes';
-  return collection.id === DEFAULT_SITEMAP_COLLECTION.id && text.includes(gone) ? JSON.parse(text.split(gone).join('https://api.lemock.dev')) : collection;
+  return collection.id === OLD_EXAMPLE && text.includes(gone) ? JSON.parse(text.split(gone).join('https://api.lemock.dev')) : collection;
 }
 
 /** Picks a name that isn't taken yet */

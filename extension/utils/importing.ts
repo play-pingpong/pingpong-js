@@ -23,7 +23,7 @@ export interface Incoming {
 export async function readIncoming(file: File, environments: Environment[]): Promise<Incoming> {
   if (/\.zip$/i.test(file.name)) {
     const files = unzipProject(new Uint8Array(await file.arrayBuffer()));
-    if (files['workspace.yml']) throw new Error('it has a whole workspace. Use Import workspace in the workspace menu.');
+    if (files['workspace.yml']) throw new Error('it has a whole workspace. Use Import a workspace in the workspace menu.');
     return { kind: 'PingPong or OpenCollection project', leftOut: [], ...filesToCollection(files, uuidv4) };
   }
   const text = await file.text();

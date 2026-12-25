@@ -7,6 +7,8 @@ export const DEFAULT_APP_SETTINGS = {
   defaultTimeout: REQUEST_DEFAULTS.timeout,
   defaultUserAgent: REQUEST_DEFAULTS.userAgent,
   defaultFollowRedirects: REQUEST_DEFAULTS.followRedirects,
+  /** In pixels */
+  editorTextSize: 13,
 };
 export type AppSettings = typeof DEFAULT_APP_SETTINGS;
 

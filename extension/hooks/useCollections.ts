@@ -2,7 +2,6 @@ import { useEffect, useMemo } from 'react';
 import type { Collection } from '@pingpong-js/core';
 import { useStored } from './useStored';
 import platformAPI from '../utils/platformAPI';
-import { DEFAULT_SITEMAP_COLLECTION } from '../utils/defaultCollections';
 import { FIRST_WORKSPACE, belongsTo, withBracedVariables, withOlderSettings, withWorkingExample } from '../utils/workspace';
 
 const NONE: Collection[] = [];
@@ -10,15 +9,6 @@ const NONE: Collection[] = [];
 /** The collections of a workspace */
 export function useCollections(workspace: string) {
   const stored = useStored<Collection[]>('collections', NONE);
-
-  // The first run starts with an example
-  useEffect(() => {
-    platformAPI.storage.get('defaultCollectionLoaded').then(async ({ defaultCollectionLoaded }) => {
-      if (defaultCollectionLoaded) return;
-      await platformAPI.storage.set({ defaultCollectionLoaded: true });
-      await stored.update((all) => (all.some(({ id }) => id === DEFAULT_SITEMAP_COLLECTION.id) ? all : [DEFAULT_SITEMAP_COLLECTION, ...all]));
-    });
-  }, []);
 
   useEffect(() => {
     if (stored.isLoading || stored.value.every((collection) => withWorkingExample(collection) === collection)) return;

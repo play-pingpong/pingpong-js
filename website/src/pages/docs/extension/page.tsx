@@ -321,7 +321,7 @@ Request 2: GET /users/me
           <div id="creating-environments" className="scroll-mt-20">
             <h3 className="text-2xl font-semibold text-white mb-3">Creating Environments</h3>
             <p className="text-gray-300 mb-4">
-              Open Environments (Cmd/Ctrl + Shift + E) and create environments like:
+              Open Environments (Cmd/Ctrl + E) and create environments like:
             </p>
             <ul className="list-disc list-inside space-y-2 text-gray-300 mb-4">
               <li><strong className="text-white">dev</strong> - Development environment</li>
@@ -467,15 +467,15 @@ $.user.email          // User email`}</code>
               <ul className="space-y-2 text-gray-300 text-sm">
                 <li><kbd className="bg-gray-900 px-2 py-1 rounded">Cmd/Ctrl + K</kbd> - Focus URL</li>
                 <li><kbd className="bg-gray-900 px-2 py-1 rounded">Cmd/Ctrl + Enter</kbd> - Send request</li>
+                <li><kbd className="bg-gray-900 px-2 py-1 rounded">Cmd/Ctrl + S</kbd> - Save request</li>
               </ul>
             </div>
             <div>
-              <h3 className="text-lg font-semibold text-white mb-3">Panels</h3>
+              <h3 className="text-lg font-semibold text-white mb-3">Everywhere</h3>
               <ul className="space-y-2 text-gray-300 text-sm">
-                <li><kbd className="bg-gray-900 px-2 py-1 rounded">Cmd/Ctrl + Shift + S</kbd> - Toggle Settings</li>
-                <li><kbd className="bg-gray-900 px-2 py-1 rounded">Cmd/Ctrl + Shift + E</kbd> - Toggle Environment</li>
-                <li><kbd className="bg-gray-900 px-2 py-1 rounded">Cmd/Ctrl + Shift + H</kbd> - Toggle Help</li>
-                <li><kbd className="bg-gray-900 px-2 py-1 rounded">Esc</kbd> - Close panels</li>
+                <li><kbd className="bg-gray-900 px-2 py-1 rounded">Cmd/Ctrl + Shift + P</kbd> - Search requests, history, variables and commands</li>
+                <li><kbd className="bg-gray-900 px-2 py-1 rounded">Cmd/Ctrl + E</kbd> - Open environments</li>
+                <li><kbd className="bg-gray-900 px-2 py-1 rounded">Cmd/Ctrl + Shift + S</kbd> - Open settings</li>
               </ul>
             </div>
           </div>
@@ -490,33 +490,33 @@ $.user.email          // User email`}</code>
           <div>
             <h3 className="text-xl font-semibold text-white mb-3">Request Settings</h3>
             <ul className="list-disc list-inside space-y-2 text-gray-300 mb-4">
-              <li><strong className="text-white">Default Timeout</strong> - Set default request timeout</li>
+              <li><strong className="text-white">Stop waiting after</strong> - How long a new request waits for its response</li>
               <li><strong className="text-white">User-Agent</strong> - Custom User-Agent header. Chrome always sends its own</li>
               <li><strong className="text-white">Follow Redirects</strong> - Automatically follow redirects</li>
-              <li><strong className="text-white">HTTP Version</strong> - Choose HTTP/1.1 or HTTP/2</li>
             </ul>
           </div>
 
           <div>
             <h3 className="text-xl font-semibold text-white mb-3">History</h3>
             <ul className="list-disc list-inside space-y-2 text-gray-300 mb-4">
-              <li><strong className="text-white">Auto-save</strong> - Automatically save requests to history</li>
-              <li><strong className="text-white">Max Items</strong> - Limit history size</li>
+              <li><strong className="text-white">Save requests to the history</strong> - On, unless you turn it off</li>
+              <li><strong className="text-white">Keep</strong> - How many requests stay in the history of each workspace</li>
+              <li><strong className="text-white">Passphrase</strong> - Encrypts the history and open tabs on your device</li>
             </ul>
           </div>
 
           <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Theme</h3>
+            <h3 className="text-xl font-semibold text-white mb-3">Appearance</h3>
             <p className="text-gray-300 mb-4">
-              Switch between light and dark themes, or use system preference.
+              Switch between light and dark themes, or use system preference. Choose the text size of the editors.
             </p>
           </div>
 
           <div>
-            <h3 className="text-xl font-semibold text-white mb-3">Security</h3>
+            <h3 className="text-xl font-semibold text-white mb-3">Your Data</h3>
             <ul className="list-disc list-inside space-y-2 text-gray-300 mb-4">
-              <li><strong className="text-white">Passphrase Protection</strong> - Encrypt sensitive data</li>
-              <li><strong className="text-white">Data Export/Import</strong> - Backup your data</li>
+              <li><strong className="text-white">Storage</strong> - How full the browser&apos;s storage is, and what takes it</li>
+              <li><strong className="text-white">Backup</strong> - Save everything to a file without credentials, and restore it</li>
             </ul>
           </div>
         </div>

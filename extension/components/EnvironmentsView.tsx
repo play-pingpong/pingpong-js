@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Check, Copy, Download, Ellipsis, Lock, LockOpen, Pencil, Plus, Power, Trash2, TriangleAlert, Upload } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { cn } from 'cn';
@@ -25,10 +25,11 @@ const indexIn = (variables: Variables = [], key: string): number => {
 };
 
 /** Every environment of the workspace next to each other. In the side panel there is room for one. */
-export default function EnvironmentsView({ isNarrow }: { isNarrow: boolean }) {
+export default function EnvironmentsView({ show, isNarrow }: { show?: { search: string }; isNarrow: boolean }) {
   const { environments, activeEnvironment, collections, workspace, updateEnvironment } = useApp();
   const manage = useManage();
   const [search, setSearch] = useState('');
+  useEffect(() => { if (show) setSearch(show.search); }, [show]);
   const [isShown, setIsShown] = useState(false);
   const [selected, setSelected] = useState(activeEnvironment);
 

@@ -27,7 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Postman Import** keeps authorization, also of folders and the collection, url-encoded forms, GraphQL bodies, variables, and headers and parameters that are switched off. It lists what isn't supported
 - **Postman Export** has authorization, variables, and headers that are switched off. Secret values are left out
 - Needs Chrome 114 or Firefox 128
-- The example collection uses [LeMock](https://www.lemock.dev), because `mockly.codes` is offline. Saved copies are updated
+- PingPong starts empty. The 100 example requests that used to be added are now a small example you can open: five requests with checks and a test suite, at [LeMock](https://www.lemock.dev). An example you already have stays, with its addresses updated because `mockly.codes` is offline
+- **Settings** are in one list with a menu. "Export data" and "Import data" are now "Back up everything" and "Restore a backup"
 - **Shared Project Format**: Requests, assertions and collection runs now use the same engine and rules as the [PingPong project format](format/README.md)
   - A mistake in a request, such as an unknown variable, is reported before anything is sent
   - Requests without an `Accept` or `Content-Type` header get the format's defaults
@@ -87,6 +88,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Environments Side by Side**: Compare and edit the values of all environments in one table, which marks what isn't set
 - **Import**: See what is in a file before it comes in, and update a collection from a newer file without losing ids, secret values or credentials you typed
 - **Export**: Choose the format and the environments, and see what stays on your device. Tokens and passwords you typed can become secret variables with one click
+- **First Start**: Send a request right away, bring your collections, or look at an example
+- **Search Everything**: Find requests, history, variables and commands with `Cmd/Ctrl+Shift+P`, and send a request from there. Type `>` for commands only
+- **Closing a Tab** shows what would be lost, next to what is saved, and can save it. Credentials are hidden
+- **Storage Meter**: See how full the browser's storage is, and what takes it
+- Choose the text size of the editors
+- The environment menu shows the address of each environment
 - **Workspaces**: Keep the collections, environments and history of different products apart
 - **Past Requests**: Open any request from the history to see the address, headers and body as they were sent, its response, how often and how fast it was sent, and what changed in the saved request since. Secret values and credentials are hidden
 - **Compare Responses**: See in words and line by line what changed between two responses, in their bodies and headers. Choose any earlier response for each side

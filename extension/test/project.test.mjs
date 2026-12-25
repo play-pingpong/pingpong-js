@@ -10,7 +10,7 @@ import { createServer } from 'vite';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const sample = fileURLToPath(new URL('../../format/cases/project/', import.meta.url));
 
-let vite, api, base, project, runner, zip, assertions, workspace, draft, backup, history, postman, encryption, send, files, oauth, jsonTree, variables, curl, past, suites, importing;
+let vite, api, base, project, runner, zip, assertions, workspace, draft, backup, history, postman, encryption, send, files, oauth, jsonTree, variables, curl, past, suites, importing, example, changes, search, storageUse;
 const received = [];
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0xff, 0x00, 0xfe]);
 before(async () => {
@@ -33,6 +33,7 @@ before(async () => {
   past = await vite.ssrLoadModule('/utils/past.ts');
   suites = await vite.ssrLoadModule('/utils/suites.ts');
   importing = await vite.ssrLoadModule('/utils/importing.ts');
+  [example, changes, search, storageUse] = await Promise.all(['example', 'changes', 'search', 'storageUse'].map((name) => vite.ssrLoadModule(`/utils/${name}.ts`)));
   assertions = await vite.ssrLoadModule('/utils/assertions.ts');
 
   api = createHttpServer(async (request, response) => {
@@ -926,4 +927,63 @@ test('a collection is updated from a file and keeps its ids, secrets and typed c
   assert.deepEqual([added, removed, changed.includes('Sign in')], [[], [], true]);
   assert.equal(findRequest(merged, 'Sign in').url, '{{host}}/session');
   assert.deepEqual([findRequest(merged, 'Sign in').actions.length, merged.assertions.length, suites.suitesOf(merged).size, merged.defaults.auth.token], [1, 1, 1, 'typed-1']);
+});
+
+test('the example runs from beginning to end, and becomes a valid project', async () => {
+  let count = 0;
+  const collection = stored(example.exampleCollection(() => `id-${count++}`));
+  const { files } = project.collectionToFiles(collection);
+  assert.deepEqual([...readProject(files).problems], []);
+  const [{ requests, path }] = [...suites.suitesOf(collection).values()];
+  assert.deepEqual([path, requests.map(({ name }) => name)], ['suites/follow-an-order.suite.yaml', ['List orders', 'Get order', 'Get customer']]);
+
+  // The way LeMock answers
+  const shop = createHttpServer(({ url }, response) => {
+    const [, what, id] = url.split(/[/?]/);
+    const item = (number) => ({ id: number, name: 'Tote', price: 9.5, status: 'Shipped', customer_id: 720 });
+    response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(url.includes('limit') ? { data: [item(what === 'orders' ? 7 : 7637)] } : item(Number(id))));
+  });
+  await new Promise((resolve) => shop.listen(0, '127.0.0.1', resolve));
+  collection.variables[0].value = `http://127.0.0.1:${shop.address().port}`;
+  const results = await new runner.CollectionRunner(collection).runAll(project.allRequests(collection));
+  shop.close();
+  assert.deepEqual(results.map(({ requestName, passed, assertions: all }) => [requestName, passed, all.length]), [['List products', true, 2], ['Get product', true, 3], ['List orders', true, 2], ['Get order', true, 3], ['Get customer', true, 2]]);
+});
+
+test('changes that would be lost are listed, without tokens', () => {
+  const request = (more = {}) => ({ name: 'Create order', draft: draft.toDraft({ method: 'POST', url: '{{host}}/orders?a=1&a=2', headers: { 'Content-Type': 'application/json', Authorization: 'typed-1' }, auth: { type: 'none' }, body: '{\n  "sku": "T",\n  "qty": 1\n}', assertions: [{ expression: 'res.status', operator: 'eq', value: '201' }], actions: [], ...more }) });
+  assert.deepEqual(changes.changesIn(request(), request()), []);
+  const next = request({
+    method: 'PUT', url: '{{host}}/orders/1?a=1&a=3&b=4', headers: { 'Content-Type': 'application/json', Authorization: 'typed-2', 'X-Trace': 'on' }, auth: { type: 'bearer', token: 'typed-3' }, body: '{\n  "sku": "T",\n  "qty": 0\n}',
+    assertions: [{ expression: 'res.status', operator: 'eq', value: '200' }], actions: [{ type: 'set-variable', phase: 'after-response', selector: { expression: 'res.body.id', method: 'jsonq' }, variable: { name: 'id', scope: 'runtime' } }],
+    requestSettings: { ...project.DEFAULT_SETTINGS, timeout: 5000, followRedirects: false },
+  });
+  const list = changes.changesIn(request(), { ...next, name: 'Change order' });
+  assert.deepEqual(list.map(({ what, before, after }) => [what, before, after]), [
+    ['Name', 'Create order', 'Change order'], ['Method', 'POST', 'PUT'], ['Address', '{{host}}/orders', '{{host}}/orders/1'], ['Parameter', 'a: 2', 'a: 3'], ['Parameter', undefined, 'b: 4'],
+    ['Auth', 'No auth', 'Bearer token'], ['Header', `Authorization: ${'\u2022'.repeat(8)}`, 'Authorization: another value'], ['Header', undefined, 'X-Trace: on'], ['Body, line 3', '"qty": 1', '"qty": 0'],
+    ['Check', 'Status is 201', undefined], ['Check', undefined, 'Status is 200'], ['Saved value', undefined, 'id: res.body.id'], ['Timeout', '30 seconds', '5 seconds'], ['Follow redirects', 'Yes', 'No'],
+  ]);
+  assert.doesNotMatch(JSON.stringify(list), /typed-/);
+  // The same type of auth with other values says no more than that
+  assert.deepEqual(changes.changesIn(request({ auth: { type: 'bearer', token: 'a' } }), request({ auth: { type: 'bearer', token: 'b' } })), [{ what: 'Auth', before: 'Bearer token', after: 'Bearer token, changed' }]);
+  assert.deepEqual(changes.changesIn(request({ body: '' }), request({ body: 'a\nb' })).map(({ what }) => what), ['Body, line 1', 'Body, line 2']);
+});
+
+test('the search marks what it found, and knows every variable', () => {
+  const marked = (text, words) => search.piecesOf(text, search.wordsIn(words)).map(({ text: piece, isMatch }) => (isMatch ? `[${piece}]` : piece)).join('');
+  assert.deepEqual([marked('Create order', 'ORDER'), marked('/v1/orders/1042', 'v1 order'), marked('banana', 'ana'), marked('abc', 'ab bc'), marked('abc', ''), marked('\u0130x', 'x')], ['Create [order]', '/[v1]/[order]s/1042', 'b[anana]', '[abc]', 'abc', '\u0130x']);
+  assert.ok(search.hasWords(['get', 'store'], 'GET', 'Order', 'Store API'));
+  const environments = [{ name: 'Local', variables: [{ key: 'host', value: 'a', enabled: true }, { key: 'only', value: 'x', enabled: true }] }, { name: 'Staging', variables: [{ key: 'host', value: 'b', enabled: true }, { key: 'pin', value: 'pw-1', enabled: true, isSecret: true }] }];
+  const found = search.variablesFor([stored(madeHere())], environments, 'Staging', () => ({ order_id: { value: 1043, by: 'Create order', at: 1 }, token: { value: 't-1', by: 'Sign in', at: 1 } }));
+  const dots = '\u2022'.repeat(8);
+  assert.deepEqual(found.map(({ name, detail, folderId }) => [name, detail, folderId]), [
+    ['order_id', '1043, saved by Create order', undefined], ['token', `${dots}, saved by Sign in`, undefined], ['host', 'b, in Staging', undefined], ['pin', `${dots}, in Staging`, undefined],
+    ['host', `${base}, in Store`, undefined], ['pin', `${dots}, in Orders`, 'f'], ['kind', 'outer, in Orders', 'f'], ['kind', 'inner, in Refunds', 'g'], ['only', 'x, in Local', undefined],
+  ]);
+});
+
+test('storage is measured by what takes it', () => {
+  const kept = { history: 'aaaa', collections: 'bb', openTabs: 'c', 'handoff_1': 'c', environments: 'd', themeMode: 'e' };
+  assert.deepEqual(storageUse.useOf(kept, (key) => kept[key].length, 100), { total: 100, used: 10, parts: [{ name: 'History', size: 4 }, { name: 'Collections', size: 2 }, { name: 'Open tabs', size: 2 }, { name: 'Everything else', size: 2 }] });
 });

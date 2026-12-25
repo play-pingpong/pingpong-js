@@ -247,7 +247,7 @@ export default function CollectionTree({ search, onOpen }: { search: string; onO
 
   return (
     <div className="p-2" onKeyDown={onKeyDown}>
-      {!shown.length && <p className="px-2 py-6 text-center text-muted-foreground">{term ? `Nothing matches "${search.trim()}"` : 'Save a request to start a collection, or import one.'}</p>}
+      {!shown.length && (term ? <p className="px-2 py-6 text-center text-muted-foreground">Nothing matches "{search.trim()}"</p> : <div className="grid gap-2 px-2 pt-2"><p className="font-semibold">No collections yet</p><p className="text-muted-foreground">Save a request to start one. A collection keeps requests together and runs them in order.</p></div>)}
       <ul>{shown.map((collection) => renderFolder(collection, collection, 0))}</ul>
       <div className="mt-2 flex flex-col items-start">
         <Button variant="ghost" size="sm" className="text-brand hover:text-brand" onClick={actions.createCollection}><Plus /> New collection</Button>

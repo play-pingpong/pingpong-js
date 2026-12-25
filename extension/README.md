@@ -17,7 +17,8 @@ A powerful, fast, and beautiful API testing tool available as a browser extensio
 - **Side panel**: The toolbar button opens PingPong next to the page you are on
 - **Full page**: "Open in workspace" continues with the same request in a tab, with collections, request and response next to each other
 - **Light and dark theme**: Follows your system, or choose one in Settings
-- **Keyboard**: Send with `Cmd/Ctrl+Enter`, save with `Cmd/Ctrl+S`, search with `Cmd/Ctrl+Shift+P`. Settings lists all shortcuts
+- **Keyboard**: Send with `Cmd/Ctrl+Enter`, save with `Cmd/Ctrl+S`. Settings lists all shortcuts
+- **Search**: Find requests, history, variables and commands with `Cmd/Ctrl+Shift+P`
 
 ### Requests
 - **HTTP methods**: GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS
@@ -52,7 +53,7 @@ A powerful, fast, and beautiful API testing tool available as a browser extensio
 1. Visit [Chrome Web Store](https://chrome.google.com/webstore) or [Firefox Add-ons](https://addons.mozilla.org)
 2. Search for "PingPong"
 3. Click "Add to Browser"
-4. Start testing!
+4. Type an address and send it, or open the example
 
 ### Build from Source
 
