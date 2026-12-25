@@ -1,7 +1,7 @@
 import { FormatError, readProject, updateFile } from '@pingpong-js/core';
 import type { Collection, ProjectAuth, ProjectField, ProjectFolder, ProjectRequest, ProjectVariable } from '@pingpong-js/core';
 import type { Environment } from '../hooks/useEnvironments';
-import type { RequestData } from '../pages/App';
+import type { RequestData } from './draft';
 import { SIZE, bodyExpression, toProjectAssertion } from './assertions';
 
 // Converts collections to PingPong project files and back (see /format in the repository). Runs use the same
@@ -17,30 +17,62 @@ export const DEFAULT_SETTINGS: NonNullable<RequestData['requestSettings']> = {
 
 type Change = Parameters<typeof updateFile>[1][number];
 type Variable = Environment['variables'][number];
+type Pair = { name: string; value: string };
 
 // A folder's `requests` can hold folders too, because that's how the sidebar nests them
-const isFolder = (item: any): boolean => item.type === 'folder' || Array.isArray(item.requests);
+export const isFolder = (item: any): boolean => item.type === 'folder' || Array.isArray(item.requests);
 export const requestsIn = (node: any): any[] => (node.requests ?? []).filter((item: any) => !isFolder(item));
 export const foldersIn = (node: any): any[] => [...(node.requests ?? []).filter(isFolder), ...(node.folders ?? [])];
 /** Every request in a collection or folder, in the order they run */
 export const allRequests = (node: any): any[] => [...requestsIn(node), ...foldersIn(node).flatMap(allRequests)];
+
+const allFolders = (node: any): any[] => foldersIn(node).flatMap((folder) => [folder, ...allFolders(folder)]);
+
+/** Rebuilds a collection. `change` gets every request and folder in it, and returns what takes its place. */
+export function changeItems(node: any, change: (item: any) => any[]): any {
+  const each = (items: any[]) => items.flatMap((item) => change(isFolder(item) ? changeItems(item, change) : item));
+  return { ...node, requests: each(node.requests ?? []), ...(node.folders && { folders: each(node.folders) }) };
+}
+/** Adds an item to the end of a folder, or of the collection itself */
+export const addItem = (collection: any, parentId: string, added: any): any =>
+  collection.id === parentId
+    ? { ...collection, requests: [...(collection.requests ?? []), added] }
+    : changeItems(collection, (item) => [item.id === parentId ? { ...item, requests: [...(item.requests ?? []), added] } : item]);
+
+/** A copy whose items all have their own ids */
+export const copyItem = (item: any, newId: () => string): any =>
+  isFolder(item)
+    ? { ...item, id: newId(), requests: (item.requests ?? []).map((child: any) => copyItem(child, newId)), folders: (item.folders ?? []).map((child: any) => copyItem(child, newId)) }
+    : { ...item, id: newId() };
+/** Moves an item next to another one, or into a folder or the collection itself. Impossible moves change nothing. */
+export function moveItem(collection: any, id: string, targetId: string, place: 'before' | 'after' | 'inside'): any {
+  let moved: any;
+  const without = changeItems(collection, (item) => (item.id === id ? ((moved ??= item), []) : [item]));
+  const target = targetId === collection.id ? collection : [...allRequests(without), ...allFolders(without)].find((item) => item.id === targetId);
+  if (!moved || !target) return collection;
+  if (place === 'inside') return isFolder(target) ? addItem(without, targetId, moved) : collection;
+  // Requests are listed before folders, so an item can only be next to one of its own kind
+  if (target === collection || isFolder(moved) !== isFolder(target)) return collection;
+  return changeItems(without, (item) => (item.id !== targetId ? [item] : place === 'before' ? [moved, item] : [item, moved]));
+}
 
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 const textOf = (value: unknown): string | undefined => (typeof value === 'string' && value ? value : undefined);
 const folderOf = (path: string): string => path.slice(0, path.lastIndexOf('/') + 1);
 const nameOf = (path: string): string => path.replace(/\/$/, '').split('/').pop()!.replace(/\.yml$/, '');
 const enabled = <T extends { disabled?: boolean }>(list: T[] = []): T[] => list.filter((entry) => !entry.disabled);
+const disabled = (list: ProjectField[] = []): Pair[] => list.filter((entry) => entry.disabled).map(({ name, value }) => ({ name, value }));
 export const slug = (name: string): string =>
   name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').slice(0, 60).replace(/^-+|-+$/g, '') || 'untitled';
 
 /** Name and value of each query parameter, exactly as written in the url */
-const queryPairs = (url: string): [string, string][] =>
+export const queryPairs = (url: string): [string, string][] =>
   (/\?([^#]*)/.exec(url)?.[1] ?? '').split('&').filter(Boolean).map((pair) => {
     const [name, ...value] = pair.split('=');
     return [name, value.join('=')];
   });
 
-const encodeForm = (fields: [string, string][]): string =>
+export const encodeForm = (fields: [string, string][]): string =>
   fields.map((field) => field.map((text) => encodeURIComponent(text).replace(/%7B%7B(.*?)%7D%7D/g, '{{$1}}')).join('=')).join('&');
 
 export const contentTypeOf = (headers: Record<string, unknown> = {}): string =>
@@ -85,7 +117,7 @@ function toAuth(auth: any): ProjectAuth | undefined {
   }
 }
 
-const readVariables = (list: ProjectVariable[] = []): Variable[] =>
+export const readVariables = (list: ProjectVariable[] = []): Variable[] =>
   list.map(({ name, value, secret, disabled }) => ({
     key: name,
     value: typeof value === 'object' && value ? value.data : value ?? '',
@@ -111,6 +143,23 @@ function variableChange(path: string[], variables: Variable[], source: ProjectVa
   return same(list, writeVariables(readVariables(source), source)) ? [] : [[path, list.length ? list : undefined]];
 }
 
+/** Names every client accepts. One other name in an environment would stop every request that uses it. */
+export const VALID_NAME = /^[\w.-]+$/;
+
+/** An environment file, with its secret variables by name only */
+export function environmentToFile({ variables, file }: Environment, name: string): string {
+  const original = file?.text ? readProject({ 'opencollection.yml': 'opencollection: "1.0.0"', 'environments/x.yml': file.text }).environments.get('x') : undefined;
+  const valid = variables.filter(({ key }) => VALID_NAME.test(key));
+  return updateFile(original ? file!.text : '', [
+    ...(original ? [] : [[['name'], name] as Change]),
+    ...variableChange(['variables'], valid, original?.variables),
+  ]);
+}
+
+/** Values of an environment's secret variables, which its file only names */
+export const secretsIn = (variables: Variable[]): Record<string, string> =>
+  Object.fromEntries(variables.filter(({ isSecret, enabled, value }) => isSecret && enabled !== false && value).map(({ key, value }) => [key, value]));
+
 /** What the extension shows for a request file */
 function readRequest(path: string, { info, http, runtime, settings }: ProjectRequest) {
   const headers = Object.fromEntries(enabled(http.headers).map(({ name, value }) => [name, value]));
@@ -121,6 +170,9 @@ function readRequest(path: string, { info, http, runtime, settings }: ProjectReq
   return {
     name: info?.name ?? nameOf(path),
     description: textOf(info?.description),
+    disabledParams: disabled(http.params?.filter(({ type }) => type !== 'path')),
+    disabledHeaders: disabled(http.headers),
+    disabledForm: http.body?.type === 'form-urlencoded' ? disabled(http.body.data) : [],
     method: http.method,
     url: http.url,
     headers,
@@ -151,6 +203,10 @@ function requestChanges(request: any, path: string, source: ProjectRequest | und
   const body = ['GET', 'HEAD'].includes(request.method) && savedBody !== before.body ? '' : savedBody;
   const assertions = [...(collection.assertions ?? []), ...(request.assertions ?? [])].map(toProjectAssertion).filter(({ expression }) => expression !== SIZE);
 
+  // Entries that are switched off. Requests saved before they were kept don't say, so the file does.
+  const off = (key: 'disabledParams' | 'disabledHeaders' | 'disabledForm'): Pair[] => request[key] ?? before[key];
+  const offChanged = (key: Parameters<typeof off>[0]) => !same(off(key), before[key]);
+
   const changes: Change[] = [];
   const change = (changed: boolean, path: string[], value: unknown) => changed && changes.push([path, value]);
 
@@ -158,14 +214,18 @@ function requestChanges(request: any, path: string, source: ProjectRequest | und
   change(!source, ['info', 'type'], 'http');
   change((request.description || undefined) !== before.description, ['info', 'description'], request.description || undefined);
   change(request.method !== before.method, ['http', 'method'], request.method);
-  if (url !== before.url) {
-    const kept = source?.http.params?.filter(({ type, disabled }) => type === 'path' || disabled) ?? [];
-    const params = [...kept, ...queryPairs(url).map(([name, value]) => ({ name, value, type: 'query' as const }))];
-    changes.push([['http', 'url'], url], [['http', 'params'], params.length ? params : undefined]);
+  change(url !== before.url, ['http', 'url'], url);
+  if (url !== before.url || offChanged('disabledParams')) {
+    const params = [
+      ...(source?.http.params?.filter(({ type }) => type === 'path') ?? []),
+      ...off('disabledParams').map((entry) => ({ ...entry, type: 'query' as const, disabled: true })),
+      ...queryPairs(url).map(([name, value]) => ({ name, value, type: 'query' as const })),
+    ];
+    changes.push([['http', 'params'], params.length ? params : undefined]);
   }
 
-  const bodyChanged = body !== before.body || (!!body && contentTypeOf(headers) !== contentTypeOf(before.headers));
-  if (bodyChanged || !same(headers, before.headers)) {
+  const bodyChanged = body !== before.body || (!!body && contentTypeOf(headers) !== contentTypeOf(before.headers)) || offChanged('disabledForm');
+  if (bodyChanged || !same(headers, before.headers) || offChanged('disabledHeaders')) {
     // The extension shows a content type that the body type already implies, so it isn't written
     const implied = source?.http.body && !enabled(source.http.headers).some(({ name }) => name.toLowerCase() === 'content-type');
     const impliedType = toBody(body, contentTypeOf(headers))?.type ?? '';
@@ -173,11 +233,13 @@ function requestChanges(request: any, path: string, source: ProjectRequest | und
       ...Object.entries(headers)
         .filter(([name, value]) => !(implied && name.toLowerCase() === 'content-type' && value === CONTENT_TYPES[impliedType]))
         .map(([name, value]) => ({ ...source?.http.headers?.find((header) => header.name === name && !header.disabled), name, value })),
-      ...(source?.http.headers?.filter(({ disabled }) => disabled) ?? []),
+      ...off('disabledHeaders').map((entry) => ({ ...source?.http.headers?.find((header) => header.name === entry.name && header.disabled), ...entry, disabled: true })),
     ];
     change(!same(list, source?.http.headers ?? []), ['http', 'headers'], list.length ? list : undefined);
   }
-  change(bodyChanged, ['http', 'body'], toBody(body, contentTypeOf(headers)));
+  const fileBody = toBody(body, contentTypeOf(headers)) ?? (off('disabledForm').length ? { type: 'form-urlencoded' as const, data: [] } : undefined);
+  if (fileBody?.type === 'form-urlencoded') fileBody.data.push(...off('disabledForm').map((entry) => ({ ...entry, disabled: true })));
+  change(bodyChanged, ['http', 'body'], fileBody);
   change(!same(toAuth(request.auth), toAuth(before.auth)), ['http', 'auth'], toAuth(request.auth));
   change(!same(assertions, before.assertions), ['runtime', 'assertions'], assertions.length ? assertions : undefined);
   if (!source) {
@@ -217,8 +279,11 @@ export interface CollectionFiles {
   leftOut: string[];
 }
 
-/** Writes a collection as project files. `inUse` is the name of the environment to run with. */
-export function collectionToFiles(collection: any, environments: Environment[] = [], inUse?: string): CollectionFiles {
+/**
+ * Writes a collection as project files. `inUse` is the name of the environment to run with. Environments the
+ * collection shares with others are included, unless the workspace they belong to is written too.
+ */
+export function collectionToFiles(collection: any, environments: Environment[] = [], inUse?: string, withShared = true): CollectionFiles {
   const files: Record<string, string> = { ...collection.otherFiles };
   const paths = new Map<string, string>();
   const leftOut: string[] = [];
@@ -323,12 +388,15 @@ export function collectionToFiles(collection: any, environments: Environment[] =
   let environment: string | undefined;
   const secrets: Record<string, string> = {};
   const contents = Object.values(files).join('\n');
+  const defined = new Set(variables.filter(({ enabled }) => enabled !== false).map(({ key }) => key));
   for (const item of environments) {
     const isOwn = item.project === collection.id;
-    if (item.project && !isOwn && item.name !== inUse) continue;
+    if (!isOwn && (item.project || !withShared)) continue;
     let list = item.variables;
     if (!isOwn) {
-      // Someone else's environment: only what the collection uses, so nothing unrelated leaves the extension
+      // Shared by the workspace, so the collection's own values come first. Only what it uses is written, so
+      // nothing unrelated leaves the extension.
+      list = list.filter(({ key }) => !defined.has(key));
       let text = contents;
       const used = new Set<Variable>();
       for (let size = -1; size !== used.size; ) {
@@ -351,7 +419,7 @@ export function collectionToFiles(collection: any, environments: Environment[] =
     ]);
     if (item.name === inUse) {
       environment = nameOf(path);
-      list.filter(({ isSecret, enabled }) => isSecret && enabled !== false).forEach(({ key, value }) => { if (value) secrets[key] = value; });
+      Object.assign(secrets, secretsIn(list));
     }
   }
   return { files, paths, environment, secrets, leftOut };
@@ -420,44 +488,3 @@ export function filesToCollection(files: Record<string, string>, newId: () => st
   };
   return { collection, environments, notShown };
 }
-
-/** What the request editor needs to show a saved request */
-export function toRequestData(request: any): RequestData {
-  return {
-    method: request.method || 'GET',
-    url: request.url || '',
-    headers: Object.fromEntries(Object.entries(request.headers ?? {}).map(([name, value]) => [name, String(Array.isArray(value) ? value[0] : value)])),
-    params: queryParams(request.url || ''),
-    auth: request.auth ?? { type: 'none' },
-    body: request.body || '',
-    requestSettings: { ...DEFAULT_SETTINGS, ...request.requestSettings },
-    assertions: (request.assertions ?? []).map(toProjectAssertion),
-  };
-}
-
-const decode = (text: string): string => {
-  try {
-    return decodeURIComponent(text.replace(/\+/g, ' '));
-  } catch {
-    return text;
-  }
-};
-
-/** The query as the Parameters section shows it: repeated names share one entry, separated by commas */
-export function queryParams(url: string): Record<string, string> {
-  const params: Record<string, string> = {};
-  for (const [name, value] of queryPairs(url).map((pair) => pair.map(decode))) {
-    params[name] = name in params ? `${params[name]},${value}` : value;
-  }
-  return params;
-}
-
-/** Replaces the query of a url. Variables and the rest of the url stay as they are. */
-export function withQuery(url: string, params: Record<string, string>): string {
-  const [, base, hash = ''] = /^([^?#]*)(?:\?[^#]*)?(#.*)?$/.exec(url) ?? ['', url];
-  const query = encodeForm(Object.entries(params).flatMap(([name, value]) => value.split(',').map((part): [string, string] => [name, part.trim()])));
-  return base + (query && `?${query}`) + hash;
-}
-
-export const formFields = (body: string): Record<string, string> => Object.fromEntries(new URLSearchParams(body));
-export const formBody = (fields: Record<string, string>): string => encodeForm(Object.entries(fields));

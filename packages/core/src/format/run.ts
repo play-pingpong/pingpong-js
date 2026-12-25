@@ -36,6 +36,8 @@ export interface SuiteOptions {
   environment?: string;
   /** Values for the environment's `secret: true` variables */
   secrets?: Record<string, string>;
+  /** The workspace's environment in use. The collection's own variables and environment come before it. */
+  workspace?: { environment: ProjectEnvironment; secrets?: Record<string, string> };
 }
 
 export type SuiteStepResult =
@@ -251,12 +253,16 @@ function findEnvironment(project: Project, name: string | undefined): ProjectEnv
   if (name === undefined) return undefined;
   const environment = project.environments.get(name);
   if (!environment) throw new FormatError(project.problems.get(`environments/${name}.yml`) ?? `No environment named ${name}`);
+  checkEnvironment(environment, name);
+  return environment;
+}
+
+function checkEnvironment(environment: ProjectEnvironment, name: string): void {
   const unsupported = ['extends', 'externalSecrets', 'dotEnvFilePath', 'clientCertificates'].find((key) => {
     const value = environment[key];
     return Array.isArray(value) ? value.length : value;
   });
   if (unsupported) throw new FormatError(`Environment ${name} uses ${unsupported}, which is not supported`);
-  return environment;
 }
 
 /**
@@ -269,8 +275,9 @@ export function startRun(
   project: Project,
   options: SuiteOptions
 ): (path: string, send?: SendRequest) => Promise<SuiteStepResult> {
-  const { environment: environmentName, secrets } = options;
+  const { environment: environmentName, secrets, workspace } = options;
   const environment = findEnvironment(project, environmentName);
+  if (workspace) checkEnvironment(workspace.environment, workspace.environment.name);
   const { proxy, clientCertificates } = project.collection.config ?? {};
   if (proxy && !proxy.inherit && !proxy.disabled) throw new FormatError('The collection uses a proxy, which is not supported');
   if (clientCertificates?.length) throw new FormatError('The collection uses client certificates, which are not supported');
@@ -286,6 +293,7 @@ export function startRun(
 
     const [collectionLayer, ...closerLayers] = layers;
     const variables: Variables = new Map();
+    addVariables(variables, workspace?.environment.variables, workspace?.secrets);
     addVariables(variables, collectionLayer.variables);
     addVariables(variables, environment?.variables, secrets);
     closerLayers.forEach((layer) => addVariables(variables, layer.variables));

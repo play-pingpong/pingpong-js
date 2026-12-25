@@ -174,7 +174,7 @@ export default defineConfig({
   },
   
   css: {
-    postcss: './postcss.config.cjs'
+    postcss: './postcss.config.mjs'
   },
   
   // Optimize dependencies

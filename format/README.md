@@ -24,6 +24,37 @@ my-api/
 - **Keep what you don't understand.** A client that edits a file must write back every field it doesn't use.
 - **Never guess.** If a client meets something it doesn't support, that request is an error. It is never skipped quietly or counted as a pass.
 
+## Workspaces
+
+A workspace holds several collections and the environments they share. Each collection in it is a project folder, exactly as above.
+
+```
+orbit-store/
+  workspace.yml
+  environments/
+    staging.yml              shared by every collection
+  collections/
+    store-api/               a project folder
+      opencollection.yml
+      environments/          only for this collection
+    health-checks/
+      opencollection.yml
+```
+
+```yaml
+opencollection: 1.0.0
+info:
+  name: Orbit Store
+  type: workspace
+collections:
+  - name: Store API
+    path: collections/store-api
+  - name: Health checks
+    path: collections/health-checks
+```
+
+`collections` gives the order. A collection's own name comes first, and `name` here is used when it has none. A path has to stay inside the workspace folder. Folders that aren't listed are ignored. This is the layout Bruno 3 uses.
+
 ## What stays on each machine
 
 Secret values, cookies, history and window state are never written to the folder. A secret appears by name only (`secret: true`), and each client asks for or stores its value. Results list the names of extracted variables, not their values.
@@ -48,7 +79,7 @@ A client may support more, such as file uploads or OAuth. File paths must stay i
 
 `{{name}}` is the only syntax, with no spaces inside. Names use letters, digits, `_`, `-` and `.`. `$name` and `${name}` are ordinary text.
 
-The most specific value wins: extracted, then request, folder, environment, collection.
+The most specific value wins: extracted, then request, folder, environment, collection, and last the workspace's environment. A collection's environment and a workspace's environment can both be in use.
 
 Text is inserted as it is. Numbers, `true`, `false` and `null` are written as in JSON, and objects and lists as compact JSON. A value may contain other variables. An unknown name, or a variable that refers back to itself, is an error, and nothing is sent.
 
@@ -142,7 +173,8 @@ Clients report a run as JSON in the shape shown in [`cases/runs.json`](cases/run
 |---|---|
 | [`assertions.json`](cases/assertions.json) | Response, assertion, and whether it should `pass`, `fail` or be an `error` |
 | [`variables.json`](cases/variables.json) | Filling in variables, and extracting values. `literal` lists extracted values. |
-| [`requests.json`](cases/requests.json) | What one request sends. `request` is the request file, `collection` and `folder` are the `request` part of the files around it, and `null` means the header must not be sent. |
+| [`requests.json`](cases/requests.json) | What one request sends. `request` is the request file, `collection` and `folder` are the `request` part of the files around it, `environment` and `workspace` are the environments in use, and `null` means the header must not be sent. |
+| [`workspaces.json`](cases/workspaces.json) | Which collections and environments a workspace has, and which paths are `problems` |
 | [`runs.json`](cases/runs.json) | Whole suites: what must be sent, in order, and the exact result |
 
 `"error": true` means the client must refuse. In `requests.json` it must also send nothing. In `runs.json`, replace the network with the listed responses, compare only the listed headers, and ignore `responseTime` and `error` text.

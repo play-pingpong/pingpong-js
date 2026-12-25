@@ -92,16 +92,6 @@ export interface PlatformAPI {
     getURL(path: string): string;
     
     /**
-     * Listen to extension installation/update events
-     */
-    onInstalled(listener: (details: { reason: string; previousVersion?: string }) => void): () => void;
-    
-    /**
-     * Listen to extension startup events
-     */
-    onStartup(listener: () => void): () => void;
-    
-    /**
      * Get the last error if any
      */
     getLastError(): string | undefined;
@@ -115,41 +105,6 @@ export interface PlatformAPI {
      * Create a new tab
      */
     create(createProperties: TabCreateProperties): Promise<void>;
-  };
-  
-  /**
-   * Action/BrowserAction API
-   */
-  action: {
-    /**
-     * Listen to extension icon clicks
-     */
-    onClicked(listener: () => void): () => void;
-  };
-
-  /**
-   * Permissions API (optional - may not be available on all platforms)
-   */
-  permissions?: {
-    /**
-     * Check if extension has specific permissions
-     */
-    contains(permissions: { origins?: string[] }): Promise<boolean>;
-
-    /**
-     * Request new permissions from the user
-     */
-    request(permissions: { origins?: string[] }): Promise<boolean>;
-
-    /**
-     * Get all currently granted permissions
-     */
-    getAll(): Promise<{ origins?: string[] }>;
-
-    /**
-     * Remove specific permissions
-     */
-    remove(permissions: { origins?: string[] }): Promise<boolean>;
   };
 }
 
@@ -341,28 +296,6 @@ class ChromePlatformAdapter implements PlatformAPI {
       return chrome.runtime.getURL(path);
     },
     
-    onInstalled: (listener: (details: { reason: string; previousVersion?: string }) => void): (() => void) => {
-      if (typeof chrome === 'undefined' || !chrome.runtime || !chrome.runtime.onInstalled) {
-        return () => {}; // No-op if not available
-      }
-      
-      chrome.runtime.onInstalled.addListener(listener);
-      return () => {
-        chrome.runtime.onInstalled.removeListener(listener);
-      };
-    },
-    
-    onStartup: (listener: () => void): (() => void) => {
-      if (typeof chrome === 'undefined' || !chrome.runtime || !chrome.runtime.onStartup) {
-        return () => {}; // No-op if not available
-      }
-      
-      chrome.runtime.onStartup.addListener(listener);
-      return () => {
-        chrome.runtime.onStartup.removeListener(listener);
-      };
-    },
-    
     getLastError: (): string | undefined => {
       if (typeof chrome === 'undefined' || !chrome.runtime || !chrome.runtime.lastError) {
         return undefined;
@@ -387,71 +320,6 @@ class ChromePlatformAdapter implements PlatformAPI {
           } else {
             resolve();
           }
-        });
-      });
-    }
-  };
-  
-  // Action implementation
-  action = {
-    onClicked: (listener: () => void): (() => void) => {
-      if (typeof chrome === 'undefined' || !chrome.action || !chrome.action.onClicked) {
-        return () => {}; // No-op if not available
-      }
-      
-      chrome.action.onClicked.addListener(listener);
-      return () => {
-        chrome.action.onClicked.removeListener(listener);
-      };
-    }
-  };
-
-  // Permissions implementation
-  permissions = {
-    contains: async (permissions: { origins?: string[] }): Promise<boolean> => {
-      if (typeof chrome === 'undefined' || !chrome.permissions) {
-        return false;
-      }
-      
-      return new Promise((resolve) => {
-        chrome.permissions.contains(permissions, (result) => {
-          resolve(result);
-        });
-      });
-    },
-
-    request: async (permissions: { origins?: string[] }): Promise<boolean> => {
-      if (typeof chrome === 'undefined' || !chrome.permissions) {
-        return false;
-      }
-      
-      return new Promise((resolve) => {
-        chrome.permissions.request(permissions, (granted) => {
-          resolve(granted);
-        });
-      });
-    },
-
-    getAll: async (): Promise<{ origins?: string[] }> => {
-      if (typeof chrome === 'undefined' || !chrome.permissions) {
-        return {};
-      }
-      
-      return new Promise((resolve) => {
-        chrome.permissions.getAll((permissions) => {
-          resolve(permissions);
-        });
-      });
-    },
-
-    remove: async (permissions: { origins?: string[] }): Promise<boolean> => {
-      if (typeof chrome === 'undefined' || !chrome.permissions) {
-        return false;
-      }
-      
-      return new Promise((resolve) => {
-        chrome.permissions.remove(permissions, (removed) => {
-          resolve(removed);
         });
       });
     }
@@ -584,28 +452,6 @@ class FirefoxPlatformAdapter implements PlatformAPI {
       return this.browserAPI.runtime.getURL(path);
     },
     
-    onInstalled: (listener: (details: { reason: string; previousVersion?: string }) => void): (() => void) => {
-      if (!this.browserAPI || !this.browserAPI.runtime || !this.browserAPI.runtime.onInstalled) {
-        return () => {}; // No-op if not available
-      }
-      
-      this.browserAPI.runtime.onInstalled.addListener(listener);
-      return () => {
-        this.browserAPI.runtime.onInstalled.removeListener(listener);
-      };
-    },
-    
-    onStartup: (listener: () => void): (() => void) => {
-      if (!this.browserAPI || !this.browserAPI.runtime || !this.browserAPI.runtime.onStartup) {
-        return () => {}; // No-op if not available
-      }
-      
-      this.browserAPI.runtime.onStartup.addListener(listener);
-      return () => {
-        this.browserAPI.runtime.onStartup.removeListener(listener);
-      };
-    },
-    
     getLastError: (): string | undefined => {
       // Firefox doesn't have lastError like Chrome
       return undefined;
@@ -619,58 +465,6 @@ class FirefoxPlatformAdapter implements PlatformAPI {
         throw new Error('Browser tabs API not available');
       }
       await this.browserAPI.tabs.create(createProperties);
-    }
-  };
-  
-  // Action implementation
-  action = {
-    onClicked: (listener: () => void): (() => void) => {
-      // Firefox uses browserAction instead of action
-      const actionAPI = this.browserAPI?.browserAction || this.browserAPI?.action;
-      
-      if (!actionAPI || !actionAPI.onClicked) {
-        return () => {}; // No-op if not available
-      }
-      
-      actionAPI.onClicked.addListener(listener);
-      return () => {
-        actionAPI.onClicked.removeListener(listener);
-      };
-    }
-  };
-
-  // Permissions implementation
-  permissions = {
-    contains: async (permissions: { origins?: string[] }): Promise<boolean> => {
-      if (!this.browserAPI || !this.browserAPI.permissions) {
-        return false;
-      }
-      
-      return await this.browserAPI.permissions.contains(permissions);
-    },
-
-    request: async (permissions: { origins?: string[] }): Promise<boolean> => {
-      if (!this.browserAPI || !this.browserAPI.permissions) {
-        return false;
-      }
-      
-      return await this.browserAPI.permissions.request(permissions);
-    },
-
-    getAll: async (): Promise<{ origins?: string[] }> => {
-      if (!this.browserAPI || !this.browserAPI.permissions) {
-        return {};
-      }
-      
-      return await this.browserAPI.permissions.getAll();
-    },
-
-    remove: async (permissions: { origins?: string[] }): Promise<boolean> => {
-      if (!this.browserAPI || !this.browserAPI.permissions) {
-        return false;
-      }
-      
-      return await this.browserAPI.permissions.remove(permissions);
     }
   };
 }
@@ -717,16 +511,6 @@ class TauriPlatformAdapter implements PlatformAPI {
       return path;
     },
     
-    onInstalled: (): (() => void) => {
-      // TODO: Implement Tauri event system
-      return () => {};
-    },
-    
-    onStartup: (): (() => void) => {
-      // TODO: Implement Tauri event system
-      return () => {};
-    },
-    
     getLastError: (): string | undefined => {
       return undefined;
     }
@@ -741,14 +525,6 @@ class TauriPlatformAdapter implements PlatformAPI {
         // Could use Tauri's open URL command
         console.log('Would open:', createProperties.url);
       }
-    }
-  };
-  
-  // Action implementation (placeholder)
-  action = {
-    onClicked: (): (() => void) => {
-      // TODO: Implement Tauri event system
-      return () => {};
     }
   };
 }
@@ -939,17 +715,6 @@ class PWAPlatformAdapter implements PlatformAPI {
       return `${baseUrl}/${path.replace(/^\//, '')}`;
     },
     
-    onInstalled: (): (() => void) => {
-      // PWA doesn't have install events in the same way
-      // Could use service worker install event if needed
-      return () => {};
-    },
-    
-    onStartup: (): (() => void) => {
-      // PWA doesn't have startup events
-      return () => {};
-    },
-    
     getLastError: (): string | undefined => {
       return undefined;
     }
@@ -962,15 +727,6 @@ class PWAPlatformAdapter implements PlatformAPI {
       if (createProperties.url) {
         window.open(createProperties.url, '_blank');
       }
-    }
-  };
-  
-  // Action implementation
-  action = {
-    onClicked: (): (() => void) => {
-      // PWA doesn't have browser action clicks
-      // This would be handled by UI buttons instead
-      return () => {};
     }
   };
 }
@@ -1099,14 +855,6 @@ class InMemoryPlatformAdapter implements PlatformAPI {
       return path; // In-memory just returns the path
     },
     
-    onInstalled: (): (() => void) => {
-      return () => {};
-    },
-    
-    onStartup: (): (() => void) => {
-      return () => {};
-    },
-    
     getLastError: (): string | undefined => {
       return undefined;
     }
@@ -1119,13 +867,6 @@ class InMemoryPlatformAdapter implements PlatformAPI {
       if (createProperties.url) {
         console.log('Would open:', createProperties.url);
       }
-    }
-  };
-  
-  // Action implementation (minimal)
-  action = {
-    onClicked: (): (() => void) => {
-      return () => {};
     }
   };
 }

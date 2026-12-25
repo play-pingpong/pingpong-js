@@ -15,6 +15,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 <summary><strong>🌐 Browser Extension</strong> - Click to expand</summary>
 
 ### Changed
+- **New Design**: Every screen is rebuilt, with a light and a dark theme that follow your system
+- **Side Panel**: The toolbar button opens PingPong next to the page you are on instead of in a new tab. "Open in workspace" continues in a full tab
+- Settings, environments, collection settings and runs open in tabs, so open requests stay as they are
+- The question about a passphrase waits in History instead of appearing on the first start
+- While an encrypted history is locked, new requests aren't added to it. They used to be saved unencrypted
+- Backups and exports no longer contain credentials
+- Needs Chrome 114 or Firefox 128
 - **Shared Project Format**: Requests, assertions and collection runs now use the same engine and rules as the [PingPong project format](format/README.md)
   - A mistake in a request, such as an unknown variable, is reported before anything is sent
   - Requests without an `Accept` or `Content-Type` header get the format's defaults
@@ -42,7 +49,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Build errors related to Node.js `node:*` protocol imports
 - Browser extension now correctly uses browser-specific HTTP client entry point
 
+### Removed
+- `form-data` and binary bodies, which never worked
+- Settings for the HTTP version, which browsers don't let extensions choose, and for the headers view, debug mode, and hiding time and size
+- The help panel. Settings lists the keyboard shortcuts
+- The copy of the last 15 requests that was kept in the browser account and never used
+
 ### Added
+- **Workspaces**: Keep the collections, environments and history of different products apart
+- **Compare Responses**: See what changed between two responses in the history
+- Replay or edit any request from the history
+- Rename, duplicate and move folders
 - **Project Import and Export**: Open and save PingPong and OpenCollection projects as `.zip` files. Files, fields and comments the extension doesn't use are kept, and secret values are never exported
 - **Test Suites**: Run the suites that came with a project
 - Support for `pingpong-fetch` universal HTTP client

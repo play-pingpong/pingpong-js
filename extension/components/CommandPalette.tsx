@@ -1,256 +1,77 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Search, Command } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Folder, Layers, Play, Plus, Search, Settings, type LucideIcon } from 'lucide-react';
+import { cn } from 'cn';
+import { useApp } from '../contexts/AppContext';
+import { allRequests } from '../utils/project';
+import { keysOf } from '../utils/shortcuts';
+import { Method } from './bits';
+import { useCollectionActions } from './CollectionTree';
+import { Dialog, DialogContent, DialogTitle } from './ui/dialog';
 
-export interface CommandItem {
-  id: string;
-  label: string;
-  description?: string;
-  shortcut?: string;
-  icon?: React.ReactNode;
-  category?: string;
-  action: () => void;
-}
+interface Command { id: string; label: string; detail?: string; keys?: string; method?: string; icon?: LucideIcon; run: () => unknown }
 
-interface CommandPaletteProps {
-  isOpen: boolean;
-  onClose: () => void;
-  commands: CommandItem[];
-}
-
-const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose, commands }) => {
+/** Finds requests and commands by typing. `onRun` shows the tabs, where most of them open. */
+export default function CommandPalette({ isOpen, onClose, onRun }: { isOpen: boolean; onClose: () => void; onRun: () => void }) {
+  const { collections, environments, activeEnvironment, workspaces, workspace, openRequest, openSaved, openScreen, setActiveEnvironment, switchWorkspace } = useApp();
+  const { createCollection, importCollection, openRunner, openSettings } = useCollectionActions();
   const [search, setSearch] = useState('');
-  const [selectedIndex, setSelectedIndex] = useState(0);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const listRef = useRef<HTMLDivElement>(null);
+  const [index, setIndex] = useState(0);
+  const listRef = useRef<HTMLUListElement>(null);
+  useEffect(() => { if (isOpen) { setSearch(''); setIndex(0); } }, [isOpen]);
 
-  // Filter commands based on search (fuzzy matching)
-  const filteredCommands = commands.filter(cmd => {
-    const searchLower = search.toLowerCase();
-    const labelLower = cmd.label.toLowerCase();
-    const descLower = cmd.description?.toLowerCase() || '';
-    
-    // Simple fuzzy match: all search chars must appear in order
-    if (!search) return true;
-    
-    let searchIndex = 0;
-    for (let i = 0; i < labelLower.length && searchIndex < searchLower.length; i++) {
-      if (labelLower[i] === searchLower[searchIndex]) {
-        searchIndex++;
-      }
-    }
-    
-    return searchIndex === searchLower.length || 
-           descLower.includes(searchLower) ||
-           labelLower.includes(searchLower);
-  });
+  const commands = useMemo((): Command[] => !isOpen ? [] : [
+    { id: 'new', label: 'New request', icon: Plus, run: () => openRequest() },
+    { id: 'environments', label: 'Open environments', icon: Layers, keys: keysOf('environments'), run: () => openScreen({ kind: 'environments' }) },
+    { id: 'settings', label: 'Open settings', icon: Settings, keys: keysOf('settings'), run: () => openScreen({ kind: 'settings' }) },
+    { id: 'new-collection', label: 'New collection', icon: Folder, run: createCollection },
+    { id: 'import-collection', label: 'Import collection', icon: Folder, run: importCollection },
+    ...environments.filter(({ name }) => name !== activeEnvironment).map(({ name }): Command => ({ id: `environment ${name}`, label: `Use environment ${name}`, icon: Layers, run: () => setActiveEnvironment(name) })),
+    ...workspaces.filter(({ id }) => id !== workspace.id).map(({ id, name }): Command => ({ id, label: `Switch to workspace ${name}`, icon: Layers, run: () => switchWorkspace(id) })),
+    ...collections.filter(({ isHidden }) => !isHidden).flatMap((collection): Command[] => [
+      { id: `run ${collection.id}`, label: `Run ${collection.name}`, icon: Play, run: () => openRunner(collection) },
+      { id: `settings ${collection.id}`, label: `Settings of ${collection.name}`, icon: Settings, run: () => openSettings(collection) },
+      ...allRequests(collection).map((request): Command => ({ id: request.id, label: request.name, detail: collection.name, method: request.method, run: () => openSaved(collection, request) })),
+    ]),
+  ], [isOpen, collections, environments, activeEnvironment, workspaces, workspace]);
 
-  // Reset selection when filtered commands change
-  useEffect(() => {
-    setSelectedIndex(0);
-  }, [search]);
+  const words = search.toLowerCase().split(/\s+/).filter(Boolean);
+  const found = commands.filter(({ label, detail, method }) => words.every((word) => `${method ?? ''} ${label} ${detail ?? ''}`.toLowerCase().includes(word))).slice(0, 50);
+  const active = found[Math.min(index, found.length - 1)];
+  useEffect(() => { listRef.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' }); }, [active]);
 
-  // Focus input when opened
-  useEffect(() => {
-    if (isOpen) {
-      setSearch('');
-      setSelectedIndex(0);
-      setTimeout(() => inputRef.current?.focus(), 50);
-    }
-  }, [isOpen]);
-
-  // Keyboard navigation
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (!isOpen) return;
-
-      switch (e.key) {
-        case 'ArrowDown':
-          e.preventDefault();
-          setSelectedIndex(prev => 
-            prev < filteredCommands.length - 1 ? prev + 1 : prev
-          );
-          break;
-        case 'ArrowUp':
-          e.preventDefault();
-          setSelectedIndex(prev => prev > 0 ? prev - 1 : 0);
-          break;
-        case 'Enter':
-          e.preventDefault();
-          if (filteredCommands[selectedIndex]) {
-            filteredCommands[selectedIndex].action();
-            onClose();
-          }
-          break;
-        case 'Escape':
-          e.preventDefault();
-          onClose();
-          break;
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, selectedIndex, filteredCommands, onClose]);
-
-  // Auto-scroll selected item into view
-  useEffect(() => {
-    if (listRef.current) {
-      const selectedElement = listRef.current.children[selectedIndex] as HTMLElement;
-      if (selectedElement) {
-        selectedElement.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-      }
-    }
-  }, [selectedIndex]);
-
-  if (!isOpen) return null;
+  const run = (command: Command) => { onClose(); onRun(); void command.run(); };
+  const onKeyDown = (event: React.KeyboardEvent) => {
+    if (event.key === 'Enter' && active) run(active);
+    else if (event.key === 'ArrowDown') setIndex(Math.min(index + 1, found.length - 1));
+    else if (event.key === 'ArrowUp') setIndex(Math.max(index - 1, 0));
+    else return;
+    event.preventDefault();
+  };
 
   return (
-    <>
-      {/* Backdrop */}
-      <div 
-        className="fixed inset-0 z-50"
-        style={{ backgroundColor: 'rgba(0, 0, 0, 0.6)' }}
-        onClick={onClose}
-      />
-      
-      {/* Command Palette */}
-      <div 
-        className="fixed left-1/2 transform -translate-x-1/2 z-50 rounded-lg shadow-2xl overflow-hidden"
-        style={{
-          top: '15vh',
-          width: '90%',
-          maxWidth: '600px',
-          backgroundColor: 'var(--bg-secondary)',
-          border: '1px solid var(--border-color)',
-          boxShadow: '0 20px 60px rgba(0, 0, 0, 0.4)'
-        }}
-      >
-        {/* Search Input */}
-        <div 
-          className="flex items-center gap-3 border-b"
-          style={{ 
-            padding: '12px 16px',
-            borderColor: 'var(--border-color)',
-            backgroundColor: 'var(--bg-tertiary)'
-          }}
-        >
-          <Search className="w-5 h-5" style={{ color: 'var(--text-muted)' }} />
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent showCloseButton={false} className="top-[12vh] translate-y-0 gap-0 p-0 sm:max-w-lg">
+        <DialogTitle className="sr-only">Search requests and commands</DialogTitle>
+        <div className="flex items-center gap-2 border-b px-3">
+          <Search className="size-4 text-muted-foreground" />
           <input
-            ref={inputRef}
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Type a command or search..."
-            className="flex-1 bg-transparent border-0 outline-none text-base"
-            style={{ color: 'var(--text-primary)' }}
+            autoFocus role="combobox" aria-expanded aria-controls="commands" aria-activedescendant={active && `command-${found.indexOf(active)}`} aria-label="Search requests and commands"
+            className="h-11 flex-1 bg-transparent outline-none placeholder:text-muted-foreground" placeholder="Search requests and commands"
+            value={search} onChange={(event) => { setSearch(event.target.value); setIndex(0); }} onKeyDown={onKeyDown}
           />
-          <kbd 
-            className="text-xs px-2 py-1 rounded"
-            style={{ 
-              backgroundColor: 'var(--bg-secondary)',
-              color: 'var(--text-muted)',
-              border: '1px solid var(--border-color)'
-            }}
-          >
-            ESC
-          </kbd>
         </div>
-
-        {/* Commands List */}
-        <div 
-          ref={listRef}
-          className="overflow-y-auto scrollbar-thin"
-          style={{ 
-            maxHeight: '400px',
-            padding: '8px'
-          }}
-        >
-          {filteredCommands.length === 0 ? (
-            <div 
-              className="text-center py-8 text-sm"
-              style={{ color: 'var(--text-muted)' }}
-            >
-              No commands found
-            </div>
-          ) : (
-            filteredCommands.map((cmd, index) => (
-              <div
-                key={cmd.id}
-                className="flex items-center gap-3 rounded-md cursor-pointer transition-all"
-                style={{
-                  padding: '10px 12px',
-                  backgroundColor: index === selectedIndex ? 'var(--bg-hover)' : 'transparent',
-                  color: index === selectedIndex ? 'var(--text-primary)' : 'var(--text-secondary)'
-                }}
-                onClick={() => {
-                  cmd.action();
-                  onClose();
-                }}
-                onMouseEnter={() => setSelectedIndex(index)}
-              >
-                {cmd.icon && (
-                  <div className="w-5 h-5 flex-shrink-0">
-                    {cmd.icon}
-                  </div>
-                )}
-                <div className="flex-1 min-w-0">
-                  <div className="text-sm font-medium truncate">
-                    {cmd.label}
-                  </div>
-                  {cmd.description && (
-                    <div 
-                      className="text-xs truncate"
-                      style={{ color: 'var(--text-muted)' }}
-                    >
-                      {cmd.description}
-                    </div>
-                  )}
-                </div>
-                {cmd.shortcut && (
-                  <kbd 
-                    className="text-xs px-2 py-1 rounded flex-shrink-0"
-                    style={{ 
-                      backgroundColor: 'var(--bg-secondary)',
-                      color: 'var(--text-muted)',
-                      border: '1px solid var(--border-color)'
-                    }}
-                  >
-                    {cmd.shortcut}
-                  </kbd>
-                )}
-              </div>
-            ))
-          )}
-        </div>
-
-        {/* Footer */}
-        <div 
-          className="flex items-center justify-between text-xs border-t"
-          style={{ 
-            padding: '8px 16px',
-            borderColor: 'var(--border-color)',
-            color: 'var(--text-muted)',
-            backgroundColor: 'var(--bg-tertiary)'
-          }}
-        >
-          <div className="flex items-center gap-4">
-            <span className="flex items-center gap-1">
-              <kbd className="px-1.5 py-0.5 rounded" style={{ backgroundColor: 'var(--bg-secondary)', border: '1px solid var(--border-color)' }}>↑↓</kbd>
-              Navigate
-            </span>
-            <span className="flex items-center gap-1">
-              <kbd className="px-1.5 py-0.5 rounded" style={{ backgroundColor: 'var(--bg-secondary)', border: '1px solid var(--border-color)' }}>↵</kbd>
-              Select
-            </span>
-          </div>
-          <div className="flex items-center gap-1">
-            <Command className="w-3 h-3" />
-            <span>Command Palette</span>
-          </div>
-        </div>
-      </div>
-    </>
+        <ul ref={listRef} id="commands" role="listbox" aria-label="Results" className="max-h-80 overflow-y-auto p-1">
+          {found.map((command, i) => (
+            <li key={command.id} id={`command-${i}`} role="option" aria-selected={command === active} onMouseMove={() => setIndex(i)} onClick={() => run(command)} className={cn('flex h-9 cursor-pointer items-center gap-2 rounded-md px-2', command === active && 'bg-accent')}>
+              {command.method ? <Method method={command.method} className="w-9 shrink-0" /> : command.icon && <command.icon className="mx-2.5 size-4 shrink-0 text-muted-foreground" />}
+              <span className="truncate">{command.label}</span>
+              {command.detail && <span className="truncate text-muted-foreground">{command.detail}</span>}
+              {command.keys && <kbd className="ml-auto font-sans text-xs text-muted-foreground">{command.keys}</kbd>}
+            </li>
+          ))}
+          {!found.length && <li className="py-6 text-center text-muted-foreground">Nothing matches "{search}"</li>}
+        </ul>
+      </DialogContent>
+    </Dialog>
   );
-};
-
-export default CommandPalette;
+}

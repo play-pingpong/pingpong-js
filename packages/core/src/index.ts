@@ -14,7 +14,7 @@ export { AssertionEngine } from './utils/assertions.js';
 export { LoadTester } from './utils/loadTester.js';
 
 // PingPong project format (see /format in the repository)
-export { readProject, updateFile } from './format/project.js';
+export { readProject, readWorkspace, updateFile } from './format/project.js';
 export type * from './format/project.js';
 export { runSuite, startRun } from './format/run.js';
 export type * from './format/run.js';

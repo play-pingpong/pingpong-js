@@ -1,20 +1,24 @@
 import { CookieJar, parseResponse, readProject, readValue, startRun } from '@pingpong-js/core';
 import type {
-  AssertionResult, Collection, CollectionRunnerResult, IncomingResponse, OutgoingRequest, Project, ProjectAssertion,
+  AssertionResult, Collection, IncomingResponse, OutgoingRequest, Project, ProjectAssertion,
   ProjectSuite, RequestRunResult, SavedRequest, SendRequest,
 } from '@pingpong-js/core';
 import { HttpClient } from '@pingpong-js/fetch';
-import { v4 as uuidv4 } from 'uuid';
 import type { Environment } from '../hooks/useEnvironments';
 import { SIZE, toProjectAssertion } from './assertions';
-import { DEFAULT_SETTINGS, allRequests, collectionToFiles } from './project';
+import { DEFAULT_SETTINGS, allRequests, collectionToFiles, environmentToFile, secretsIn } from './project';
 
-export interface CollectionRunnerOptions {
+export interface RunOptions {
+  /** Starts nothing more after a request that didn't pass */
   stopOnError?: boolean;
+  /** Milliseconds to wait before each next request */
   delay?: number;
-  onProgress?: (result: RequestRunResult, index: number, total: number) => void;
-  onCancel?: () => boolean;
-  onPause?: () => boolean;
+  /** How many requests can be on their way at once */
+  concurrent?: number;
+  /** Changing this pauses, resumes or cancels the run. After it is cancelled no more results are reported. */
+  control?: { isPaused?: boolean; isCancelled?: boolean };
+  onStart?: (index: number) => void;
+  onResult?: (result: RequestRunResult, index: number) => void;
 }
 
 export interface RunSettings {
@@ -45,20 +49,22 @@ export class CollectionRunner {
 
   constructor(private collection: Collection, { environments, activeEnvironment, suite, anyStatus = suite !== undefined, cookieJar }: RunSettings = {}) {
     const inUse = collection.environment || activeEnvironment;
-    const { files, paths, environment, secrets } = collectionToFiles(collection, environments, inUse);
+    const { files, paths, environment, secrets } = collectionToFiles(collection, environments, inUse, false);
     this.project = readProject(files);
     this.paths = paths;
     this.anyStatus = anyStatus;
     this.cookieJar = cookieJar ?? new CookieJar();
 
-    // A suite's own environment counts, unless another one from the same project is active
-    const isOwn = environments?.some(({ name, project }) => name === inUse && project === collection.id);
+    // The environment in use belongs to this collection, or counts as the workspace's. A suite's own environment
+    // counts, unless another one of the same collection is in use.
+    const shared = environments?.find(({ name, project }) => name === inUse && project !== collection.id);
     this.suite = suite === undefined ? undefined : this.project.suites.get(suite);
-    const suiteEnvironment = isOwn ? undefined : this.suite?.environment;
+    const suiteEnvironment = environment === undefined ? this.suite?.environment : undefined;
     this.runStep = startRun(this.project, {
       send: (request) => this.send(request),
       environment: suiteEnvironment ?? environment,
       secrets: suiteEnvironment ? secretsOf(environments, collection.id, suiteEnvironment) : secrets,
+      workspace: shared && { environment: readEnvironment(shared), secrets: secretsIn(shared.variables) },
     });
   }
 
@@ -75,38 +81,27 @@ export class CollectionRunner {
     );
   }
 
-  async runCollection(requests: SavedRequest[], options: CollectionRunnerOptions = {}): Promise<CollectionRunnerResult> {
-    const startTime = Date.now();
-    const results: RequestRunResult[] = [];
-    const isCancelled = () => options.onCancel?.() ?? false;
-
-    for (const [index, request] of requests.entries()) {
-      while (options.onPause?.() && !isCancelled()) await this.delay(100);
-      if (options.delay && index > 0 && !isCancelled()) await this.delay(options.delay);
-      if (isCancelled()) break;
-
-      const result = await this.runRequest(request);
-      results.push(result);
-      options.onProgress?.(result, index + 1, requests.length);
-      if (!result.passed && options.stopOnError) break;
-    }
-
-    const endTime = Date.now();
-    const passedRequests = results.filter(({ passed }) => passed).length;
-    return {
-      id: uuidv4(),
-      collectionId: this.collection.id,
-      collectionName: this.collection.name,
-      startTime,
-      endTime,
-      duration: endTime - startTime,
-      totalRequests: requests.length,
-      passedRequests,
-      failedRequests: results.length - passedRequests,
-      results,
-      extractedVariables: Object.assign({}, ...results.map(({ extractedVariables }) => extractedVariables)),
-      status: 'completed',
+  /** Runs requests in order. Requests that weren't run have no result. */
+  async runAll(requests: SavedRequest[], { stopOnError, delay = 0, concurrent = 1, control = {}, onStart, onResult }: RunOptions = {}): Promise<(RequestRunResult | undefined)[]> {
+    const results: (RequestRunResult | undefined)[] = requests.map(() => undefined);
+    let next = 0;
+    let isStopped = false;
+    const work = async () => {
+      for (let isFirst = true; ; isFirst = false) {
+        if (delay && !isFirst && next < requests.length) await this.delay(delay);
+        while (control.isPaused && !control.isCancelled) await this.delay(100);
+        if (control.isCancelled || isStopped || next >= requests.length) return;
+        const index = next++;
+        onStart?.(index);
+        const result = await this.runRequest(requests[index]);
+        if (control.isCancelled) return;
+        results[index] = result;
+        onResult?.(result, index);
+        isStopped ||= !!stopOnError && !result.passed;
+      }
     };
+    await Promise.all(Array.from({ length: concurrent }, work));
+    return results;
   }
 
   async runRequest(request: SavedRequest): Promise<RequestRunResult> {
@@ -199,8 +194,11 @@ export class CollectionRunner {
 
 function secretsOf(environments: Environment[] = [], project: string, file: string): Record<string, string> {
   const environment = environments.find((item) => item.project === project && item.file?.path === `environments/${file}.yml`);
-  return Object.fromEntries((environment?.variables ?? []).filter(({ isSecret, value }) => isSecret && value).map(({ key, value }) => [key, value]));
+  return secretsIn(environment?.variables ?? []);
 }
+
+const readEnvironment = (environment: Environment) =>
+  readProject({ 'opencollection.yml': 'opencollection: "1.0.0"', 'environments/x.yml': environmentToFile(environment, environment.name) }).environments.get('x')!;
 
 function describe({ expression, operator, value, description }: ProjectAssertion, passed: boolean, actual: unknown): AssertionResult {
   const check = [expression, operator, value].filter((part) => part !== undefined).join(' ');

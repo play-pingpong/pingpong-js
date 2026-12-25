@@ -41,6 +41,7 @@ The extension stores the following **locally** in your browser:
 The extension requests these permissions:
 
 - **`storage`**: To save request history locally
+- **`sidePanel`** (Chrome): To show PingPong in the browser's side panel
 - **`<all_urls>` (Chrome) / `<all_urls>` (Firefox)**: To send HTTP requests to any URL you specify
   - This is required for API testing functionality
   - Requests are only sent when you explicitly click "Send"

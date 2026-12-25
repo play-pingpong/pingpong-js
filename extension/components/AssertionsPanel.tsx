@@ -1,13 +1,14 @@
-import React, { useState } from 'react';
-import { Plus, Trash2, ChevronDown } from 'lucide-react';
+import React from 'react';
+import { Plus, X } from 'lucide-react';
 import type { ProjectAssertion } from '@pingpong-js/core';
-import CustomSelect from './CustomSelect';
+import Choice from './Choice';
+import { Button } from './ui/button';
+import { Input } from './ui/input';
 import { SIZE, quoteText, unquoteText } from '../utils/assertions';
 
 interface AssertionsPanelProps {
   assertions: ProjectAssertion[];
   onChange: (assertions: ProjectAssertion[]) => void;
-  isCompact?: boolean;
 }
 
 /** The expression a new assertion of each type starts with */
@@ -20,11 +21,11 @@ const EXPRESSIONS: Record<string, string> = {
 };
 
 const ASSERTION_TYPES = [
-  { value: 'status', label: 'Status Code' },
+  { value: 'status', label: 'Status code' },
   { value: 'header', label: 'Header' },
-  { value: 'body', label: 'Response Body' },
-  { value: 'time', label: 'Response Time' },
-  { value: 'size', label: 'Response Size' },
+  { value: 'body', label: 'Body' },
+  { value: 'time', label: 'Time in ms' },
+  { value: 'size', label: 'Size in bytes' },
 ];
 
 const CONDITIONS: Record<string, { value: string; label: string }[]> = {
@@ -48,7 +49,7 @@ const CONDITIONS: Record<string, { value: string; label: string }[]> = {
     { value: 'eq', label: 'equals' },
     { value: 'neq', label: 'does not equal' },
     { value: 'matches', label: 'matches regex' },
-    { value: 'isDefined', label: 'JSONPath exists' },
+    { value: 'isDefined', label: 'has the path' },
   ],
   time: [
     { value: 'lt', label: 'less than' },
@@ -72,7 +73,7 @@ function typeOf({ expression }: ProjectAssertion): string {
 function conditionsFor(assertion: ProjectAssertion) {
   const conditions = CONDITIONS[typeOf(assertion)] ?? [];
   const isListed = conditions.some(({ value }) => value === assertion.operator);
-  return isListed ? conditions : [...conditions, { value: assertion.operator, label: assertion.operator }];
+  return isListed ? conditions : [...conditions, { value: assertion.operator, label: Object.values(CONDITIONS).flat().find(({ value }) => value === assertion.operator)?.label ?? assertion.operator }];
 }
 
 const headerName = (expression: string) => expression.replace(/^res\.headers(\.|\[['"])/, '').replace(/['"]\]$/, '');
@@ -88,21 +89,9 @@ const isText = ({ expression, operator }: ProjectAssertion) =>
   (expression === 'res.text' || expression.startsWith('res.headers')) && !['matches', 'notMatches'].includes(operator);
 const shownValue = (assertion: ProjectAssertion) => (isText(assertion) ? unquoteText(assertion.value ?? '') : assertion.value ?? '');
 
-export const AssertionsPanel: React.FC<AssertionsPanelProps> = React.memo(({
-  assertions,
-  onChange,
-  isCompact = false,
-}) => {
-  const [expandedIndex, setExpandedIndex] = useState<number | null>(null);
-
-  const addAssertion = () => onChange([...assertions, { expression: 'res.status', operator: 'eq', value: '200' }]);
-
-  const removeAssertion = (index: number) => {
-    onChange(assertions.filter((_, i) => i !== index));
-    setExpandedIndex(null);
-  };
-
-  const updateAssertion = (index: number, updates: Partial<ProjectAssertion>) => {
+/** What a response has to look like. A run fails when one of these doesn't hold. */
+export default function AssertionsPanel({ assertions, onChange }: AssertionsPanelProps) {
+  const update = (index: number, updates: Partial<ProjectAssertion>) => {
     const next = { ...assertions[index], ...updates };
     const value = updates.value ?? shownValue(assertions[index]);
     if (needsValue(next)) next.value = isText(next) ? quoteText(value) : value;
@@ -111,241 +100,40 @@ export const AssertionsPanel: React.FC<AssertionsPanelProps> = React.memo(({
   };
 
   return (
-    <div className="space-y-3">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <label className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>
-          Assertions ({assertions.length})
-        </label>
-        <button
-          onClick={addAssertion}
-          className="p-1 rounded transition-colors"
-          style={{ color: '#10b981' }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.backgroundColor = 'transparent';
-          }}
-          title="Add assertion"
-        >
-          <Plus className="w-4 h-4" />
-        </button>
-      </div>
-
-      {/* Assertions List */}
-      <div className="space-y-2">
-        {assertions.map((assertion, index) => (
-          <div
-            key={index}
-            className="rounded-md border"
-            style={{
-              backgroundColor: 'var(--bg-secondary)',
-              borderColor: 'var(--border-color)',
-            }}
-          >
-            {/* Assertion Header */}
-            <div
-              className="px-3 py-2 flex items-center justify-between cursor-pointer hover:opacity-75 transition-opacity"
-              onClick={() =>
-                setExpandedIndex(expandedIndex === index ? null : index)
-              }
-            >
-              <div className="flex items-center gap-2 flex-1">
-                <ChevronDown
-                  className="w-4 h-4"
-                  style={{
-                    color: 'var(--text-muted)',
-                    transform: expandedIndex === index ? 'rotate(0)' : 'rotate(-90deg)',
-                    transition: 'transform 0.2s',
-                  }}
-                />
-                <div className="flex-1">
-                  <p className="text-xs font-mono" style={{ color: '#60a5fa' }}>
-                    {ASSERTION_TYPES.find((t) => t.value === typeOf(assertion))?.label ?? assertion.expression}
-                    {assertion.disabled && ' (off)'}
-                  </p>
-                  <p className="text-xs" style={{ color: 'var(--text-muted)' }}>
-                    {conditionsFor(assertion).find(({ value }) => value === assertion.operator)?.label} {needsValue(assertion) ? `→ ${shownValue(assertion)}` : ''}
-                  </p>
-                </div>
-              </div>
-
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  removeAssertion(index);
-                }}
-                className="p-1 rounded transition-colors"
-                style={{ color: 'var(--text-muted)' }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.color = '#ef4444';
-                  e.currentTarget.style.backgroundColor = 'var(--bg-tertiary)';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.color = 'var(--text-muted)';
-                  e.currentTarget.style.backgroundColor = 'transparent';
-                }}
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* Assertion Details */}
-            {expandedIndex === index && (
-              <div
-                className="px-3 py-3 space-y-3 border-t"
-                style={{ borderColor: 'var(--border-color)' }}
-              >
-                {/* Type */}
-                <div>
-                  <label className="text-xs font-medium block mb-1" style={{ color: 'var(--text-primary)' }}>
-                    Type
-                  </label>
-                  <CustomSelect
-                    value={typeOf(assertion)}
-                    onChange={(value) =>
-                      updateAssertion(index, { expression: EXPRESSIONS[value], operator: CONDITIONS[value][0].value })
-                    }
-                    options={ASSERTION_TYPES}
-                    placeholder={assertion.expression}
-                  />
-                </div>
-
-                {/* Condition */}
-                <div>
-                  <label className="text-xs font-medium block mb-1" style={{ color: 'var(--text-primary)' }}>
-                    Condition
-                  </label>
-                  <CustomSelect
-                    value={assertion.operator}
-                    onChange={(value) => updateAssertion(index, { operator: value })}
-                    options={conditionsFor(assertion)}
-                  />
-                </div>
-
-                {/* Header Field Name */}
-                {typeOf(assertion) === 'header' && (
-                  <div>
-                    <label className="text-xs font-medium block mb-1" style={{ color: 'var(--text-primary)' }}>
-                      Header Name
-                    </label>
-                    <input
-                      type="text"
-                      value={headerName(assertion.expression)}
-                      onChange={(e) =>
-                        updateAssertion(index, { expression: `res.headers['${e.target.value.toLowerCase().replace(/['\\\\]/g, '')}']` })
-                      }
-                      placeholder="e.g., Content-Type"
-                      className="w-full text-sm rounded-md border transition-colors"
-                      style={{
-                        backgroundColor: 'var(--bg-secondary)',
-                        borderColor: 'var(--border-color)',
-                        color: 'var(--text-primary)',
-                        height: '40px',
-                        padding: '10px 16px',
-                      }}
-                    />
-                  </div>
-                )}
-
-                {/* JSONPath for Body assertions */}
-                {typeOf(assertion) === 'body' && (
-                  <div>
-                    <label className="text-xs font-medium block mb-1" style={{ color: 'var(--text-primary)' }}>
-                      JSONPath Expression
-                    </label>
-                    <input
-                      type="text"
-                      value={jsonPath(assertion.expression)}
-                      onChange={(e) =>
-                        updateAssertion(index, { expression: fromJsonPath(e.target.value) })
-                      }
-                      placeholder="e.g., $.data.id or $.users[0].name"
-                      className="w-full text-sm rounded-md border font-mono transition-colors"
-                      style={{
-                        backgroundColor: 'var(--bg-secondary)',
-                        borderColor: 'var(--border-color)',
-                        color: 'var(--text-primary)',
-                        height: '40px',
-                        padding: '10px 16px',
-                      }}
-                    />
-                    <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
-                      Leave empty to check entire response body
-                    </p>
-                  </div>
-                )}
-
-                {/* Expected Value */}
-                {needsValue(assertion) && (
-                  <div>
-                    <label className="text-xs font-medium block mb-1" style={{ color: 'var(--text-primary)' }}>
-                      Expected Value
-                    </label>
-                    <input
-                      type="text"
-                      value={shownValue(assertion)}
-                      onChange={(e) =>
-                        updateAssertion(index, { value: e.target.value })
-                      }
-                      placeholder="Enter expected value"
-                      className="w-full text-sm rounded-md border transition-colors"
-                      style={{
-                        backgroundColor: 'var(--bg-secondary)',
-                        borderColor: 'var(--border-color)',
-                        color: 'var(--text-primary)',
-                        height: '40px',
-                        padding: '10px 16px',
-                      }}
-                    />
-                    {assertion.expression.startsWith('res.body') && (
-                      <p className="text-xs mt-1" style={{ color: 'var(--text-muted)' }}>
-                        Put text that looks like a number, true or null in quotes
-                      </p>
-                    )}
-                  </div>
-                )}
-
-                {/* Message */}
-                <div>
-                  <label className="text-xs font-medium block mb-1" style={{ color: 'var(--text-primary)' }}>
-                    Message (Optional)
-                  </label>
-                  <input
-                    type="text"
-                    value={typeof assertion.description === 'string' ? assertion.description : ''}
-                    onChange={(e) =>
-                      updateAssertion(index, { description: e.target.value || undefined })
-                    }
-                    placeholder="Custom failure message"
-                    className="w-full text-sm rounded-md border transition-colors"
-                    style={{
-                      backgroundColor: 'var(--bg-secondary)',
-                      borderColor: 'var(--border-color)',
-                      color: 'var(--text-primary)',
-                      height: '40px',
-                      padding: '10px 16px',
-                    }}
-                  />
-                </div>
-              </div>
+    <div className="grid gap-3">
+      {assertions.map((assertion, index) => {
+        const type = typeOf(assertion);
+        const name = `Assertion ${index + 1}`;
+        return (
+          <fieldset key={index} className="relative flex flex-wrap items-center gap-2 pr-9">
+            <legend className="sr-only">{name}</legend>
+            <Choice
+              label={`${name}: what to check`}
+              value={type}
+              options={ASSERTION_TYPES.some(({ value }) => value === type) ? ASSERTION_TYPES : [...ASSERTION_TYPES, { value: type, label: type }]}
+              onChange={(value) => {
+                if (value in EXPRESSIONS) onChange(assertions.map((item, i) => (i === index ? { expression: EXPRESSIONS[value], operator: CONDITIONS[value][0].value, ...(value !== 'header' && { value: '' }) } : item)));
+              }}
+            />
+            {type === 'header' && (
+              <Input className="w-36 font-mono" aria-label={`${name}: header name`} placeholder="content-type" value={headerName(assertion.expression)} onChange={(event) => update(index, { expression: `res.headers['${event.target.value.toLowerCase().replace(/['\\]/g, '')}']` })} />
             )}
-          </div>
-        ))}
-      </div>
-
-      {assertions.length === 0 && (
-        <div
-          className="p-3 text-xs text-center rounded-md"
-          style={{ backgroundColor: 'var(--bg-secondary)', color: 'var(--text-muted)' }}
-        >
-          No assertions yet. Click + to add one.
-        </div>
-      )}
+            {type === 'body' && (
+              <Input className="w-36 font-mono" aria-label={`${name}: path in the body`} placeholder="$.user.id" value={jsonPath(assertion.expression)} onChange={(event) => update(index, { expression: fromJsonPath(event.target.value) })} />
+            )}
+            <Choice label={`${name}: condition`} value={assertion.operator} options={conditionsFor(assertion)} onChange={(operator) => update(index, { operator })} />
+            {needsValue(assertion) && (
+              <Input className="w-24 min-w-24 flex-1 font-mono" aria-label={`${name}: expected value`} placeholder="Value" value={shownValue(assertion)} onChange={(event) => update(index, { value: event.target.value })} />
+            )}
+            <Button variant="ghost" size="icon-sm" className="absolute top-0.5 right-0" title="Remove" aria-label={`Remove ${name.toLowerCase()}`} onClick={() => onChange(assertions.filter((_, i) => i !== index))}>
+              <X />
+            </Button>
+          </fieldset>
+        );
+      })}
+      <Button variant="outline" size="sm" className="justify-self-start" onClick={() => onChange([...assertions, { expression: 'res.status', operator: 'eq', value: '200' }])}>
+        <Plus /> Add assertion
+      </Button>
     </div>
   );
-});
-
-export default AssertionsPanel;
-
+}

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { readProject, runSuite, startRun, updateFile } from '../dist/index.js';
+import { readProject, readWorkspace, runSuite, startRun, updateFile } from '../dist/index.js';
 import { checkAssertion } from '../dist/format/assertions.js';
 import { fillVariables, parseResponse, readValue, UNREADABLE } from '../dist/format/values.js';
 
@@ -69,18 +69,26 @@ test('values are extracted', () => {
   }
 });
 
-for (const { name, collection, folder, request, sends, error } of load('requests.json').cases) {
+for (const { name, workspace, collection, environment, folder, request, sends, error } of load('requests.json').cases) {
   test(`requests: ${name}`, async () => {
     const project = projectFrom({
       'opencollection.yml': { opencollection: '1.0.0', request: collection },
       'a/folder.yml': { request: folder },
       'a/request.yml': request,
       'one.suite.yaml': suiteFor('a/request.yml'),
+      ...(environment && { 'environments/own.yml': environment }),
     });
     const sent = [];
-    const result = await runSuite(project, 'one.suite.yaml', {
+    const run = () => runSuite(project, 'one.suite.yaml', {
       send: async (outgoing) => (sent.push(outgoing), { status: 200, headers: {}, body: '' }),
+      ...(environment && { environment: 'own' }),
+      ...(workspace && { workspace: { environment: workspace } }),
     });
+    if (error && workspace) {
+      await assert.rejects(run);
+      return assert.deepEqual(sent, []);
+    }
+    const result = await run();
     if (error) {
       assert.equal(result.steps[0].outcome, 'error');
       assert.deepEqual(sent, []);
@@ -90,6 +98,25 @@ for (const { name, collection, folder, request, sends, error } of load('requests
     const { headers = {}, ...rest } = sends;
     for (const [key, value] of Object.entries(rest)) assert.equal(sent[0][key], value, key);
     for (const [key, value] of Object.entries(headers)) assert.equal(sent[0].headers[key] ?? null, value, key);
+  });
+}
+
+for (const { name, files, reads, error } of load('workspaces.json').cases) {
+  test(`workspaces: ${name}`, () => {
+    const read = () => readWorkspace(Object.fromEntries(Object.entries(files).map(([path, data]) => [path, JSON.stringify(data)])));
+    if (error) return assert.throws(read);
+    const workspace = read();
+    assert.deepEqual(
+      {
+        name: workspace.name,
+        collections: [...workspace.collections].map(([path, { name, project }]) => ({
+          path, name, requests: [...project.requests.keys()], environments: [...project.environments.keys()],
+        })),
+        environments: [...workspace.environments.keys()],
+        problems: [...workspace.problems.keys()],
+      },
+      reads
+    );
   });
 }
 

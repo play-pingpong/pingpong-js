@@ -172,6 +172,59 @@ export function readProject(files: Record<string, string>): Project {
   return project;
 }
 
+/** Several collections and the environments they share */
+export interface Workspace {
+  name: string;
+  /** By folder inside the workspace, in the order they are listed */
+  collections: Map<string, { name: string; project: Project }>;
+  /** By file name */
+  environments: Map<string, ProjectEnvironment>;
+  /** Files and collections that couldn't be read, and why */
+  problems: Map<string, string>;
+  /** The collections as written in workspace.yml, including the ones with a problem */
+  listed: { name?: string; path?: string; [other: string]: unknown }[];
+}
+
+/** Folder of a listed collection, however its path is written */
+const folderOf = (entry: unknown): string => {
+  const path = (entry as { path?: unknown } | null)?.path;
+  return typeof path === 'string' ? path.replace(/^\.\//, '').replace(/\/$/, '') : '';
+};
+
+/** Reads a workspace from the files in its folder, the same way as `readProject` */
+export function readWorkspace(files: Record<string, string>): Workspace {
+  if (typeof files['workspace.yml'] !== 'string') throw new FormatError('workspace.yml is missing');
+  const { opencollection, info, collections } = parseFile(files['workspace.yml']);
+  if (!/^1\./.test(opencollection)) throw new FormatError('Expected opencollection: "1.0.0"');
+  if (info?.type !== 'workspace') throw new FormatError('Expected info.type: workspace');
+  if (typeof info.name !== 'string' || !info.name) throw new FormatError('info.name is missing');
+  const listed = collections ?? [];
+  if (!Array.isArray(listed)) throw new FormatError('collections must be a list');
+
+  const workspace: Workspace = { name: info.name, collections: new Map(), environments: new Map(), problems: new Map(), listed };
+  for (const [index, entry] of listed.entries()) {
+    const path = folderOf(entry);
+    try {
+      if (!/^([^./\\:][^/\\:]*\/)*[^./\\:][^/\\:]*$/.test(path)) throw new FormatError('Not a folder inside the workspace');
+      const inside = Object.entries(files).filter(([file]) => file.startsWith(`${path}/`));
+      const project = readProject(Object.fromEntries(inside.map(([file, text]) => [file.slice(path.length + 1), text])));
+      workspace.collections.set(path, { name: project.collection.info?.name ?? entry.name ?? path, project });
+    } catch (error) {
+      workspace.problems.set(path || `collections[${index}]`, (error as Error).message);
+    }
+  }
+  for (const [path, text] of Object.entries(files)) {
+    const environment = /^environments\/([^/]+)\.yml$/.exec(path);
+    if (!environment) continue;
+    try {
+      workspace.environments.set(environment[1], parseFile(text) as ProjectEnvironment);
+    } catch (error) {
+      workspace.problems.set(path, (error as Error).message);
+    }
+  }
+  return workspace;
+}
+
 /**
  * Changes some fields of a file and returns its new text. Everything else stays, including comments and fields
  * PingPong doesn't know. `undefined` removes a field. Start from an empty text to write a new file.

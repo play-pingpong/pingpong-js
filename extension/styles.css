@@ -1,618 +1,115 @@
-/* Tailwind CSS base styles */
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "./theme.css";
 
-/* ==================== THEME VARIABLES ==================== */
-:root {
-  /* Dark theme colors (default) */
-  --bg-primary: #111827;
-  --bg-secondary: #1f2937;
-  --bg-tertiary: #374151;
-  --bg-hover: #4b5563;
-  
-  --text-primary: #dbdddf;
-  --text-secondary: #b8bec7;
-  --text-tertiary: #8d939d;
-  --text-muted: #6b7280;
-  
-  --border-color: #4b5563;
-  --input-bg: #1f2937;
-  --input-border: #4b5563;
-  
-  --scrollbar-track: #1f2937;
-  --scrollbar-thumb: #4b5563;
-  --scrollbar-thumb-hover: #6b7280;
-  
-  /* Depth system for desktop-app feel */
-  --depth-0: #0f172a;
-  --depth-1: #111827;
-  --depth-2: #1f2937;
-  --depth-3: #374151;
-  --panel-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.1);
+/* Only the letters most requests need. The system font fills in the rest. */
+@font-face {
+  font-family: "Inter Variable";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2") format("woff2");
 }
 
-/* Light theme colors */
-html.light {
-  --bg-primary: #ffffff;
-  --bg-secondary: #f3f4f6;
-  --bg-tertiary: #e5e7eb;
-  --bg-hover: #d1d5db;
-  
-  --text-primary: #111827;
-  --text-secondary: #374151;
-  --text-tertiary: #6b7280;
-  --text-muted: #9ca3af;
-  
-  --border-color: #d1d5db;
-  --input-bg: #f9fafb;
-  --input-border: #d1d5db;
-  
-  --scrollbar-track: #f3f4f6;
-  --scrollbar-thumb: #d1d5db;
-  --scrollbar-thumb-hover: #9ca3af;
-  
-  /* Depth system for light mode */
-  --depth-0: #e5e7eb;
-  --depth-1: #f3f4f6;
-  --depth-2: #f9fafb;
-  --depth-3: #ffffff;
-  --panel-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05);
+@font-face {
+  font-family: "JetBrains Mono Variable";
+  font-weight: 100 800;
+  font-display: swap;
+  src: url("@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2") format("woff2");
 }
 
-/* ==================== DARK THEME ONLY STYLES ==================== */
-/* All styles use dark theme - no light theme support */
+@custom-variant dark (&:is(.dark *));
 
-/* Custom component styles */
-@layer components {
-  /* ==================== INPUT STYLES ==================== */
-  .input,
-  .input-field {
-    @apply w-full rounded-md placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent;
-    padding: 10px 16px;
-    height: 40px;
-    transition: all 0.15s ease;
-    background-color: var(--input-bg);
-    border: 1px solid var(--input-border);
-    color: var(--text-primary);
-  }
+/* shadcn's names for Base UI's states */
+@custom-variant data-open (&:where([data-open]:not([data-open="false"])));
+@custom-variant data-closed (&:where([data-closed]:not([data-closed="false"])));
+@custom-variant data-checked (&:where([data-checked]:not([data-checked="false"])));
+@custom-variant data-unchecked (&:where([data-unchecked]:not([data-unchecked="false"])));
+@custom-variant data-disabled (&:where([data-disabled]:not([data-disabled="false"])));
+@custom-variant data-active (&:where([data-active]:not([data-active="false"])));
+@custom-variant data-horizontal (&:where([data-orientation="horizontal"]));
+@custom-variant data-vertical (&:where([data-orientation="vertical"]));
 
-  .input::placeholder {
-    color: var(--text-muted);
-  }
+@theme inline {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-code);
 
-  html.dark .input,
-  html.dark .input-field {
-    @apply placeholder-gray-400;
-  }
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
+  --radius-xl: calc(var(--radius) + 6px);
 
-  html.light .input,
-  html.light .input-field {
-    @apply placeholder-gray-500;
-  }
+  --color-brand: var(--brand);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-muted: var(--destructive-muted);
+  --color-success: var(--success);
+  --color-success-muted: var(--success-muted);
+  --color-warning: var(--warning);
+  --color-warning-muted: var(--warning-muted);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
 
-  /* ==================== SELECT STYLES ==================== */
-  .select,
-  .select-field {
-    @apply pr-10 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent appearance-none cursor-pointer relative;
-    padding: 10px 16px;
-    height: 40px;
-    transition: all 0.15s ease;
-    background-color: var(--input-bg);
-    border: 1px solid var(--input-border);
-    color: var(--text-primary);
-  }
-
-  .custom-select {
-    @apply relative inline-block w-full;
-  }
-
-  .custom-select select {
-    @apply w-full pr-10 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent appearance-none cursor-pointer;
-    padding: 6px 12px;
-    height: 32px;
-    transition: all 0.08s linear;
-    background-color: var(--input-bg);
-    border: 1px solid var(--input-border);
-    color: var(--text-primary);
-  }
-
-  .custom-select::after {
-    content: '';
-    position: absolute;
-    top: 50%;
-    right: 12px;
-    transform: translateY(-50%);
-    width: 0;
-    height: 0;
-    border-left: 5px solid transparent;
-    border-right: 5px solid transparent;
-    border-top: 6px solid var(--text-muted);
-    pointer-events: none;
-  }
-
-  .custom-select:hover::after {
-    border-top-color: var(--text-secondary);
-  }
-
-  .custom-select select:focus + .dropdown-icon,
-  .custom-select:focus-within::after {
-    border-top-color: #60a5fa;
-  }
-
-  /* ==================== TEXTAREA STYLES ==================== */
-  .textarea-field {
-    @apply w-full rounded-md placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent resize-none;
-    padding: 8px 12px;
-    transition: all 0.08s linear;
-    background-color: var(--input-bg);
-    border: 1px solid var(--input-border);
-    color: var(--text-primary);
-  }
-
-  /* ==================== BUTTON STYLES ==================== */
-  .btn-primary {
-    @apply bg-primary-600 hover:bg-primary-700 text-white rounded-md font-medium cursor-pointer;
-    padding: 10px 20px;
-    height: 40px;
-    transition: all 0.15s ease;
-  }
-
-  .btn-secondary {
-    @apply rounded-md font-medium cursor-pointer;
-    padding: 10px 20px;
-    height: 40px;
-    transition: all 0.15s ease;
-    background-color: var(--bg-tertiary);
-    color: var(--text-primary);
-  }
-
-  .btn-secondary:hover {
-    background-color: var(--bg-hover);
-  }
-
-  .btn-danger {
-    @apply bg-red-600 hover:bg-red-700 text-white rounded-md font-medium cursor-pointer;
-    padding: 10px 20px;
-    height: 40px;
-    transition: all 0.15s ease;
-  }
-
-  /* ==================== TAB STYLES ==================== */
-  .tab-active {
-    @apply text-primary-400 cursor-pointer;
-    border-bottom: 2px solid #60a5fa;
-    transition: all 0.15s ease;
-  }
-
-  .tab-inactive {
-    @apply cursor-pointer;
-    color: var(--text-tertiary);
-    border-bottom: 2px solid transparent;
-    transition: all 0.15s ease;
-  }
-
-  .tab-inactive:hover {
-    color: var(--text-secondary);
-    border-bottom-color: var(--border-color);
-  }
-
-  /* ==================== STATUS COLORS ==================== */
-  .status-success {
-    @apply text-green-400;
-  }
-
-  .status-redirect {
-    @apply text-yellow-400;
-  }
-
-  .status-client-error {
-    @apply text-orange-400;
-  }
-
-  .status-server-error {
-    @apply text-red-400;
-  }
-
-  /* ==================== SWITCH TOGGLE ==================== */
-  .switch {
-    @apply relative inline-block w-12 h-6;
-  }
-
-  .switch input {
-    @apply opacity-0 w-0 h-0;
-  }
-
-  .slider {
-    @apply absolute cursor-pointer top-0 left-0 right-0 bottom-0 rounded-full;
-    background-color: var(--bg-hover);
-    transition: all 0.08s linear;
-  }
-
-  .slider:before {
-    @apply absolute content-[''] h-5 w-5 left-0.5 bottom-0.5 bg-white rounded-full;
-    transition: all 0.08s linear;
-  }
-
-  input:checked + .slider {
-    @apply bg-primary-600;
-  }
-
-  input:checked + .slider:before {
-    @apply transform translate-x-6;
-  }
-
-  /* ==================== CUSTOM SCROLLBAR ==================== */
-  .scrollbar-thin {
-    scrollbar-width: thin;
-    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
-  }
-
-  .scrollbar-thin::-webkit-scrollbar {
-    width: 6px;
-  }
-
-  .scrollbar-thin::-webkit-scrollbar-track {
-    background: var(--scrollbar-track);
-  }
-
-  .scrollbar-thin::-webkit-scrollbar-thumb {
-    background: var(--scrollbar-thumb);
-    border-radius: 3px;
-  }
-
-  .scrollbar-thin::-webkit-scrollbar-thumb:hover {
-    background: var(--scrollbar-thumb-hover);
-  }
-
-  /* ==================== LINE CLAMP UTILITY ==================== */
-  .line-clamp-2 {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-
-  /* ==================== DESKTOP-APP PANEL STYLES ==================== */
-  .panel-depth-0 {
-    background-color: var(--depth-0);
-    border-right: 1px solid var(--border-color);
-  }
-
-  .panel-depth-1 {
-    background-color: var(--depth-1);
-    box-shadow: var(--panel-shadow);
-  }
-
-  .panel-depth-2 {
-    background-color: var(--depth-2);
-    box-shadow: var(--panel-shadow);
-    border-left: 1px solid var(--border-color);
-  }
-
-  .panel-depth-3 {
-    background-color: var(--depth-3);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-    border: 1px solid var(--border-color);
-  }
+  --color-method-get: var(--method-get);
+  --color-method-post: var(--method-post);
+  --color-method-put: var(--method-put);
+  --color-method-patch: var(--method-patch);
+  --color-method-delete: var(--method-delete);
+  --color-code-variable: var(--code-variable);
 }
 
-/* ==================== BASE STYLES ==================== */
 @layer base {
-  body {
-    @apply text-base font-sans transition-colors;
-    background-color: var(--bg-primary);
-    color: var(--text-primary);
-    overflow: hidden;
+  * {
+    @apply border-border outline-ring/50;
   }
-  
-  html, body, #root {
+
+  html,
+  body,
+  #root {
     height: 100%;
     overflow: hidden;
   }
 
-  /* Disable text selection globally */
-  * {
-    user-select: none;
-    -webkit-user-select: none;
-    -moz-user-select: none;
-    -ms-user-select: none;
+  #root {
+    /* Keeps menus and dialogs above everything on the page */
+    isolation: isolate;
   }
 
-  /* Enable text selection for inputs and textareas */
-  input,
-  textarea {
-    user-select: text;
-    -webkit-user-select: text;
-    -moz-user-select: text;
-    -ms-user-select: text;
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
   }
 
-  /* Enable text selection for content areas (response panels, code blocks, etc.) */
-  pre,
-  code,
-  .cm-editor,
-  .cm-content,
-  .response-content,
-  [role="tabpanel"],
-  div[class*="panel"],
-  div[class*="response"],
-  div[class*="history"],
-  div[class*="header"] {
-    user-select: text;
-    -webkit-user-select: text;
-    -moz-user-select: text;
-    -ms-user-select: text;
-  }
-
-  .select-none {
+  button,
+  [role="tab"],
+  [role="menuitem"] {
     user-select: none;
   }
-
-  .bg-gray-750 {
-    background-color: #374151;
-  }
-
-  .hover\:bg-gray-750:hover {
-    background-color: #374151;
-  }
 }
 
-/* ==================== ANIMATIONS ==================== */
-@keyframes pulse {
-  0%, 100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.6;
+/* Outside the layers, because Chrome gives the body of extension pages its own font and size, which would win over them */
+:root body {
+  @apply bg-background font-sans text-sm text-foreground;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.animate-spin {
-  animation: spin 1s linear infinite;
-}
-
-/* ==================== CODEMIRROR LIGHT THEME STYLES ==================== */
-/* Light theme styles for CodeMirror editor */
-html.light .cm-editor {
-  background-color: var(--bg-primary);
-  color: var(--text-primary);
-}
-
-html.light .cm-content {
-  background-color: var(--bg-primary);
-  color: var(--text-primary);
-  caret-color: var(--text-primary);
-}
-
-html.light .cm-cursor,
-html.light .cm-dropCursor {
-  border-left-color: var(--text-primary);
-}
-
-html.light .cm-selectionBackground,
-html.light .cm-selectionMatch {
-  background-color: var(--bg-secondary);
-}
-
-html.light ::selection {
-  background-color: var(--bg-secondary);
-}
-
-html.light .cm-gutters {
-  background-color: var(--bg-secondary);
-  border-right-color: var(--border-color);
-  color: var(--text-tertiary);
-}
-
-html.light .cm-lineNumbers .cm-gutterMarker,
-html.light .cm-lineNumbers .cm-lineNumber {
-  color: var(--text-tertiary);
-}
-
-html.light .cm-activeLineGutter {
-  background-color: var(--bg-tertiary);
-}
-
-html.light .cm-foldGutter .cm-gutterMarker {
-  color: var(--text-secondary);
-}
-
-html.light .cm-foldGutter .cm-gutterMarker:hover {
-  color: var(--text-primary);
-}
-
-/* Syntax highlighting colors for light mode */
-html.light .cm-atom {
-  color: #6f42c1;
-}
-
-html.light .cm-number {
-  color: #d63384;
-}
-
-html.light .cm-string {
-  color: #0d6e46;
-}
-
-html.light .cm-variable {
-  color: var(--text-primary);
-}
-
-html.light .cm-property {
-  color: #0c63e4;
-}
-
-html.light .cm-keyword {
-  color: #d63384;
-}
-
-html.light .cm-operator {
-  color: var(--text-secondary);
-}
-
-html.light .cm-comment {
-  color: #6c757d;
-}
-
-html.light .cm-meta {
-  color: #6c757d;
-}
-
-html.light .cm-qualifier {
-  color: #0c63e4;
-}
-
-html.light .cm-error {
-  color: #842029;
-  background-color: #f8d7da;
-}
-
-/* ==================== HISTORY PANEL LIGHT THEME ==================== */
-/* Syntax highlighting for history JSON/pre elements in light mode */
-html.light pre {
-  color: var(--text-primary);
-  background-color: transparent;
-}
-
-html.light .text-green-400 {
-  color: #0d6e46 !important;
-}
-
-html.light .text-blue-400 {
-  color: #0c63e4 !important;
-}
-
-html.light .text-yellow-400 {
-  color: #d63384 !important;
-}
-
-/* ==================== INPUT PLACEHOLDER & LABEL VISIBILITY ==================== */
-/* Dark mode placeholder styling (default) */
-.input::placeholder,
-.input-field::placeholder,
-.select::placeholder,
-.select-field::placeholder,
-.textarea-field::placeholder {
-  color: #9ca3af;
-  opacity: 1;
-}
-
-input::placeholder,
-textarea::placeholder {
-  color: #9ca3af;
-  opacity: 1;
-}
-
-select::placeholder {
-  color: #9ca3af;
-  opacity: 1;
-}
-
-input::-webkit-input-placeholder,
-textarea::-webkit-input-placeholder {
-  color: #9ca3af;
-  opacity: 1;
-}
-
-input::-moz-placeholder,
-textarea::-moz-placeholder {
-  color: #9ca3af;
-  opacity: 1;
-}
-
-/* Dark mode text elements - improve readability */
-/* Improved visibility for light mode ONLY */
-html.light .input::placeholder,
-html.light .input-field::placeholder,
-html.light .select::placeholder,
-html.light .select-field::placeholder,
-html.light .textarea-field::placeholder {
-  color: #6b7280 !important;
-  opacity: 1 !important;
-}
-
-html.light input::placeholder,
-html.light textarea::placeholder {
-  color: #6b7280 !important;
-  opacity: 1 !important;
-}
-
-html.light select::placeholder {
-  color: #6b7280 !important;
-  opacity: 1 !important;
-}
-
-html.light input::-webkit-input-placeholder,
-html.light textarea::-webkit-input-placeholder {
-  color: #6b7280 !important;
-  opacity: 1 !important;
-}
-
-html.light input::-moz-placeholder,
-html.light textarea::-moz-placeholder {
-  color: #6b7280 !important;
-  opacity: 1 !important;
-}
-
-/* Label visibility - LIGHT MODE ONLY */
-html.light label {
-  color: var(--text-primary) !important;
-}
-
-/* Input text color - LIGHT MODE ONLY */
-html.light input,
-html.light textarea,
-html.light select {
-  color: var(--text-primary) !important;
-}
-
-/* Text elements visibility - LIGHT MODE ONLY */
-html.light p {
-  color: var(--text-primary) !important;
-}
-
-html.light span {
-  color: var(--text-primary) !important;
-}
-
-/* Helper text and descriptions - LIGHT MODE ONLY */
-html.light .text-xs {
-  color: var(--text-tertiary) !important;
-}
-
-html.light .text-sm {
-  color: var(--text-primary) !important;
-}
-
-html.light .text-md {
-  color: var(--text-primary) !important;
-}
-
-/* Muted text - LIGHT MODE ONLY */
-html.light .text-gray-500,
-html.light .text-muted {
-  color: #6b7280 !important;
-}
-
-html.light .text-gray-400,
-html.light .text-tertiary {
-  color: #6b7280 !important;
-}
-
-html.light .text-gray-300,
-html.light .text-secondary {
-  color: var(--text-secondary) !important;
-}
-
-html.light .text-gray-600 {
-  color: #4b5563 !important;
-}
-
-/* ==================== END CODEMIRROR LIGHT THEME ==================== */

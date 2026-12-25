@@ -13,45 +13,32 @@ A powerful, fast, and beautiful API testing tool available as a browser extensio
 
 ## ✨ Features
 
-### Request Building
-- 🔧 **HTTP Methods**: GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS
-- 🌐 **URL Management**: Automatic query parameter parsing
-- 📋 **Headers**: Full management with enable/disable toggles
-- 📦 **Body Types**: form-data, x-www-form-urlencoded, binary, raw
-- 🎨 **Code Editor**: Syntax highlighting for JSON, XML, HTML (CodeMirror 6)
-- 📁 **File Upload**: Binary content support
-- 🔐 **Authentication**: Basic Auth and Bearer Token
+### Side Panel and Full Page
+- **Side panel**: The toolbar button opens PingPong next to the page you are on
+- **Full page**: "Open in workspace" continues with the same request in a tab, with collections, request and response next to each other
+- **Light and dark theme**: Follows your system, or choose one in Settings
+- **Keyboard**: Send with `Cmd/Ctrl+Enter`, save with `Cmd/Ctrl+S`, search with `Cmd/Ctrl+Shift+P`. Settings lists all shortcuts
 
-### Request Management
-- 📋 **cURL Import**: Paste cURL commands to auto-fill requests
-- 📜 **History**: Automatic sync across tabs
-- 📁 **Collections**: Organize requests into folders
-- ▶️ **Collection Runner**: Sequential execution with variable chaining
-- ✅ **Field Toggles**: Enable/disable without deletion
-- 📱 **Multi-tab Support**: Work on multiple requests simultaneously
+### Requests
+- **HTTP methods**: GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS
+- **Params, headers and form fields**: Switch rows off without deleting them
+- **Bodies**: JSON, XML, text and `x-www-form-urlencoded`
+- **Authentication**: Basic and Bearer Token
+- **cURL**: Paste a command into the address, or copy a request as cURL
+- **Tabs**: Work on several requests at once
 
-### Environments & Variables
-- 🌍 **Multiple Environments**: dev, staging, prod, etc.
-- 🔄 **Variable Substitution**: `{{VAR}}` syntax
-- 🔗 **Variable Chaining**: Across requests in collections
-- ⌨️ **Keyboard Shortcuts**: Quick environment switching
+### Workspaces, Collections and Environments
+- **Workspaces**: Separate collections, environments and history, for example one per product
+- **Collections**: Folders, drag and drop, and variables and assertions for the whole collection
+- **Collection runner**: One after another with variable chaining, or several at once
+- **Environments**: Use a variable as `{{name}}`. Secret values are never exported
+- **Project files**: Import and export the [format](../format/README.md) all PingPong clients share
 
-### Response Viewing
-- 🎨 **Formatted Responses**: Status indicators and syntax highlighting
-- 📊 **Headers Inspection**: Full response header viewing
-- 🔍 **JSONPath Filtering**: Extract specific data from responses
-- ⏱️ **Performance Metrics**: Response size and timing
-
-### Assertions
-- ✅ **Validation Engine**: Status code, header, body, timing assertions
-- 📊 **Visual Results**: Dedicated assertion results panel
-
-### UI/UX
-- 🌙 **Dark Theme**: Optimized for developers
-- 📱 **Responsive Design**: Works in different window sizes
-- 🎨 **Modern Interface**: Built with Tailwind CSS
-- ⚙️ **Customization**: Settings panel
-- ❓ **Help**: Built-in documentation panel
+### Responses and History
+- **Formatted responses**: Highlighted JSON, XML and HTML, with a JSONPath filter
+- **Assertions**: Check status, headers, body, time and size
+- **History**: Replay or edit any earlier request, optionally encrypted with a passphrase
+- **Compare**: See what changed between two responses
 
 ---
 
@@ -154,36 +141,34 @@ curl -X POST https://api.mockly.codes/users \
 
 ### Using Collections
 
-1. Click **Collections** tab
-2. Click **New Collection**
-3. Name it "My API"
-4. Add requests to the collection
-5. Organize into folders
-6. Run entire collection with **Collection Runner**
+1. Open **Collections** and choose **New collection**
+2. Send a request and save it to the collection with `Cmd/Ctrl+S`
+3. Use the **...** menu of the collection to add folders or to **Run** it
 
 ### Sharing a Project
 
 A project is a folder of text files that every PingPong client can use. The [format](../format/README.md) describes it.
 
-- **Import**: zip the folder and choose it with the import button above your collections. If the project has test suites, choose one under **Run** in the Collection Runner.
-- **Export**: open a request of the collection and click **Project** in Collection Properties. Secret values are left out, so everyone enters their own under **Manage Variables**.
+- **Import**: zip the folder and choose it with **+**, then **Import collection**. If the project has test suites, choose one when you run the collection.
+- **Export**: choose **Export** in the **...** menu of the collection. Secret values are left out, so everyone enters their own under **Environments**.
+- **Whole workspace**: import and export it from the workspace menu at the top.
 
 ### Environment Variables
 
-1. Click **Environments** tab
-2. Create "dev" environment
+1. Open **Environments** below your collections
+2. Choose **New environment** and name it "dev"
 3. Add variables:
    - `BASE_URL` = `https://pingpong.codes/`
    - `API_KEY` = `dev_key_123`
 4. Use in requests: `{{BASE_URL}}/users`
-5. Switch environments easily
+5. Switch environments at the top of the window
 
 ---
 
 ## 🌐 Browser Support
 
-- **Chrome**: Chrome 88+, Edge, Brave, and all Chromium-based browsers
-- **Firefox**: Firefox 91+
+- **Chrome**: Chrome 114+, Edge, Brave, and other Chromium-based browsers. Where there is no side panel, the toolbar button opens a tab
+- **Firefox**: Firefox 128+
 
 ---
 
@@ -191,9 +176,10 @@ A project is a folder of text files that every PingPong client can use. The [for
 
 ### Tech Stack
 
-- **React 18** - UI framework
+- **React 19** - UI framework
 - **TypeScript** - Type-safe code
-- **Tailwind CSS** - Styling
+- **Tailwind CSS 4** - Styling, with the colours in `theme.css`
+- **shadcn/ui on Base UI** - Components in `components/ui`
 - **CodeMirror 6** - Code editor
 - **Lucide React** - Icons
 - **Webextension Polyfill** - Cross-browser compatibility
@@ -235,10 +221,9 @@ extension/
 
 ## 🎨 Themes & Customization
 
-- **Dark Theme**: Enabled by default
+- **Theme**: Light or dark, the same as your system unless you choose one in Settings
 - **Syntax Highlighting**: JSON, XML, HTML
-- **Font**: Manrope (sans-serif) + Fira Code (monospace)
-- **Settings**: Customize via Settings panel
+- **Font**: Inter and JetBrains Mono, both included
 
 ---
 
