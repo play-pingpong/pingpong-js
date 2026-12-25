@@ -9,7 +9,7 @@ The app is a web page, at [www.playpingpong.app/table](https://www.playpingpong.
 - **Side panel**: shows the app next to the page you are on. In Chrome, right-click the toolbar button and choose **Open side panel**. In Firefox, choose PingPong in the sidebar
 - **Toolbar button**: opens the app, or goes to the tab that has it
 
-It is for Chrome and Firefox. There is no build: this folder is what goes to both stores.
+It is for Chrome and Firefox. There is no build: `pnpm pack:bridge` packs this folder as it is, for both stores. [store](../store/README.md) has the texts and pictures for them.
 
 | File | What it does |
 |---|---|
