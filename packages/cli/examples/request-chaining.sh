@@ -7,27 +7,18 @@ echo "🏓 PingPong CLI - Request Chaining Example"
 echo "=========================================="
 echo ""
 
-# Step 1: Login and extract token
-echo "📝 Step 1: Logging in..."
-pingpong send POST https://api.lemock.dev/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{
-    "email": "user@example.com",
-    "password": "secure_password"
-  }' \
-  --extract "token=$.token" \
-  --extract "userId=$.id" \
-  --no-save
+# Values are kept in the active environment until the next command
+pingpong env:create chaining
+pingpong env:use chaining
 
 echo ""
-echo "📝 Step 2: Using extracted token in next request..."
+echo "📝 Step 1: Finding out who ordered..."
+pingpong send GET https://api.lemock.dev/orders/3 \
+  --extract "customerId=$.customer_id"
 
-# Step 2: Use extracted token to get user profile
-# Note: In a real scenario, you would use the extracted token from Step 1
-pingpong send GET https://api.lemock.dev/users/me \
-  -H "Authorization: Bearer {{token}}" \
-  --no-save
+echo ""
+echo "📝 Step 2: Using that customer in the next request..."
+pingpong send GET "https://api.lemock.dev/customers/{{customerId}}"
 
 echo ""
 echo "✅ Request chaining complete!"
-

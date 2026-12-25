@@ -147,6 +147,8 @@ ${spaces}${chalk.gray('}')}`;
 
   static error(message: string): void {
     console.log(chalk.red('✗ ') + message);
+    // Scripts and CI only see the exit code
+    process.exitCode = 1;
   }
 
   static info(message: string): void {

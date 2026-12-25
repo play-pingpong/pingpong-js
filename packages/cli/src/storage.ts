@@ -1,3 +1,4 @@
+import { readFileSync, writeFileSync } from 'fs';
 import Conf from 'conf';
 import { HistoryItem, Config } from './types';
 
@@ -68,14 +69,12 @@ export class Storage {
   }
 
   exportHistory(filePath: string): void {
-    const fs = require('fs');
     const items = this.getHistory();
-    fs.writeFileSync(filePath, JSON.stringify(items, null, 2));
+    writeFileSync(filePath, JSON.stringify(items, null, 2));
   }
 
   importHistory(filePath: string): void {
-    const fs = require('fs');
-    const data = fs.readFileSync(filePath, 'utf-8');
+    const data = readFileSync(filePath, 'utf-8');
     const items = JSON.parse(data);
     this.historyStore.set('items', items);
   }

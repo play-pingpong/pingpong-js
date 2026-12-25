@@ -16,10 +16,9 @@ pingpong collection:add load-test "get-users" \
   -m GET \
   -u /users
 
-pingpong collection:add load-test "create-user" \
-  -m POST \
-  -u /users \
-  -d '{"name":"Test","email":"test@example.com"}'
+pingpong collection:add load-test "get-orders" \
+  -m GET \
+  -u /orders
 
 echo ""
 echo "📝 Running collection load test (50 iterations, 5 concurrent)..."
@@ -30,11 +29,10 @@ pingpong collection:run load-test \
 
 echo ""
 echo "📝 Running specific request load test (100 iterations)..."
-pingpong collection:run load-test \
+pingpong collection:run load-test "get-users" \
   --load \
   -n 100 \
-  -c 10 \
-  -r "get-users"
+  -c 10
 
 echo ""
 echo "✅ Collection load testing complete!"

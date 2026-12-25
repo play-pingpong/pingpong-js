@@ -32,13 +32,13 @@
   },
   "homepage": "https://github.com/play-pingpong/pingpong-js/tree/trunk/packages/cli#readme",
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=20.18.1"
   },
   "scripts": {
     "build": "tsc && ts-add-js-extension add --dir=dist",
     "dev": "tsc --watch",
     "prepublishOnly": "npm run build",
-    "test": "node dist/index.js send GET https://httpbin.org/get"
+    "test": "node --test test/cli.test.mjs"
   },
   "files": [
     "dist",

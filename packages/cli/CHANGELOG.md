@@ -5,6 +5,19 @@ All notable changes to pingpong-cli will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- Values saved with `collection:add --extract` reach the next requests of the collection, also in load tests and in collections saved by older versions
+- `send` uses the environment chosen with `env:use`, and so does `collection:run` without `--env`
+- Commands that fail exit with 1. Before, some exited with 0: no answer from the server, an unknown variable, collection or environment, a value that isn't in the response, and failed exports and imports
+- Load tests count requests without an answer as failed. A server that was down had an "Excellent success rate"
+- Files can be read and written again: `--data @file`, `--file`, `--output`, and the import and export of collections, history and cookies
+
+### Changed
+- `send --extract` keeps the values in the active environment, for the next command. With `--no-save`, or without an active environment, they are not kept
+- Needs Node 20.18.1 or newer. On Node 18 no request ever worked, which went unnoticed because it exited with 0
+
 ## [1.2.0] - 2025-12-27
 
 ### Changed
