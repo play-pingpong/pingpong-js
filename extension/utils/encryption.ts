@@ -3,7 +3,7 @@
  * Uses AES-256-GCM encryption with a key derived from user passphrase
  */
 
-import platformAPI from './platformAPI';
+import { fromBase64, toBase64 } from './bytes';
 
 // Deriving a key is slow on purpose, so the last one is kept while a whole history is read
 let lastKey: { passphrase: string; key: Promise<CryptoKey> } | undefined;
@@ -66,11 +66,7 @@ export async function encryptData(data: string, passphrase: string): Promise<str
     combined.set(iv, 0);
     combined.set(new Uint8Array(encryptedBuffer), iv.length);
     
-    // Convert to base64 for storage
-    let binary = '';
-    // In parts, because a function can't take a whole large response as arguments
-    for (let i = 0; i < combined.length; i += 8192) binary += String.fromCharCode(...combined.subarray(i, i + 8192));
-    return btoa(binary);
+    return toBase64(combined);
   } catch (error) {
     console.error('Encryption failed:', error);
     throw new Error('Failed to encrypt data');
@@ -84,8 +80,7 @@ export async function decryptData(encryptedData: string, passphrase: string): Pr
   try {
     const key = await getEncryptionKeyFromPassphrase(passphrase);
     
-    // Convert from base64
-    const combined = Uint8Array.from(atob(encryptedData), c => c.charCodeAt(0));
+    const combined = fromBase64(encryptedData);
     
     // Extract IV and encrypted data
     const iv = combined.slice(0, 12);
@@ -107,32 +102,16 @@ export async function decryptData(encryptedData: string, passphrase: string): Pr
   }
 }
 
-/**
- * Hash passphrase for verification (not for encryption)
- */
-export async function hashPassphrase(passphrase: string): Promise<string> {
-  const enc = new TextEncoder();
-  const data = enc.encode(passphrase);
-  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
-  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-}
+const CHECK = 'PingPong';
 
-/**
- * Check if a passphrase is set
- */
-export async function hasPassphrase(): Promise<boolean> {
-  const result = await platformAPI.storage.get('passphraseHash');
-  return !!result.passphraseHash;
-}
+/** What is stored to recognize a passphrase: text that only it can decrypt, so guessing is as slow as for the history itself */
+export const passphraseCheck = (passphrase: string): Promise<string> => encryptData(CHECK, passphrase);
 
-/**
- * Verify passphrase against stored hash
- */
-export async function verifyPassphrase(passphrase: string): Promise<boolean> {
-  const result = await platformAPI.storage.get('passphraseHash');
-  if (!result.passphraseHash) return true; // No passphrase set
-  
-  const hash = await hashPassphrase(passphrase);
-  return hash === result.passphraseHash;
+/** Older versions stored a plain SHA-256 of the passphrase, which is quick to guess */
+export const isOlderCheck = (check: string): boolean => /^[0-9a-f]{64}$/.test(check);
+
+export async function verifyPassphrase(passphrase: string, check: string): Promise<boolean> {
+  if (!isOlderCheck(check)) return decryptData(check, passphrase).then((text) => text === CHECK, () => false);
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(passphrase)));
+  return Array.from(hash, (byte) => byte.toString(16).padStart(2, '0')).join('') === check;
 }

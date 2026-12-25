@@ -3,10 +3,27 @@ import type {
   AssertionResult, Collection, IncomingResponse, OutgoingRequest, Project, ProjectAssertion,
   ProjectSuite, RequestRunResult, SavedRequest, SendRequest,
 } from '@pingpong-js/core';
-import { HttpClient } from '@pingpong-js/fetch';
+import { getStatusText } from '@pingpong-js/fetch';
 import type { Environment } from '../hooks/useEnvironments';
 import { SIZE, toProjectAssertion } from './assertions';
+import { readBody } from './bytes';
 import { DEFAULT_SETTINGS, allRequests, collectionToFiles, environmentToFile, secretsIn } from './project';
+
+/** `base64` has the bytes of a body that isn't valid text */
+export type RunResult = RequestRunResult & { base64?: string };
+/** A run on screen. The responses are left out when it is kept for the next time PingPong opens. */
+export interface Run {
+  status: 'running' | 'paused' | 'done' | 'cancelled';
+  suite: string;
+  time: number;
+  items: RunItem[];
+}
+export interface RunItem {
+  request: any;
+  state: 'waiting' | 'running' | 'done' | 'not run';
+  result?: Omit<RunResult, 'headers' | 'body'> & Partial<Pick<RunResult, 'headers' | 'body'>>;
+}
+type Received = IncomingResponse & { base64?: string; size: number };
 
 export interface RunOptions {
   /** Starts nothing more after a request that didn't pass */
@@ -18,7 +35,7 @@ export interface RunOptions {
   /** Changing this pauses, resumes or cancels the run. After it is cancelled no more results are reported. */
   control?: { isPaused?: boolean; isCancelled?: boolean };
   onStart?: (index: number) => void;
-  onResult?: (result: RequestRunResult, index: number) => void;
+  onResult?: (result: RunResult, index: number) => void;
 }
 
 export interface RunSettings {
@@ -64,6 +81,7 @@ export class CollectionRunner {
       send: (request) => this.send(request),
       environment: suiteEnvironment ?? environment,
       secrets: suiteEnvironment ? secretsOf(environments, collection.id, suiteEnvironment) : secrets,
+      collectionSecrets: secretsIn((collection as any).variables ?? []),
       workspace: shared && { environment: readEnvironment(shared), secrets: secretsIn(shared.variables) },
     });
   }
@@ -82,8 +100,8 @@ export class CollectionRunner {
   }
 
   /** Runs requests in order. Requests that weren't run have no result. */
-  async runAll(requests: SavedRequest[], { stopOnError, delay = 0, concurrent = 1, control = {}, onStart, onResult }: RunOptions = {}): Promise<(RequestRunResult | undefined)[]> {
-    const results: (RequestRunResult | undefined)[] = requests.map(() => undefined);
+  async runAll(requests: SavedRequest[], { stopOnError, delay = 0, concurrent = 1, control = {}, onStart, onResult }: RunOptions = {}): Promise<(RunResult | undefined)[]> {
+    const results: (RunResult | undefined)[] = requests.map(() => undefined);
     let next = 0;
     let isStopped = false;
     const work = async () => {
@@ -104,10 +122,10 @@ export class CollectionRunner {
     return results;
   }
 
-  async runRequest(request: SavedRequest): Promise<RequestRunResult> {
+  async runRequest(request: SavedRequest): Promise<RunResult> {
     const path = this.paths.get(request.id) ?? request.id;
     let sent: OutgoingRequest | undefined;
-    let received: IncomingResponse | undefined;
+    let received: Received | undefined;
     let time = 0;
     const step = await this.runStep(path, async (outgoing) => {
       sent = outgoing;
@@ -117,7 +135,7 @@ export class CollectionRunner {
       return received;
     });
 
-    const base: RequestRunResult = {
+    const base: RunResult = {
       requestId: request.id,
       requestName: request.name,
       method: request.method,
@@ -126,8 +144,9 @@ export class CollectionRunner {
       statusText: received?.statusText ?? (sent ? 'Error' : NOT_SENT),
       headers: received?.headers ?? {},
       body: received?.body ?? '',
+      ...(received?.base64 && { base64: received.base64 }),
       time,
-      size: received ? new Blob([received.body]).size : 0,
+      size: received?.size ?? 0,
       passed: false,
       assertions: [],
     };
@@ -163,29 +182,35 @@ export class CollectionRunner {
     };
   }
 
-  private send: SendRequest = async ({ method, url, headers, body, timeout, followRedirects }) => {
+  private async send({ method, url, headers, body, timeout, followRedirects }: OutgoingRequest): Promise<Received> {
     const cookie = this.cookieJar.getCookieHeader(url);
-    const response = await new HttpClient({ timeout, followRedirects }).send({
-      method: method as any,
-      url,
-      headers: { 'user-agent': DEFAULT_SETTINGS.userAgent, ...(cookie && { cookie }), ...headers },
-      body,
-    });
-    if (response.status === 0) {
-      if (response.statusText === 'Cancelled') throw new Error(`Request timeout: no response within ${timeout} ms`);
-      if (!followRedirects && !response.body) throw new Error('The server redirected. A browser can\'t show a redirect unless it follows it.');
-      throw new Error(JSON.parse(response.body).error);
+    const signal = timeout ? AbortSignal.timeout(timeout) : undefined;
+    let response: Response;
+    let bytes: Uint8Array;
+    try {
+      response = await fetch(url, {
+        method,
+        headers: { 'user-agent': DEFAULT_SETTINGS.userAgent, ...(cookie && { cookie }), ...headers },
+        body,
+        redirect: followRedirects ? 'follow' : 'manual',
+        signal,
+      });
+      bytes = new Uint8Array(await response.arrayBuffer());
+    } catch (error) {
+      throw signal?.aborted ? new Error(`Request timeout: no response within ${timeout} ms`) : error;
     }
+    if (response.type === 'opaqueredirect') throw new Error('The server redirected. A browser can\'t show a redirect unless it follows it.');
 
-    for (const header of [response.headers['set-cookie'] ?? []].flat()) {
+    const received = Object.fromEntries(response.headers as unknown as Iterable<[string, string]>);
+    for (const header of [received['set-cookie'] ?? []].flat()) {
       try {
         this.cookieJar.setCookieFromHeader(header, url);
       } catch (error) {
         console.error('Failed to parse Set-Cookie header:', error);
       }
     }
-    return { status: response.status, statusText: response.statusText, headers: response.headers, body: response.body };
-  };
+    return { status: response.status, statusText: getStatusText(response.status), headers: received, size: bytes.length, ...readBody(bytes) };
+  }
 
   private delay(ms: number): Promise<void> {
     return new Promise((resolve) => setTimeout(resolve, ms));

@@ -4,6 +4,8 @@ import { v4 as uuidv4 } from 'uuid';
 import { usePassphrase } from '../contexts/PassphraseContext';
 import type { RequestData, ResponseData } from '../utils/draft';
 import { decryptData, encryptData } from '../utils/encryption';
+import { trimHistory, withoutLargeBody } from '../utils/history';
+import platformAPI from '../utils/platformAPI';
 import { belongsTo } from '../utils/workspace';
 import { useStored } from './useStored';
 
@@ -58,21 +60,28 @@ export function useHistory(workspace: string, maxItems: number) {
     /** A passphrase is set but wasn't entered yet. Nothing is saved until it is, because it couldn't be encrypted. */
     isLocked: isPassphraseSet && !currentPassphrase,
     addToHistory: async (item: Omit<HistoryItem, 'id' | 'timestamp' | 'workspace'>) => {
-      if (isPassphraseSet && !currentPassphrase) {
+      // Asked again, because another page can set a passphrase at any moment
+      const { passphraseHash } = await platformAPI.storage.get('passphraseHash');
+      if (passphraseHash && !currentPassphrase) {
         toast('Your history is locked, so this request isn\'t in it. Unlock it under History.', { id: 'history-locked' });
         return;
       }
-      const added = { ...item, id: uuidv4(), timestamp: new Date().toISOString(), workspace };
+      const added = { ...item, response: withoutLargeBody(item.response), id: uuidv4(), timestamp: new Date().toISOString(), workspace };
       const saved = currentPassphrase ? await encryptItem(added, currentPassphrase) : added;
-      await stored.update((all) => [saved, ...all].slice(0, maxItems));
+      await stored.update((all) => {
+        const kept = trimHistory([saved, ...all], maxItems);
+        if (!kept.includes(saved)) throw new Error('This request is too large for the history');
+        return kept;
+      });
     },
     deleteFromHistory: (ids: string[]) => stored.update((all) => all.filter(({ id }) => !ids.includes(id))),
     clearHistory: () => stored.update((all) => all.filter((item) => !belongsTo(workspace)(item))),
     /** Encrypts or decrypts everything saved so far, in every workspace */
     reencryptHistory: async (from: string | null, to: string | null) => {
-      const read = await Promise.all(stored.value.map((item) => (isEncrypted(item) && from ? decryptItem(item, from).catch(() => item) : item)));
+      const { history: saved = NONE } = (await platformAPI.storage.get('history')) as { history?: StoredItem[] };
+      const read = await Promise.all(saved.map((item) => (isEncrypted(item) && from ? decryptItem(item, from).catch(() => item) : item)));
       const written = await Promise.all(read.map((item) => (to && !isEncrypted(item) ? encryptItem(item as HistoryItem, to) : item)));
-      await stored.update((all) => [...all.filter(({ id }) => !written.some((item) => item.id === id)), ...written]);
+      await stored.update((all) => trimHistory([...all.filter(({ id }) => !written.some((item) => item.id === id)), ...written], maxItems));
     },
   };
 }

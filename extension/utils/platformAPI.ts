@@ -536,6 +536,15 @@ class TauriPlatformAdapter implements PlatformAPI {
 class PWAPlatformAdapter implements PlatformAPI {
   private storageListeners: Set<{ listener: StorageChangeListener; area?: StorageArea }> = new Set();
 
+  constructor() {
+    // Changes made in other tabs
+    window.addEventListener('storage', ({ key, oldValue, newValue }) => {
+      const [, area, name] = /^pingpong_(local|sync)_(.*)$/.exec(key ?? '') ?? [];
+      const read = (value: string | null) => (value === null ? undefined : JSON.parse(value));
+      if (name) this.notifyListeners({ [name]: { oldValue: read(oldValue), newValue: read(newValue) } }, area as StorageArea);
+    });
+  }
+
   // Helper to get localStorage key prefix
   private getStoragePrefix(area: StorageArea = 'local'): string {
     return area === 'sync' ? 'pingpong_sync_' : 'pingpong_local_';
@@ -695,9 +704,10 @@ class PWAPlatformAdapter implements PlatformAPI {
     },
 
     onChanged: (listener: StorageChangeListener, area?: StorageArea): (() => void) => {
-      this.storageListeners.add({ listener, area });
+      const entry = { listener, area };
+      this.storageListeners.add(entry);
       return () => {
-        this.storageListeners.delete({ listener, area });
+        this.storageListeners.delete(entry);
       };
     },
 

@@ -36,6 +36,13 @@ The extension stores the following **locally** in your browser:
    - Stored in: Browser's local storage
    - Access: Only you
 
+3. **Open Tabs**
+   - Requests in open tabs, and the results of collection runs without their responses, so they are there again the next time
+   - Encrypted together with the history if you set a passphrase
+   - Stored in: `chrome.storage.local` or `browser.storage.local`
+   - Retention: Until you close the tab in PingPong, delete all data or uninstall extension
+   - Access: Only you, only in your browser
+
 ### Permissions
 
 The extension requests these permissions:

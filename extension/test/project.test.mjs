@@ -10,8 +10,9 @@ import { createServer } from 'vite';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const sample = fileURLToPath(new URL('../../format/cases/project/', import.meta.url));
 
-let vite, api, base, project, runner, zip, assertions, workspace, draft, backup;
+let vite, api, base, project, runner, zip, assertions, workspace, draft, backup, history, postman, encryption, send;
 const received = [];
+const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0xff, 0x00, 0xfe]);
 before(async () => {
   vite = await createServer({ root, configFile: false, logLevel: 'error', server: { middlewareMode: true, hmr: false, ws: false }, optimizeDeps: { noDiscovery: true }, appType: 'custom' });
   project = await vite.ssrLoadModule('/utils/project.ts');
@@ -20,9 +21,11 @@ before(async () => {
   workspace = await vite.ssrLoadModule('/utils/workspace.ts');
   backup = await vite.ssrLoadModule('/utils/backup.ts');
   draft = await vite.ssrLoadModule('/utils/draft.ts');
+  history = await vite.ssrLoadModule('/utils/history.ts');
+  postman = (await vite.ssrLoadModule('/utils/collectionImportExport.ts')).CollectionImportExport;
+  encryption = await vite.ssrLoadModule('/utils/encryption.ts');
+  send = await vite.ssrLoadModule('/utils/send.ts');
   assertions = await vite.ssrLoadModule('/utils/assertions.ts');
-  // The HTTP client looks for these to pick its browser version, which is the one the extension uses
-  globalThis.window = globalThis.document = {};
 
   api = createHttpServer(async (request, response) => {
     let body = '';
@@ -30,6 +33,7 @@ before(async () => {
     received.push({ method: request.method, url: request.url, headers: request.headers, body });
     const reply = (status, data) => response.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(data));
     if (request.url === '/login') return reply(200, { token: 't-1', user: { id: 7 } });
+    if (request.url === '/logo') return response.writeHead(200, { 'content-type': 'image/png' }).end(PNG);
     if (request.url === '/slow') return setTimeout(() => reply(200, {}), 1500);
     if (request.url.startsWith('/users/7')) return request.headers.authorization === 'Bearer t-1' ? reply(200, { id: 7 }) : reply(401, {});
     return request.url.startsWith('/users/') ? reply(404, {}) : reply(200, { ok: true });
@@ -109,8 +113,8 @@ test('files that cannot be shown are named and stay in the project', () => {
   assert.deepEqual(project.collectionToFiles(collection, environments).files, files);
 });
 
-/** A collection as the extension saved it before it knew the format */
-const olderCollection = () => ({
+/** A collection as the extension saved it before it knew the format, after the update of older data */
+const olderCollection = () => workspace.withBracedVariables({
   id: 'older',
   name: 'Older',
   requests: [
@@ -125,7 +129,7 @@ const olderCollection = () => ({
         assertions: [{ type: 'body', condition: 'equals', jsonPath: '$.id', expected: 7 }, { type: 'header', condition: 'contains', field: 'Content-Type', expected: 'json' }] },
     ] },
   ] }],
-});
+}, localEnvironments());
 const localEnvironments = () => [
   { name: 'local', variables: [
     { key: 'host', value: base, enabled: true },
@@ -249,7 +253,7 @@ test('a workspace that was only imported is exported unchanged', () => {
   const files = workspaceFiles();
   const imported = importWorkspace(zip.unzipProject(zip.zipProject('orbit-store', files)));
   assert.deepEqual(imported.notShown, ['collections/remote: opencollection.yml is missing']);
-  assert.deepEqual(exportWorkspace(imported), { files, leftOut: [] });
+  assert.deepEqual(exportWorkspace(imported), { files, leftOut: [], typed: [] });
 });
 
 test('new collections and environments join a workspace without secrets', () => {
@@ -359,7 +363,11 @@ test('a backup holds no secrets, and only known data is restored', () => {
   assert.equal(saved.environments[0].variables[1].value, 'https://a.test');
   assert.deepEqual(saved.history[0].response, { body: 'ok', headers: { 'set-cookie': '', etag: '1' } });
 
-  assert.deepEqual(backup.fromBackup({ ...saved, passphraseHash: 'x', other: 1 }), saved);
+  assert.deepEqual(backup.fromBackup({ ...saved, passphraseHash: 'x', other: 1 }), { variablesConverted: false, ...saved });
+  // What is encrypted here is in no backup, so an import can't take it away
+  const here = [{ id: 'mine', encrypted: true, timestamp: '2026-02' }, { id: 'readable', timestamp: '2026-01' }];
+  assert.deepEqual(backup.fromBackup({ history: [{ id: 'new', request: {}, timestamp: '2026-03' }, { id: 'old', request: {}, timestamp: '2026-01' }] }, here).history.map(({ id }) => id), ['new', 'mine', 'old']);
+  assert.equal(backup.fromBackup({ collections: [] }, here).history, undefined);
   assert.equal(saved.activeEnvironment_w1, 'dev');
   for (const wrong of [null, [], {}, { collections: 'x' }, { collections: [{ name: 'no id' }] }, { environments: [{ name: 'a' }] }, { history: [1] }]) assert.throws(() => backup.fromBackup(wrong), undefined, JSON.stringify(wrong));
 });
@@ -376,4 +384,116 @@ test('the example collection of older versions gets working addresses, and nothi
   const example = { id: 'default-sitemap-collection', name: 'Mine', requests: [{ url: 'https://api.mockly.codes/users' }, { url: 'https://example.com' }] };
   assert.deepEqual(workspace.withWorkingExample(example), { ...example, requests: [{ url: 'https://api.lemock.dev/users' }, { url: 'https://example.com' }] });
   for (const other of [{ ...example, id: 'own' }, workspace.withWorkingExample(example)]) assert.equal(workspace.withWorkingExample(other), other);
+});
+
+test('a $name in a request is text, and older ones that named a variable are updated once', async () => {
+  const environments = [{ name: 'dev', variables: [{ key: 'id', value: 'env-secret', enabled: true, isSecret: true }, { key: 'host', value: base, enabled: true }] }];
+  const query = '{"query":"query Q($id: ID!) { user(id: $id) { name } }"}';
+  const request = { id: 'q', name: 'Q', method: 'POST', url: `${base}/graphql`, headers: { 'Content-Type': 'application/json', 'X-Cost': '$id ${id}' }, body: query };
+  received.length = 0;
+  await new runner.CollectionRunner({ id: 'c', name: 'C', requests: [request] }, { environments, activeEnvironment: 'dev' }).runRequest(request);
+  assert.equal(received[0].body, query);
+  assert.equal(received[0].headers['x-cost'], '$id ${id}');
+
+  const older = { id: 'c', requests: [{ ...request, url: '$host/graphql?a=${id}&b=$other' }, { id: 'f', type: 'folder', requests: [{ url: '$token', extracts: [{ name: 'token' }] }, { url: '$host', file: {} }] }] };
+  const [first, folder] = workspace.withBracedVariables(older, environments).requests;
+  assert.deepEqual([first.url, first.headers['X-Cost'], first.body], ['{{host}}/graphql?a={{id}}&b=$other', '{{id}} {{id}}', query]);
+  assert.deepEqual(folder.requests.map(({ url }) => url), ['{{token}}', '$host']);
+  const imported = postman.importFromJSON(JSON.stringify({ name: 'Old', requests: [{ ...request, url: '$host/a' }] }), environments).collection;
+  assert.equal(imported.requests[0].url, '{{host}}/a');
+});
+
+test('tokens typed in requests stay out of exports, and the ones an imported file has stay in it', () => {
+  const typed = { id: 'c', name: 'C', requests: [
+    { id: '1', name: 'Bearer', method: 'GET', url: 'https://a.test', auth: { type: 'bearer', token: 'typed-1' }, disabledHeaders: [{ name: 'Cookie', value: 'typed-2' }] },
+    { id: 'f', type: 'folder', name: 'F', requests: [{ id: '2', name: 'Header', method: 'GET', url: 'https://a.test', headers: { 'X-Api-Key': 'typed-3', Accept: 'text/plain' } }] },
+    { id: '3', name: 'Variable', method: 'GET', url: 'https://a.test', auth: { type: 'bearer', token: '{{token}}' } },
+  ] };
+  const before = structuredClone(typed);
+  const safe = project.withoutTypedCredentials(typed);
+  assert.deepEqual(safe.typed, ['Bearer', 'Header']);
+  assert.deepEqual(typed, before);
+  const { files } = project.collectionToFiles(safe.collection);
+  assert.doesNotMatch(JSON.stringify(files) + postman.exportAsJSON(safe.collection), /typed-/);
+  assert.match(files['variable.yml'], /\{\{token\}\}/);
+  assert.match(files['f/header.yml'], /text\/plain/);
+
+  const imported = importWorkspace(workspaceFiles());
+  assert.deepEqual(exportWorkspace(imported).files, workspaceFiles());
+  const [request] = project.allRequests(imported.collections[0]);
+  Object.assign(request, { url: '{{host}}/me', headers: { Authorization: 'typed-4' } });
+  const changed = exportWorkspace(imported);
+  assert.deepEqual(changed.typed, ['Store API / User']);
+  assert.doesNotMatch(JSON.stringify(changed.files), /typed-/);
+  assert.match(changed.files['collections/store/user.yml'], /\/me[^]*t-1/);
+});
+
+test('a passphrase is recognized, also one that an older version stored', async () => {
+  const check = await encryption.passphraseCheck('correct horse');
+  assert.ok(!encryption.isOlderCheck(check));
+  const older = '8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4'; // SHA-256 of "hi"
+  assert.ok(encryption.isOlderCheck(older));
+  const { error } = console;
+  console.error = () => {};
+  assert.deepEqual(await Promise.all([['correct horse', check], ['wrong', check], ['hi', older], ['wrong', older]].map(([text, stored]) => encryption.verifyPassphrase(text, stored))), [true, false, true, false]);
+  console.error = error;
+});
+
+test('the history lets go of the oldest, for each workspace and when it gets too large', () => {
+  const item = (id, workspace, length = 0) => ({ id, workspace, text: 'x'.repeat(length) });
+  const ids = (items) => items.map(({ id }) => id).join('');
+  assert.equal(ids(history.trimHistory([item('a', 'w1'), item('b'), item('c', 'w1'), item('d', 'default'), item('e', 'w1'), item('f')], 2)), 'abcd');
+  assert.equal(ids(history.trimHistory(['a', 'b', 'c', 'd', 'e'].map((id) => item(id, 'w', 900_000)), 100)), 'abcd');
+  // One that is too large itself doesn't take the others with it
+  assert.equal(ids(history.trimHistory([item('a', 'w', 4_000_001), item('b', 'w')], 100)), 'b');
+  const response = { body: 'x'.repeat(1_000_001), size: 1 };
+  assert.deepEqual(history.withoutLargeBody(response), { body: '', base64: undefined, isBodyLeftOut: true, size: 1 });
+  assert.equal(history.withoutLargeBody({ ...response, body: 'x' }).body, 'x');
+});
+
+test('a file in a response keeps its bytes', async () => {
+  const request = { id: 'r', name: 'Logo', method: 'GET', url: `${base}/logo` };
+  const result = await new runner.CollectionRunner({ id: 'c', name: 'C', requests: [request] }).runRequest(request);
+  assert.deepEqual([result.status, result.size, result.passed], [200, PNG.length, true]);
+  assert.deepEqual(Buffer.from(result.base64, 'base64'), PNG);
+  assert.equal(send.toResponse(result).body, '');
+  // Text in an older encoding is still shown
+  assert.equal(send.toResponse({ ...result, body: 'caf\uFFFD', headers: { 'content-type': 'text/plain; charset=iso-8859-1' } }).body, 'caf\uFFFD');
+});
+
+test('a Postman collection keeps its auth, forms, variables and what is switched off', async () => {
+  const list = (values) => Object.entries(values).map(([key, value]) => ({ key, value }));
+  const { collection, leftOut } = postman.importFromJSON(JSON.stringify({
+    info: { name: 'Shop', description: { content: 'About it' } },
+    auth: { type: 'bearer', bearer: list({ token: '{{token}}' }) },
+    variable: [{ key: 'host', value: base }, { key: 'token', value: 't-1', type: 'secret' }, { key: 'off', value: 1, disabled: true }, { key: 'not valid', value: 'x' }],
+    item: [
+      { name: 'Form', request: { method: 'POST', url: { raw: '{{host}}/form?a=1', query: [{ key: 'a', value: '1' }, { key: 'b', value: '2', disabled: true }] }, header: [{ key: 'X-On', value: '1' }, { key: 'X-Off', value: '2', disabled: true }], body: { mode: 'urlencoded', urlencoded: [{ key: 'q', value: 'a & {{off}}', disabled: true }, { key: 'name', value: 'Ada L' }] } } },
+      { name: 'Folder', auth: { type: 'basic', basic: { username: 'me', password: 'pw' } }, item: [
+        { name: 'User', event: [{ listen: 'test', script: { exec: ['pm.test()'] } }], request: { method: 'GET', url: { raw: '{{host}}/users/:id', variable: [{ key: 'id', value: '7' }] } } },
+        { name: 'Key', request: { auth: { type: 'apikey', apikey: list({ key: 'k', value: 'v', in: 'query' }) }, url: 'https://a.test' } },
+        { name: 'Open', request: { auth: { type: 'noauth' }, url: 'https://a.test' } },
+      ] },
+      { name: 'Graph', request: { method: 'POST', auth: { type: 'oauth2' }, url: '{{host}}/graphql', body: { mode: 'graphql', graphql: { query: 'query Q($id: ID!) { a }', variables: '{"id": {{off}}}' } } } },
+      { name: 'Upload', request: { method: 'POST', url: '{{host}}/{{$guid}}', body: { mode: 'formdata', formdata: [{ key: 'file', type: 'file' }] } } },
+      { name: 'Raw', request: { method: 'POST', url: '{{host}}/raw', body: { mode: 'raw', raw: '<a/>', options: { raw: { language: 'xml' } } } } },
+      { name: 'Short', request: 'https://a.test/short' },
+    ],
+  }));
+  assert.deepEqual(leftOut, ['The variable "not valid", because of its name', 'User: its scripts', 'Graph: its authorization, of the type oauth2', 'Upload: its multipart form', 'Upload: the value of {{$guid}}, which only Postman fills in'].sort((a, b) => leftOut.indexOf(a) - leftOut.indexOf(b)));
+  assert.equal(collection.description, 'About it');
+  assert.deepEqual(collection.variables, [{ key: 'host', value: base, enabled: true }, { key: 'token', value: 't-1', enabled: true, isSecret: true }, { key: 'off', value: '1', enabled: false }]);
+  const at = (name) => findRequest(collection, name);
+  assert.deepEqual([at('Form').body, at('Form').disabledForm, at('Form').disabledHeaders, at('Form').disabledParams], ['name=Ada%20L', [{ name: 'q', value: 'a & {{off}}' }], [{ name: 'X-Off', value: '2' }], [{ name: 'b', value: '2' }]]);
+  assert.deepEqual(['User', 'Key', 'Open', 'Graph'].map((name) => at(name).auth), [{ type: 'basic', username: 'me', password: 'pw' }, { type: 'apikey', key: 'k', value: 'v', placement: 'query' }, { type: 'none' }, { type: 'none' }]);
+  assert.equal(at('User').url, '{{host}}/users/7');
+  assert.equal(at('Graph').body, '{"query":"query Q($id: ID!) { a }","variables":{"id": {{off}}}}');
+  assert.equal(at('Raw').headers['Content-Type'], 'application/xml');
+  assert.equal(at('Short').url, 'https://a.test/short');
+
+  received.length = 0;
+  const { error } = await new runner.CollectionRunner(stored(collection)).runRequest(at('Form'));
+  assert.equal(error, undefined);
+  const { url, body, headers } = received[0];
+  assert.deepEqual([url, body, headers.authorization, headers['x-on'], headers['x-off']], ['/form?a=1', 'name=Ada+L', 'Bearer t-1', '1', undefined]);
 });

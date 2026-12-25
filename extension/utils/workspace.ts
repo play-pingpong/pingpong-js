@@ -2,7 +2,7 @@ import { readWorkspace, updateFile } from '@pingpong-js/core';
 import type { Collection } from '@pingpong-js/core';
 import type { Environment } from '../hooks/useEnvironments';
 import { DEFAULT_SITEMAP_COLLECTION } from './defaultCollections';
-import { collectionToFiles, environmentToFile, filesToCollection, readVariables, slug, VALID_NAME } from './project';
+import { allRequests, changeItems, collectionToFiles, environmentToFile, filesToCollection, isFolder, readVariables, slug, VALID_NAME, withoutTypedCredentials } from './project';
 
 // Converts workspaces to files and back, in the layout described in /format/README.md
 
@@ -38,16 +38,19 @@ function claim(taken: Set<string>, folder: string, name: string, extension = '')
   }
 }
 
-/** `collections` and `environments` are the ones in this workspace */
-export function workspaceToFiles(workspace: Workspace, collections: Collection[], environments: Environment[]): { files: Record<string, string>; leftOut: string[] } {
+/** The files to share a workspace with. `collections` and `environments` are the ones in it, and `typed` names the requests that had credentials. */
+export function workspaceToFiles(workspace: Workspace, collections: Collection[], environments: Environment[]): { files: Record<string, string>; leftOut: string[]; typed: string[] } {
   const files: Record<string, string> = { ...workspace.otherFiles };
   const leftOut: string[] = [];
+  const typed: string[] = [];
   // Imported folders keep their name, so new collections and environments choose theirs around them
   const listed = workspace.listed ?? [];
   const folders = new Set([...listed.map(({ folder }) => folder), ...collections.map(({ folder }: any) => folder ?? '')].map((folder) => folder.toLowerCase()));
   const entries = collections.map((collection: any) => {
     const folder = collection.folder ?? claim(folders, 'collections', slug(collection.name));
-    const { files: content, leftOut: missing } = collectionToFiles(collection, environments, undefined, false);
+    const safe = withoutTypedCredentials(collection);
+    typed.push(...safe.typed.map((name) => `${collection.name} / ${name}`));
+    const { files: content, leftOut: missing } = collectionToFiles(safe.collection, environments, undefined, false);
     Object.entries(content).forEach(([path, text]) => (files[`${folder}/${path}`] = text));
     leftOut.push(...missing.map((what) => `${collection.name} / ${what}`));
     return listed.find((item) => item.folder === folder)?.entry ?? { name: collection.name, path: folder };
@@ -68,7 +71,7 @@ export function workspaceToFiles(workspace: Workspace, collections: Collection[]
     ...(before?.name === workspace.name ? [] : ([[['info', 'name'], workspace.name]] as [string[], unknown][])),
     ...(JSON.stringify(before?.listed) === JSON.stringify(entries) ? [] : ([[['collections'], entries]] as [string[], unknown][])),
   ]);
-  return { files, leftOut };
+  return { files, leftOut, typed };
 }
 
 /** Reads a workspace with new ids. What can't be shown stays in it for the next export. */
@@ -115,6 +118,23 @@ export function filesToWorkspace(files: Record<string, string>, newId: () => str
     environments: environments.map(tag),
     notShown,
   };
+}
+
+/**
+ * Older versions also filled in ${name} and $name. Those that name a variable become {{name}}, once: later on a $name is
+ * just text, as in GraphQL, where `query Q($id: ID!)` declares its own.
+ */
+export function withBracedVariables<T extends object>(collection: T, environments: Environment[]): T {
+  const own = [...((collection as any).variables ?? []), ...environments.flatMap(({ variables }) => variables)];
+  const names = new Set([...own.map(({ key }) => key), ...allRequests(collection).flatMap(({ extracts }) => extracts ?? []).map(({ name }: { name: string }) => name)]);
+  const convert = (text: unknown) => typeof text !== 'string' ? text : text.replace(/\$\{(\w+)\}|\$(\w+)/g, (match, braced, plain) =>
+    !names.has(braced ?? plain) || (plain && new RegExp(`\\$${plain}\\s*:\\s*\\[?[A-Z]`).test(text)) ? match : `{{${braced ?? plain}}}`);
+  return changeItems(collection, (item) => [isFolder(item) || item.file ? item : {
+    ...item,
+    url: convert(item.url),
+    ...(item.body && { body: convert(item.body) }),
+    ...(item.headers && { headers: Object.fromEntries(Object.entries(item.headers).map(([name, value]) => [name, convert(value)])) }),
+  }]);
 }
 
 /** Older versions kept a collection's variables, checks and environment apart from it. What the collection has itself wins. */

@@ -7,13 +7,16 @@ import type { ScreenTab } from '../hooks/useTabs';
 import { compareLines, hideUnchanged, type Row } from '../utils/compare';
 import { shortUrl } from '../utils/draft';
 import { formatJson } from '../utils/json';
-import { EmptyState, Method, Screen, StatusBadge, formatTime } from './bits';
+import { EmptyState, Method, Screen, StatusBadge, formatSize, formatTime } from './bits';
 import { useReplay } from './HistoryList';
 import { languageOf } from './ResponseView';
 import { Button } from './ui/button';
 import { Switch } from './ui/switch';
 
-const linesOf = ({ response }: HistoryItem): string[] => (languageOf(response) === 'json' ? formatJson(response.body) : response.body).split('\n');
+const linesOf = ({ response }: HistoryItem): string[] =>
+  response.isBodyLeftOut ? [`Too large for the history, ${formatSize(response.size)}`]
+  : response.base64 && !response.body ? [`Not text, ${formatSize(response.size)}`]
+  : (languageOf(response) === 'json' ? formatJson(response.body) : response.body).split('\n');
 
 /** Two responses next to each other, with what was removed and added */
 export default function CompareView({ tab }: { tab: Extract<ScreenTab, { kind: 'compare' }> }) {
@@ -27,7 +30,7 @@ export default function CompareView({ tab }: { tab: Extract<ScreenTab, { kind: '
   const shown = useMemo(() => (changesOnly ? hideUnchanged(rows) : rows), [rows, changesOnly]);
   if (!before || !after) return <EmptyState className="h-full" title="These responses are no longer in the history" />;
 
-  const isSame = rows.every(({ kind }) => kind === 'same');
+  const isSame = rows.every(({ kind }) => kind === 'same') && before.response.base64 === after.response.base64 && !after.response.isBodyLeftOut;
   return (
     <Screen title="Compare responses" actions={<Button variant="outline" onClick={() => void replay(after)}><RotateCw /> Replay</Button>}>
       <div className="flex min-h-full flex-col">

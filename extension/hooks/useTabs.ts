@@ -4,9 +4,12 @@ import type { Collection, CookieJar } from '@pingpong-js/core';
 import { v4 as uuidv4 } from 'uuid';
 import type { Environment } from './useEnvironments';
 import type { HistoryItem } from './useHistory';
+import { useKeptTabs } from './useKeptTabs';
+import type { Run } from '../utils/collectionRunner';
 import { Draft, ResponseData, isSameDraft, newDraft, shortUrl, toDraft, toRequest } from '../utils/draft';
 import { addItem, allRequests, changeItems } from '../utils/project';
 import { sendRequest } from '../utils/send';
+import type { Workspace } from '../utils/workspace';
 
 export interface RequestTab {
   id: string;
@@ -25,12 +28,15 @@ export interface RequestTab {
 /** Screens that open once, and stay as they are while other tabs are used */
 export type ScreenTab =
   | { id: string; kind: 'settings' | 'environments' }
-  | { id: string; kind: 'collection' | 'runner'; collectionId: string }
+  | { id: string; kind: 'collection'; collectionId: string }
+  | { id: string; kind: 'runner'; collectionId: string; run?: Run }
   | { id: string; kind: 'compare'; items: [string, string] };
 export type Tab = RequestTab | ScreenTab;
 export type NewScreen = ScreenTab extends infer T ? (T extends ScreenTab ? Omit<T, 'id'> : never) : never;
 
 interface Deps {
+  workspaces: Workspace[];
+  isLoading: boolean;
   requestDefaults: Draft['settings'];
   environments: Environment[];
   activeEnvironment: string;
@@ -45,6 +51,9 @@ type Open = { tabs: Tab[]; activeId: string };
 
 export const isDirty = (tab: Tab): boolean =>
   tab.kind === 'request' && !!tab.saved && (tab.name !== tab.saved.name || !isSameDraft(tab.draft, tab.saved.draft));
+/** Nothing was typed in it yet */
+const isBlank = (tab: Tab): boolean =>
+  tab.kind === 'request' && !tab.requestId && !tab.response && !tab.isSending && isSameDraft(tab.draft, newDraft(tab.draft.settings));
 export const tabName = (tab: RequestTab): string => tab.name ?? (tab.draft.url ? shortUrl(tab.draft.url) : 'New request');
 
 /** The open tabs. Each workspace has its own, and at least one. */
@@ -62,6 +71,30 @@ export function useTabs(workspace: string, deps: Deps) {
   const change = useCallback((edit: (current: Open) => Open) =>
     setOpen((all) => ({ ...all, [workspace]: edit(all[workspace] ?? { tabs: [first], activeId: first.id }) })), [workspace, first]);
 
+  // Those of a deleted workspace are gone too
+  const all = Object.entries(open).filter(([id]) => deps.workspaces.some((item) => item.id === id));
+  const [restored, setRestored] = useState(0);
+  const reencryptTabs = useKeptTabs<Record<string, Open>>(
+    Object.fromEntries(all.flatMap(([id, current]) => {
+      const kept = current.tabs.flatMap((tab): Tab[] =>
+        tab.kind === 'request' ? (isBlank(tab) ? [] : [{ ...tab, response: null, isSending: false }]) : tab.kind === 'runner' && tab.run ? [tab] : []);
+      return kept.length ? [[id, { ...current, tabs: kept }]] : [];
+    })),
+    (left) => {
+      setOpen((all) => {
+        const next = { ...all };
+        for (const [id, { tabs, activeId }] of left.flatMap(Object.entries<Open>)) {
+          const here = next[id]?.tabs.every(isBlank) ? [] : next[id]?.tabs ?? [];
+          const merged = [...tabs.filter((tab) => !here.some((item) => item.id === tab.id)), ...here];
+          const active = here.length ? next[id].activeId : activeId;
+          next[id] = { tabs: merged, activeId: merged.some((tab) => tab.id === active) ? active : merged[0].id };
+        }
+        return next;
+      });
+      setRestored((count) => count + 1);
+    }
+  );
+
   const updateTab = useCallback((id: string, edit: (tab: RequestTab) => Partial<RequestTab>) =>
     change((current) => ({ ...current, tabs: current.tabs.map((tab) => (tab.id === id && tab.kind === 'request' ? { ...tab, ...edit(tab) } : tab)) })), [change]);
 
@@ -72,9 +105,10 @@ export function useTabs(workspace: string, deps: Deps) {
     const tab: RequestTab = { ...blank(), ...content };
     change((current) => {
       const active = current.tabs.find(({ id }) => id === current.activeId);
-      const isEmpty = active?.kind === 'request' && !active.requestId && !active.response && !active.draft.url && !active.isSending;
+      // One that came from another page can be here already
+      const others = current.tabs.filter(({ id }) => id !== tab.id);
       return {
-        tabs: isEmpty && content.draft ? current.tabs.map((item) => (item === active ? tab : item)) : [...current.tabs, tab],
+        tabs: active && isBlank(active) && content.draft ? others.map((item) => (item === active ? tab : item)) : [...others, tab],
         activeId: tab.id,
       };
     });
@@ -112,7 +146,7 @@ export function useTabs(workspace: string, deps: Deps) {
   const send = async (tab: RequestTab, environment = latest.current.activeEnvironment) => {
     if (!tab.draft.url.trim() || tab.isSending) return;
     updateTab(tab.id, () => ({ isSending: true }));
-    const { environments, cookieJar, saveCookies, addToHistory } = latest.current;
+    const { environments, cookieJar, saveCookies } = latest.current;
     const request = toRequest(tab.draft);
     try {
       const response = await sendRequest(request, {
@@ -125,7 +159,8 @@ export function useTabs(workspace: string, deps: Deps) {
       updateTab(tab.id, () => ({ response }));
       if (response.headers['set-cookie']) await saveCookies();
       if (!response.error && tab.draft.settings.autoSaveHistory) {
-        await addToHistory({ environment, name: tab.name, collectionId: tab.collectionId, requestId: tab.requestId, request, response });
+        // The one of now, because a passphrase can have been set since this was sent
+        await latest.current.addToHistory({ environment, name: tab.name, collectionId: tab.collectionId, requestId: tab.requestId, request, response });
       }
     } catch (error) {
       console.error('Failed to save the request to the history:', error);
@@ -171,7 +206,7 @@ export function useTabs(workspace: string, deps: Deps) {
 
   // A request that isn't being edited shows what is saved, whichever page changed it. Screens of a deleted collection close.
   useEffect(() => {
-    if (!open[workspace]) return;
+    if (deps.isLoading || !open[workspace]) return;
     const requests = new Map(collections.flatMap((collection) => allRequests(collection).map((request) => [request.id, request] as const)));
     const hasCollection = (id: string) => collections.some((collection) => collection.id === id);
     change((current) => {
@@ -186,13 +221,16 @@ export function useTabs(workspace: string, deps: Deps) {
         const saved = { name: request.name, draft: toDraft(request) };
         if (saved.name === tab.saved.name && isSameDraft(saved.draft, tab.saved.draft)) return [tab];
         isChanged = true;
-        return [isDirty(tab) ? { ...tab, saved } : { ...tab, saved, ...saved }];
+        // What was edited here stays, and the rest follows
+        const isRenamed = tab.name !== tab.saved.name;
+        const isEdited = !isSameDraft(tab.draft, tab.saved.draft);
+        return [{ ...tab, saved, ...(!isRenamed && { name: saved.name }), ...(!isEdited && { draft: saved.draft }) }];
       });
       if (!isChanged) return current;
       const remaining = next.length ? next : [blank()];
       return { tabs: remaining, activeId: remaining.some(({ id }) => id === current.activeId) ? current.activeId : remaining[0].id };
     });
-  }, [collections]);
+  }, [collections, deps.isLoading, restored]);
 
   // Settings are read after the first tab is made
   useEffect(() => {
@@ -202,6 +240,12 @@ export function useTabs(workspace: string, deps: Deps) {
   return {
     tabs,
     activeTab,
+    reencryptTabs,
+    /** Runs in other workspaces, which go on */
+    runsElsewhere: all.flatMap(([id, current]) => (id === workspace ? [] : current.tabs.filter((tab) => tab.kind === 'runner'))),
+    keepRun: useCallback((id: string, run: Run) =>
+      setOpen((all) => Object.fromEntries(Object.entries(all).map(([key, current]) =>
+        [key, { ...current, tabs: current.tabs.map((tab) => (tab.id === id && tab.kind === 'runner' ? { ...tab, run } : tab)) }]))), []),
     selectTab,
     updateTab,
     updateDraft: (id: string, changes: Partial<Draft>) => updateTab(id, ({ draft }) => ({ draft: { ...draft, ...changes } })),

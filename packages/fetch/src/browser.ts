@@ -16,6 +16,7 @@ export type {
 // Export base interfaces
 export type { IHttpClient } from './httpClient/base.js';
 export { calculateSize } from './httpClient/base.js';
+export { getStatusText } from './httpClient/statusCodes.js';
 
 // Export browser HTTP client only
 export { BrowserHttpClient } from './httpClient/browser.js';

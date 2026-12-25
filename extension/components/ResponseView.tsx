@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { JSONPath } from '@pingpong-js/core';
 import { cn } from 'cn';
 import type { RequestTab } from '../hooks/useTabs';
+import { fromBase64 } from '../utils/bytes';
 import type { ResponseData } from '../utils/draft';
 import { formatJson } from '../utils/json';
 import { keysOf } from '../utils/shortcuts';
@@ -79,7 +80,10 @@ function Content({ response, isRaw, isNarrow }: { response: ResponseData; isRaw:
     }
   }, [response.body, isRaw, language, path, isFiltering]);
 
-  const extension = { json: 'json', xml: 'xml', text: 'txt' }[language];
+  const isFile = !!response.base64 && !response.body;
+  const type = String(response.headers['content-type'] ?? '').split(';')[0];
+  const extension = isFile ? /\/(?:x-)?(\w{2,5})$/.exec(type)?.[1] ?? 'bin' : { json: 'json', xml: 'xml', text: 'txt' }[language];
+  const save = () => download(`response.${extension}`, response.base64 ? fromBase64(response.base64) : response.body, 'application/octet-stream');
   return (
     <Tabs value={section} onValueChange={(value) => setSection(String(value))} className="min-h-0 flex-1">
       <div className="flex shrink-0 items-center border-b pr-2">
@@ -91,7 +95,7 @@ function Content({ response, isRaw, isNarrow }: { response: ResponseData; isRaw:
             <TabsTrigger value="assertions">Assertions <span className={cn('rounded-sm px-1.5 text-xs leading-5', failed ? 'bg-destructive-muted text-destructive' : 'bg-success-muted text-success')}>{response.assertions.filter(({ passed }) => passed).length}/{response.assertions.length}</span></TabsTrigger>
           )}
         </TabsList>
-        <Button variant="ghost" size="icon-sm" aria-label="Copy" title="Copy" onClick={async () => {
+        <Button variant="ghost" size="icon-sm" aria-label="Copy" title="Copy" disabled={section === 'body' && !text} onClick={async () => {
           await navigator.clipboard.writeText(section === 'headers' ? headers.map(([name, value]) => `${name}: ${value}`).join('\n') : section === 'cookies' ? cookies.join('\n') : section === 'assertions' ? response.assertions!.map(({ message }) => message).join('\n') : text);
           toast.success('Copied');
         }}><Copy /></Button>
@@ -102,7 +106,7 @@ function Content({ response, isRaw, isNarrow }: { response: ResponseData; isRaw:
               {language === 'json' && !isRaw && <DropdownMenuCheckboxItem checked={isFiltering} onCheckedChange={setIsFiltering}><Filter /> Filter by path</DropdownMenuCheckboxItem>}
               {/* Long lines always wrap where there is little room */}
               {!isNarrow && <DropdownMenuCheckboxItem checked={wrap} onCheckedChange={setWrap}><WrapText /> Wrap long lines</DropdownMenuCheckboxItem>}
-              <DropdownMenuItem onClick={() => download(`response.${extension}`, response.body, 'application/octet-stream')}><Download /> Save to a file</DropdownMenuItem>
+              <DropdownMenuItem disabled={response.isBodyLeftOut} onClick={save}><Download /> Save to a file</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         )}
@@ -116,6 +120,13 @@ function Content({ response, isRaw, isNarrow }: { response: ResponseData; isRaw:
         )}
         {response.body ? (
           <CodeEditor label="Response body" className="min-h-0 flex-1" language={isRaw ? 'text' : language} value={text} wrap={isNarrow || wrap} />
+        ) : isFile ? (
+          <EmptyState className="flex-1" title="This response isn't text">
+            <p>{[type, formatSize(response.size)].filter(Boolean).join(', ')}</p>
+            <Button variant="outline" onClick={save}><Download /> Save to a file</Button>
+          </EmptyState>
+        ) : response.isBodyLeftOut ? (
+          <EmptyState className="flex-1" title="This body was too large for the history"><p>Send the request again to see it.</p></EmptyState>
         ) : (
           <EmptyState className="flex-1" title="The response has no body" />
         )}

@@ -36,6 +36,8 @@ export interface SuiteOptions {
   environment?: string;
   /** Values for the environment's `secret: true` variables */
   secrets?: Record<string, string>;
+  /** Values for the collection's own `secret: true` variables */
+  collectionSecrets?: Record<string, string>;
   /** The workspace's environment in use. The collection's own variables and environment come before it. */
   workspace?: { environment: ProjectEnvironment; secrets?: Record<string, string> };
 }
@@ -275,7 +277,7 @@ export function startRun(
   project: Project,
   options: SuiteOptions
 ): (path: string, send?: SendRequest) => Promise<SuiteStepResult> {
-  const { environment: environmentName, secrets, workspace } = options;
+  const { environment: environmentName, secrets, collectionSecrets, workspace } = options;
   const environment = findEnvironment(project, environmentName);
   if (workspace) checkEnvironment(workspace.environment, workspace.environment.name);
   const { proxy, clientCertificates } = project.collection.config ?? {};
@@ -294,7 +296,7 @@ export function startRun(
     const [collectionLayer, ...closerLayers] = layers;
     const variables: Variables = new Map();
     addVariables(variables, workspace?.environment.variables, workspace?.secrets);
-    addVariables(variables, collectionLayer.variables);
+    addVariables(variables, collectionLayer.variables, collectionSecrets);
     addVariables(variables, environment?.variables, secrets);
     closerLayers.forEach((layer) => addVariables(variables, layer.variables));
     extracted.forEach((variable, name) => variables.set(name, variable));

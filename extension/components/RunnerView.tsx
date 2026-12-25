@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, ChevronRight, Circle, Download, Loader2, MinusCircle, Pause, Play, RotateCw, Square, XCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
-import type { Collection, ProjectSuite, RequestRunResult } from '@pingpong-js/core';
+import type { Collection, ProjectSuite } from '@pingpong-js/core';
 import { cn } from 'cn';
 import { useApp } from '../contexts/AppContext';
-import { CollectionRunner, type RunOptions } from '../utils/collectionRunner';
+import type { ScreenTab } from '../hooks/useTabs';
+import { CollectionRunner, type Run, type RunItem, type RunOptions, type RunResult } from '../utils/collectionRunner';
 import { allRequests, foldersIn, requestsIn, slug } from '../utils/project';
 import { toResponse } from '../utils/send';
 import { EmptyState, Method, Screen, StatusBadge, download, formatTime, messageOf } from './bits';
@@ -14,35 +15,46 @@ import { Button } from './ui/button';
 import { Checkbox } from './ui/checkbox';
 import { Input } from './ui/input';
 
-type State = 'waiting' | 'running' | 'done' | 'not run';
-interface Item { request: any; state: State; result?: RequestRunResult }
-interface Run { status: 'running' | 'paused' | 'done' | 'cancelled'; items: Item[]; time: number }
+/** What stays of a run when PingPong closes: no responses and filled-in urls, which can be large and hold secret values */
+const toKeep = (run: Run): Run => ({
+  ...run,
+  items: run.items.map(({ request: { id, name, method, url }, state, result }) => ({
+    request: { id, name, method, url }, state, ...(result && { result: { ...result, url, headers: undefined, body: undefined, base64: undefined, extractedVariables: undefined } }),
+  })),
+});
+/** A run that PingPong closed in the middle of ends there */
+const stopped = (run: Run): Run => ({ ...run, status: 'cancelled', items: run.items.map((item) => (item.state === 'done' ? item : { ...item, state: 'not run' })) });
 
-export default function RunnerView({ collectionId }: { collectionId: string }) {
-  const { collections, environments, activeEnvironment, openSaved } = useApp();
-  const collection = collections.find(({ id }) => id === collectionId);
+export default function RunnerView({ tab }: { tab: Extract<ScreenTab, { kind: 'runner' }> }) {
+  const { collections, environments, activeEnvironment, openSaved, keepRun } = useApp();
+  const collection = collections.find(({ id }) => id === tab.collectionId);
   const suites = useMemo(() => (collection ? readSuites(collection) : new Map<string, ProjectSuite>()), [collection]);
-  const [suite, setSuite] = useState('');
+  const [suite, setSuite] = useState(tab.run?.suite ?? '');
   const [leftOut, setLeftOut] = useState<Set<string>>(new Set());
   const [stopOnError, setStopOnError] = useState(false);
   const [delay, setDelay] = useState(0);
   const [concurrent, setConcurrent] = useState(1);
-  const [run, setRun] = useState<Run | null>(null);
+  const [run, setRun] = useState<Run | null>(() => (!tab.run || tab.run.status === 'done' ? tab.run ?? null : stopped(tab.run)));
   const [expanded, setExpanded] = useState<Set<number>>(new Set());
   const runner = useRef<CollectionRunner | null>(null);
   const control = useRef<NonNullable<RunOptions['control']>>({});
   // Closing the tab ends the run
   useEffect(() => () => { control.current.isCancelled = true; }, []);
+  useEffect(() => {
+    if (!run) return;
+    const timer = setTimeout(() => keepRun(tab.id, toKeep(run)), 300);
+    return () => clearTimeout(timer);
+  }, [run]);
   if (!collection) return null;
 
   /** Runs some of the listed requests, and shows each result as it arrives */
-  const runItems = async (items: Item[], positions: number[]) => {
+  const runItems = async (items: RunItem[], positions: number[]) => {
     const current: NonNullable<RunOptions['control']> = {};
     control.current = current;
     const start = Date.now();
-    const update = (index: number, changes: Partial<Item>) =>
+    const update = (index: number, changes: Partial<RunItem>) =>
       setRun((previous) => previous && { ...previous, items: previous.items.map((item, i) => (i === positions[index] ? { ...item, ...changes } : item)) });
-    setRun({ status: 'running', time: 0, items: items.map((item, i) => (positions.includes(i) ? { request: item.request, state: 'waiting' } : item)) });
+    setRun({ status: 'running', suite, time: 0, items: items.map((item, i) => (positions.includes(i) ? { request: item.request, state: 'waiting' } : item)) });
 
     const results = await runner.current!.runAll(positions.map((position) => items[position].request), {
       // A suite says itself whether it goes on after a failure
@@ -62,23 +74,35 @@ export default function RunnerView({ collectionId }: { collectionId: string }) {
     (passed === positions.length ? toast.success : toast.error)(`${passed} of ${positions.length} requests passed`);
   };
 
-  const start = async () => {
-    let requests: any[];
+  const prepare = (): CollectionRunner | null => {
     try {
-      runner.current = new CollectionRunner(collection, { environments, activeEnvironment, suite: suite || undefined });
-      requests = suite ? runner.current.suiteRequests() : allRequests(collection).filter(({ id }) => !leftOut.has(id));
+      return new CollectionRunner(collection, { environments, activeEnvironment, suite: suite || undefined });
     } catch (error) {
       toast.error(`This collection can't run: ${messageOf(error)}`);
-      return;
+      return null;
     }
+  };
+  const start = async () => {
+    runner.current = prepare();
+    if (!runner.current) return;
+    const requests: any[] = suite ? runner.current.suiteRequests() : allRequests(collection).filter(({ id }) => !leftOut.has(id));
     setExpanded(new Set());
     await runItems(requests.map((request) => ({ request, state: 'waiting' })), requests.map((_, index) => index));
   };
-  // The same runner, so requests still have the values that earlier ones extracted
-  const retry = () => runItems(run!.items, run!.items.flatMap(({ state, result }, index) => (state === 'not run' || (result && !result.passed) ? [index] : [])));
+  // The same runner, so requests still have the values that earlier ones extracted. A run from last time has none.
+  const retry = async () => {
+    let { items } = run!;
+    if (!runner.current) {
+      runner.current = prepare();
+      if (!runner.current) return;
+      const requests = allRequests(collection);
+      items = items.map((item) => ({ ...item, request: requests.find(({ id }) => id === item.request.id) ?? item.request }));
+    }
+    await runItems(items, items.flatMap(({ state, result }, index) => (state === 'not run' || (result && !result.passed) ? [index] : [])));
+  };
   const cancel = () => {
     control.current.isCancelled = true;
-    setRun((previous) => previous && { ...previous, status: 'cancelled', items: previous.items.map((item) => (item.state === 'done' ? item : { ...item, state: 'not run' })) });
+    setRun((previous) => previous && stopped(previous));
   };
   const pause = (isPaused: boolean) => {
     control.current.isPaused = isPaused;
@@ -86,7 +110,8 @@ export default function RunnerView({ collectionId }: { collectionId: string }) {
   };
   const exportResults = () => {
     const results = run!.items.map(({ request, state, result }) => ({
-      name: request.name, method: request.method, url: result?.url ?? request.url, state,
+      // The url as it was saved, because the one that was sent can hold secret values
+      name: request.name, method: request.method, url: request.url, state,
       ...(result && {
         passed: result.passed, status: result.status, statusText: result.statusText, time: result.time, size: result.size, error: result.error,
         assertions: result.assertions.map(({ passed, message }) => ({ passed, message })),
@@ -182,7 +207,7 @@ export default function RunnerView({ collectionId }: { collectionId: string }) {
                         {result.assertions.map((assertion, i) => <li key={i} className="flex gap-2"><StateIcon state="done" passed={assertion.passed} /><span className="min-w-0 break-words">{assertion.message.replace(/ ✓$/, '')}</span></li>)}
                       </ul>
                       {allRequests(collection).some(({ id }) => id === request.id) && (
-                        <Button size="sm" variant="outline" className="justify-self-start" onClick={() => openSaved(collection, allRequests(collection).find(({ id }) => id === request.id), toResponse(result))}>Open request and response</Button>
+                        <Button size="sm" variant="outline" className="justify-self-start" onClick={() => openSaved(collection, allRequests(collection).find(({ id }) => id === request.id), result.headers ? toResponse(result as RunResult) : null)}>{result.headers ? 'Open request and response' : 'Open request'}</Button>
                       )}
                     </div>
                   )}
@@ -205,7 +230,7 @@ function readSuites(collection: Collection): Map<string, ProjectSuite> {
   }
 }
 
-function StateIcon({ state, passed }: { state: State; passed?: boolean }) {
+function StateIcon({ state, passed }: { state: RunItem['state']; passed?: boolean }) {
   const className = 'mt-0.5 size-4 shrink-0';
   if (state === 'running') return <Loader2 aria-label="Running" className={cn(className, 'animate-spin text-brand')} />;
   if (state === 'waiting') return <Circle aria-label="Waiting" className={cn(className, 'text-muted-foreground')} />;

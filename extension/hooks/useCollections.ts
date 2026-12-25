@@ -3,7 +3,7 @@ import type { Collection } from '@pingpong-js/core';
 import { useStored } from './useStored';
 import platformAPI from '../utils/platformAPI';
 import { DEFAULT_SITEMAP_COLLECTION } from '../utils/defaultCollections';
-import { belongsTo, withOlderSettings, withWorkingExample } from '../utils/workspace';
+import { FIRST_WORKSPACE, belongsTo, withBracedVariables, withOlderSettings, withWorkingExample } from '../utils/workspace';
 
 const NONE: Collection[] = [];
 
@@ -31,10 +31,16 @@ export function useCollections(workspace: string) {
     (async () => {
       const older = await platformAPI.storage.get(stored.value.map(keyOf));
       const keys = Object.keys(older).filter((key) => older[key]);
-      if (!keys.length) return;
-      await stored.update((all) => all.map((collection) => withOlderSettings(collection, older[keyOf(collection)])));
-      await platformAPI.storage.remove(keys);
-    })().catch((error) => console.error('Failed to read older collection settings:', error));
+      if (keys.length) {
+        await stored.update((all) => all.map((collection) => withOlderSettings(collection, older[keyOf(collection)])));
+        await platformAPI.storage.remove(keys);
+      }
+      const { variablesConverted, environments = [] } = await platformAPI.storage.get(['variablesConverted', 'environments']);
+      if (variablesConverted) return;
+      await stored.update((all) => all.map((collection: any) =>
+        withBracedVariables(collection, environments.filter(belongsTo(collection.workspace ?? FIRST_WORKSPACE.id)))));
+      await platformAPI.storage.set({ variablesConverted: true });
+    })().catch((error) => console.error('Failed to update older collections:', error));
   }, [stored.isLoading]);
 
   const collections = useMemo(() => stored.value.filter(belongsTo(workspace) as (item: any) => boolean), [stored.value, workspace]);

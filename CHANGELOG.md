@@ -20,7 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Settings, environments, collection settings and runs open in tabs, so open requests stay as they are
 - The question about a passphrase waits in History instead of appearing on the first start
 - While an encrypted history is locked, new requests aren't added to it. They used to be saved unencrypted
-- Backups and exports no longer contain credentials
+- Backups and exports no longer contain credentials, also those typed in a request. A message names the requests they were left out of
+- `{{name}}` is the only way to write a variable. `$name` and `${name}` in your collections are updated once, and `$id` in a GraphQL query stays as it is
+- The history keeps up to about 4 MB, and no bodies over 1 MB, so it can't fill the browser's storage. The limit on the number of requests counts for each workspace
+- **Postman Import** keeps authorization, url-encoded forms, GraphQL bodies, variables, and headers and parameters that are switched off. A message lists what isn't supported
 - Needs Chrome 114 or Firefox 128
 - The example collection uses [LeMock](https://www.lemock.dev), because `mockly.codes` is offline. Saved copies are updated
 - **Shared Project Format**: Requests, assertions and collection runs now use the same engine and rules as the [PingPong project format](format/README.md)
@@ -47,6 +50,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Url-encoded form fields were never sent
 - Collection variables, environment binding and nested folders were ignored by the runner
 - Dropping a request on another collection deleted it
+- Open requests that weren't saved, and the results of a run, were lost when PingPong closed. They open again the next time
+- A collection run stopped when you switched to another workspace
+- Images, PDFs and other files were damaged. They can be saved as the server sent them
+- Requests were saved unencrypted when another open page had set the passphrase
+- Importing a backup deleted the encrypted history
+- Secret variables of a collection had no value in its requests
+- A new name given in the sidebar was undone by saving the open request
+- Headers that the browser doesn't let extensions set, such as `Cookie` and `User-Agent` in Chrome, were left out without a word
 - Build errors related to Node.js `node:*` protocol imports
 - Browser extension now correctly uses browser-specific HTTP client entry point
 
