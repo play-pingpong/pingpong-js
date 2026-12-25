@@ -1,0 +1,37 @@
+README.md
+  s_4ec2a7dc5bbdb0::t_b98a6847f14e21 1-3
+bridge/README.md
+  s_4ec2a7dc5bbdb0::t_1830912587adc1 1-2
+extension/README.md
+  s_4ec2a7dc5bbdb0::t_1d2caa33d90450 1-3
+format/README.md
+  s_4ec2a7dc5bbdb0::t_21be5b598b5dcf 1-2
+packages/cli/README.md
+  s_4ec2a7dc5bbdb0::t_4fcb0c94151bba 1-3
+packages/core/README.md
+  s_4ec2a7dc5bbdb0::t_0bf71c9c3944aa 1-3
+packages/fetch/README.md
+  s_4ec2a7dc5bbdb0::t_0ecaf9de85d86c 1-3
+packages/plugin-cache/README.md
+  s_4ec2a7dc5bbdb0::t_e942faba0fb3c7 1-2
+packages/plugin-retry/README.md
+  s_4ec2a7dc5bbdb0::t_2639352092c80a 1-2
+packages/plugin-zod/README.md
+  s_4ec2a7dc5bbdb0::t_2a6eb15f4c57fe 1-2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "164840c5807a35cf59fd007cca5ffcb85d652b1e",
+  "prompts": {},
+  "sessions": {
+    "s_4ec2a7dc5bbdb0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c1a961f8-1c1d-450a-b73f-442f43864e0d",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Devendra Pratap <dps.manit@gmail.com>"
+    }
+  }
+}
