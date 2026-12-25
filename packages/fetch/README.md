@@ -1,4 +1,6 @@
-# 🏓 @pingpong-js/fetch
+<a href="https://www.playpingpong.app/"><img src="https://www.playpingpong.app/logo.png" alt="PingPong" width="96" height="96"></a>
+
+# @pingpong-js/fetch
 
 > Universal HTTP client for Node.js and browsers with automatic environment detection
 

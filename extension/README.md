@@ -1,4 +1,6 @@
-# 🏓 PingPong Browser Extension
+<a href="https://www.playpingpong.app/"><img src="https://www.playpingpong.app/logo.png" alt="PingPong" width="96" height="96"></a>
+
+# PingPong Browser Extension
 
 **Modern API Testing** - Test APIs directly in your browser with a beautiful, privacy-first interface.
 

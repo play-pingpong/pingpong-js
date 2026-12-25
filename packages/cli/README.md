@@ -1,4 +1,6 @@
-# 🏓 @pingpong-js/cli
+<a href="https://www.playpingpong.app/"><img src="https://www.playpingpong.app/logo.png" alt="PingPong" width="96" height="96"></a>
+
+# @pingpong-js/cli
 
 Fast, beautiful, and powerful command-line API testing tool.
 

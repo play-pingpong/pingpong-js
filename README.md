@@ -1,4 +1,6 @@
-# 🏓 PingPong
+<a href="https://www.playpingpong.app/"><img src="https://www.playpingpong.app/logo.png" alt="PingPong" width="96" height="96"></a>
+
+# PingPong
 
 ![License](https://img.shields.io/badge/license-MIT-green)
 [![CLI on npm](https://img.shields.io/npm/v/@pingpong-js/cli.svg?label=cli)](https://www.npmjs.com/package/@pingpong-js/cli)

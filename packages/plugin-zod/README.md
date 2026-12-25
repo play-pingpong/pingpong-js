@@ -1,3 +1,5 @@
+<a href="https://www.playpingpong.app/"><img src="https://www.playpingpong.app/logo.png" alt="PingPong" width="96" height="96"></a>
+
 # @pingpong-js/plugin-zod
 
 Zod schema validation plugin for [@pingpong-js/fetch](https://www.npmjs.com/package/@pingpong-js/fetch) with type-safe API responses.
