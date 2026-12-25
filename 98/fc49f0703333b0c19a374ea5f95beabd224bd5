@@ -1,0 +1,53 @@
+extension/components/RequestEditor.tsx
+  s_ab6f2a3c1dd955::t_4b4c14194fa9f1 11,23,192,209,212
+extension/utils/changes.ts
+  s_ab6f2a3c1dd955::t_4b4c14194fa9f1 6,55-57,72,74
+extension/components/ResponseProblem.tsx
+  s_ab6f2a3c1dd955::t_4b4c14194fa9f1 7,23,29
+extension/utils/project.ts
+  s_ab6f2a3c1dd955::t_4b4c14194fa9f1 319,378
+  s_ab6f2a3c1dd955::t_1e25227a75431f 2,19-32,171,186,192-203,207,209,216,262,266-273,318,400,404
+extension/utils/draft.ts
+  s_ab6f2a3c1dd955::t_1e25227a75431f 3,18-22,161,179,207-211
+  s_ab6f2a3c1dd955::t_ea7943a4c9442f 212-213
+extension/README.md
+  s_ab6f2a3c1dd955::t_874545e559947b 21,151
+CHANGELOG.md
+  s_ab6f2a3c1dd955::t_874545e559947b 86,92-93
+extension/components/CollectionTree.tsx
+  s_ab6f2a3c1dd955::t_4b4c14194fa9f1 10,117,121-124
+extension/components/TabBar.tsx
+  s_ab6f2a3c1dd955::t_4b4c14194fa9f1 10-12,25-39,41-43,45-46,50-53,61-67,76-84,107,134
+extension/test/project.test.mjs
+  s_ab6f2a3c1dd955::t_ecf7e29c7fd73d 816,965,990-1014,1019-1047
+  s_ab6f2a3c1dd955::t_874545e559947b 1015,1018
+  s_ab6f2a3c1dd955::t_d8a98f1f50b108 1016-1017
+extension/components/CollectionView.tsx
+  s_ab6f2a3c1dd955::t_4b4c14194fa9f1 14,27,34,48,118-119,191-207
+  s_ab6f2a3c1dd955::t_19d62e16620632 208-211
+extension/components/SendingSettings.tsx
+  s_ab6f2a3c1dd955::t_d8a98f1f50b108 12,25
+  s_ab6f2a3c1dd955::t_1e25227a75431f 1-11,13-24,26-38
+website/src/pages/docs/extension/page.tsx
+  s_ab6f2a3c1dd955::t_874545e559947b 270,476
+extension/utils/shortcuts.ts
+  s_ab6f2a3c1dd955::t_4b4c14194fa9f1 1-3,9
+extension/pages/App.tsx
+  s_ab6f2a3c1dd955::t_4b4c14194fa9f1 2,6,32,93-95
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "98fc49f0703333b0c19a374ea5f95beabd224bd5",
+  "prompts": {},
+  "sessions": {
+    "s_ab6f2a3c1dd955": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "05778fcc-6b04-49e2-81a4-e8a2ab1ccd82",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Devendra Pratap <dps.manit@gmail.com>"
+    }
+  }
+}
