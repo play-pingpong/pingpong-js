@@ -71,7 +71,7 @@ Clients in other languages get a repository of their own. They share no code. Th
 | Repository | What is in it | State |
 |---|---|---|
 | **pingpong-js** | This one | In use |
-| [pingpong-website](https://github.com/play-pingpong/pingpong-website) | The website, [playpingpong.app](https://playpingpong.app). The web app at `/table` comes from this repository. | In use |
+| [pingpong-website](https://github.com/play-pingpong/pingpong-website) | The website, [www.playpingpong.app](https://www.playpingpong.app). The web app at `/table` comes from this repository. | In use |
 | [pingpong-format](https://github.com/play-pingpong/pingpong-format) | The project format, once a second client uses it. Until then it is in [format](format/README.md). | Reserved |
 | [pingpong-rust](https://github.com/play-pingpong/pingpong-rust) | Engine, CLI and desktop app in Rust | Reserved |
 | [pingpong-python](https://github.com/play-pingpong/pingpong-python) | Library and runner for Python | Reserved |

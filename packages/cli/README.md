@@ -327,7 +327,7 @@ All data is stored in `~/.config/pingpong/`:
 
 ## 📖 More Resources
 
-- **[Documentation](https://playpingpong.app/docs)**
+- **[Documentation](https://www.playpingpong.app/docs)**
 - **[Browser Extension](https://github.com/play-pingpong/pingpong-js)** - API testing in your browser
 - **[@pingpong-js/fetch](https://www.npmjs.com/package/@pingpong-js/fetch)** - Universal HTTP client (query params, case-insensitive headers)
 - **[@pingpong-js/core](https://www.npmjs.com/package/@pingpong-js/core)** - Core utilities (HTTP types, URL/header utilities)

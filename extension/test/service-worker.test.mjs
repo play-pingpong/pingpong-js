@@ -4,7 +4,7 @@ import { after, before, beforeEach, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 
-const SCOPE = 'https://playpingpong.app/table/';
+const SCOPE = 'https://www.playpingpong.app/table/';
 const at = (path) => new URL(path, SCOPE).href;
 const on = {};
 let vite, kept, isOnline;
@@ -26,7 +26,7 @@ const run = async (name) => { let work; on[name]({ waitUntil: (promise) => { wor
 const ask = async (url, { method = 'GET', mode = 'cors' } = {}) => { let answer; on.fetch({ request: { url, method, mode }, respondWith: (promise) => { answer = promise; } }); return answer; };
 
 test('requests people send are left alone', async () => {
-  for (const url of ['https://api.example.com/users', 'https://playpingpong.app/downloads', 'https://playpingpong.app/tables']) assert.equal(await ask(url), undefined, url);
+  for (const url of ['https://api.example.com/users', 'https://www.playpingpong.app/downloads', 'https://www.playpingpong.app/tables']) assert.equal(await ask(url), undefined, url);
   assert.equal(await ask(at('x'), { method: 'POST' }), undefined);
 });
 
