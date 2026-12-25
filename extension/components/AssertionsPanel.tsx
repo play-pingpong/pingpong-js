@@ -4,7 +4,7 @@ import type { AssertionResult, ProjectAssertion } from '@pingpong-js/core';
 import Choice from './Choice';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
-import { SIZE, quoteText, unquoteText } from '../utils/assertions';
+import { SIZE, headerName, jsonPath, quoteText, unquoteText } from '../utils/assertions';
 
 interface AssertionsPanelProps {
   assertions: ProjectAssertion[];
@@ -78,8 +78,6 @@ function conditionsFor(assertion: ProjectAssertion) {
   return isListed ? conditions : [...conditions, { value: assertion.operator, label: Object.values(CONDITIONS).flat().find(({ value }) => value === assertion.operator)?.label ?? assertion.operator }];
 }
 
-export const headerName = (expression: string) => expression.replace(/^res\.headers(\.|\[['"])/, '').replace(/['"]\]$/, '');
-export const jsonPath = (expression: string) => expression.replace(/^res\.(text|body)/, '').replace(/^(?=.)/, '$');
 export const fromJsonPath = (path: string) => {
   const steps = path.replace(/^\$/, '');
   return steps ? `res.body${/^[.[]/.test(steps) ? '' : '.'}${steps}` : 'res.text';

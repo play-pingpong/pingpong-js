@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import platformAPI from '../utils/platformAPI';
+import { updateStored } from '../utils/stored';
 
 /**
  * A value in storage, up to date on every open page: the side panel and full tabs share the same data.
@@ -23,11 +24,8 @@ export function useStored<T>(key: string, fallback: T) {
   }, [key]);
 
   const update = useCallback(async (change: (value: T) => T): Promise<void> => {
-    await navigator.locks.request(`stored:${key}`, async () => {
-      const value = change((await platformAPI.storage.get(key))[key] ?? fallback);
-      await platformAPI.storage.set({ [key]: value });
-      setState({ key, value });
-    });
+    const value = await updateStored(key, fallback, change);
+    setState({ key, value });
   }, [key]);
 
   const isLoading = state?.key !== key;

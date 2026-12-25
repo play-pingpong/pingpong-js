@@ -97,7 +97,7 @@ export function toResponse({ status, statusText, headers, body, base64, size, ti
   };
 }
 
-function explain(notSent: boolean, message: string, url: string): NonNullable<ResponseData['error']> {
+export function explain(notSent: boolean, message: string, url: string): NonNullable<ResponseData['error']> {
   if (notSent) return { title: 'Not sent', message, variable: /^(?:Unknown variable|Secret) \{\{([\w.-]+)\}\}/.exec(message)?.[1] };
   if (/^Request timeout/.test(message)) return { title: 'No response in time', message: `${message.replace('Request timeout: n', 'N')}. You can raise the timeout in the request's settings.` };
   // Browsers give no reason for a failed request, so this can't either

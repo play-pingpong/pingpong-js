@@ -50,6 +50,12 @@ The extension stores the following **locally** in your browser:
    - Retention: Until you sign out under Auth, delete all data or uninstall extension
    - Access: Only you, only in your browser
 
+5. **Earlier Runs**
+   - How the last 20 runs of each collection went: names of requests, statuses, times and failed checks, but nothing from the headers or bodies of responses
+   - Stored in: `chrome.storage.local` or `browser.storage.local`
+   - Retention: Until you delete the collection, delete all data or uninstall extension
+   - Access: Only you, only in your browser
+
 ### Permissions
 
 The extension requests these permissions:

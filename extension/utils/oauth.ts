@@ -1,5 +1,6 @@
 import type { ProjectOAuth2 } from '@pingpong-js/core';
 import platformAPI from './platformAPI';
+import { updateStored } from './stored';
 
 export interface Token {
   access: string;
@@ -21,14 +22,8 @@ export const canSignIn = !!identity?.launchWebAuthFlow;
 /** The address the server has to know, because it sends the browser there afterwards */
 export const redirectUrl = (): string => identity.getRedirectURL();
 
-async function changeTokens(change: (all: Record<string, Token>) => Record<string, Token>): Promise<void> {
-  await navigator.locks.request(`stored:${TOKENS}`, async () => {
-    const { [TOKENS]: all = {} } = await platformAPI.storage.get(TOKENS);
-    await platformAPI.storage.set({ [TOKENS]: change(all) });
-  });
-}
-export const forgetToken = (auth: ProjectOAuth2): Promise<void> =>
-  changeTokens((all) => Object.fromEntries(Object.entries(all).filter(([key]) => key !== tokenKey(auth))));
+const changeTokens = (change: (all: Record<string, Token>) => Record<string, Token>) => updateStored<Record<string, Token>>(TOKENS, {}, change);
+export const forgetToken = (auth: ProjectOAuth2) => changeTokens((all) => Object.fromEntries(Object.entries(all).filter(([key]) => key !== tokenKey(auth))));
 
 const base64Url = (bytes: Uint8Array): string => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const random = (): string => base64Url(crypto.getRandomValues(new Uint8Array(32)));

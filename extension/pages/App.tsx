@@ -117,7 +117,7 @@ function Workbench() {
           <div className="min-h-0 flex-1 overflow-y-auto">
             {activeTab.kind === 'request' && <ErrorBoundary key={activeTab.id}><RequestView tab={activeTab} isNarrow={isNarrow} /></ErrorBoundary>}
             {[...tabs, ...runsElsewhere].map((tab) => tab.kind !== 'request' && (
-              <div key={tab.id} className="h-full" hidden={tab !== activeTab}><ErrorBoundary><ScreenView tab={tab} onPassphrase={setPassphraseTask} /></ErrorBoundary></div>
+              <div key={tab.id} className="h-full" hidden={tab !== activeTab}><ErrorBoundary><ScreenView tab={tab} isNarrow={isNarrow} onPassphrase={setPassphraseTask} /></ErrorBoundary></div>
             ))}
           </div>
         </main>
@@ -135,10 +135,10 @@ function Workbench() {
 
 const Divider = () => <span className="mx-2 h-6 w-px bg-border" />;
 
-function ScreenView({ tab, onPassphrase }: { tab: ScreenTab; onPassphrase: (task: PassphraseTask) => void }) {
+function ScreenView({ tab, isNarrow, onPassphrase }: { tab: ScreenTab; isNarrow: boolean; onPassphrase: (task: PassphraseTask) => void }) {
   if (tab.kind === 'compare') return <CompareView tab={tab} />;
   if (tab.kind === 'collection') return <CollectionView collectionId={tab.collectionId} />;
-  if (tab.kind === 'runner') return <RunnerView tab={tab} />;
+  if (tab.kind === 'runner') return <RunnerView tab={tab} isNarrow={isNarrow} />;
   return tab.kind === 'settings' ? <SettingsView onPassphrase={onPassphrase} /> : <EnvironmentsView />;
 }
 

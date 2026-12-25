@@ -168,7 +168,7 @@ A suite passes when every step passes. Anything that can be found wrong before s
 
 ## Results
 
-Clients report a run as JSON in the shape shown in [`cases/runs.json`](cases/runs.json). An `error` or `skipped` step has no `status`, `assertions` or `extracted`. Steps may also have `responseTime` in milliseconds and an `error` message. A command-line client exits with 0 if the suite passed and 1 if not.
+Clients report a run as JSON in the shape shown in [`cases/runs.json`](cases/runs.json). An `error` or `skipped` step has no `extracted`. An `error` step that did get a response, because a value to save wasn't in it, may have `status` and `assertions` to explain it. Steps may also have `responseTime` in milliseconds and an `error` message. A command-line client exits with 0 if the suite passed and 1 if not.
 
 ## Using the cases
 
@@ -180,7 +180,7 @@ Clients report a run as JSON in the shape shown in [`cases/runs.json`](cases/run
 | [`workspaces.json`](cases/workspaces.json) | Which collections and environments a workspace has, and which paths are `problems` |
 | [`runs.json`](cases/runs.json) | Whole suites: what must be sent, in order, and the exact result |
 
-`"error": true` means the client must refuse. In `requests.json` it must also send nothing. In `runs.json`, replace the network with the listed responses, compare only the listed headers, and ignore `responseTime` and `error` text.
+`"error": true` means the client must refuse. In `requests.json` it must also send nothing. In `runs.json`, replace the network with the listed responses, compare only the listed headers, and ignore `responseTime`, `error` text, and what an `error` step says about its response.
 
 ## Differences from Bruno
 

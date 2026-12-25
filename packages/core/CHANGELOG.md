@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - **PingPong project format** - `readProject` reads a project's files, `runSuite` runs one of its suites, `startRun` runs requests one at a time, and `updateFile` changes a file while keeping the rest of it. Tested against the shared cases in `/format/cases`
 - Forms with files, GraphQL requests, OAuth 2.0 and values saved to an environment in the project format, with the options `readFile`, `getToken` and `saved`
+- A step whose value to save is missing from the response has its `status` and `assertions` too, to explain the error
 - `yaml` dependency, for reading project files
 - `collectionSecrets` option of `runSuite` and `startRun`, with values for the secret variables of the collection itself
 

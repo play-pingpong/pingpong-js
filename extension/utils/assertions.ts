@@ -24,6 +24,10 @@ export const expressionOf = (path: (string | number)[]): string =>
 export const bodyExpression = (jsonPath: string): string =>
   expressionOf(jsonPath.replace('$', '').split(/[.[\]/]+/).filter(Boolean).map((step) => step.replace(/^['"]|['"]$/g, '')).map((step) => (/^\d+$/.test(step) ? Number(step) : step)));
 
+export const headerName = (expression: string): string => expression.replace(/^res\.headers(\.|\[['"])/, '').replace(/['"]\]$/, '');
+/** The other way around: `res.body.users[0].name` becomes `$.users[0].name` */
+export const jsonPath = (expression: string): string => expression.replace(/^res\.(text|body)/, '').replace(/^(?=.)/, '$');
+
 /** Headers and the raw body are always text, but the format reads an unquoted `200` or `true` as another type. */
 export function quoteText(text: string): string {
   return /^(true|false|null|undefined|-?\d[^]*|(["'])[^]*\2|\s[^]*|[^]*\s|[^]*\{\{[^]*)$/.test(text) ? `"${text}"` : text;

@@ -5,10 +5,10 @@ import { v4 as uuidv4 } from 'uuid';
 import type { Environment } from './useEnvironments';
 import type { HistoryItem } from './useHistory';
 import { useKeptTabs } from './useKeptTabs';
-import type { Run } from '../utils/collectionRunner';
 import { moveFiles } from '../utils/files';
 import { Draft, ResponseData, isSameDraft, newDraft, shortUrl, toDraft, toRequest } from '../utils/draft';
 import { addItem, allRequests, changeItems, withFileParts } from '../utils/project';
+import type { Run } from '../utils/runs';
 import { sendRequest } from '../utils/send';
 import { withValues, type SavedValue } from '../utils/variables';
 import type { Workspace } from '../utils/workspace';
@@ -49,7 +49,7 @@ interface Deps {
   updateEnvironment: (name: string, change: (environment: Environment) => Environment) => Promise<void>;
   collections: Collection[];
   updateCollections: (change: (own: any[]) => any[]) => Promise<void>;
-  addToHistory: (item: Omit<HistoryItem, 'id' | 'timestamp' | 'workspace'>) => Promise<void>;
+  addToHistory: (item: Omit<HistoryItem, 'id' | 'timestamp'>) => Promise<void>;
   cookieJar: CookieJar;
   saveCookies: () => Promise<void>;
 }
@@ -164,8 +164,8 @@ export function useTabs(workspace: string, deps: Deps) {
     const key = JSON.stringify([collectionId, inUse]);
     return { collection, inUse, key, saved: saved.current[key] ?? {} };
   };
-  const saveValues = (collectionId: string | undefined, environment: string | undefined, by: string, values: Record<string, unknown>) => {
-    const { key } = placeOf(collectionId, environment);
+  /** `place` is the key of a collection and an environment, from `placeOf` */
+  const saveValues = (key: string, by: string, values: Record<string, unknown>) => {
     const at = Date.now();
     saved.current[key] = { ...saved.current[key], ...Object.fromEntries(Object.entries(values).map(([name, value]) => [name, { value, by, at }])) };
     showSaved((count) => count + 1);
@@ -177,9 +177,9 @@ export function useTabs(workspace: string, deps: Deps) {
     showSaved((count) => count + 1);
   };
   /** Keeps values in the environment that is in use, also after PingPong closes */
-  const keepInEnvironment = async (collectionId: string | undefined, values: Record<string, unknown>, { environment, isSecret }: { environment?: string; isSecret?: boolean } = {}) => {
+  const keepInEnvironment = async (collectionId: string | undefined, values: Record<string, unknown>, { environment, isSecret, updateEnvironment = latest.current.updateEnvironment }: { environment?: string; isSecret?: boolean; updateEnvironment?: Deps['updateEnvironment'] } = {}) => {
     const { inUse } = placeOf(collectionId, environment);
-    if (Object.keys(values).length) await latest.current.updateEnvironment(inUse, (current) => withValues(current, values, isSecret));
+    if (Object.keys(values).length) await updateEnvironment(inUse, (current) => withValues(current, values, isSecret));
   };
 
   type Sent = Pick<RequestTab, 'id' | 'name' | 'collectionId' | 'requestId' | 'draft'>;
@@ -188,8 +188,9 @@ export function useTabs(workspace: string, deps: Deps) {
 
   /** Sends a request, saves its values and adds it to the history. Gives null when it was cancelled. */
   const deliver = async ({ id, name, collectionId, requestId, draft }: Sent, environment: string, { given = {}, onResponse }: { given?: Record<string, unknown>; onResponse?: (response: ResponseData) => void } = {}): Promise<ResponseData | null> => {
-    const { environments, cookieJar, saveCookies } = latest.current;
-    const { collection, saved: values } = placeOf(collectionId, environment);
+    // Another workspace can be open when the response arrives. What it brings belongs in this one.
+    const { environments, cookieJar, saveCookies, updateEnvironment } = latest.current;
+    const { collection, key: place, saved: values } = placeOf(collectionId, environment);
     const request = toRequest(draft);
     const controller = new AbortController();
     sending.current.set(id, controller);
@@ -204,13 +205,13 @@ export function useTabs(workspace: string, deps: Deps) {
     const { response, forEnvironment } = sent;
     onResponse?.(response);
     const isKept = ([key]: [string, unknown]) => forEnvironment.includes(key);
-    saveValues(collectionId, environment, name ?? shortUrl(request.url), Object.fromEntries(Object.entries(sent.saved).filter((entry) => !isKept(entry))));
+    saveValues(place, name ?? shortUrl(request.url), Object.fromEntries(Object.entries(sent.saved).filter((entry) => !isKept(entry))));
     try {
-      await keepInEnvironment(collectionId, Object.fromEntries(Object.entries(sent.saved).filter(isKept)), { environment, isSecret: true });
+      await keepInEnvironment(collectionId, Object.fromEntries(Object.entries(sent.saved).filter(isKept)), { environment, isSecret: true, updateEnvironment });
       if (response.headers['set-cookie']) await saveCookies();
       if (!response.error && draft.settings.autoSaveHistory) {
         // The one of now, because a passphrase can have been set since this was sent
-        await latest.current.addToHistory({ environment, name, collectionId, requestId, request, response });
+        await latest.current.addToHistory({ workspace, environment, name, collectionId, requestId, request, response });
       }
     } catch (error) {
       console.error('Failed to save the request to the history:', error);

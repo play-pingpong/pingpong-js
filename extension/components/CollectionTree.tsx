@@ -14,6 +14,7 @@ import { Method, download, messageOf, pickFile } from './bits';
 import { askText, confirm } from './Dialogs';
 import RowMenu, { type RowAction } from './RowMenu';
 import { TYPED, tellLeftOut } from './Switchers';
+import { forgetRuns } from '../utils/runs';
 import { Button } from './ui/button';
 
 const requestCount = (count: number): string => `${count} ${count === 1 ? 'request' : 'requests'}`;
@@ -94,6 +95,7 @@ export function useCollectionActions() {
       const count = allRequests(collection).length;
       if (!(await confirm({ title: `Delete ${collection.name}?`, description: `This deletes the collection and its ${requestCount(count)} from ${workspace.name}. It can't be undone.`, action: 'Delete collection' }))) return;
       await updateCollections((all) => all.filter(({ id }) => id !== collection.id));
+      await forgetRuns([collection.id]);
     },
     openSettings: (collection: any) => openScreen({ kind: 'collection', collectionId: collection.id }),
     openRunner: (collection: any) => openScreen({ kind: 'runner', collectionId: collection.id }),

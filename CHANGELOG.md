@@ -53,6 +53,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Dropping a request on another collection deleted it
 - Open requests that weren't saved, and the results of a run, were lost when PingPong closed. They open again the next time
 - A collection run stopped when you switched to another workspace
+- When a value couldn't be saved from a response, its checks weren't reported
 - Images, PDFs and other files were damaged. They can be saved as the server sent them
 - Requests were saved unencrypted when another open page had set the passphrase
 - Importing a backup deleted the encrypted history
@@ -69,6 +70,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The copy of the last 15 requests that was kept in the browser account and never used
 
 ### Added
+- **Collection Runs**: A new screen with every request by folder, the reason for each failure in words, and the checks, the response and what was sent next to it. Requests that only suffer from another failure are "not sent"
+- **Earlier Runs**: The last 20 runs of a collection, without their responses. See what is new since the last one, what fails often, and compare two
+- Run a collection several times, or once for each row of a CSV or JSON file. The set up is remembered, and says when a request needs a value from one that is off
 - **After Response**: Checks and saved values are together in one tab. Click a value in a response to save it as a variable or to check it, and keep it for this session or in the environment
 - **Missing Values**: When a variable has no value, fill it in on the spot, or first send the request that saves it
 - **Forms with Files**, which drop in from your computer, and **GraphQL** requests with their own editor and variables

@@ -16,19 +16,9 @@ export type RunResult = RequestRunResult & {
   base64?: string;
   /** Which of the `extractedVariables` belong in the environment in use */
   forEnvironment?: string[];
+  /** What was sent, with its variables filled in */
+  sent?: { headers: Record<string, string>; body?: string };
 };
-/** A run on screen. The responses are left out when it is kept for the next time PingPong opens. */
-export interface Run {
-  status: 'running' | 'paused' | 'done' | 'cancelled';
-  suite: string;
-  time: number;
-  items: RunItem[];
-}
-export interface RunItem {
-  request: any;
-  state: 'waiting' | 'running' | 'done' | 'not run';
-  result?: Omit<RunResult, 'headers' | 'body'> & Partial<Pick<RunResult, 'headers' | 'body'>>;
-}
 type Received = IncomingResponse & { base64?: string; size: number };
 
 export interface RunOptions {
@@ -175,21 +165,21 @@ export class CollectionRunner {
       body: received?.body ?? '',
       ...(received?.base64 && { base64: received.base64 }),
       time,
+      ...(sent && { sent: { headers: sent.headers, body: typeof sent.body === 'string' ? sent.body : sent.body && [...sent.body].map(([name, value]) => `${name}: ${typeof value === 'string' ? value : `the file ${value.name}`}`).join('\n') } }),
       size: received?.size ?? 0,
       passed: false,
       assertions: [],
     };
     if (!received || step.outcome === 'skipped') return { ...base, error: step.outcome === 'error' ? step.error : 'Skipped' };
-    if (step.outcome === 'error') return { ...base, error: step.error };
 
-    const response = parseResponse(received, step.responseTime);
+    const response = parseResponse(received, step.responseTime ?? time);
     const read = (expression: string) => {
       const value = readValue(expression, response);
       return typeof value === 'symbol' ? undefined : value;
     };
     const runtime = this.project.requests.get(path)?.runtime;
     const descriptions = (runtime?.assertions ?? []).filter(({ disabled }) => !disabled).map(({ description }) => description);
-    const assertions = step.assertions.map(({ expression, operator, value, passed }, i) =>
+    const assertions = (step.assertions ?? []).map(({ expression, operator, value, passed }, i) =>
       describe({ expression, operator, value, description: descriptions[i] }, passed, read(expression))
     );
     const sizeChecks = [...(this.collection.assertions ?? []), ...(request.assertions ?? [])].map(toProjectAssertion);
@@ -197,9 +187,11 @@ export class CollectionRunner {
       assertions.push(describe(check, checkSize(check, base.size), base.size));
     }
     // In a collection run, a request that doesn't say which status it expects needs a 2xx
-    if (!this.anyStatus && !step.assertions.some(({ expression }) => expression === 'res.status') && (step.status < 200 || step.status > 299)) {
-      assertions.push(describe({ expression: 'res.status', operator: 'between', value: '200, 299' }, false, step.status));
+    if (!this.anyStatus && !(step.assertions ?? []).some(({ expression }) => expression === 'res.status') && (received.status < 200 || received.status > 299)) {
+      assertions.push(describe({ expression: 'res.status', operator: 'between', value: '200, 299' }, false, received.status));
     }
+    // The checks also say what was wrong when a value to save is missing
+    if (step.outcome === 'error') return { ...base, error: step.error, assertions };
 
     const extracted = (runtime?.actions ?? []).filter(({ disabled }) => !disabled);
     return {

@@ -8,7 +8,7 @@ import type { HistoryItem } from '../hooks/useHistory';
 import { useStored } from '../hooks/useStored';
 import { toCurl } from '../utils/curl';
 import { shortUrl } from '../utils/draft';
-import { EmptyState, Method, TONES, formatClock, formatTime, statusTone } from './bits';
+import { EmptyState, Method, TONES, dayOf, formatClock, formatTime, statusTone } from './bits';
 import { confirm } from './Dialogs';
 import type { PassphraseTask } from './PassphraseDialog';
 import RowMenu from './RowMenu';
@@ -18,15 +18,6 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 
 const SHOW = { all: 'All requests', success: 'Successful', failed: 'Failed' };
 type Show = keyof typeof SHOW;
-
-function dayOf(timestamp: string): string {
-  const date = new Date(timestamp);
-  const yesterday = new Date();
-  yesterday.setDate(yesterday.getDate() - 1);
-  if (date.toDateString() === new Date().toDateString()) return 'Today';
-  if (date.toDateString() === yesterday.toDateString()) return 'Yesterday';
-  return date.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long', ...(date.getFullYear() !== yesterday.getFullYear() && { year: 'numeric' }) });
-}
 
 /** Sends a request from the history again, with the environment it was sent with */
 export function useReplay() {
