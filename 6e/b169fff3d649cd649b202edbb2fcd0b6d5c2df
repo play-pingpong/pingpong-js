@@ -1,0 +1,31 @@
+website/src/pages/docs/fetch/page.tsx
+  s_ab6f2a3c1dd955::t_006537e890ada3 27,243,327-328,332-333
+packages/fetch/examples/headers-auth.js
+  s_ab6f2a3c1dd955::t_006537e890ada3 29
+packages/fetch/examples/redirect-handling.js
+  s_ab6f2a3c1dd955::t_006537e890ada3 29
+packages/fetch/examples/response-text.js
+  s_ab6f2a3c1dd955::t_006537e890ada3 29
+packages/fetch/README.md
+  s_ab6f2a3c1dd955::t_006537e890ada3 471
+packages/fetch/examples/formdata-upload.js
+  s_ab6f2a3c1dd955::t_006537e890ada3 48
+packages/fetch/examples/convenience-methods.js
+  s_ab6f2a3c1dd955::t_006537e890ada3 50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6eb169fff3d649cd649b202edbb2fcd0b6d5c2df",
+  "prompts": {},
+  "sessions": {
+    "s_ab6f2a3c1dd955": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "05778fcc-6b04-49e2-81a4-e8a2ab1ccd82",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Devendra Pratap <dps.manit@gmail.com>"
+    }
+  }
+}
