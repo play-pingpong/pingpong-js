@@ -1,0 +1,47 @@
+extension/manifests/pwa-manifest.webmanifest
+  s_ab6f2a3c1dd955::t_5bf3a5790de694 5,10,13,18,23,28,33,39
+extension/components/SettingsView.tsx
+  s_ab6f2a3c1dd955::t_5bf3a5790de694 24
+extension/pages/App.tsx
+  s_ab6f2a3c1dd955::t_5bf3a5790de694 87
+extension/README.md
+  s_ab6f2a3c1dd955::t_473f4dedb4a7c8 81-100
+extension/manifests/pwa-headers
+  s_ab6f2a3c1dd955::t_5bf3a5790de694 1-7,10
+  s_ab6f2a3c1dd955::t_7939a86b3dfaac 8-9
+extension/test/service-worker.test.mjs
+  s_ab6f2a3c1dd955::t_6acd3912fdcf35 1-46
+extension/pwa.ts
+  s_ab6f2a3c1dd955::t_5bf3a5790de694 1-24
+.gitignore
+  s_ab6f2a3c1dd955::t_473f4dedb4a7c8 7
+extension/package.json
+  s_ab6f2a3c1dd955::t_473f4dedb4a7c8 19
+extension/vite.config.pwa.mts
+  s_ab6f2a3c1dd955::t_6acd3912fdcf35 40
+  s_ab6f2a3c1dd955::t_5bf3a5790de694 1,4,7,11-12,16-18,23-24,26-39,46-48,52,64,68-71
+extension/utils/platformAPI.ts
+  s_ab6f2a3c1dd955::t_5bf3a5790de694 723-724
+extension/assets/pwa-index.html
+  s_ab6f2a3c1dd955::t_5bf3a5790de694 10,13-16
+extension/pwa-service-worker.ts
+  s_ab6f2a3c1dd955::t_5bf3a5790de694 1-2,4-5,7-9,12-18,21-28
+extension/wrangler.jsonc
+  s_ab6f2a3c1dd955::t_5bf3a5790de694 1-14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9e0a44ccb3291f735c5220610ee4bf0ea60d2910",
+  "prompts": {},
+  "sessions": {
+    "s_ab6f2a3c1dd955": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "05778fcc-6b04-49e2-81a4-e8a2ab1ccd82",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Devendra Pratap <dps.manit@gmail.com>"
+    }
+  }
+}
