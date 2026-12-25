@@ -4,8 +4,6 @@ import { fromBase64, toBase64 } from './bytes';
 
 export interface Extension { version: string; /** It may send requests to all servers. Safari gives access to one server at a time. */ isAllowed: boolean }
 
-/** A page of a website, and not of an extension */
-export const isWebApp = /^http/.test(globalThis.location?.protocol ?? '');
 const browser = globalThis.navigator?.userAgent ?? '';
 /** It never lets a web app call http addresses, and asks for each server that an extension wants to reach */
 export const isSafari = /^((?!chrom|android).)*safari/i.test(browser);
@@ -51,7 +49,7 @@ function ask<T>(message: object, { patience, signal }: { patience?: number; sign
 }
 
 const connect = () => ask<Extension>({ type: 'hello' }, { patience: 3000 }).then(change, () => change(null));
-if (isWebApp) {
+if (typeof window !== 'undefined') { // Not in tests
   void connect();
   // People change what an extension may do in the browser's settings, and come back
   window.addEventListener('focus', () => void connect());

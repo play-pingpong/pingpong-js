@@ -1,7 +1,18 @@
-import type { PlatformAPI, StorageArea, StorageChangeListener } from './platformAPI';
-
 // Where the web app keeps its data. It works like the storage of an extension: names with values.
 // localStorage was too small, because browsers give it 5 MB, and IndexedDB a good part of the disk.
+
+/** Everything is in `local`. `sync` only has what older versions left there. */
+type StorageArea = 'local' | 'sync';
+type StorageChangeListener = (changes: Record<string, { newValue?: any }>) => void;
+interface Storage {
+  /** Without names it gives everything. An object has the names with what to give when there is nothing. */
+  get(keys?: string | string[] | Record<string, any> | null, area?: StorageArea): Promise<Record<string, any>>;
+  set(items: Record<string, any>, area?: StorageArea): Promise<void>;
+  remove(keys: string | string[], area?: StorageArea): Promise<void>;
+  clear(area?: StorageArea): Promise<void>;
+  /** Also hears changes from other tabs. Gives a function that stops it. */
+  onChanged(listener: StorageChangeListener, area?: StorageArea): () => void;
+}
 
 const AREAS: StorageArea[] = ['local', 'sync'];
 
@@ -51,7 +62,7 @@ async function takeOver(database: IDBDatabase): Promise<void> {
   old.forEach(({ key }) => localStorage.removeItem(key));
 }
 
-export function databaseStorage(): PlatformAPI['storage'] {
+export function databaseStorage(): Storage {
   let database: Promise<IDBDatabase> | undefined;
   const open = () => (database ??= openDatabase(() => { database = undefined; }).catch((error) => {
     database = undefined;
@@ -86,7 +97,7 @@ export function databaseStorage(): PlatformAPI['storage'] {
     otherTabs.postMessage({ names: changed, area });
   };
 
-  const storage: PlatformAPI['storage'] = {
+  const storage: Storage = {
     get: async (keys, area = 'local') => {
       const store = (await open()).transaction(area).objectStore(area);
       if (!keys) {
@@ -106,7 +117,8 @@ export function databaseStorage(): PlatformAPI['storage'] {
       listeners.add(entry);
       return () => { listeners.delete(entry); };
     },
-    isSyncAvailable: () => true,
   };
   return storage;
 }
+
+export const storage = databaseStorage();

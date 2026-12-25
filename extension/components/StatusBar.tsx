@@ -3,7 +3,7 @@ import { cn } from 'cn';
 import toast from 'react-hot-toast';
 import { useApp } from '../contexts/AppContext';
 import { useExtension } from '../hooks/useExtension';
-import { STORE_URL, allowExtension, isSafari, isWebApp } from '../utils/bridge';
+import { STORE_URL, allowExtension, isSafari } from '../utils/bridge';
 import { messageOf } from './bits';
 import Choice from './Choice';
 import { languageOf } from './ResponseView';
@@ -36,7 +36,7 @@ export default function StatusBar() {
   return (
     <footer className="flex h-8 shrink-0 items-center gap-4 border-t px-4 text-xs text-muted-foreground">
       <span role="status" className="flex items-center gap-2"><span className={cn('size-2 rounded-full', isOnline ? 'bg-success' : 'bg-destructive')} />{isOnline ? 'Connected' : 'Offline'}</span>
-      {isWebApp && <ExtensionState />}
+      <ExtensionState />
       {response && (
         <>
           <span className="ml-auto" />

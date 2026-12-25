@@ -5,7 +5,7 @@ import { cn } from 'cn';
 import { useApp } from '../contexts/AppContext';
 import { useExtension } from '../hooks/useExtension';
 import { useStored } from '../hooks/useStored';
-import { STORE_URL, allowExtension, isAllowedFor, isWebApp } from '../utils/bridge';
+import { STORE_URL, allowExtension, isAllowedFor } from '../utils/bridge';
 import type { Auth } from '../utils/draft';
 import { TOKENS, forgetToken, getToken, isExpired, tokenKey, type Token } from '../utils/oauth';
 import { authSources } from '../utils/project';
@@ -157,7 +157,7 @@ function OAuth({ auth, preview, onChange }: { auth: Auth; preview: Preview; onCh
   const isBrowser = auth.flow === 'authorization_code';
   const renews = !!token?.refresh || !isBrowser;
   const isOver = !!token && isExpired(token);
-  const isTokenBlocked = isWebApp && /^No answer from the token address/.test(problem) && !isAllowedFor(oauth?.accessTokenUrl);
+  const isTokenBlocked = /^No answer from the token address/.test(problem) && !isAllowedFor(oauth?.accessTokenUrl);
 
   const ask = async () => {
     if (isBrowser) openSignInWindow();

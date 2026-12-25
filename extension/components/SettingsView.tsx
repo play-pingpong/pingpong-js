@@ -9,7 +9,7 @@ import { DEFAULT_APP_SETTINGS } from '../hooks/useAppSettings';
 import { fromBackup, toBackup } from '../utils/backup';
 import { notSentByBrowser } from '../utils/browserHeaders';
 import { MOST_IN_BODY } from '../utils/history';
-import platformAPI from '../utils/platformAPI';
+import { storage } from '../utils/database';
 import { SHORTCUTS, keysOf } from '../utils/shortcuts';
 import { measureStorage, type StorageUse } from '../utils/storageUse';
 import { Keys, Screen, download, formatSize, messageOf, pickFile } from './bits';
@@ -51,14 +51,14 @@ export default function SettingsView({ isNarrow, onPassphrase }: { isNarrow: boo
       action: 'Save the file',
       isSafe: true,
     });
-    if (isAllowed) download(`pingpong-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(toBackup(await platformAPI.storage.get(null)), null, 2), 'application/json');
+    if (isAllowed) download(`pingpong-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(toBackup(await storage.get(null)), null, 2), 'application/json');
   };
   const importData = () => pickFile('.json', async (file) => {
     try {
-      const { history } = await platformAPI.storage.get('history');
+      const { history } = await storage.get('history');
       const data = fromBackup(JSON.parse(await file.text()), history);
       if (!(await confirm({ title: `Restore ${file.name}?`, description: 'This replaces the workspaces, collections, environments, history and settings you have now with the ones in the file. Encrypted history is never in a file, so it stays. It can\'t be undone.', action: 'Replace my data' }))) return;
-      await platformAPI.storage.set(data);
+      await storage.set(data);
       location.reload();
     } catch (error) {
       toast.error(`This file can't be restored: ${messageOf(error)}`);
@@ -66,8 +66,8 @@ export default function SettingsView({ isNarrow, onPassphrase }: { isNarrow: boo
   });
   const clearData = async () => {
     if (!(await confirm({ title: 'Delete all data?', description: 'This deletes every workspace, collection, environment, cookie and setting, and the whole history. It can\'t be undone.', action: 'Delete everything' }))) return;
-    await platformAPI.storage.clear();
-    if (platformAPI.storage.isSyncAvailable()) await platformAPI.storage.clear('sync');
+    await storage.clear();
+    await storage.clear('sync');
     location.reload();
   };
   const reset = async () => {
@@ -189,24 +189,21 @@ function StorageMeter() {
     };
     const observer = new IntersectionObserver(([entry]) => { isSeen = entry.isIntersecting; measure(); });
     observer.observe(ref.current!);
-    const stop = platformAPI.storage.onChanged(measure, 'local');
+    const stop = storage.onChanged(measure, 'local');
     return () => { clearTimeout(timer); observer.disconnect(); stop(); };
   }, []);
-  const total = use?.total;
-  const shareOf = (size: number) => (size / Math.max(total ?? use!.used, 1)) * 100;
-  const isFull = !!total && use!.used > total * 0.9;
+  const shareOf = (size: number) => (size / Math.max(use!.used, 1)) * 100;
   return (
     <div ref={ref} className="grid min-h-12 content-start gap-2.5">
-      <div role="img" aria-label={use ? `${formatSize(use.used)}${total ? ` of ${formatSize(total)}` : ''} used` : 'Measuring'} className="flex h-2.5 gap-px overflow-hidden rounded-full bg-secondary">
+      <div role="img" aria-label={use ? `${formatSize(use.used)} used` : 'Measuring'} className="flex h-2.5 gap-px overflow-hidden rounded-full bg-secondary">
         {use?.parts.map(({ name, size }) => <span key={name} title={`${name}, ${formatSize(size)}`} className={cn('min-w-0.5', TONES[name])} style={{ width: `${shareOf(size)}%` }} />)}
       </div>
       {use && (
         <p className="flex flex-wrap gap-x-5 gap-y-1">
-          <span>{formatSize(use.used)}{total ? ` of ${Math.round(total / 1024 / 1024)} MB` : ''} used</span>
+          <span>{formatSize(use.used)} used</span>
           {use.parts.map(({ name, size }) => <span key={name} className="flex items-center gap-1.5 text-muted-foreground"><span className={cn('size-2 rounded-[2px]', TONES[name])} />{name} {formatSize(size)}</span>)}
         </p>
       )}
-      {isFull && <p role="status" className="text-warning">There is little room left, so new requests may not be saved. Clear the history, or delete a collection you don't need.</p>}
     </div>
   );
 }

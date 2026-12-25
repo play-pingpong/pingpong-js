@@ -1,19 +1,16 @@
-// Signs in on a page of a server and gives the address it sent the person back to. The full extension has a feature
-// of the browser for it. The web app opens a window, which comes back to assets/signed-in.html.
-
-const identity = (globalThis as any).browser?.identity ?? (globalThis as any).chrome?.identity;
+// Signs in on a page of a server and gives the address it sent the person back to. It opens a window for that,
+// which comes back to assets/signed-in.html.
 
 /** The address the server has to know, because it sends the browser there afterwards */
-export const redirectUrl = (): string => identity?.getRedirectURL() ?? new URL('signed-in', location.origin + location.pathname).href;
+export const redirectUrl = (): string => new URL('signed-in', location.origin + location.pathname).href;
 
 let opened: Window | null = null;
 /** Browsers only open a window right after a click, and Safari doesn't wait for anything in between. So a click that signs in calls this first. */
 export function openSignInWindow(): void {
-  if (!identity) opened = window.open('about:blank', '', 'popup,width=520,height=720');
+  opened = window.open('about:blank', '', 'popup,width=520,height=720');
 }
 
-export async function signInAt(url: string, state: string): Promise<string | undefined> {
-  if (identity) return identity.launchWebAuthFlow({ url, interactive: true });
+export async function signInAt(url: string, state: string): Promise<string> {
   const page = opened ?? window.open('about:blank', '', 'popup,width=520,height=720');
   opened = null;
   if (!page) throw new Error('the browser blocked the window. Choose "Get a token" under Auth, or allow windows for this site');
