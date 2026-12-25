@@ -4,6 +4,8 @@ const VALUES = /^(activeWorkspace|activeEnvironment(_.+)?|appSettings|themeMode|
 const CREDENTIAL_HEADER = /^(authorization|proxy-authorization|(set-)?cookie|(x-)?api[-_]?key|(x-)?(auth|access|session|csrf|xsrf)[-_]?(token|key|id)?|token|bearer|secret.*|session.*)$/i;
 const CREDENTIAL = /^(password|token|value|clientSecret)$/;
 
+export const isCredentialHeader = (name: string): boolean => CREDENTIAL_HEADER.test(name);
+
 /** Text that only names variables, such as "Bearer {{token}}", gives nothing away */
 const isOnlyVariables = (text: unknown): boolean => typeof text === 'string' && /^(\s*(bearer|basic|token)\s+)?(\{\{[\w.-]+\}\}\s*)+$/i.test(text);
 const blank = (value: unknown) => (isOnlyVariables(value) ? value : '');

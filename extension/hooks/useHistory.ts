@@ -59,14 +59,15 @@ export function useHistory(workspace: string, maxItems: number) {
     history,
     /** A passphrase is set but wasn't entered yet. Nothing is saved until it is, because it couldn't be encrypted. */
     isLocked: isPassphraseSet && !currentPassphrase,
-    addToHistory: async (item: Omit<HistoryItem, 'id' | 'timestamp' | 'workspace'>) => {
+    /** An item can say which workspace it was sent from, when that isn't the open one any more */
+    addToHistory: async (item: Omit<HistoryItem, 'id' | 'timestamp'>) => {
       // Asked again, because another page can set a passphrase at any moment
       const { passphraseHash } = await platformAPI.storage.get('passphraseHash');
       if (passphraseHash && !currentPassphrase) {
         toast('Your history is locked, so this request isn\'t in it. Unlock it under History.', { id: 'history-locked' });
         return;
       }
-      const added = { ...item, response: withoutLargeBody(item.response), id: uuidv4(), timestamp: new Date().toISOString(), workspace };
+      const added = { ...item, response: withoutLargeBody(item.response), id: uuidv4(), timestamp: new Date().toISOString(), workspace: item.workspace ?? workspace };
       const saved = currentPassphrase ? await encryptItem(added, currentPassphrase) : added;
       await stored.update((all) => {
         const kept = trimHistory([saved, ...all], maxItems);

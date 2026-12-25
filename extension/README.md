@@ -31,7 +31,7 @@ A powerful, fast, and beautiful API testing tool available as a browser extensio
 ### Workspaces, Collections and Environments
 - **Workspaces**: Separate collections, environments and history, for example one per product
 - **Collections**: Folders, drag and drop, and variables and checks for the whole collection
-- **Collection runner**: One after another with variable chaining, or several at once
+- **Collection runs**: One after another, several at once, repeated, or once for each row of a CSV or JSON file. Failures are explained, and earlier runs can be compared
 - **Environments**: Use a variable as `{{name}}`. Secret values are never exported
 - **Project files**: Import and export the [format](../format/README.md) all PingPong clients share
 

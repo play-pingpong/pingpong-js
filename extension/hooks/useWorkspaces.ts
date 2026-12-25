@@ -3,6 +3,7 @@ import type { Collection } from '@pingpong-js/core';
 import type { Environment } from './useEnvironments';
 import { useStored } from './useStored';
 import platformAPI from '../utils/platformAPI';
+import { forgetRuns } from '../utils/runs';
 import { FIRST_WORKSPACE, Workspace, belongsTo, filesToWorkspace } from '../utils/workspace';
 
 const FIRST = [FIRST_WORKSPACE];
@@ -38,6 +39,7 @@ export function useWorkspaces() {
       if (workspace.id === id) await switchWorkspace(next.id);
       await stored.update((all) => all.filter((item) => item.id !== id));
       const others = <T,>(all: T[]) => all.filter((item) => !belongsTo(id)(item as { workspace?: string }));
+      await forgetRuns(collections.value.filter(belongsTo(id) as (item: any) => boolean).map((collection) => collection.id));
       await collections.update(others);
       await environments.update(others);
       await history.update(others);

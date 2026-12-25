@@ -1,6 +1,7 @@
 import { FormatError, UNREADABLE, fillVariables, parsePath, parseResponse, readValue } from './values.js';
 import type { Variables } from './values.js';
 import { checkAssertion, validateAssertion } from './assertions.js';
+import type { ProjectAssertion } from './assertions.js';
 import type {
   Project, ProjectAuth, ProjectDefaults, ProjectEnvironment, ProjectOAuth2, ProjectRequest, ProjectSettings, ProjectVariable,
 } from './project.js';
@@ -49,17 +50,20 @@ export interface SuiteOptions {
   workspace?: { environment: ProjectEnvironment; secrets?: Record<string, string> };
 }
 
+interface CheckResult { expression: string; operator: string; value?: string; passed: boolean }
+
 export type SuiteStepResult =
   | {
       request: string;
       outcome: 'passed' | 'failed';
       status: number;
       responseTime: number;
-      assertions: { expression: string; operator: string; value?: string; passed: boolean }[];
+      assertions: CheckResult[];
       /** Names only, because the values can be secret */
       extracted: string[];
     }
-  | { request: string; outcome: 'error'; error: string }
+  /** When there was a response but a value to save wasn't in it, the rest says what the response was like */
+  | { request: string; outcome: 'error'; error: string; status?: number; responseTime?: number; assertions?: CheckResult[] }
   | { request: string; outcome: 'skipped' };
 
 export interface SuiteResult {
@@ -378,22 +382,37 @@ export function startRun(
     const response = parseResponse(raw, Math.round(performance.now() - start));
 
     const names: string[] = [];
+    let missing = '';
     for (const { selector, variable } of active(request.runtime?.actions, 'actions')) {
       const value = readValue(selector.expression, response);
       if (value === undefined || value === UNREADABLE) {
-        throw new FormatError(`${selector.expression} is missing from the response (status ${response.status})`);
+        missing = `${selector.expression} is missing from the response (status ${response.status})`;
+        break;
       }
       extracted.set(variable.name, { value, literal: true });
       variables.set(variable.name, { value, literal: true });
       names.push(variable.name);
     }
 
-    const assertions = active(request.runtime?.assertions, 'assertions').map((assertion) => ({
+    const check = (assertion: ProjectAssertion): CheckResult => ({
       expression: assertion.expression,
       operator: assertion.operator,
       ...(assertion.value !== undefined && { value: assertion.value }),
       passed: checkAssertion(assertion, response, variables),
-    }));
+    });
+    const checks = active(request.runtime?.assertions, 'assertions');
+    if (missing) {
+      const assertions = checks.flatMap((assertion) => {
+        try {
+          return [check(assertion)];
+        } catch {
+          // It needs the value that is missing
+          return [];
+        }
+      });
+      return { request: path, outcome: 'error', error: missing, status: response.status, responseTime: response.responseTime, assertions };
+    }
+    const assertions = checks.map(check);
     return {
       request: path,
       outcome: assertions.every(({ passed }) => passed) ? 'passed' : 'failed',

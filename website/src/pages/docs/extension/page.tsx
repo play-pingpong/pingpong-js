@@ -274,9 +274,11 @@ X-API-Key: your-api-key`}</code>
               The Collection Runner executes requests in a collection sequentially. You can:
             </p>
             <ul className="list-disc list-inside space-y-2 text-gray-300 mb-4">
-              <li>Run all requests in order</li>
+              <li>Run all requests in order, or only the ones you choose</li>
+              <li>Repeat a run, or run once for each row of a CSV or JSON file</li>
               <li>Chain variables between requests</li>
-              <li>View results for each request</li>
+              <li>See why a request failed, with its checks, its response and what was sent</li>
+              <li>Compare a run with earlier ones</li>
               <li>Stop execution at any point</li>
             </ul>
           </div>

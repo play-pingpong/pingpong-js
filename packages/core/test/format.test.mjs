@@ -142,7 +142,8 @@ runs.forEach((run, index) => {
       const listed = Object.fromEntries(Object.keys(request.headers).map((name) => [name, headers[name]]));
       assert.deepEqual({ method, url, headers: listed, body }, { body: undefined, ...request });
     });
-    assert.deepEqual({ ...result, steps: result.steps.map(({ responseTime, error, ...step }) => step) }, run.result);
+    const steps = result.steps.map(({ responseTime, error, status, assertions, ...step }) => (step.outcome === 'error' ? step : { ...step, ...(status !== undefined && { status, assertions }) }));
+    assert.deepEqual({ ...result, steps }, run.result);
   });
 });
 
@@ -218,6 +219,19 @@ test('values saved before a run count as extracted, and files need a client that
   await run('get.yml');
   assert.deepEqual(urls, ['https://a.test/7', 'https://a.test/%7B%7Bid%7D%7D']);
   assert.equal((await run('file.yml')).error, 'Files are not supported here');
+});
+
+test('a value that is missing from a response is an error, and the checks still say what was wrong', async () => {
+  const save = (name, field) => ({ type: 'set-variable', phase: 'after-response', selector: { expression: `res.body.${field}`, method: 'jsonq' }, variable: { name, scope: 'runtime' } });
+  const project = projectFrom({
+    'opencollection.yml': { opencollection: '1.0.0' },
+    'first.yml': { http: { method: 'GET', url: 'https://a.test/' }, runtime: { actions: [save('id', 'id'), save('later', 'error')], assertions: [{ expression: 'res.status', operator: 'eq', value: '201' }, { expression: 'res.body.error', operator: 'eq', value: '{{id}}' }] } },
+    'second.yml': { http: { method: 'GET', url: 'https://a.test/{{later}}' } },
+  });
+  const run = startRun(project, { send: async () => ({ status: 422, headers: {}, body: '{"error":"sold out"}' }) });
+  const { responseTime, ...step } = await run('first.yml');
+  assert.deepEqual(step, { request: 'first.yml', outcome: 'error', error: 'res.body.id is missing from the response (status 422)', status: 422, assertions: [{ expression: 'res.status', operator: 'eq', value: '201', passed: false }] });
+  assert.equal((await run('second.yml')).error, 'Unknown variable {{later}}');
 });
 
 test('one broken file doesn\'t stop the others, and a failed call is an error', async () => {

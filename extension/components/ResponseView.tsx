@@ -5,7 +5,7 @@ import { JSONPath } from '@pingpong-js/core';
 import { cn } from 'cn';
 import { useApp } from '../contexts/AppContext';
 import { tabName, type RequestTab } from '../hooks/useTabs';
-import { expressionOf, quoteText } from '../utils/assertions';
+import { expressionOf, jsonPath, quoteText } from '../utils/assertions';
 import { fromBase64 } from '../utils/bytes';
 import { compareLines } from '../utils/compare';
 import type { ResponseData } from '../utils/draft';
@@ -14,7 +14,6 @@ import { valueAt, type Path } from '../utils/jsonTree';
 import type { Preview } from '../utils/send';
 import { keysOf } from '../utils/shortcuts';
 import { newAction } from './AfterResponse';
-import { jsonPath } from './AssertionsPanel';
 import { Count, EmptyState, StatusBadge, download, formatClock, formatSize, formatTime, messageOf } from './bits';
 import CodeEditor from './CodeEditor';
 import { linesOf } from './CompareView';
@@ -103,7 +102,7 @@ interface Picked { path: Path; value: unknown; box: DOMRect }
 
 /** What can be done with a value that was clicked in the response */
 function ValueMenu({ tab, picked, onClose }: { tab: RequestTab; picked: Picked | null; onClose: () => void }) {
-  const { updateDraft, updateTab, saveValues } = useApp();
+  const { updateDraft, updateTab, placeOf, saveValues } = useApp();
   // Kept while the menu fades out
   const last = useRef(picked);
   if (picked) last.current = picked;
@@ -118,7 +117,7 @@ function ValueMenu({ tab, picked, onClose }: { tab: RequestTab; picked: Picked |
     let name = first;
     for (let n = 2; actions.some(({ variable }) => variable.name === name); n++) name = `${first}_${n}`;
     updateDraft(tab.id, { actions: [...actions, newAction(name, expression)] });
-    saveValues(tab.collectionId, undefined, tabName(tab), { [name]: value });
+    saveValues(placeOf(tab.collectionId).key, tabName(tab), { [name]: value });
     showAfter();
     toast.success(`Saved as ${name}`);
   };

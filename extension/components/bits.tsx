@@ -41,6 +41,16 @@ export const formatSize = (bytes: number): string =>
 export const formatTime = (ms: number): string => (ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(2)} s`);
 export const formatClock = (timestamp: string): string => new Date(timestamp).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
+/** The day in words, for a list of what happened */
+export function dayOf(timestamp: string): string {
+  const date = new Date(timestamp);
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+  if (date.toDateString() === new Date().toDateString()) return 'Today';
+  if (date.toDateString() === yesterday.toDateString()) return 'Yesterday';
+  return date.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long', ...(date.getFullYear() !== yesterday.getFullYear() && { year: 'numeric' }) });
+}
+
 export const EmptyState = ({ title, children, className }: { title: string; children?: React.ReactNode; className?: string }) => (
   <div className={cn('flex flex-col items-center justify-center gap-3 p-6 text-center text-muted-foreground', className)}>
     <p className="font-medium text-foreground">{title}</p>
