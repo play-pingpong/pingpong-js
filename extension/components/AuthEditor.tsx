@@ -5,7 +5,7 @@ import { cn } from 'cn';
 import { useApp } from '../contexts/AppContext';
 import { useExtension } from '../hooks/useExtension';
 import { useStored } from '../hooks/useStored';
-import { STORE_URL } from '../utils/bridge';
+import { STORE_URL, isSafari } from '../utils/bridge';
 import type { Auth } from '../utils/draft';
 import { TOKENS, canSignIn, forgetToken, getToken, isExpired, redirectUrl, tokenKey, type Token } from '../utils/oauth';
 import { authSources } from '../utils/project';
@@ -186,7 +186,7 @@ function OAuth({ auth, preview, onChange }: { auth: Auth; preview: Preview; onCh
       </div>
       {problem && <p role="alert" className="text-destructive">{problem}</p>}
       {!oauth && preview.error && <p role="status" className="text-warning">{preview.error}</p>}
-      {isBrowser && !canSignIn() && <p role="status" className="text-warning">Signing in needs the PingPong extension. {STORE_URL ? <><a className="underline underline-offset-4" href={STORE_URL} target="_blank" rel="noreferrer">Get the extension</a> or use</> : 'It is coming soon. Until then, use'} the client's own secret.</p>}
+      {isBrowser && !canSignIn() && <p role="status" className="text-warning">Signing in needs the PingPong extension. {isSafari ? 'There is none for Safari, so use' : STORE_URL ? <><a className="underline underline-offset-4" href={STORE_URL} target="_blank" rel="noreferrer">Get the extension</a> or use</> : 'It is coming soon. Until then, use'} the client's own secret.</p>}
       <Row label="How to sign in">
         <Choice label="How to sign in" className="w-full" value={auth.flow ?? ''} options={FLOWS.some(({ value }) => value === auth.flow) ? FLOWS : [...FLOWS, { value: auth.flow ?? '', label: `${auth.flow}, which isn't supported` }]} onChange={(flow) => onChange({ flow })} />
       </Row>

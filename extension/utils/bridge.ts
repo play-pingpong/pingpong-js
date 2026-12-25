@@ -8,6 +8,8 @@ export interface Extension { version: string; /** It may send requests to all se
 export const STORE_URL = '';
 /** A page of a website, and not of an extension */
 export const isWebApp = /^http/.test(globalThis.location?.protocol ?? '');
+/** There is no extension for Safari, and it never lets a web app call http addresses */
+export const isSafari = /^((?!chrom|android).)*safari/i.test(globalThis.navigator?.userAgent ?? '');
 
 let extension: Extension | null = null;
 const listeners = new Set<() => void>();
