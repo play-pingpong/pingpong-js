@@ -72,6 +72,8 @@
 }
 
 @layer base {
+  /* The arrows of number fields cover their unit. Only Safari needs this, the others go by the field's appearance. */
+  input::-webkit-inner-spin-button { appearance: none; }
   * {
     @apply border-border outline-ring/50;
   }

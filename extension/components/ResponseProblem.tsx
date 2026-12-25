@@ -3,9 +3,11 @@ import { Copy, RotateCw, Send, Square } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useApp } from '../contexts/AppContext';
 import { useExtension } from '../hooks/useExtension';
+import { useLocalAccess } from '../hooks/useLocalAccess';
 import type { RequestTab } from '../hooks/useTabs';
-import { STORE_URL, allowExtension, isWebApp } from '../utils/bridge';
+import { STORE_URL, allowExtension, isSafari, isWebApp } from '../utils/bridge';
 import type { ResponseData } from '../utils/draft';
+import { nearbyOf } from '../utils/nearby';
 import { sendingAround, sendingOf } from '../utils/project';
 import { Method, messageOf } from './bits';
 import { Button } from './ui/button';
@@ -29,7 +31,8 @@ export function Waiting({ tab, url }: { tab: RequestTab; url?: string }) {
     return () => clearInterval(timer);
   }, []);
   const timeout = sendingOf(tab.draft.settings).timeout ?? sendingAround(placeOf(tab.collectionId).collection, tab.requestId).timeout.value;
-  const host = /^\w+:\/\/([^/?#]+)/.exec(url ?? '')?.[1];
+  const [origin, host] = /^\w+:\/\/([^/?#]+)/.exec(url ?? '') ?? [];
+  const access = useLocalAccess(useExtension()?.isAllowed ? undefined : origin);
   return (
     <>
       <div aria-hidden="true" className="h-0.5 shrink-0 overflow-hidden bg-border"><div className="h-full w-1/3 animate-pulse bg-brand" /></div>
@@ -38,6 +41,7 @@ export function Waiting({ tab, url }: { tab: RequestTab; url?: string }) {
           Sent <span className="tabular-nums">{(Math.max(0, now - (tab.sentAt ?? now)) / 1000).toFixed(1)}</span> seconds ago.
           {timeout > 0 && ` PingPong stops waiting after ${timeout / 1000} seconds.`}
         </p>
+        {access?.state === 'prompt' && <p role="status">Your browser asks whether PingPong may reach {access.place}. The request waits until you allow it.</p>}
         <Button variant="outline" onClick={() => cancel(tab.id)}><Square /> Cancel</Button>
       </Area>
     </>
@@ -48,6 +52,7 @@ export function Waiting({ tab, url }: { tab: RequestTab; url?: string }) {
 export default function ResponseProblem({ tab, error }: { tab: RequestTab; error: NonNullable<ResponseData['error']> }) {
   const { send } = useApp();
   const extension = useExtension();
+  const access = useLocalAccess(extension?.isAllowed ? undefined : error.origin);
   if (error.variable) return <MissingValue key={error.variable} tab={tab} name={error.variable} />;
   // Then the browser may be the reason, and the extension helps
   const isBlocked = isWebApp && !extension?.isAllowed;
@@ -72,13 +77,16 @@ export default function ResponseProblem({ tab, error }: { tab: RequestTab; error
       <p className="text-muted-foreground">The browser doesn't say why. These are the usual reasons:</p>
       <ul className="grid list-disc gap-2 pl-5">
         {!navigator.onLine && <li>This device is offline.</li>}
+        {access && access.state !== 'granted' && <li>The browser hasn't let PingPong reach {access.place}. You can allow it in the settings of this site, next to the address.</li>}
+        {isBlocked && error.origin.startsWith('http:') && (isSafari
+          ? <li>The address starts with http. Safari doesn't let a web app call those, not even on this computer. Chrome and Firefox do, for servers on this computer.</li>
+          : !nearbyOf(error.origin) && <li>The address starts with http. The browser only lets the web app call https addresses, and this computer.</li>)}
         <li>The server isn't running, or it uses another port.</li>
         {error.origin.startsWith('https') && <li>The address starts with https, and the server only has http.</li>}
         {error.origin.startsWith('https') && <li>The server has a certificate that the browser doesn't trust. <a className="text-brand underline underline-offset-4" href={error.origin} target="_blank" rel="noreferrer">Open it in a tab</a> and accept it there.</li>}
-        {isBlocked && error.origin.startsWith('http:') && !/^http:\/\/(localhost|127\.0\.0\.1)(:|$)/.test(error.origin) && <li>The address starts with http. The browser only lets the web app call https addresses, and this computer.</li>}
         {isBlocked && <li>The server doesn't let web pages read its answers (CORS).</li>}
       </ul>
-      {isBlocked && <p>{extension ? 'The PingPong extension can send this request, once you allow it.' : `The PingPong extension can send requests like this one.${STORE_URL ? '' : ' It is coming soon.'}`}</p>}
+      {isBlocked && !isSafari && <p>{extension ? 'The PingPong extension can send this request, once you allow it.' : `The PingPong extension can send requests like this one.${STORE_URL ? '' : ' It is coming soon.'}`}</p>}
       <div className="flex flex-wrap gap-2">
         {isBlocked && extension ? <Button onClick={() => void allow()}><RotateCw /> Allow and send again</Button> : again}
         {isBlocked && !extension && STORE_URL && <Button variant="outline" nativeButton={false} render={<a href={STORE_URL} target="_blank" rel="noreferrer" />}>Get the extension</Button>}

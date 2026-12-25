@@ -90,3 +90,12 @@ test('a request that fails or is cancelled ends like with fetch', async () => {
   await assert.rejects(bridge.fetchAnywhere('http://a.test/'), /Reload/);
   assert.equal(bridge.getExtension(), null);
 });
+
+test('servers that browsers protect from web pages are recognised', async () => {
+  const { nearbyOf } = await vite.ssrLoadModule('/utils/nearby.ts');
+  const places = (list) => list.map((host) => nearbyOf(`http://${host}`)?.place ?? null);
+  assert.deepEqual(places(['localhost:3000', 'api.localhost', '127.0.0.1', '[::1]:80']), Array(4).fill('this computer'));
+  assert.deepEqual(places(['192.168.1.4', '10.0.0.2:8080', '172.16.0.1', '172.31.9.9', 'printer.local', '[fd00::1]']), Array(6).fill('your network'));
+  assert.deepEqual(places(['example.com', '172.32.0.1', '10.example.com', 'localhost.example.com', '8.8.8.8', 'local']), Array(6).fill(null));
+  assert.equal(nearbyOf('not an address'), null);
+});
