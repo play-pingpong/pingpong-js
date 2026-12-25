@@ -1,0 +1,47 @@
+extension/test/database.test.mjs
+  s_4ec2a7dc5bbdb0::t_8d468de9b1b36e 16-53
+  s_ab6f2a3c1dd955::t_464be5f24a0044 1-15,54-68
+extension/components/SettingsView.tsx
+  s_ab6f2a3c1dd955::t_39e0ad8d7c89ae 11,114
+extension/utils/database.ts
+  s_ab6f2a3c1dd955::t_39e0ad8d7c89ae 1-75,83-112
+  s_4ec2a7dc5bbdb0::t_8d468de9b1b36e 76-82
+extension/utils/history.ts
+  s_ab6f2a3c1dd955::t_39e0ad8d7c89ae 1,5-8
+extension/utils/platformAPI.ts
+  s_ab6f2a3c1dd955::t_39e0ad8d7c89ae 17-18,154-155,539
+extension/README.md
+  s_ab6f2a3c1dd955::t_0672f3e8c2b8ad 83
+extension/utils/bytes.ts
+  s_ab6f2a3c1dd955::t_0672f3e8c2b8ad 8-14
+extension/utils/storageUse.ts
+  s_ab6f2a3c1dd955::t_39e0ad8d7c89ae 3,26,29
+extension/package.json
+  s_ab6f2a3c1dd955::t_da7155ba2add7c 55
+pnpm-lock.yaml
+  s_ab6f2a3c1dd955::t_0385b837c392ee 101-103,1052-1055,2328-2329
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b7ec5f9be32712a5b314ad7dbe7fbfff2154ab47",
+  "prompts": {},
+  "sessions": {
+    "s_4ec2a7dc5bbdb0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c1a961f8-1c1d-450a-b73f-442f43864e0d",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Devendra Pratap <dps.manit@gmail.com>"
+    },
+    "s_ab6f2a3c1dd955": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "05778fcc-6b04-49e2-81a4-e8a2ab1ccd82",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Devendra Pratap <dps.manit@gmail.com>"
+    }
+  }
+}
