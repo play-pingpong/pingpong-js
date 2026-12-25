@@ -1,306 +1,215 @@
-import {
-  Collection,
-  SavedRequest,
-  VariableResolver,
-  CookieJar,
-  CollectionRunnerResult,
-  RequestRunResult,
-  HttpHeaders,
+import { CookieJar, parseResponse, readProject, readValue, startRun } from '@pingpong-js/core';
+import type {
+  AssertionResult, Collection, IncomingResponse, OutgoingRequest, Project, ProjectAssertion,
+  ProjectSuite, RequestRunResult, SavedRequest, SendRequest,
 } from '@pingpong-js/core';
 import { HttpClient } from '@pingpong-js/fetch';
-import { VariableExtractor } from './extractVariables';
-import { AssertionValidator } from './assertions';
-import { v4 as uuidv4 } from 'uuid';
+import type { Environment } from '../hooks/useEnvironments';
+import { SIZE, toProjectAssertion } from './assertions';
+import { DEFAULT_SETTINGS, allRequests, collectionToFiles, environmentToFile, secretsIn } from './project';
 
-export interface CollectionRunnerOptions {
+export interface RunOptions {
+  /** Starts nothing more after a request that didn't pass */
   stopOnError?: boolean;
-  environment?: Record<string, any>;
-  baseURL?: string;
-  timeout?: number;
+  /** Milliseconds to wait before each next request */
   delay?: number;
-  onProgress?: (result: RequestRunResult, index: number, total: number) => void;
-  onCancel?: () => boolean;
-  onPause?: () => boolean;
+  /** How many requests can be on their way at once */
+  concurrent?: number;
+  /** Changing this pauses, resumes or cancels the run. After it is cancelled no more results are reported. */
+  control?: { isPaused?: boolean; isCancelled?: boolean };
+  onStart?: (index: number) => void;
+  onResult?: (result: RequestRunResult, index: number) => void;
 }
 
-export class CollectionRunner {
-  private cookieJar: CookieJar;
-  private extractedVariables: Record<string, any> = {};
-  private variableResolver: VariableResolver;
+export interface RunSettings {
+  environments?: Environment[];
+  /** Name of the active environment. The one bound to the collection comes first. */
+  activeEnvironment?: string;
+  /** Path of the suite to run. A suite follows the format's rules exactly, so any status can pass. */
+  suite?: string;
+  /** Don't expect a 2xx from requests that don't check their status */
+  anyStatus?: boolean;
+  cookieJar?: CookieJar;
+}
 
-  constructor() {
-    this.cookieJar = new CookieJar();
-    this.variableResolver = new VariableResolver({});
+/** Status text of a request that has a mistake in it, or uses something unsupported */
+export const NOT_SENT = 'Not sent';
+
+const checkSize = ({ operator, value }: ProjectAssertion, size: number): boolean =>
+  operator === 'eq' ? size === Number(value) : operator === 'gt' ? size > Number(value) : operator === 'lt' && size < Number(value);
+
+/** Runs a collection's requests on the shared engine. Requests run by one runner share variables and cookies. */
+export class CollectionRunner {
+  private project: Project;
+  private paths: Map<string, string>;
+  private runStep: ReturnType<typeof startRun>;
+  private anyStatus: boolean;
+  private cookieJar: CookieJar;
+  private suite?: ProjectSuite;
+
+  constructor(private collection: Collection, { environments, activeEnvironment, suite, anyStatus = suite !== undefined, cookieJar }: RunSettings = {}) {
+    const inUse = collection.environment || activeEnvironment;
+    const { files, paths, environment, secrets } = collectionToFiles(collection, environments, inUse, false);
+    this.project = readProject(files);
+    this.paths = paths;
+    this.anyStatus = anyStatus;
+    this.cookieJar = cookieJar ?? new CookieJar();
+
+    // The environment in use belongs to this collection, or counts as the workspace's. A suite's own environment
+    // counts, unless another one of the same collection is in use.
+    const shared = environments?.find(({ name, project }) => name === inUse && project !== collection.id);
+    this.suite = suite === undefined ? undefined : this.project.suites.get(suite);
+    const suiteEnvironment = environment === undefined ? this.suite?.environment : undefined;
+    this.runStep = startRun(this.project, {
+      send: (request) => this.send(request),
+      environment: suiteEnvironment ?? environment,
+      secrets: suiteEnvironment ? secretsOf(environments, collection.id, suiteEnvironment) : secrets,
+      workspace: shared && { environment: readEnvironment(shared), secrets: secretsIn(shared.variables) },
+    });
   }
 
-  async runCollection(
-    collection: Collection,
-    options: CollectionRunnerOptions = {}
-  ): Promise<CollectionRunnerResult> {
-    const startTime = Date.now();
-    const results: RequestRunResult[] = [];
-    let passedRequests = 0;
-    let failedRequests = 0;
+  /** Suites that came with the collection, by path */
+  static suitesOf(collection: Collection): Map<string, ProjectSuite> {
+    return readProject(collectionToFiles(collection).files).suites;
+  }
 
-    // Initialize variables from environment and collection
-    this.extractedVariables = { ...options.environment };
-    this.variableResolver = new VariableResolver(this.extractedVariables);
+  /** The suite's requests, in order. A file that isn't a request here keeps its path as id, so running it says why. */
+  suiteRequests(): SavedRequest[] {
+    const requests = allRequests(this.collection);
+    return (this.suite?.steps ?? []).map(({ request: path }) =>
+      requests.find(({ id }) => this.paths.get(id) === path) ?? { id: path, name: path, method: 'GET', url: '' }
+    );
+  }
 
-    // Get collection-level assertions (if any)
-    const collectionAssertions = (collection as any).assertions || [];
+  /** Runs requests in order. Requests that weren't run have no result. */
+  async runAll(requests: SavedRequest[], { stopOnError, delay = 0, concurrent = 1, control = {}, onStart, onResult }: RunOptions = {}): Promise<(RequestRunResult | undefined)[]> {
+    const results: (RequestRunResult | undefined)[] = requests.map(() => undefined);
+    let next = 0;
+    let isStopped = false;
+    const work = async () => {
+      for (let isFirst = true; ; isFirst = false) {
+        if (delay && !isFirst && next < requests.length) await this.delay(delay);
+        while (control.isPaused && !control.isCancelled) await this.delay(100);
+        if (control.isCancelled || isStopped || next >= requests.length) return;
+        const index = next++;
+        onStart?.(index);
+        const result = await this.runRequest(requests[index]);
+        if (control.isCancelled) return;
+        results[index] = result;
+        onResult?.(result, index);
+        isStopped ||= !!stopOnError && !result.passed;
+      }
+    };
+    await Promise.all(Array.from({ length: concurrent }, work));
+    return results;
+  }
 
-    const httpClient = new HttpClient({
-      timeout: options.timeout || 30000,
-      followRedirects: true,
+  async runRequest(request: SavedRequest): Promise<RequestRunResult> {
+    const path = this.paths.get(request.id) ?? request.id;
+    let sent: OutgoingRequest | undefined;
+    let received: IncomingResponse | undefined;
+    let time = 0;
+    const step = await this.runStep(path, async (outgoing) => {
+      sent = outgoing;
+      const start = performance.now();
+      received = await this.send(outgoing);
+      time = Math.round(performance.now() - start);
+      return received;
     });
 
-    const allRequests = this.flattenRequests(collection);
+    const base: RequestRunResult = {
+      requestId: request.id,
+      requestName: request.name,
+      method: request.method,
+      url: sent?.url ?? request.url,
+      status: received?.status ?? 0,
+      statusText: received?.statusText ?? (sent ? 'Error' : NOT_SENT),
+      headers: received?.headers ?? {},
+      body: received?.body ?? '',
+      time,
+      size: received ? new Blob([received.body]).size : 0,
+      passed: false,
+      assertions: [],
+    };
+    if (!received || step.outcome === 'skipped') return { ...base, error: step.outcome === 'error' ? step.error : 'Skipped' };
+    if (step.outcome === 'error') return { ...base, error: step.error };
 
-    for (let i = 0; i < allRequests.length; i++) {
-      // Check if cancelled before each request
-      if (options.onCancel && options.onCancel()) {
-        break;
-      }
-
-      // Wait while paused
-      while (options.onPause && options.onPause()) {
-        await this.delay(100); // Check every 100ms
-        // Check if cancelled while paused
-        if (options.onCancel && options.onCancel()) {
-          break;
-        }
-      }
-
-      // Check if cancelled after pause
-      if (options.onCancel && options.onCancel()) {
-        break;
-      }
-
-      const request = allRequests[i];
-
-      // Apply delay between requests if specified (before the request, not after the first one)
-      if (options.delay && i > 0) {
-        await this.delay(options.delay);
-        // Check again after delay
-        if (options.onCancel && options.onCancel()) {
-          break;
-        }
-      }
-
-      // Add delay if specified in request
-      if (request.delay) {
-        await this.delay(request.delay);
-        // Check again after delay
-        if (options.onCancel && options.onCancel()) {
-          break;
-        }
-      }
-
-      try {
-        // Resolve variables in request
-        const resolvedUrl = this.variableResolver.resolve(request.url);
-        const resolvedHeaders = this.resolveHeaders(request.headers || {});
-        const resolvedBody = request.body ? this.variableResolver.resolve(request.body) : undefined;
-
-        // Add cookies to headers
-        const cookieHeader = this.cookieJar.getCookieHeader(resolvedUrl);
-        if (cookieHeader && !resolvedHeaders['Cookie']) {
-          resolvedHeaders['Cookie'] = cookieHeader;
-        }
-
-        // Execute request
-        const response = await httpClient.send({
-          method: request.method,
-          url: resolvedUrl,
-          headers: resolvedHeaders,
-          body: resolvedBody,
-        });
-
-        // Handle Set-Cookie headers
-        const setCookieHeaders = response.headers['set-cookie'];
-        if (setCookieHeaders) {
-          const cookieArray = Array.isArray(setCookieHeaders)
-            ? setCookieHeaders
-            : [setCookieHeaders];
-
-          cookieArray.forEach((cookieStr: string) => {
-            try {
-              this.cookieJar.setCookieFromHeader(cookieStr, resolvedUrl);
-            } catch (error) {
-              console.error('Failed to parse Set-Cookie header:', error);
-            }
-          });
-        }
-
-        // Extract variables from response
-        let extractedVars: Record<string, any> = {};
-        if (request.extracts && request.extracts.length > 0) {
-          const vars = VariableExtractor.extract(response, request.extracts as any);
-          extractedVars = vars;
-          this.extractedVariables = { ...this.extractedVariables, ...vars };
-          this.variableResolver = new VariableResolver(this.extractedVariables);
-        }
-
-        // Validate assertions - merge collection-level and request-level assertions
-        const requestAssertions = request.assertions || [];
-        const allAssertions = [...collectionAssertions, ...requestAssertions];
-        
-        const assertionResults =
-          allAssertions.length > 0
-            ? AssertionValidator.validate(response, allAssertions as any)
-            : [];
-
-        const allAssertionsPassed = assertionResults.every((a) => a.passed);
-        const passed = response.ok() && allAssertionsPassed;
-
-        if (passed) {
-          passedRequests++;
-        } else {
-          failedRequests++;
-        }
-
-        const result: RequestRunResult = {
-          requestId: request.requestId,
-          requestName: request.name,
-          method: request.method,
-          url: resolvedUrl,
-          status: response.status,
-          statusText: response.statusText,
-          headers: response.headers,
-          body: response.body,
-          time: response.time,
-          size: response.size,
-          passed,
-          assertions: assertionResults,
-          extractedVariables: extractedVars,
-        };
-
-        results.push(result);
-
-        // Call progress callback
-        if (options.onProgress) {
-          options.onProgress(result, i + 1, allRequests.length);
-        }
-
-        // Check if cancelled after progress update
-        if (options.onCancel && options.onCancel()) {
-          break;
-        }
-
-        // Stop on error if specified
-        if (!passed && options.stopOnError) {
-          break;
-        }
-      } catch (error) {
-        failedRequests++;
-
-        const result: RequestRunResult = {
-          requestId: request.requestId,
-          requestName: request.name,
-          method: request.method,
-          url: request.url,
-          status: 0,
-          statusText: 'Error',
-          headers: {},
-          body: '',
-          time: 0,
-          size: 0,
-          passed: false,
-          assertions: [],
-          error: error instanceof Error ? error.message : String(error),
-        };
-
-        results.push(result);
-
-        if (options.onProgress) {
-          options.onProgress(result, i + 1, allRequests.length);
-        }
-
-        // Check if cancelled after progress update
-        if (options.onCancel && options.onCancel()) {
-          break;
-        }
-
-        if (options.stopOnError) {
-          break;
-        }
-      }
+    const response = parseResponse(received, step.responseTime);
+    const read = (expression: string) => {
+      const value = readValue(expression, response);
+      return typeof value === 'symbol' ? undefined : value;
+    };
+    const runtime = this.project.requests.get(path)?.runtime;
+    const descriptions = (runtime?.assertions ?? []).filter(({ disabled }) => !disabled).map(({ description }) => description);
+    const assertions = step.assertions.map(({ expression, operator, value, passed }, i) =>
+      describe({ expression, operator, value, description: descriptions[i] }, passed, read(expression))
+    );
+    const sizeChecks = [...(this.collection.assertions ?? []), ...(request.assertions ?? [])].map(toProjectAssertion);
+    for (const check of sizeChecks.filter(({ expression, disabled }) => expression === SIZE && !disabled)) {
+      assertions.push(describe(check, checkSize(check, base.size), base.size));
+    }
+    // In a collection run, a request that doesn't say which status it expects needs a 2xx
+    if (!this.anyStatus && !step.assertions.some(({ expression }) => expression === 'res.status') && (step.status < 200 || step.status > 299)) {
+      assertions.push(describe({ expression: 'res.status', operator: 'between', value: '200, 299' }, false, step.status));
     }
 
-    const endTime = Date.now();
-
+    const extracted = (runtime?.actions ?? []).filter(({ disabled }) => !disabled);
     return {
-      id: uuidv4(),
-      collectionId: collection.id,
-      collectionName: collection.name,
-      startTime,
-      endTime,
-      duration: endTime - startTime,
-      totalRequests: allRequests.length,
-      passedRequests,
-      failedRequests,
-      results,
-      extractedVariables: this.extractedVariables,
-      status: 'completed',
+      ...base,
+      time: step.responseTime,
+      passed: assertions.every(({ passed }) => passed),
+      assertions,
+      extractedVariables: Object.fromEntries(extracted.map(({ variable, selector }) => [variable.name, read(selector.expression)])),
     };
   }
 
-  private flattenRequests(
-    collection: Collection
-  ): Array<SavedRequest & { requestId: string; delay?: number }> {
-    const requests: Array<SavedRequest & { requestId: string; delay?: number }> = [];
-
-    // Add requests at collection level
-    collection.requests.forEach((req) => {
-      requests.push({
-        ...req,
-        requestId: req.id || '',
-        delay: 0,
-      });
+  private send: SendRequest = async ({ method, url, headers, body, timeout, followRedirects }) => {
+    const cookie = this.cookieJar.getCookieHeader(url);
+    const response = await new HttpClient({ timeout, followRedirects }).send({
+      method: method as any,
+      url,
+      headers: { 'user-agent': DEFAULT_SETTINGS.userAgent, ...(cookie && { cookie }), ...headers },
+      body,
     });
-
-    // Add requests from folders
-    if (collection.folders) {
-      collection.folders.forEach((folder) => {
-        this.flattenFolderRequests(folder, requests);
-      });
+    if (response.status === 0) {
+      if (response.statusText === 'Cancelled') throw new Error(`Request timeout: no response within ${timeout} ms`);
+      if (!followRedirects && !response.body) throw new Error('The server redirected. A browser can\'t show a redirect unless it follows it.');
+      throw new Error(JSON.parse(response.body).error);
     }
 
-    return requests;
-  }
-
-  private flattenFolderRequests(
-    folder: any,
-    requests: Array<SavedRequest & { requestId: string; delay?: number }>
-  ): void {
-    folder.requests.forEach((req: SavedRequest) => {
-      requests.push({
-        ...req,
-        requestId: req.id || '',
-        delay: 0,
-      });
-    });
-
-    if (folder.folders) {
-      folder.folders.forEach((subfolder: any) => {
-        this.flattenFolderRequests(subfolder, requests);
-      });
+    for (const header of [response.headers['set-cookie'] ?? []].flat()) {
+      try {
+        this.cookieJar.setCookieFromHeader(header, url);
+      } catch (error) {
+        console.error('Failed to parse Set-Cookie header:', error);
+      }
     }
-  }
-
-  private resolveHeaders(headers: HttpHeaders): Record<string, string> {
-    const resolved: Record<string, string> = {};
-
-    Object.entries(headers).forEach(([key, value]) => {
-      const resolvedValue = this.variableResolver.resolve(String(value));
-      resolved[key] = resolvedValue;
-    });
-
-    return resolved;
-  }
+    return { status: response.status, statusText: response.statusText, headers: response.headers, body: response.body };
+  };
 
   private delay(ms: number): Promise<void> {
     return new Promise((resolve) => setTimeout(resolve, ms));
   }
 }
 
+function secretsOf(environments: Environment[] = [], project: string, file: string): Record<string, string> {
+  const environment = environments.find((item) => item.project === project && item.file?.path === `environments/${file}.yml`);
+  return secretsIn(environment?.variables ?? []);
+}
+
+const readEnvironment = (environment: Environment) =>
+  readProject({ 'opencollection.yml': 'opencollection: "1.0.0"', 'environments/x.yml': environmentToFile(environment, environment.name) }).environments.get('x')!;
+
+function describe({ expression, operator, value, description }: ProjectAssertion, passed: boolean, actual: unknown): AssertionResult {
+  const check = [expression, operator, value].filter((part) => part !== undefined).join(' ');
+  const note = typeof description === 'string' && description;
+  const got = actual === undefined ? 'nothing' : typeof actual === 'object' ? JSON.stringify(actual) : String(actual);
+  return {
+    type: expression,
+    condition: operator,
+    expected: value,
+    actual,
+    passed,
+    message: passed ? `${check} ✓` : `${note ? `${note} (${check})` : `Expected ${check}`}, got ${got.slice(0, 200)}`,
+  };
+}

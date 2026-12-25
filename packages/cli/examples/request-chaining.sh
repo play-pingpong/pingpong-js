@@ -9,7 +9,7 @@ echo ""
 
 # Step 1: Login and extract token
 echo "📝 Step 1: Logging in..."
-pingpong send POST https://api.mockly.codes/auth/login \
+pingpong send POST https://api.lemock.dev/auth/login \
   -H "Content-Type: application/json" \
   -d '{
     "email": "user@example.com",
@@ -24,7 +24,7 @@ echo "📝 Step 2: Using extracted token in next request..."
 
 # Step 2: Use extracted token to get user profile
 # Note: In a real scenario, you would use the extracted token from Step 1
-pingpong send GET https://api.mockly.codes/users/me \
+pingpong send GET https://api.lemock.dev/users/me \
   -H "Authorization: Bearer {{token}}" \
   --no-save
 

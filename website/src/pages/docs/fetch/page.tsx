@@ -161,18 +161,18 @@ export default function FetchDocs() {
 const client = new HttpClient({ timeout: 5000 });
 
 // Simple GET request
-const response = await client.get('https://api.mockly.codes/users');
+const response = await client.get('https://api.lemock.dev/users');
 console.log(response.status);
 console.log(response.text()); // Get body as string
 
 // Parse JSON
-const user = await client.get('https://api.mockly.codes/users/1').then(r => r.json());
+const user = await client.get('https://api.lemock.dev/users/1').then(r => r.json());
 console.log(user.name);
 
 // POST with JSON
-const newUser = await client.post('https://api.mockly.codes/users', {
+const newUser = await client.post('https://api.lemock.dev/users', {
   name: 'John Doe',
-  email: 'john@mockly.codes'
+  email: 'john@lemock.dev'
 }).then(r => r.json());
 console.log(newUser.id);`}</code>
               </pre>
@@ -271,7 +271,7 @@ interface StreamResponse {
             <h3 className="text-2xl font-semibold text-white mb-3"><code>.json&lt;T&gt;()</code> - Parse as JSON</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
-                <code>{`const user = await client.get('https://api.mockly.codes/users/1')
+                <code>{`const user = await client.get('https://api.lemock.dev/users/1')
   .then(r => r.json<User>());
 console.log(user.name);`}</code>
               </pre>
@@ -363,12 +363,12 @@ const raw = response.raw(); // HttpResponseBase without methods`}</code>
 }
 
 // Use .then() for chaining
-const user = await client.get('https://api.mockly.codes/users/1')
+const user = await client.get('https://api.lemock.dev/users/1')
   .then(r => r.json<User>());
 console.log(user.name);
 
 // Or use async/await
-const response = await client.get('https://api.mockly.codes/users/1');
+const response = await client.get('https://api.lemock.dev/users/1');
 const userData = response.json<User>();
 console.log(userData.name);`}</code>
               </pre>
@@ -379,9 +379,9 @@ console.log(userData.name);`}</code>
             <h3 className="text-2xl font-semibold text-white mb-3">POST with JSON</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
-                <code>{`const newUser = await client.post('https://api.mockly.codes/users', {
+                <code>{`const newUser = await client.post('https://api.lemock.dev/users', {
   name: 'John Doe',
-  email: 'john@mockly.codes'
+  email: 'john@lemock.dev'
 }).then(r => r.json<User>());
 console.log(newUser.id);`}</code>
               </pre>
@@ -409,7 +409,7 @@ console.log(newUser.id);`}</code>
 });
 
 // All requests will automatically retry
-const response = await client.get('https://api.mockly.codes/flaky-endpoint');`}</code>
+const response = await client.get('https://api.lemock.dev/users?flakyRate=0.5');`}</code>
               </pre>
             </div>
           </div>
@@ -419,7 +419,7 @@ const response = await client.get('https://api.mockly.codes/flaky-endpoint');`}<
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`// Override retry for specific request
-const response = await client.get('https://api.mockly.codes/data', {
+const response = await client.get('https://api.lemock.dev/products', {
   retries: 5,
   retryDelay: 2000,
   retryCondition: (res) => res.status === 503
@@ -483,7 +483,7 @@ while (true) {
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`const controller = new AbortController();
-const requestPromise = client.get('https://api.mockly.codes/slow-endpoint', {
+const requestPromise = client.get('https://api.lemock.dev/users?delay=5000', {
   signal: controller.signal
 });
 
@@ -501,7 +501,7 @@ controller.abort();`}</code>
   const controller = new AbortController();
   
   async function fetchData() {
-    const response = await client.get('https://api.mockly.codes/data', {
+    const response = await client.get('https://api.lemock.dev/products', {
       signal: controller.signal
     });
     setData(response.json());
@@ -525,7 +525,7 @@ controller.abort();`}</code>
         <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
           <pre className="text-sm text-gray-300">
             <code>{`const client = new HttpClient({
-  baseURL: 'https://api.mockly.codes',
+  baseURL: 'https://api.lemock.dev',
   headers: {
     'Authorization': 'Bearer token',
     'Content-Type': 'application/json'
@@ -561,7 +561,7 @@ const response = await client.get('/users', {
 });
 
 // All requests go through proxy
-const response = await client.get('https://api.mockly.codes/data');`}</code>
+const response = await client.get('https://api.lemock.dev/products');`}</code>
           </pre>
         </div>
       </section>
@@ -578,10 +578,10 @@ const response = await client.get('https://api.mockly.codes/data');`}</code>
 });
 
 // Automatically follows redirects
-const response = await client.get('https://api.mockly.codes/redirect');
+const response = await client.get('https://api.lemock.dev/redirect');
 
 // Disable redirects for specific request
-const response2 = await client.get('https://api.mockly.codes/redirect', {
+const response2 = await client.get('https://api.lemock.dev/redirect', {
   followRedirects: false
 });`}</code>
           </pre>
@@ -610,12 +610,12 @@ interface ApiResponse<T> {
 const client = new HttpClient();
 
 // Type-safe JSON parsing with chainable methods
-const user = await client.get('https://api.mockly.codes/users/1')
+const user = await client.get('https://api.lemock.dev/users/1')
   .then(r => r.json<User>());
 console.log(user.name); // TypeScript knows this is a string
 
 // Type-safe response handling
-const response: HttpResponse = await client.get('https://api.mockly.codes/users');
+const response: HttpResponse = await client.get('https://api.lemock.dev/users');
 if (response.ok()) {
   const users = response.json<ApiResponse<User[]>>();
   users.data.forEach(u => console.log(u.email));
@@ -679,12 +679,12 @@ import { HttpClient } from 'pingpong-fetch/node';`}</code>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`// axios
-const response = await axios.get('https://api.mockly.codes/data');
+const response = await axios.get('https://api.lemock.dev/products');
 const data = response.data;
 
 // pingpong-fetch
 const client = new HttpClient();
-const data = await client.get('https://api.mockly.codes/data')
+const data = await client.get('https://api.lemock.dev/products')
   .then(r => r.json());`}</code>
               </pre>
             </div>
@@ -695,12 +695,12 @@ const data = await client.get('https://api.mockly.codes/data')
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`// fetch (browser only)
-const response = await fetch('https://api.mockly.codes/data');
+const response = await fetch('https://api.lemock.dev/products');
 const data = await response.json();
 
 // pingpong-fetch (works everywhere)
 const client = new HttpClient();
-const data = await client.get('https://api.mockly.codes/data')
+const data = await client.get('https://api.lemock.dev/products')
   .then(r => r.json());`}</code>
               </pre>
             </div>
@@ -712,12 +712,12 @@ const data = await client.get('https://api.mockly.codes/data')
               <pre className="text-sm text-gray-300">
                 <code>{`// node-fetch (Node.js only)
 import fetch from 'node-fetch';
-const response = await fetch('https://api.mockly.codes/data');
+const response = await fetch('https://api.lemock.dev/products');
 const data = await response.json();
 
 // pingpong-fetch (works everywhere)
 const client = new HttpClient();
-const data = await client.get('https://api.mockly.codes/data')
+const data = await client.get('https://api.lemock.dev/products')
   .then(r => r.json());`}</code>
               </pre>
             </div>

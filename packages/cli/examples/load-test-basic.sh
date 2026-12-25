@@ -9,13 +9,13 @@ echo ""
 
 # Basic load test: 100 requests, 10 concurrent
 echo "📝 Running basic load test (100 requests, 10 concurrent)..."
-pingpong load https://api.mockly.codes/users \
+pingpong load https://api.lemock.dev/users \
   -n 100 \
   -c 10
 
 echo ""
 echo "📝 Running load test with POST requests..."
-pingpong load https://api.mockly.codes/users \
+pingpong load https://api.lemock.dev/users \
   -m POST \
   -d '{"name":"Test User","email":"test@example.com"}' \
   -n 50 \

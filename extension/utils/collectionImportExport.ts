@@ -1,5 +1,6 @@
 import { Collection, SavedRequest, PostmanCollection, PostmanItem } from '@pingpong-js/core';
 import { v4 as uuidv4 } from 'uuid';
+import { copyItem, foldersIn, requestsIn } from './project';
 
 export class CollectionImportExport {
   /**
@@ -15,14 +16,6 @@ export class CollectionImportExport {
       createdAt: Date.now(),
       updatedAt: Date.now(),
     };
-
-    // Process variables from the collection level
-    const collectionVariables: Record<string, any> = {};
-    if (postmanCollection.variable) {
-      postmanCollection.variable.forEach((v) => {
-        collectionVariables[v.key] = v.value;
-      });
-    }
 
     // Process items (requests and folders)
     if (postmanCollection.item && Array.isArray(postmanCollection.item)) {
@@ -49,17 +42,7 @@ export class CollectionImportExport {
       variable: [],
     };
 
-    // Add requests
-    collection.requests.forEach((req) => {
-      postmanCollection.item.push(this.convertRequestToPostmanItem(req));
-    });
-
-    // Add folders
-    if (collection.folders) {
-      collection.folders.forEach((folder) => {
-        postmanCollection.item.push(this.convertFolderToPostmanItem(folder));
-      });
-    }
+    postmanCollection.item = [...requestsIn(collection).map((req) => this.convertRequestToPostmanItem(req)), ...foldersIn(collection).map((folder) => this.convertFolderToPostmanItem(folder))];
 
     return postmanCollection;
   }
@@ -70,22 +53,6 @@ export class CollectionImportExport {
   static exportAsJSON(collection: Collection): string {
     const postmanFormat = this.exportToPostman(collection);
     return JSON.stringify(postmanFormat, null, 2);
-  }
-
-  /**
-   * Export collection and trigger download
-   */
-  static exportCollection(collection: Collection): void {
-    const json = this.exportAsJSON(collection);
-    const blob = new Blob([json], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${collection.name.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_${new Date().toISOString().split('T')[0]}.json`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
   }
 
   /**
@@ -102,7 +69,7 @@ export class CollectionImportExport {
 
       // Assume it's already in PingPong format
       if (data.name && Array.isArray(data.requests)) {
-        return data as Collection;
+        return copyItem(data, uuidv4) as Collection;
       }
 
       throw new Error('Invalid collection format');
@@ -221,24 +188,10 @@ export class CollectionImportExport {
   }
 
   private static convertFolderToPostmanItem(folder: any): PostmanItem {
-    const items: PostmanItem[] = [];
-
-    // Add requests from this folder
-    folder.requests.forEach((req: SavedRequest) => {
-      items.push(this.convertRequestToPostmanItem(req));
-    });
-
-    // Add subfolders
-    if (folder.folders) {
-      folder.folders.forEach((subfolder: any) => {
-        items.push(this.convertFolderToPostmanItem(subfolder));
-      });
-    }
-
     return {
       name: folder.name,
       description: folder.description,
-      item: items,
+      item: [...requestsIn(folder).map((req) => this.convertRequestToPostmanItem(req)), ...foldersIn(folder).map((child) => this.convertFolderToPostmanItem(child))],
     };
   }
 }

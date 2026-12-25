@@ -177,7 +177,7 @@ export default function FetchProduct() {
                   <div className="bg-dark-bg/80 border border-gray-700 rounded-xl p-4 mb-4 font-mono">
                     <code className="text-primary-400 text-lg">
                       <div>const response = await client.get(</div>
-                      <div className="pl-4">'https://api.mockly.codes/users'</div>
+                      <div className="pl-4">'https://api.lemock.dev/users'</div>
                       <div>);</div>
                     </code>
                   </div>

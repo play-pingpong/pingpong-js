@@ -5,8 +5,14 @@
 
 import platformAPI from './platformAPI';
 
-// Derive encryption key from user passphrase
-async function getEncryptionKeyFromPassphrase(passphrase: string): Promise<CryptoKey> {
+// Deriving a key is slow on purpose, so the last one is kept while a whole history is read
+let lastKey: { passphrase: string; key: Promise<CryptoKey> } | undefined;
+function getEncryptionKeyFromPassphrase(passphrase: string): Promise<CryptoKey> {
+  if (lastKey?.passphrase !== passphrase) lastKey = { passphrase, key: deriveKey(passphrase) };
+  return lastKey.key;
+}
+
+async function deriveKey(passphrase: string): Promise<CryptoKey> {
   const enc = new TextEncoder();
   const passphraseData = enc.encode(passphrase);
   
@@ -61,7 +67,10 @@ export async function encryptData(data: string, passphrase: string): Promise<str
     combined.set(new Uint8Array(encryptedBuffer), iv.length);
     
     // Convert to base64 for storage
-    return btoa(String.fromCharCode(...combined));
+    let binary = '';
+    // In parts, because a function can't take a whole large response as arguments
+    for (let i = 0; i < combined.length; i += 8192) binary += String.fromCharCode(...combined.subarray(i, i + 8192));
+    return btoa(binary);
   } catch (error) {
     console.error('Encryption failed:', error);
     throw new Error('Failed to encrypt data');
@@ -126,75 +135,4 @@ export async function verifyPassphrase(passphrase: string): Promise<boolean> {
   
   const hash = await hashPassphrase(passphrase);
   return hash === result.passphraseHash;
-}
-
-/**
- * Mask sensitive headers in request data for export
- */
-export function maskSensitiveData(data: any): any {
-  const sensitiveHeaderPatterns = [
-    /^authorization$/i,
-    /^api[-_]?key$/i,
-    /^x[-_]?api[-_]?key$/i,
-    /^auth[-_]?token$/i,
-    /^access[-_]?token$/i,
-    /^secret/i,
-    /^token$/i,
-    /^bearer$/i,
-    /^cookie$/i,
-    /^session/i,
-  ];
-  
-  const isSensitiveHeader = (key: string): boolean => {
-    return sensitiveHeaderPatterns.some(pattern => pattern.test(key));
-  };
-  
-  // Deep clone to avoid modifying original
-  const masked = JSON.parse(JSON.stringify(data));
-  
-  // Mask headers
-  if (masked.headers) {
-    Object.keys(masked.headers).forEach(key => {
-      if (isSensitiveHeader(key)) {
-        masked.headers[key] = '***REDACTED***';
-      }
-    });
-  }
-  
-  // Mask auth credentials
-  if (masked.auth) {
-    if (masked.auth.username) masked.auth.username = '***REDACTED***';
-    if (masked.auth.password) masked.auth.password = '***REDACTED***';
-    if (masked.auth.token) masked.auth.token = '***REDACTED***';
-  }
-  
-  return masked;
-}
-
-/**
- * Check if data contains sensitive information
- */
-export function hasSensitiveData(data: any): boolean {
-  const sensitiveHeaderPatterns = [
-    /^authorization$/i,
-    /^api[-_]?key$/i,
-    /^x[-_]?api[-_]?key$/i,
-    /^auth[-_]?token$/i,
-    /^access[-_]?token$/i,
-  ];
-  
-  // Check headers
-  if (data.headers) {
-    const hasSensitiveHeader = Object.keys(data.headers).some(key =>
-      sensitiveHeaderPatterns.some(pattern => pattern.test(key))
-    );
-    if (hasSensitiveHeader) return true;
-  }
-  
-  // Check auth
-  if (data.auth && data.auth.type !== 'none') {
-    return true;
-  }
-  
-  return false;
 }

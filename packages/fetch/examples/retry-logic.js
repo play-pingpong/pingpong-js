@@ -8,7 +8,7 @@ async function main() {
 
   // Client with retry configuration using pingpong.create()
   const client = pingpong.create({
-    baseURL: 'https://api.mockly.codes',
+    baseURL: 'https://api.lemock.dev',
     timeout: 5000,
     retries: 3, // Retry up to 3 times
     retryDelay: 1000 // Start with 1 second delay

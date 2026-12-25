@@ -119,12 +119,12 @@ export default function Footer() {
             <ul className="space-y-2 text-gray-400">
               <li>
                 <a 
-                  href="https://www.mockly.codes/" 
+                  href="https://www.lemock.dev/" 
                   target="_blank"
                   rel="noopener noreferrer"
                   className="hover:text-white transition-colors text-sm"
                 >
-                  Mockly
+                  LeMock
                 </a>
               </li>
               <li>

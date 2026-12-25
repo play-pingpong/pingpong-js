@@ -6,7 +6,7 @@ import pingpong from '@pingpong-js/fetch';
 async function main() {
   console.log('🏓 pingpong-fetch - Convenience Methods Example\n');
 
-  const baseUrl = 'https://api.mockly.codes/users';
+  const baseUrl = 'https://api.lemock.dev/users';
 
   // GET request
   console.log('📝 GET request...');

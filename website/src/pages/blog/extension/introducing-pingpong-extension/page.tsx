@@ -84,7 +84,7 @@ export default function BlogPost() {
                 <li>Start testing!</li>
               </ol>
 
-              <p className="pt-4">We've even included a pre-loaded demo collection with 100+ mock API endpoints from <a href="https://api.mockly.codes" target="_blank" className="text-accent-cyan hover:text-accent-cyan/80 font-semibold transition-colors">api.mockly.codes</a> so you can start testing immediately.</p>
+              <p className="pt-4">We've even included a pre-loaded demo collection with 100+ mock API endpoints from <a href="https://api.lemock.dev" target="_blank" className="text-accent-cyan hover:text-accent-cyan/80 font-semibold transition-colors">api.lemock.dev</a> so you can start testing immediately.</p>
 
               <h2 className="text-3xl lg:text-4xl font-bold text-white mt-12 mb-6">Browser Support</h2>
               <ul className="space-y-3 ml-6 list-disc marker:text-accent-cyan">

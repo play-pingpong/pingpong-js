@@ -1,98 +1,48 @@
-import { useState, useEffect } from 'react';
-import platformAPI from '../utils/platformAPI';
+import { useMemo } from 'react';
+import { useStored } from './useStored';
+import { activeEnvironmentKey } from './useWorkspaces';
+import { belongsTo } from '../utils/workspace';
 
 export interface Environment {
   name: string;
-  variables: Array<{ key: string; value: string; enabled: boolean }>;
+  variables: Array<{ key: string; value: string; enabled: boolean; isSecret?: boolean }>;
+  /** Id of its workspace. Without one it belongs to the first. */
+  workspace?: string;
+  /** Id of the collection this environment was imported with, and its file there */
+  project?: string;
+  file?: { path: string; text: string };
 }
 
-const DEFAULT_ENVIRONMENTS: Environment[] = [
-  { name: 'default', variables: [] },
-  { name: 'dev', variables: [] },
-  { name: 'stage', variables: [] },
-  { name: 'prod', variables: [] },
-];
+const DEFAULT_ENVIRONMENTS: Environment[] = ['default', 'dev', 'stage', 'prod'].map((name) => ({ name, variables: [] }));
+const NONE: Environment[] = [];
 
-/**
- * Custom hook to manage environments and active environment
- * Encapsulates all environment-related state and logic
- */
-export function useEnvironments() {
-  const [environments, setEnvironments] = useState<Environment[]>(DEFAULT_ENVIRONMENTS);
-  const [activeEnvironment, setActiveEnvironment] = useState<string>('default');
-  const [isLoading, setIsLoading] = useState(true);
+/** The environments of a workspace, and which one is in use */
+export function useEnvironments(workspace: string) {
+  const stored = useStored<Environment[]>('environments', NONE);
+  const active = useStored<string>(activeEnvironmentKey(workspace), 'default');
 
-  // Load environments from storage
-  useEffect(() => {
-    const loadEnvironments = async () => {
-      try {
-        const result = await platformAPI.storage.get(['activeEnvironment', 'environments']);
-        const activeEnv = result.activeEnvironment || 'default';
-        let envs = result.environments || [];
+  const environments = useMemo(() => {
+    const own = stored.value.filter(belongsTo(workspace));
+    return own.length ? own : DEFAULT_ENVIRONMENTS;
+  }, [stored.value, workspace]);
+  const current = environments.find(({ name }) => name === active.value) ?? environments[0];
 
-        // Initialize default environments if not present
-        if (envs.length === 0) {
-          envs = DEFAULT_ENVIRONMENTS;
-          await platformAPI.storage.set({ environments: envs });
-        }
-
-        setActiveEnvironment(activeEnv);
-        setEnvironments(envs);
-      } catch (error) {
-        console.error('Failed to load environments:', error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    loadEnvironments();
-  }, []);
-
-  // Save environments to storage
-  const saveEnvironments = async (updatedEnvironments: Environment[]) => {
-    try {
-      await platformAPI.storage.set({ environments: updatedEnvironments });
-      setEnvironments(updatedEnvironments);
-    } catch (error) {
-      console.error('Failed to save environments:', error);
-      throw error;
-    }
-  };
-
-  // Save active environment to storage
-  const saveActiveEnvironment = async (envName: string) => {
-    try {
-      await platformAPI.storage.set({ activeEnvironment: envName });
-      setActiveEnvironment(envName);
-    } catch (error) {
-      console.error('Failed to save active environment:', error);
-      throw error;
-    }
-  };
-
-  // Get current environment variables
-  const getCurrentEnvironment = () => {
-    return environments.find(env => env.name === activeEnvironment) || environments[0];
-  };
-
-  // Get variables as key-value object for resolution
-  const getEnvironmentVariables = () => {
-    const currentEnv = getCurrentEnvironment();
-    return currentEnv.variables
-      .filter(v => v.enabled)
-      .reduce((acc, v) => {
-        acc[v.key] = v.value;
-        return acc;
-      }, {} as Record<string, string>);
-  };
+  /** Changes the environments of this workspace and leaves the others alone */
+  const update = (change: (own: Environment[]) => Environment[]) =>
+    stored.update((all) => {
+      const own = all.filter(belongsTo(workspace));
+      const changed = change(own.length ? own : DEFAULT_ENVIRONMENTS).map((environment) => ({ ...environment, workspace }));
+      return [...all.filter((environment) => !belongsTo(workspace)(environment)), ...changed];
+    });
 
   return {
     environments,
-    activeEnvironment,
-    isLoading,
-    setEnvironments: saveEnvironments,
-    setActiveEnvironment: saveActiveEnvironment,
-    getCurrentEnvironment,
-    getEnvironmentVariables,
+    activeEnvironment: current.name,
+    isLoading: stored.isLoading || active.isLoading,
+    addEnvironments: (added: Environment[]) => update((own) => [...own, ...added]),
+    updateEnvironment: (name: string, environment: Environment) => update((own) => own.map((item) => (item.name === name ? environment : item))),
+    deleteEnvironment: (name: string) => update((own) => own.filter((item) => item.name !== name)),
+    setActiveEnvironment: (name: string) => active.update(() => name),
+    getCurrentEnvironment: () => current,
   };
 }

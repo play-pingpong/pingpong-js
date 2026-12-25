@@ -1,140 +1,20 @@
-import React, { useState, useEffect } from 'react';
-import { Download, X, ExternalLink, Smartphone } from 'lucide-react';
-import platformAPI from '../utils/platformAPI';
+import React from 'react';
+import { X } from 'lucide-react';
 import FEATURES from '../config/features';
+import { useStored } from '../hooks/useStored';
+import platformAPI from '../utils/platformAPI';
+import { Button } from './ui/button';
 
-/**
- * InstallPWABanner Component
- * 
- * Shows a banner in the extension UI that allows users to install
- * the PWA (Progressive Web App) version of PingPong as a standalone app.
- * 
- * This only shows when running as a browser extension (not in PWA mode).
- * 
- * Controlled by FEATURES.PWA_INSTALLATION flag in config/features.ts
- */
-
-interface InstallPWABannerProps {
-  // URL where the PWA is hosted (e.g., "https://pingpong.yourdomain.com")
-  // If not provided, uses a default placeholder
-  pwaUrl?: string;
-}
-
-const InstallPWABanner: React.FC<InstallPWABannerProps> = ({ 
-  pwaUrl = 'https://app.pingpong.codes' // Update this to your actual PWA URL
-}) => {
-  const [isVisible, setIsVisible] = useState(false);
-  const [isDismissed, setIsDismissed] = useState(false);
-  const [isExtension, setIsExtension] = useState(false);
-
-  useEffect(() => {
-    const checkPlatformAndDismissStatus = async () => {
-      // Check if we're running in extension mode (not PWA)
-      const isRunningAsExtension = typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.id;
-      setIsExtension(!!isRunningAsExtension);
-
-      // Check if user has dismissed the banner
-      if (isRunningAsExtension) {
-        try {
-          const result = await platformAPI.storage.get('pwa-install-banner-dismissed');
-          setIsDismissed(!!result['pwa-install-banner-dismissed']);
-          
-          // Show banner if not dismissed
-          if (!result['pwa-install-banner-dismissed']) {
-            setIsVisible(true);
-          }
-        } catch (error) {
-          console.error('Failed to check PWA banner dismiss status:', error);
-        }
-      }
-    };
-
-    checkPlatformAndDismissStatus();
-  }, []);
-
-  const handleInstallClick = async () => {
-    // Open PWA URL in a new tab
-    try {
-      await platformAPI.tabs.create({ url: pwaUrl });
-      
-      // Mark as used (but not fully dismissed, in case they want to install later)
-      await platformAPI.storage.set({ 'pwa-install-banner-clicked': true });
-    } catch (error) {
-      console.error('Failed to open PWA URL:', error);
-      // Fallback to window.open if platformAPI fails
-      window.open(pwaUrl, '_blank');
-    }
-  };
-
-  const handleDismiss = async () => {
-    setIsVisible(false);
-    try {
-      await platformAPI.storage.set({ 'pwa-install-banner-dismissed': true });
-    } catch (error) {
-      console.error('Failed to save PWA banner dismiss status:', error);
-    }
-  };
-
-  const handleLearnMore = () => {
-    window.open('https://github.com/yourusername/pingpong-extension#pwa', '_blank');
-  };
-
-  // Don't render if:
-  // 0. Feature flag is disabled
-  // 1. Not running as extension (already in PWA mode)
-  // 2. User dismissed the banner
-  // 3. Banner is not visible
-  if (!FEATURES.PWA_INSTALLATION || !isExtension || isDismissed || !isVisible) {
-    return null;
-  }
-
+/** Offers the standalone app to people who use the extension. Off until FEATURES.PWA_INSTALLATION is set. */
+export default function InstallPWABanner({ pwaUrl }: { pwaUrl: string }) {
+  const dismissed = useStored('pwa-install-banner-dismissed', false);
+  const isExtension = typeof chrome !== 'undefined' && !!chrome.runtime?.id;
+  if (!FEATURES.PWA_INSTALLATION || !isExtension || dismissed.isLoading || dismissed.value) return null;
   return (
-    <div className="bg-gradient-to-r from-blue-500 to-purple-600 text-white px-4 py-3 relative">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3 flex-1">
-          <Smartphone className="w-5 h-5 flex-shrink-0" />
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold">
-              Install PingPong as a Standalone App
-            </p>
-            <p className="text-xs opacity-90 mt-0.5">
-              Works offline, faster startup, and cross-platform support
-            </p>
-          </div>
-        </div>
-        
-        <div className="flex items-center gap-2 flex-shrink-0">
-          <button
-            onClick={handleInstallClick}
-            className="flex items-center gap-1.5 bg-white text-blue-600 hover:bg-blue-50 px-3 py-1.5 rounded-md text-sm font-medium transition-colors"
-            title="Open PWA installation page"
-          >
-            <Download className="w-4 h-4" />
-            Install
-          </button>
-          
-          <button
-            onClick={handleLearnMore}
-            className="text-white hover:text-blue-100 p-1.5 rounded transition-colors"
-            title="Learn more about PWA"
-            aria-label="Learn more"
-          >
-            <ExternalLink className="w-4 h-4" />
-          </button>
-          
-          <button
-            onClick={handleDismiss}
-            className="text-white hover:text-blue-100 p-1.5 rounded transition-colors"
-            title="Dismiss"
-            aria-label="Dismiss banner"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-      </div>
+    <div className="flex items-center gap-2 border-b bg-muted px-4 py-2">
+      <p className="mr-auto">PingPong also works as an app in its own window, even offline.</p>
+      <Button size="sm" onClick={() => platformAPI.tabs.create({ url: pwaUrl })}>Install</Button>
+      <Button size="icon-sm" variant="ghost" aria-label="Dismiss" onClick={() => dismissed.update(() => true)}><X /></Button>
     </div>
   );
-};
-
-export default InstallPWABanner;
-
+}

@@ -76,7 +76,7 @@ node examples/basic-get.js
 ```html
 <script type="module">
   import pingpong from '@pingpong-js/fetch';
-  const response = await pingpong.get('https://api.mockly.codes/users/1');
+  const response = await pingpong.get('https://api.lemock.dev/users/1');
   console.log(response.json());
 </script>
 ```
@@ -89,7 +89,7 @@ All examples follow a consistent pattern:
 import pingpong from '@pingpong-js/fetch';
 
 // Simple request - just use pingpong!
-const response = await pingpong.get('https://api.mockly.codes/users/1');
+const response = await pingpong.get('https://api.lemock.dev/users/1');
 
 // Use response methods
 console.log(response.status);
@@ -97,7 +97,7 @@ console.log(response.json());
 
 // For custom configuration, use pingpong.create()
 const api = pingpong.create({
-  baseURL: 'https://api.mockly.codes',
+  baseURL: 'https://api.lemock.dev',
   timeout: 5000
 });
 
@@ -126,7 +126,7 @@ const users = await api.get('/users');
 
 ## 💡 Tips
 
-- All examples use `https://api.mockly.codes` as the test API
+- All examples use `https://api.lemock.dev` as the test API
 - Examples work in both Node.js and browsers
 - Response methods are chainable
 - Retry logic is built-in and configurable

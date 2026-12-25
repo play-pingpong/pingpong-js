@@ -16,7 +16,7 @@ async function main() {
   console.log('   Cookies will be sent with cross-origin requests\n');
 
   try {
-    const response = await client.get('https://api.mockly.codes/users/1');
+    const response = await client.get('https://api.lemock.dev/users/1');
     console.log(`Status: ${response.status}`);
     console.log(`Response Time: ${response.time}ms\n`);
   } catch (error) {
@@ -26,7 +26,7 @@ async function main() {
   // You can also set credentials per-request
   console.log('📝 Making request with per-request credentials override');
   try {
-    const response = await client.get('https://api.mockly.codes/users/1', {
+    const response = await client.get('https://api.lemock.dev/users/1', {
       credentials: 'same-origin' // Override client-level setting
     });
     console.log(`Status: ${response.status}`);

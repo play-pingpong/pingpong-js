@@ -47,9 +47,9 @@ export default function BlogPost() {
               </div>
 
               <h2 className="text-3xl lg:text-4xl font-bold text-white mt-12 mb-6">Your First Request</h2>
-              <p>Send a GET request to https://api.mockly.codes/users:</p>
+              <p>Send a GET request to https://api.lemock.dev/users:</p>
               <div className="bg-gray-900/50 backdrop-blur-sm border border-gray-700/50 rounded-xl p-5 font-mono text-base text-gray-200">
-                <div>pingpong send GET https://api.mockly.codes/users</div>
+                <div>pingpong send GET https://api.lemock.dev/users</div>
               </div>
               <p className="text-sm text-gray-400">You'll see a beautiful formatted response with status code, response time, and parsed JSON.</p>
 
@@ -63,7 +63,7 @@ export default function BlogPost() {
 
               <h2 className="text-3xl lg:text-4xl font-bold text-white mt-12 mb-6">Adding Headers</h2>
               <div className="bg-gray-900/50 backdrop-blur-sm border border-gray-700/50 rounded-xl p-5 font-mono text-base text-gray-200">
-                <div>pingpong send POST https://api.mockly.codes/users \</div>
+                <div>pingpong send POST https://api.lemock.dev/users \</div>
                 <div>  -H "Authorization: Bearer token123" \</div>
                 <div>  -d '{{"name":"John"}}'</div>
               </div>

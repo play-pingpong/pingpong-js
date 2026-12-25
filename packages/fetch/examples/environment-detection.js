@@ -9,7 +9,7 @@ async function main() {
   // Create client with custom config - automatically detects environment
   const client = pingpong.create({
     timeout: 5000,
-    baseURL: 'https://api.mockly.codes'
+    baseURL: 'https://api.lemock.dev'
   });
 
   console.log('📝 Environment Detection:');

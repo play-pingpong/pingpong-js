@@ -66,7 +66,7 @@ export default function BlogPost() {
                 <div></div>
                 <div>export async function getUser(id: string) {'{'}</div>
                 <div>  const client = new HttpClient({'{'}</div>
-                <div>    baseURL: &apos;https://api.mockly.codes&apos;</div>
+                <div>    baseURL: &apos;https://api.lemock.dev&apos;</div>
                 <div>  {'}'}{')'} </div>
                 <div>  return client.getJson(`/users/${'${id}'}`)</div>
                 <div>{'}'}</div>

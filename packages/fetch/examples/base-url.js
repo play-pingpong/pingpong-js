@@ -8,7 +8,7 @@ async function main() {
 
   // Create client with base URL using pingpong.create()
   const client = pingpong.create({
-    baseURL: 'https://api.mockly.codes',
+    baseURL: 'https://api.lemock.dev',
     timeout: 5000,
     headers: {
       'X-API-Key': 'my-api-key'
@@ -31,7 +31,7 @@ async function main() {
 
   // Absolute URL overrides baseURL
   console.log('\n📝 GET to absolute URL (overrides baseURL)...');
-  response = await client.get('https://api.mockly.codes/users');
+  response = await client.get('https://api.lemock.dev/users');
   console.log(`Status: ${response.status}`);
 
   // All convenience methods work with relative URLs

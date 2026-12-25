@@ -5,6 +5,12 @@ All notable changes to pingpong-core will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **PingPong project format** - `readProject` reads a project's files, `runSuite` runs one of its suites, `startRun` runs requests one at a time, and `updateFile` changes a file while keeping the rest of it. Tested against the shared cases in `/format/cases`
+- `yaml` dependency, for reading project files
+
 ## [1.2.0] - 2025-12-27
 
 ### Changed

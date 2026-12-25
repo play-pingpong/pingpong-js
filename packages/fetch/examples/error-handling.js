@@ -9,7 +9,7 @@ async function main() {
   // Try-catch for network errors
   console.log('📝 Handling network errors...');
   try {
-    const response = await pingpong.get('https://api.mockly.codes/invalid');
+    const response = await pingpong.get('https://api.lemock.dev/invalid');
     if (!response.ok()) {
       console.log(`Error: ${response.status} ${response.statusText}`);
       console.log(`Body: ${response.text()}`);
@@ -20,7 +20,7 @@ async function main() {
 
   // Check error status
   console.log('\n📝 Checking response errors...');
-  let response = await pingpong.get('https://api.mockly.codes/users/99999');
+  let response = await pingpong.get('https://api.lemock.dev/nonexistent');
   
   if (response.isError()) {
     console.log(`Error detected: ${response.status}`);
@@ -31,14 +31,14 @@ async function main() {
   console.log('\n📝 Handling timeout...');
   const timeoutClient = pingpong.create({ timeout: 100 });
   try {
-    response = await timeoutClient.get('https://api.mockly.codes/slow');
+    response = await timeoutClient.get('https://api.lemock.dev/users?delay=5000');
   } catch (error) {
     console.log('Request timed out (expected)');
   }
 
   // Custom error handling
   console.log('\n📝 Custom error handling...');
-  response = await pingpong.post('https://api.mockly.codes/users', {
+  response = await pingpong.post('https://api.lemock.dev/users', {
     name: 'Test'
     // missing email - might cause validation error
   });

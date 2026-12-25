@@ -1,0 +1,158 @@
+{
+  "columns": ["expression", "operator", "value", "expect"],
+  "groups": [
+    {
+      "name": "status, headers and text",
+      "response": {
+        "status": 201,
+        "headers": { "content-type": "application/json", "x-request-id": "abc-200", "etag": "e1" },
+        "body": "{\"id\":7,\"name\":\"Ada\",\"code\":\"200\",\"version\":\"v2.5\",\"empty\":\"\"}"
+      },
+      "variables": { "expectedName": "Ada", "expectedId": "7" },
+      "checks": [
+        ["res.status", "eq", "201", "pass"],
+        ["res.status", "eq", "200", "fail"],
+        ["res.status", "neq", "200", "pass"],
+        ["res.status", "in", "200, 201", "pass"],
+        ["res.status", "in", "[200, 201]", "pass"],
+        ["res.status", "notIn", "200, 204", "pass"],
+        ["res.status", "between", "200, 299", "pass"],
+        ["res.status", "between", "201, 201", "pass"],
+        ["res.status", "between", "300, 399", "fail"],
+        ["res.status", "gt", "201", "fail"],
+        ["res.status", "gte", "201", "pass"],
+        ["res.status", "gte", "202", "fail"],
+        ["res.status", "lt", "201", "fail"],
+        ["res.status", "lt", "300", "pass"],
+        ["res.status", "lte", "201", "pass"],
+        ["res.status", "lte", "200", "fail"],
+        ["res.headers['content-type']", "contains", "json", "pass"],
+        ["res.headers['x-request-id']", "startsWith", "abc", "pass"],
+        ["res.headers.etag", "eq", "e1", "pass"],
+        ["res.headers['x-missing']", "isUndefined", null, "pass"],
+        ["res.headers['x-missing']", "contains", "a", "fail"],
+        ["res.headers['x-missing']", "notContains", "a", "fail"],
+        ["res.responseTime", "isNumber", null, "pass"],
+        ["res.text", "contains", "\"id\":7,", "pass"],
+        ["res.text", "matches", "^\\{\"id\"", "pass"],
+        ["res.text", "contains", "\"id\": 7", "fail"],
+        ["res.text.id", "isDefined", null, "error"],
+        ["res.body.name", "eq", "Ada", "pass"],
+        ["res.body.name", "eq", "\"Ada\"", "pass"],
+        ["res.body.name", "eq", "ada", "fail"],
+        ["res.body.name", "eq", "{{expectedName}}", "pass"],
+        ["res.body.id", "eq", "{{expectedId}}", "pass"],
+        ["res.body.id", "eq", "{{notDefined}}", "error"],
+        ["res.body['name']", "eq", "Ada", "pass"],
+        ["res.body.name.first", "isUndefined", null, "pass"],
+        ["res.body.name", "startsWith", "A", "pass"],
+        ["res.body.name", "endsWith", "da", "pass"],
+        ["res.body.name", "matches", "^A.a$", "pass"],
+        ["res.body.name", "matches", "/^A/", "pass"],
+        ["res.body.name", "notMatches", "^a", "pass"],
+        ["res.body.name", "length", "3", "pass"],
+        ["res.body.name", "gt", "1", "fail"],
+        ["res.body.version", "contains", "2.5", "pass"],
+        ["res.body.version", "contains", "2.0", "pass"],
+        ["res.body.version", "contains", "\"2.0\"", "fail"],
+        ["res.body.empty", "isEmpty", null, "pass"],
+        ["res.body.empty", "isNotEmpty", null, "fail"]
+      ]
+    },
+    {
+      "name": "types are never converted",
+      "response": {
+        "status": 200,
+        "headers": { "content-type": "application/json" },
+        "body": "{\"number\":1,\"text\":\"1\",\"yes\":true,\"no\":false,\"nothing\":null,\"zero\":0}"
+      },
+      "checks": [
+        ["res.body.number", "eq", "1", "pass"],
+        ["res.body.number", "eq", "1.0", "pass"],
+        ["res.body.number", "eq", "\"1\"", "fail"],
+        ["res.body.text", "eq", "1", "fail"],
+        ["res.body.text", "eq", "\"1\"", "pass"],
+        ["res.body.text", "gt", "0", "fail"],
+        ["res.body.yes", "eq", "true", "pass"],
+        ["res.body.yes", "eq", "\"true\"", "fail"],
+        ["res.body.yes", "isTruthy", null, "pass"],
+        ["res.body.number", "isTruthy", null, "fail"],
+        ["res.body.no", "isFalsy", null, "pass"],
+        ["res.body.zero", "isFalsy", null, "fail"],
+        ["res.body.nothing", "isNull", null, "pass"],
+        ["res.body.nothing", "eq", "null", "pass"],
+        ["res.body.nothing", "isDefined", null, "pass"],
+        ["res.body.missing", "isNull", null, "fail"],
+        ["res.body.missing", "isUndefined", null, "pass"],
+        ["res.body.missing", "isDefined", null, "fail"],
+        ["res.body.missing", "neq", "1", "pass"],
+        ["res.body.missing", "notMatches", "a", "pass"],
+        ["res.body.missing", "isEmpty", null, "fail"],
+        ["res.body.missing", "isNotEmpty", null, "fail"],
+        ["res.body.number", "isNumber", null, "pass"],
+        ["res.body.text", "isNumber", null, "fail"],
+        ["res.body.text", "isString", null, "pass"],
+        ["res.body.yes", "isBoolean", null, "pass"]
+      ]
+    },
+    {
+      "name": "lists and objects",
+      "response": {
+        "status": 200,
+        "headers": { "content-type": "application/json" },
+        "body": "{\"items\":[{\"id\":1,\"tags\":[\"a\",\"b\"]},{\"id\":2,\"tags\":[]}],\"user\":{\"first-name\":\"Ada\"},\"none\":{}}"
+      },
+      "checks": [
+        ["res.body.items", "length", "2", "pass"],
+        ["res.body.items.length", "gt", "1", "pass"],
+        ["res.body.items[0].id", "eq", "1", "pass"],
+        ["res.body.items[1].id", "eq", "2", "pass"],
+        ["res.body.items[5]", "isUndefined", null, "pass"],
+        ["res.body.items[0].tags", "contains", "a", "pass"],
+        ["res.body.items[0].tags", "contains", "z", "fail"],
+        ["res.body.items[0].tags", "notContains", "z", "pass"],
+        ["res.body.items[1].tags", "isEmpty", null, "pass"],
+        ["res.body.none", "isEmpty", null, "pass"],
+        ["res.body.items", "isArray", null, "pass"],
+        ["res.body.user", "isArray", null, "fail"],
+        ["res.body.user", "isJson", null, "pass"],
+        ["res.body.items", "isJson", null, "pass"],
+        ["res.body.user['first-name']", "eq", "Ada", "pass"],
+        ["res.body.user.missing", "isUndefined", null, "pass"],
+        ["res.body.user.missing.deeper", "isUndefined", null, "fail"],
+        ["res.body.user.missing.deeper", "neq", "1", "fail"]
+      ]
+    },
+    {
+      "name": "a body that is not JSON is text",
+      "response": { "status": 200, "headers": { "content-type": "text/plain" }, "body": "all good" },
+      "checks": [
+        ["res.body", "eq", "all good", "pass"],
+        ["res.body", "contains", "good", "pass"],
+        ["res.body", "isString", null, "pass"],
+        ["res.body", "isJson", null, "fail"]
+      ]
+    },
+    {
+      "name": "JSON is recognised by content, not by header",
+      "response": { "status": 200, "headers": { "content-type": "text/plain" }, "body": "{\"ok\":true}" },
+      "checks": [
+        ["res.body.ok", "eq", "true", "pass"]
+      ]
+    },
+    {
+      "name": "anything outside the portable subset is an error, never a pass",
+      "response": { "status": 200, "headers": {}, "body": "{\"n\":1}" },
+      "checks": [
+        ["res.body.n + 1", "eq", "2", "error"],
+        ["res.getStatus()", "eq", "200", "error"],
+        ["1", "eq", "1", "error"],
+        ["res.status", "equals", "200", "error"],
+        ["res.body.n", "eq", "${1}", "error"],
+        ["res.body.n", "neq", "undefined", "error"],
+        ["res.status.code", "isUndefined", null, "error"],
+        ["res.body.n", "matches", "(?=1)", "error"]
+      ]
+    }
+  ]
+}

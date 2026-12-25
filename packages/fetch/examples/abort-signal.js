@@ -7,7 +7,7 @@ async function main() {
   console.log('🏓 pingpong-fetch - AbortSignal Example\n');
 
   const client = pingpong.create({
-    baseURL: 'https://api.mockly.codes',
+    baseURL: 'https://api.lemock.dev',
     timeout: 5000
   });
 

@@ -62,7 +62,7 @@ import { withZod } from '@pingpong-js/plugin-zod';
 import pingpong from '@pingpong-js/fetch';
 
 // Simple GET request - JSON is auto-parsed! (Axios-style)
-const response = await pingpong.get('https://api.mockly.codes/users/1');
+const response = await pingpong.get('https://api.lemock.dev/users/1');
 console.log(response.data);        // Already parsed JSON!
 console.log(response.data.name);   // Access properties directly
 
@@ -72,11 +72,11 @@ interface User {
   name: string;
   email: string;
 }
-const userRes = await pingpong.get<User>('https://api.mockly.codes/users/1');
+const userRes = await pingpong.get<User>('https://api.lemock.dev/users/1');
 console.log(userRes.data.name);    // TypeScript knows this is string!
 
 // POST with JSON (automatically stringified, response auto-parsed)
-const newUser = await pingpong.post<User>('https://api.mockly.codes/users', {
+const newUser = await pingpong.post<User>('https://api.lemock.dev/users', {
   name: 'John Doe',
   email: 'john@example.com'
 });
@@ -88,7 +88,7 @@ console.log(textRes.body);         // Raw text response
 console.log(textRes.data);         // null (not parsed)
 
 // Legacy .json() method still works
-const user = await pingpong.get('https://api.mockly.codes/users/1').then(r => r.json());
+const user = await pingpong.get('https://api.lemock.dev/users/1').then(r => r.json());
 ```
 
 ### Custom Configuration
@@ -98,7 +98,7 @@ import pingpong from '@pingpong-js/fetch';
 
 // Create a custom client from pingpong
 const api = pingpong.create({
-  baseURL: 'https://api.mockly.codes',
+  baseURL: 'https://api.lemock.dev',
   timeout: 5000,
   params: { api_key: 'secret' }  // Default params for all requests
 });
@@ -217,7 +217,7 @@ Send a custom HTTP request.
 ```typescript
 const response = await pingpong.send({
   method: 'GET',
-  url: 'https://api.mockly.codes/data',
+  url: 'https://api.lemock.dev/products',
   headers: { 'Authorization': 'Bearer token' }
 });
 ```
@@ -229,7 +229,7 @@ Send a request and return a stream instead of buffering the response.
 ```typescript
 const { stream, status, headers } = await pingpong.sendStream({
   method: 'GET',
-  url: 'https://api.mockly.codes/large-file'
+  url: 'https://api.lemock.dev/users?limit=100'
 });
 ```
 
@@ -298,7 +298,7 @@ Create a new client instance with custom options.
 
 ```typescript
 const api = pingpong.create({
-  baseURL: 'https://api.mockly.codes',
+  baseURL: 'https://api.lemock.dev',
   timeout: 5000
 });
 ```
@@ -343,7 +343,7 @@ console.log(response.redirected()); // true
 Parse response body as JSON.
 
 ```typescript
-const user = await pingpong.get('https://api.mockly.codes/users/1').then(r => r.json());
+const user = await pingpong.get('https://api.lemock.dev/users/1').then(r => r.json());
 ```
 
 ##### `text(): string`
@@ -462,7 +462,7 @@ interface RequestOptions {
 import pingpong from '@pingpong-js/fetch';
 
 // GET request with chainable response methods
-const response = await pingpong.get('https://api.mockly.codes/users');
+const response = await pingpong.get('https://api.lemock.dev/users');
 console.log(response.status);     // 200
 console.log(response.text());     // Response body as string
 console.log(response.time);       // Request duration in ms
@@ -483,13 +483,13 @@ interface User {
 }
 
 // NEW in v1.4.0: Auto-parsed JSON in response.data (Axios-style)
-const response = await pingpong.get<User>('https://api.mockly.codes/users/1');
+const response = await pingpong.get<User>('https://api.lemock.dev/users/1');
 console.log(response.data.name);   // Already parsed! TypeScript knows it's User
 
 // POST with auto-parsed response
-const newUser = await pingpong.post<User>('https://api.mockly.codes/users', {
+const newUser = await pingpong.post<User>('https://api.lemock.dev/users', {
   name: 'John Doe',
-  email: 'john@mockly.codes'
+  email: 'john@lemock.dev'
 });
 console.log(newUser.data.id);      // Response is auto-parsed
 
@@ -499,7 +499,7 @@ console.log(htmlResponse.body);    // Raw HTML
 console.log(htmlResponse.data);    // null (not parsed)
 
 // Legacy .json() method still works
-const user = await pingpong.get('https://api.mockly.codes/users/1').then(r => r.json<User>());
+const user = await pingpong.get('https://api.lemock.dev/users/1').then(r => r.json<User>());
 console.log(user.name);  // Works the same as before
 ```
 
@@ -519,17 +519,17 @@ const client = pingpong.create({
 });
 
 // All requests will automatically retry
-const response = await client.get('https://api.mockly.codes/flaky-endpoint');
+const response = await client.get('https://api.lemock.dev/users?flakyRate=0.5');
 
 // Override retry for specific request
-const response2 = await client.get('https://api.mockly.codes/data', {
+const response2 = await client.get('https://api.lemock.dev/products', {
   retries: 5,              // Retry 5 times for this request
   retryDelay: 2000,        // 2 second initial delay
   retryCondition: (res) => res.status === 503  // Only retry on 503
 });
 
 // Disable retry for specific request
-const response3 = await client.get('https://api.mockly.codes/data', {
+const response3 = await client.get('https://api.lemock.dev/products', {
   retries: 0  // No retries
 });
 ```
@@ -569,7 +569,7 @@ while (true) {
 // Stream POST request
 const streamResponse3 = await pingpong.sendStream({
   method: 'POST',
-  url: 'https://api.mockly.codes/upload',
+  url: 'https://api.lemock.dev/upload',
   body: fileData
 });
 ```
@@ -582,7 +582,7 @@ import pingpong from '@pingpong-js/fetch';
 const controller = new AbortController();
 
 // Start request with abort signal
-const requestPromise = pingpong.get('https://api.mockly.codes/slow-endpoint', {
+const requestPromise = pingpong.get('https://api.lemock.dev/users?delay=5000', {
   signal: controller.signal
 });
 
@@ -608,7 +608,7 @@ function DataComponent() {
 
     async function fetchData() {
       try {
-        const response = await pingpong.get('https://api.mockly.codes/data', {
+        const response = await pingpong.get('https://api.lemock.dev/products', {
           signal: controller.signal
         });
         setData(response.json());
@@ -973,7 +973,7 @@ import pingpong from '@pingpong-js/fetch';
 
 // Create client with base URL and default headers using pingpong.create()
 const client = pingpong.create({
-  baseURL: 'https://api.mockly.codes',
+  baseURL: 'https://api.lemock.dev',
   headers: {
     'Authorization': 'Bearer token',
     'Content-Type': 'application/json'
@@ -1005,10 +1005,10 @@ const client = pingpong.create({
 });
 
 // All requests go through proxy
-const response = await client.get('https://api.mockly.codes/data');
+const response = await client.get('https://api.lemock.dev/products');
 
 // Override proxy for specific request
-const response2 = await pingpong.get('https://api.mockly.codes/data', {
+const response2 = await pingpong.get('https://api.lemock.dev/products', {
   proxy: 'http://other-proxy.com:8080'
 });
 ```
@@ -1024,15 +1024,15 @@ const client = pingpong.create({
 });
 
 // Automatically follows redirects
-const response = await client.get('https://api.mockly.codes/redirect');
+const response = await client.get('https://api.lemock.dev/redirect');
 
 // Disable redirects for specific request
-const response2 = await pingpong.get('https://api.mockly.codes/redirect', {
+const response2 = await pingpong.get('https://api.lemock.dev/redirect', {
   followRedirects: false
 });
 
 // Limit redirects for specific request
-const response3 = await pingpong.get('https://api.mockly.codes/redirect', {
+const response3 = await pingpong.get('https://api.lemock.dev/redirect', {
   maxRedirects: 5
 });
 ```
@@ -1055,19 +1055,19 @@ interface ApiResponse<T> {
 }
 
 // Type-safe with generics (v1.4.0) - response.data is typed!
-const response = await pingpong.get<User>('https://api.mockly.codes/users/1');
+const response = await pingpong.get<User>('https://api.lemock.dev/users/1');
 console.log(response.data.name);   // TypeScript knows this is string!
 console.log(response.data.email);  // Also typed!
 
 // POST with typed response
-const newUser = await pingpong.post<User>('https://api.mockly.codes/users', {
+const newUser = await pingpong.post<User>('https://api.lemock.dev/users', {
   name: 'John Doe',
   email: 'john@example.com'
 });
 console.log(newUser.data.id);      // TypeScript knows this is number!
 
 // Complex nested types work too
-const apiResponse = await pingpong.get<ApiResponse<User[]>>('https://api.mockly.codes/api/users');
+const apiResponse = await pingpong.get<ApiResponse<User[]>>('https://api.lemock.dev/users');
 apiResponse.data.data.forEach(user => {
   console.log(user.email);         // Fully typed!
 });
@@ -1078,7 +1078,7 @@ if (response.ok()) {
 }
 
 // Legacy .json() method also supports generics
-const user = await pingpong.get('https://api.mockly.codes/users/1').then(r => r.json<User>());
+const user = await pingpong.get('https://api.lemock.dev/users/1').then(r => r.json<User>());
 console.log(user.name);
 ```
 
@@ -1088,7 +1088,7 @@ console.log(user.name);
 import pingpong from '@pingpong-js/fetch';
 
 try {
-  const response = await pingpong.get('https://api.mockly.codes/data');
+  const response = await pingpong.get('https://api.lemock.dev/products');
   
   // Use chainable methods to check response
   if (response.isError()) {
@@ -1106,7 +1106,7 @@ try {
 
 // Check for cancelled requests
 const controller = new AbortController();
-const response = await pingpong.get('https://api.mockly.codes/data', {
+const response = await pingpong.get('https://api.lemock.dev/products', {
   signal: controller.signal
 });
 

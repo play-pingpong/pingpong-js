@@ -8,7 +8,7 @@ async function main() {
 
   // POST request with JSON body - response is auto-parsed!
   console.log('📝 Creating new user...');
-  const response = await pingpong.post('https://api.mockly.codes/users', {
+  const response = await pingpong.post('https://api.lemock.dev/users', {
     name: 'John Doe',
     email: 'john@example.com',
     age: 30

@@ -3,6 +3,8 @@
  * HTTP-specific types have been moved to pingpong-fetch package
  */
 
+import type { ProjectAssertion } from './format/assertions.js';
+
 // Re-export commonly used HTTP types for convenience
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 'OPTIONS';
 export interface HttpHeaders {
@@ -49,7 +51,7 @@ export interface Collection {
   environment?: string;
   baseURL?: string;
   headers?: HttpHeaders;
-  assertions?: Assertion[]; // Collection-level assertions applied to all requests
+  assertions?: (Assertion | ProjectAssertion)[]; // Collection-level assertions applied to all requests
   createdAt?: number;
   updatedAt?: number;
   isDefault?: boolean; // Mark as default/system collection
@@ -74,7 +76,7 @@ export interface SavedRequest {
   description?: string;
   folder?: string;
   extracts?: Extract[]; // Array of Extract objects
-  assertions?: Assertion[]; // Array of Assertion objects
+  assertions?: (Assertion | ProjectAssertion)[]; // Array of Assertion objects
   createdAt?: number;
   updatedAt?: number;
 }

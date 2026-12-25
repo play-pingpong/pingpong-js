@@ -84,7 +84,7 @@ export default function BlogPost() {
                 Define collection-level variables for things that don't change within a collection:
               </p>
               <ul className="space-y-3 ml-6 list-disc marker:text-accent-cyan">
-                <li>API_BASE_URL: https://api.mockly.codes</li>
+                <li>API_BASE_URL: https://api.lemock.dev</li>
                 <li>API_VERSION: v1</li>
                 <li>TIMEOUT: 5000</li>
               </ul>

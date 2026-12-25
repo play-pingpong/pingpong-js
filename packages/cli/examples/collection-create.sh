@@ -10,7 +10,7 @@ echo ""
 # Create a new collection
 echo "📝 Creating API collection..."
 pingpong collection:create user-api \
-  --base-url https://api.mockly.codes
+  --base-url https://api.lemock.dev
 
 echo ""
 echo "📝 Adding GET users request..."

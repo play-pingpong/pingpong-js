@@ -1,0 +1,210 @@
+// Runs the shared cases in /format/cases, which every PingPong client has to pass.
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { readProject, readWorkspace, runSuite, startRun, updateFile } from '../dist/index.js';
+import { checkAssertion } from '../dist/format/assertions.js';
+import { fillVariables, parseResponse, readValue, UNREADABLE } from '../dist/format/values.js';
+
+const cases = fileURLToPath(new URL('../../../format/cases/', import.meta.url));
+const load = (name) => JSON.parse(readFileSync(cases + name, 'utf8'));
+const variablesFrom = (values = {}, literal = {}) =>
+  new Map([
+    ...Object.entries(values).map(([name, value]) => [name, { value }]),
+    ...Object.entries(literal).map(([name, value]) => [name, { value, literal: true }]),
+  ]);
+
+function readFolder(folder, prefix = '') {
+  return Object.assign({}, ...readdirSync(folder + prefix).map((name) => {
+    const path = prefix + name;
+    return statSync(folder + path).isDirectory() ? readFolder(folder, `${path}/`) : { [path]: readFileSync(folder + path, 'utf8') };
+  }));
+}
+
+/** JSON is valid YAML, so objects can stand in for files */
+const projectFrom = (files) => readProject(Object.fromEntries(Object.entries(files).map(([path, data]) => [path, JSON.stringify(data)])));
+const suiteFor = (...requests) => ({ pingpong: '1.0', info: { name: 'Test' }, steps: requests.map((request) => ({ request })) });
+
+for (const group of load('assertions.json').groups) {
+  test(`assertions: ${group.name}`, () => {
+    const response = parseResponse(group.response, 12);
+    for (const [expression, operator, value, expected] of group.checks) {
+      let actual;
+      try {
+        actual = checkAssertion({ expression, operator, value: value ?? undefined }, response, variablesFrom(group.variables)) ? 'pass' : 'fail';
+      } catch (error) {
+        assert.equal(error.name, 'FormatError', error.stack);
+        actual = 'error';
+      }
+      assert.equal(actual, expected, `${expression} ${operator} ${value}`);
+    }
+  });
+}
+
+test('variables are filled in', () => {
+  const { variables, literal, checks } = load('variables.json').fill;
+  for (const [text, format, expected] of checks) {
+    const fill = () => {
+      const filled = fillVariables(text, variablesFrom(variables, literal));
+      if (format === 'json') JSON.parse(filled);
+      return filled;
+    };
+    if (expected.error) assert.throws(fill, undefined, text);
+    else assert.equal(fill(), expected);
+  }
+  assert.throws(() => fillVariables('{{a}}', variablesFrom({ a: '{{b}}', b: '{{a}}' })), /refers back to itself/);
+});
+
+test('values are extracted', () => {
+  const { response, checks } = load('variables.json').extract;
+  for (const [expression, expected] of checks) {
+    const read = () => {
+      const value = readValue(expression, parseResponse(response, 12));
+      if (value === undefined || value === UNREADABLE) throw new Error('missing');
+      return value;
+    };
+    if (expected?.error) assert.throws(read, undefined, expression);
+    else assert.deepEqual(read(), expected);
+  }
+});
+
+for (const { name, workspace, collection, environment, folder, request, sends, error } of load('requests.json').cases) {
+  test(`requests: ${name}`, async () => {
+    const project = projectFrom({
+      'opencollection.yml': { opencollection: '1.0.0', request: collection },
+      'a/folder.yml': { request: folder },
+      'a/request.yml': request,
+      'one.suite.yaml': suiteFor('a/request.yml'),
+      ...(environment && { 'environments/own.yml': environment }),
+    });
+    const sent = [];
+    const run = () => runSuite(project, 'one.suite.yaml', {
+      send: async (outgoing) => (sent.push(outgoing), { status: 200, headers: {}, body: '' }),
+      ...(environment && { environment: 'own' }),
+      ...(workspace && { workspace: { environment: workspace } }),
+    });
+    if (error && workspace) {
+      await assert.rejects(run);
+      return assert.deepEqual(sent, []);
+    }
+    const result = await run();
+    if (error) {
+      assert.equal(result.steps[0].outcome, 'error');
+      assert.deepEqual(sent, []);
+      return;
+    }
+    assert.equal(result.steps[0].error, undefined);
+    const { headers = {}, ...rest } = sends;
+    for (const [key, value] of Object.entries(rest)) assert.equal(sent[0][key], value, key);
+    for (const [key, value] of Object.entries(headers)) assert.equal(sent[0].headers[key] ?? null, value, key);
+  });
+}
+
+for (const { name, files, reads, error } of load('workspaces.json').cases) {
+  test(`workspaces: ${name}`, () => {
+    const read = () => readWorkspace(Object.fromEntries(Object.entries(files).map(([path, data]) => [path, JSON.stringify(data)])));
+    if (error) return assert.throws(read);
+    const workspace = read();
+    assert.deepEqual(
+      {
+        name: workspace.name,
+        collections: [...workspace.collections].map(([path, { name, project }]) => ({
+          path, name, requests: [...project.requests.keys()], environments: [...project.environments.keys()],
+        })),
+        environments: [...workspace.environments.keys()],
+        problems: [...workspace.problems.keys()],
+      },
+      reads
+    );
+  });
+}
+
+const { project: folder, secrets, exchanges, runs } = load('runs.json');
+runs.forEach((run, index) => {
+  test(`runs: ${run.suite} (${index + 1})`, async () => {
+    const project = readProject(readFolder(`${cases}${folder}/`));
+    assert.deepEqual([...project.problems], []);
+    const expected = run.sends.map((name) => exchanges[name]);
+    const sent = [];
+    const result = await runSuite(project, run.suite, {
+      secrets: run.secrets ?? secrets,
+      send: async (outgoing) => (sent.push(outgoing), expected[sent.length - 1].response),
+    });
+    assert.equal(sent.length, expected.length);
+    expected.forEach(({ request }, step) => {
+      const { method, url, headers, body } = sent[step];
+      const listed = Object.fromEntries(Object.keys(request.headers).map((name) => [name, headers[name]]));
+      assert.deepEqual({ method, url, headers: listed, body }, { body: undefined, ...request });
+    });
+    assert.deepEqual({ ...result, steps: result.steps.map(({ responseTime, error, ...step }) => step) }, run.result);
+  });
+});
+
+test('a server can\'t read a secret by answering with its variable name', async () => {
+  const project = projectFrom({
+    'opencollection.yml': { opencollection: '1.0.0' },
+    'environments/dev.yml': { name: 'dev', variables: [{ name: 'password', secret: true }] },
+    'first.yml': {
+      http: { method: 'GET', url: 'https://a.test/' },
+      runtime: { actions: [{ type: 'set-variable', phase: 'after-response', selector: { expression: 'res.body', method: 'jsonq' }, variable: { name: 'answer', scope: 'runtime' } }] },
+    },
+    'second.yml': { http: { method: 'POST', url: 'https://a.test/', body: { type: 'text', data: '{{answer}}' } } },
+    'one.suite.yaml': suiteFor('first.yml', 'second.yml'),
+  });
+  const bodies = [];
+  await runSuite(project, 'one.suite.yaml', {
+    environment: 'dev',
+    secrets: { password: 'pw-1' },
+    send: async ({ body }) => (bodies.push(body), { status: 200, headers: {}, body: '{{password}}' }),
+  });
+  assert.deepEqual(bodies, [undefined, '{{password}}']);
+});
+
+test('one broken file doesn\'t stop the others, and a failed call is an error', async () => {
+  const project = readProject({
+    'opencollection.yml': 'opencollection: "1.0.0"',
+    'broken.yml': 'http: [',
+    'fine.yml': 'http: { method: GET, url: "https://a.test/" }',
+    'bad.suite.yaml': 'pingpong: "1.0"\ninfo: { name: Bad }\nsteps: [{ request: ../secret.yml }]',
+    'one.suite.yaml': 'pingpong: "1.0"\ninfo: { name: One }\nonFailure: continue\nsteps: [{ request: broken.yml }, { request: gone.yml }, { request: fine.yml }]',
+  });
+  assert.deepEqual([...project.problems.keys()], ['broken.yml', 'bad.suite.yaml']);
+  const { passed, steps } = await runSuite(project, 'one.suite.yaml', { send: async () => { throw new Error('no route'); } });
+  assert.equal(passed, false);
+  assert.deepEqual(steps.map(({ outcome }) => outcome), ['error', 'error', 'error']);
+  assert.equal(steps[2].error, 'no route');
+  await assert.rejects(runSuite(project, 'bad.suite.yaml', { send: async () => {} }), /inside the project/);
+  await assert.rejects(runSuite(project, 'one.suite.yaml', { environment: 'gone', send: async () => {} }), /No environment named gone/);
+});
+
+test('requests in one run share extracted variables, and a new run starts without them', async () => {
+  const project = projectFrom({
+    'opencollection.yml': { opencollection: '1.0.0' },
+    'first.yml': {
+      http: { method: 'GET', url: 'https://a.test/' },
+      runtime: { actions: [{ type: 'set-variable', phase: 'after-response', selector: { expression: 'res.body.id', method: 'jsonq' }, variable: { name: 'id', scope: 'runtime' } }] },
+    },
+    'second.yml': { http: { method: 'GET', url: 'https://a.test/{{id}}' } },
+  });
+  const urls = [];
+  const options = { send: async ({ url }) => (urls.push(url), { status: 200, headers: {}, body: '{"id":7}' }) };
+  const run = startRun(project, options);
+  await run('first.yml');
+  assert.equal((await run('second.yml')).outcome, 'passed');
+  assert.equal((await startRun(project, options)('second.yml')).error, 'Unknown variable {{id}}');
+  assert.deepEqual(urls, ['https://a.test/', 'https://a.test/7']);
+  const result = await run('first.yml', async () => ({ status: 404, headers: {}, body: '{"id":8}' }));
+  assert.equal(result.status, 404, 'one request can use its own send');
+});
+
+test('updating a file keeps everything else in it', () => {
+  const text = '# Sign in\ninfo:\n  name: Login\n  tags: [auth] # used by CI\nhttp:\n  method: GET\n  url: "https://a.test/"\n';
+  assert.equal(
+    updateFile(text, [[['http', 'method'], 'POST'], [['runtime', 'assertions'], [{ expression: 'res.status', operator: 'eq', value: '200' }]], [['settings', 'timeout'], undefined]]),
+    '# Sign in\ninfo:\n  name: Login\n  tags: [ auth ] # used by CI\nhttp:\n  method: POST\n  url: "https://a.test/"\nruntime:\n  assertions:\n    - expression: res.status\n      operator: eq\n      value: "200"\n'
+  );
+  assert.equal(updateFile('a: 1\nb: 2\n', [[['a'], undefined]]), 'b: 2\n');
+  assert.equal(updateFile('', [[['info', 'name'], 'New']]), 'info:\n  name: New\n');
+  assert.throws(() => updateFile('a: [', [[['a'], 1]]));
+});

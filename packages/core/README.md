@@ -7,7 +7,7 @@ Reusable TypeScript utilities for building HTTP testing tools.
 
 ## 🎯 Overview
 
-PingPong Core is a collection of zero-dependency TypeScript utilities for HTTP testing, API automation, and request/response manipulation. Used by the PingPong CLI and Browser Extension.
+PingPong Core is a collection of TypeScript utilities for HTTP testing, API automation, and request/response manipulation. Used by the PingPong CLI and Browser Extension.
 
 ## ✨ Features
 
@@ -20,7 +20,8 @@ PingPong Core is a collection of zero-dependency TypeScript utilities for HTTP t
 - ✅ **AssertionEngine** - Validate responses with intuitive syntax
 - ⚡ **LoadTester** - Performance testing with concurrent request handling
 - 📊 **Metrics Collection** - Latency, throughput, and performance tracking
-- 🎯 **Zero Dependencies** - No external packages required
+- 📁 **Project Format** - Read and run [PingPong projects](https://github.com/0xdps/pingpong-system/tree/trunk/format), in Node and browsers
+- 🎯 **One Dependency** - Only `yaml`, which has none of its own
 - 🔒 **Type-Safe** - Full TypeScript support with strict mode
 - ⚡ **Optimized** - ~37KB gzipped with compiled TypeScript
 
@@ -34,7 +35,7 @@ npm install @pingpong-js/core
 
 - **Bundle Size**: ~37KB gzipped (optimized with minification)
 - **Startup Time**: Instant imports with tree-shakeable modules
-- **Memory Efficiency**: Lightweight utilities with no external dependencies
+- **Memory Efficiency**: Lightweight utilities with one small dependency
 - **Build Size**: ~44KB uncompressed TypeScript output
 
 ## 🚀 Quick Start
@@ -65,8 +66,8 @@ const contentType = getHeader(headers, 'content-type');  // Works with any casin
 
 // Variable substitution
 const resolver = new VariableResolver({ API_KEY: 'secret123' });
-const apiUrl = resolver.resolve('https://api.mockly.codes?key={{API_KEY}}');
-// → https://api.mockly.codes?key=secret123
+const apiUrl = resolver.resolve('https://api.lemock.dev?key={{API_KEY}}');
+// → https://api.lemock.dev?key=secret123
 
 // JSON extraction
 const data = { user: { id: 123, name: 'John' } };
@@ -207,6 +208,38 @@ const response: HttpResponse = {
 - `RetryOptions` - Retry configuration
 - `StreamResponse` - Streaming response structure
 
+### Project format
+
+Reads a [PingPong project](https://github.com/0xdps/pingpong-system/tree/trunk/format) and runs its test suites. You load the files and make the network calls, so it works in Node and browsers.
+
+```typescript
+import { readProject, runSuite } from '@pingpong-js/core';
+
+// Paths inside the project folder, and the text of each file
+const project = readProject({
+  'opencollection.yml': collectionText,
+  'environments/dev.yml': environmentText,
+  'users/login.yml': loginText,
+  'suites/smoke.suite.yaml': suiteText,
+});
+
+const result = await runSuite(project, 'suites/smoke.suite.yaml', {
+  secrets: { password: 'from-your-own-storage' },
+  send: async ({ method, url, headers, body, timeout }) => {
+    const signal = timeout ? AbortSignal.timeout(timeout) : undefined;
+    const response = await fetch(url, { method, headers, body, signal });
+    return { status: response.status, headers: Object.fromEntries(response.headers), body: await response.text() };
+  },
+});
+
+result.passed; // true or false
+result.steps;  // outcome and assertions for each request
+```
+
+This `send` is the shortest one that works. It doesn't keep cookies or use the redirect settings; the `SendRequest` type lists everything a full client handles. Files that can't be read are listed in `project.problems`.
+
+To run requests one at a time, for example to show progress, use `startRun(project, options)`. It returns a function that takes a request's path. To save an edit, use `updateFile(text, [[['http', 'url'], newUrl]])`: it keeps comments and fields it doesn't know.
+
 ### VariableResolver
 
 Substitute variables in strings with support for multiple formats.
@@ -215,7 +248,7 @@ Substitute variables in strings with support for multiple formats.
 import { VariableResolver } from '@pingpong-js/core';
 
 const vars = {
-  BASE_URL: 'https://api.mockly.codes',
+  BASE_URL: 'https://api.lemock.dev',
   API_KEY: 'secret123',
   VERSION: 'v1'
 };
@@ -224,13 +257,13 @@ const resolver = new VariableResolver(vars);
 
 // Supports multiple formats
 resolver.resolve('{{BASE_URL}}/{{VERSION}}/users');
-// → https://api.mockly.codes/v1/users
+// → https://api.lemock.dev/v1/users
 
 resolver.resolve('${BASE_URL}/users');
-// → https://api.mockly.codes/users
+// → https://api.lemock.dev/users
 
 resolver.resolve('$BASE_URL/users?key=$API_KEY');
-// → https://api.mockly.codes/users?key=secret123
+// → https://api.lemock.dev/users?key=secret123
 
 // Nested objects
 resolver.resolve('{{user.name}}'); // Supports nested paths
@@ -380,7 +413,7 @@ const tester = new LoadTester();
 
 // Simple load test
 const results = await tester.run({
-  url: 'https://api.mockly.codes/users',
+  url: 'https://api.lemock.dev/users',
   method: 'GET',
   totalRequests: 100,
   concurrency: 10
@@ -388,7 +421,7 @@ const results = await tester.run({
 
 // Advanced configuration
 const results = await tester.run({
-  url: 'https://api.mockly.codes/users',
+  url: 'https://api.lemock.dev/users',
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify({ name: 'Test User' }),
@@ -462,7 +495,7 @@ async function testAPI() {
   const jar = new CookieJar();
   
   // Login
-  const loginResponse = await fetch('https://api.mockly.codes/auth/login', {
+  const loginResponse = await fetch('https://api.lemock.dev/auth/login', {
     method: 'POST',
     body: JSON.stringify({ email: 'user@example.com', password: 'pass' })
   });
@@ -486,7 +519,7 @@ import { VariableResolver } from '@pingpong-js/core';
 
 const envs = {
   dev: { BASE_URL: 'https://pingpong.codes/', API_KEY: 'dev_key' },
-  prod: { BASE_URL: 'https://api.mockly.codes', API_KEY: 'prod_key' }
+  prod: { BASE_URL: 'https://api.lemock.dev', API_KEY: 'prod_key' }
 };
 
 const resolver = new VariableResolver(envs.dev);
@@ -523,7 +556,7 @@ async function benchmarkAPI() {
   const tester = new LoadTester();
   
   const results = await tester.run({
-    url: 'https://api.mockly.codes/health',
+    url: 'https://api.lemock.dev/users',
     method: 'GET',
     phases: [
       { duration: 10, arrivalRate: 1 },

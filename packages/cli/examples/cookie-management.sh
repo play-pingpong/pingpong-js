@@ -9,13 +9,13 @@ echo ""
 
 # Login to get cookies
 echo "📝 Logging in (stores cookies)..."
-pingpong send POST https://api.mockly.codes/auth/login \
+pingpong send POST https://api.lemock.dev/auth/login \
   -d '{"email":"user@example.com","password":"pass"}' \
   --no-save
 
 echo ""
 echo "📝 Next request automatically includes stored cookies..."
-pingpong send GET https://api.mockly.codes/users/me \
+pingpong send GET https://api.lemock.dev/users/me \
   --no-save
 
 echo ""
@@ -32,7 +32,7 @@ cat cookies.json | jq .
 
 echo ""
 echo "📝 Clear specific domain cookies..."
-pingpong cookies:clear api.mockly.codes
+pingpong cookies:clear api.lemock.dev
 
 echo ""
 echo "📝 Import cookies from file..."

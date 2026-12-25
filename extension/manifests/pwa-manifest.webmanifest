@@ -4,8 +4,8 @@
   "description": "Modern API testing tool - Test HTTP requests, manage collections, and monitor APIs. Available as a browser extension or standalone PWA.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#1a1a1a",
-  "theme_color": "#3b82f6",
+  "background_color": "#0f0f17",
+  "theme_color": "#fb4414",
   "orientation": "any",
   "scope": "/",
   "icons": [
@@ -30,13 +30,13 @@
       "type": "image/png"
     },
     {
-      "src": "/icons/icon-128.png",
-      "sizes": "128x128",
+      "src": "/icons/icon-maskable-512.png",
+      "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "/icons/icon-128.png",
+      "src": "/icons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"

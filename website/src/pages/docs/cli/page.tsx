@@ -135,7 +135,7 @@ export default function CLIDocs() {
             <h3 className="text-xl font-semibold text-white mb-3">Using npx (No Installation)</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
-                <code>{`npx pingpong-cli send GET https://api.mockly.codes/users`}</code>
+                <code>{`npx pingpong-cli send GET https://api.lemock.dev/users`}</code>
               </pre>
             </div>
             <p className="text-gray-300 text-sm">
@@ -172,9 +172,9 @@ pp --version`}</code>
                 <code>{`pingpong send <METHOD> <URL> [options]
 
 Examples:
-  pingpong send GET https://api.mockly.codes/users
-  pingpong send POST https://api.mockly.codes/users -d '{"name":"John"}'
-  pingpong send DELETE https://api.mockly.codes/users/123`}</code>
+  pingpong send GET https://api.lemock.dev/users
+  pingpong send POST https://api.lemock.dev/users -d '{"name":"John"}'
+  pingpong send DELETE https://api.lemock.dev/users/123`}</code>
               </pre>
             </div>
           </div>
@@ -246,7 +246,7 @@ Examples:
                 <p className="text-gray-300 mb-2">Simple GET request:</p>
                 <div className="bg-gray-900 border border-gray-800 rounded-lg p-4">
                   <pre className="text-sm text-gray-300">
-                    <code>{`pingpong send GET https://api.mockly.codes/users`}</code>
+                    <code>{`pingpong send GET https://api.lemock.dev/users`}</code>
                   </pre>
                 </div>
               </div>
@@ -255,7 +255,7 @@ Examples:
                 <p className="text-gray-300 mb-2">POST with JSON body:</p>
                 <div className="bg-gray-900 border border-gray-800 rounded-lg p-4">
                   <pre className="text-sm text-gray-300">
-                    <code>{`pingpong send POST https://api.mockly.codes/users \\
+                    <code>{`pingpong send POST https://api.lemock.dev/users \\
   -H "Content-Type: application/json" \\
   -d '{"name":"John","email":"john@example.com"}'`}</code>
                   </pre>
@@ -266,7 +266,7 @@ Examples:
                 <p className="text-gray-300 mb-2">POST with file body:</p>
                 <div className="bg-gray-900 border border-gray-800 rounded-lg p-4">
                   <pre className="text-sm text-gray-300">
-                    <code>{`pingpong send POST https://api.mockly.codes/users -d @body.json`}</code>
+                    <code>{`pingpong send POST https://api.lemock.dev/users -d @body.json`}</code>
                   </pre>
                 </div>
               </div>
@@ -275,7 +275,7 @@ Examples:
                 <p className="text-gray-300 mb-2">File upload:</p>
                 <div className="bg-gray-900 border border-gray-800 rounded-lg p-4">
                   <pre className="text-sm text-gray-300">
-                    <code>{`pingpong send POST https://api.mockly.codes/upload \\
+                    <code>{`pingpong send POST https://api.lemock.dev/upload \\
   -f "avatar=@photo.jpg" \\
   -f "document=@file.pdf"`}</code>
                   </pre>
@@ -286,7 +286,7 @@ Examples:
                 <p className="text-gray-300 mb-2">With proxy:</p>
                 <div className="bg-gray-900 border border-gray-800 rounded-lg p-4">
                   <pre className="text-sm text-gray-300">
-                    <code>{`pingpong send GET https://api.mockly.codes/data \\
+                    <code>{`pingpong send GET https://api.lemock.dev/products \\
   -x http://proxy.example.com:8080`}</code>
                   </pre>
                 </div>
@@ -339,7 +339,7 @@ pp request`}</code>
             <h3 className="text-2xl font-semibold text-white mb-3">Creating Collections</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
-                <code>{`pingpong collection:create my-api --base-url https://api.mockly.codes`}</code>
+                <code>{`pingpong collection:create my-api --base-url https://api.lemock.dev`}</code>
               </pre>
             </div>
           </div>
@@ -459,7 +459,7 @@ pingpong send GET "{{BASE_URL}}/users" -H "X-API-Key: {{API_KEY}}"`}</code>
             <h3 className="text-2xl font-semibold text-white mb-3">Extracting Values</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
-                <code>{`pingpong send POST https://api.mockly.codes/auth/login \\
+                <code>{`pingpong send POST https://api.lemock.dev/auth/login \\
   -d '{"email":"user@example.com","password":"pass"}' \\
   --extract "token=$.token" \\
   --extract "userId=$.user.id"`}</code>
@@ -471,7 +471,7 @@ pingpong send GET "{{BASE_URL}}/users" -H "X-API-Key: {{API_KEY}}"`}</code>
             <h3 className="text-2xl font-semibold text-white mb-3">Using Extracted Values</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
-                <code>{`pingpong send GET https://api.mockly.codes/users/me \\
+                <code>{`pingpong send GET https://api.lemock.dev/users/me \\
   -H "Authorization: Bearer {{token}}"`}</code>
               </pre>
             </div>
@@ -508,7 +508,7 @@ pingpong send GET "{{BASE_URL}}/users" -H "X-API-Key: {{API_KEY}}"`}</code>
             <h3 className="text-2xl font-semibold text-white mb-3">Status Assertions</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
-                <code>{`pingpong send GET https://api.mockly.codes/health \\
+                <code>{`pingpong send GET https://api.lemock.dev/users \\
   -a "status == 200" \\
   -a "status >= 200 && status < 300"`}</code>
               </pre>
@@ -519,7 +519,7 @@ pingpong send GET "{{BASE_URL}}/users" -H "X-API-Key: {{API_KEY}}"`}</code>
             <h3 className="text-2xl font-semibold text-white mb-3">Header Assertions</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
-                <code>{`pingpong send GET https://api.mockly.codes \\
+                <code>{`pingpong send GET https://api.lemock.dev \\
   -a "header.content-type == 'application/json'" \\
   -a "header.cache-control exists"`}</code>
               </pre>
@@ -530,7 +530,7 @@ pingpong send GET "{{BASE_URL}}/users" -H "X-API-Key: {{API_KEY}}"`}</code>
             <h3 className="text-2xl font-semibold text-white mb-3">Body Assertions</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
-                <code>{`pingpong send GET https://api.mockly.codes/users/1 \\
+                <code>{`pingpong send GET https://api.lemock.dev/users/1 \\
   -a "body.id == 1" \\
   -a "body.email exists" \\
   -a "body.email contains '@example.com'" \\
@@ -543,7 +543,7 @@ pingpong send GET "{{BASE_URL}}/users" -H "X-API-Key: {{API_KEY}}"`}</code>
             <h3 className="text-2xl font-semibold text-white mb-3">Timing Assertions</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
-                <code>{`pingpong send GET https://api.mockly.codes/data \\
+                <code>{`pingpong send GET https://api.lemock.dev/products \\
   -a "time < 1000"  # Response time less than 1 second`}</code>
               </pre>
             </div>
@@ -577,7 +577,7 @@ pingpong send GET "{{BASE_URL}}/users" -H "X-API-Key: {{API_KEY}}"`}</code>
             <h3 className="text-2xl font-semibold text-white mb-3">Basic Load Test</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
-                <code>{`pingpong load https://api.mockly.codes/users \\
+                <code>{`pingpong load https://api.lemock.dev/users \\
   -n 100 \\
   -c 10`}</code>
               </pre>
@@ -592,7 +592,7 @@ pingpong send GET "{{BASE_URL}}/users" -H "X-API-Key: {{API_KEY}}"`}</code>
             <h3 className="text-2xl font-semibold text-white mb-3">Duration-Based Test</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
-                <code>{`pingpong load https://api.mockly.codes/health \\
+                <code>{`pingpong load https://api.lemock.dev/users \\
   --duration 60 \\
   --rate 20 \\
   -c 20`}</code>
@@ -629,7 +629,7 @@ pingpong send GET "{{BASE_URL}}/users" -H "X-API-Key: {{API_KEY}}"`}</code>
             <h3 className="text-2xl font-semibold text-white mb-3">Export Results</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
-                <code>{`pingpong load https://api.mockly.codes/users -n 100 -c 10 -o results.json`}</code>
+                <code>{`pingpong load https://api.lemock.dev/users -n 100 -c 10 -o results.json`}</code>
               </pre>
             </div>
             <p className="text-gray-300 text-sm">

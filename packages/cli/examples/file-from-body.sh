@@ -25,7 +25,7 @@ EOF
 
 echo ""
 echo "📝 Sending POST request with body from file..."
-pingpong send POST https://api.mockly.codes/users \
+pingpong send POST https://api.lemock.dev/users \
   -d @user-data.json \
   --no-save
 
@@ -44,7 +44,7 @@ EOF
 
 echo ""
 echo "📝 Sending bulk data from file..."
-pingpong send POST https://api.mockly.codes/bulk \
+pingpong send POST https://api.lemock.dev/bulk \
   -d @bulk-data.json \
   --no-save
 

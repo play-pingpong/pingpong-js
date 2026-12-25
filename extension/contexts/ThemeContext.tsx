@@ -26,9 +26,9 @@ interface ThemeProviderProps {
 
 export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
   // Store the saved mode in a ref to avoid re-renders during initialization
-  const savedModeRef = React.useRef<ThemeMode>('dark');
+  const savedModeRef = React.useRef<ThemeMode>('system');
   
-  const [mode, setModeState] = useState<ThemeMode>('dark');
+  const [mode, setModeState] = useState<ThemeMode>('system');
   const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>('dark');
   const [isInitialized, setIsInitialized] = useState(false);
 
@@ -75,12 +75,7 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
         const result = await platformAPI.storage.get('themeMode');
         
         const savedMode = result.themeMode as ThemeMode | undefined;
-        const themeMode = savedMode || 'dark';
-        
-        // If no theme saved, save the default
-        if (!savedMode) {
-          await platformAPI.storage.set({ themeMode: 'dark' });
-        }
+        const themeMode = savedMode || 'system';
         
         // Store in ref for next reload
         savedModeRef.current = themeMode;
@@ -92,9 +87,6 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
         applyTheme(resolved);
       } catch (error) {
         console.error('Failed to load theme:', error);
-        setModeState('dark');
-        setResolvedTheme('dark');
-        applyTheme('dark');
       } finally {
         setIsInitialized(true);
       }

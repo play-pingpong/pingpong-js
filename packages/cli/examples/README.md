@@ -90,7 +90,7 @@ pingpong [command] [args]
 
 ## 💡 Tips
 
-- All examples use `https://api.mockly.codes` as the test API
+- All examples use `https://api.lemock.dev` as the test API
 - Examples are self-contained and can run independently
 - Modify URLs and data to match your API
 - Use `--no-save` flag to avoid saving test requests to history

@@ -8,7 +8,7 @@ async function main() {
 
   // Client with redirect configuration using pingpong.create()
   const client = pingpong.create({
-    baseURL: 'https://api.mockly.codes',
+    baseURL: 'https://api.lemock.dev',
     timeout: 5000,
     followRedirects: true, // Follow redirects (default)
     maxRedirects: 10 // Max 10 redirects

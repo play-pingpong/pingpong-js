@@ -172,7 +172,7 @@ export default function CLIProduct() {
                 <div className="flex-1">
                   <h3 className="text-2xl font-bold text-white mb-3">Send Your First Request</h3>
                   <div className="bg-dark-bg/80 border border-gray-700 rounded-xl p-4 mb-4 font-mono">
-                    <code className="text-accent-emerald text-lg">pingpong send https://api.mockly.codes/users</code>
+                    <code className="text-accent-emerald text-lg">pingpong send https://api.lemock.dev/users</code>
                   </div>
                   <Link 
                     to="/docs/cli"
@@ -191,7 +191,7 @@ export default function CLIProduct() {
                 <div className="flex-1">
                   <h3 className="text-2xl font-bold text-white mb-3">Run Load Tests</h3>
                   <div className="bg-dark-bg/80 border border-gray-700 rounded-xl p-4 mb-4 font-mono">
-                    <code className="text-primary-400 text-lg">pingpong load --url https://api.mockly.codes --concurrent 10</code>
+                    <code className="text-primary-400 text-lg">pingpong load --url https://api.lemock.dev --concurrent 10</code>
                   </div>
                   <Link 
                     to="/docs/cli"

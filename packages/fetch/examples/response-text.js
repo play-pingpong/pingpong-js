@@ -8,7 +8,7 @@ async function main() {
 
   // Fetch HTML or text
   console.log('📝 Fetching text response...');
-  const response = await pingpong.get('https://api.mockly.codes/html');
+  const response = await pingpong.get('https://api.lemock.dev/users');
 
   console.log(`Status: ${response.status}`);
   console.log(`Content-Type: ${response.headers['content-type']}`);
