@@ -11,6 +11,7 @@ import EnvironmentsView from '../components/EnvironmentsView';
 import ErrorBoundary from '../components/ErrorBoundary';
 import InstallPWABanner from '../components/InstallPWABanner';
 import PassphraseDialog, { type PassphraseTask } from '../components/PassphraseDialog';
+import PastView from '../components/PastView';
 import RequestView from '../components/RequestView';
 import RunnerView from '../components/RunnerView';
 import SettingsView from '../components/SettingsView';
@@ -136,7 +137,9 @@ function Workbench() {
 const Divider = () => <span className="mx-2 h-6 w-px bg-border" />;
 
 function ScreenView({ tab, isNarrow, onPassphrase }: { tab: ScreenTab; isNarrow: boolean; onPassphrase: (task: PassphraseTask) => void }) {
-  if (tab.kind === 'compare') return <CompareView tab={tab} />;
+  // One tab shows one after another, and each begins anew
+  if (tab.kind === 'compare') return <CompareView key={tab.items.join()} tab={tab} isNarrow={isNarrow} />;
+  if (tab.kind === 'past') return <PastView key={tab.item} tab={tab} isNarrow={isNarrow} />;
   if (tab.kind === 'collection') return <CollectionView collectionId={tab.collectionId} />;
   if (tab.kind === 'runner') return <RunnerView tab={tab} isNarrow={isNarrow} />;
   return tab.kind === 'settings' ? <SettingsView onPassphrase={onPassphrase} /> : <EnvironmentsView />;

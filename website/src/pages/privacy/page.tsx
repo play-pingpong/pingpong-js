@@ -29,7 +29,7 @@ export default function PrivacyPolicy() {
           <h3 className="text-xl font-semibold text-white mt-8 mb-3">Data Storage</h3>
           <p className="text-gray-300 mb-4">The extension stores the following <strong>locally</strong> in your browser:</p>
           <ol className="text-gray-300 space-y-3 my-4">
-            <li><strong>Request History:</strong> URL, method, headers, body of requests you send. Stored in: chrome.storage.local or browser.storage.local. Retention: Until you clear history or uninstall extension. Access: Only you, only in your browser</li>
+            <li><strong>Request History:</strong> URL, method, headers, body of requests you send, and the responses to them. A copy of what was sent has variables filled in, and hides credentials and the values of secret variables. Stored in: chrome.storage.local or browser.storage.local. Retention: Until you clear history or uninstall extension. Access: Only you, only in your browser</li>
             <li><strong>Settings/Preferences:</strong> UI preferences (theme, layout). Stored in: Browser's local storage. Access: Only you</li>
           </ol>
 

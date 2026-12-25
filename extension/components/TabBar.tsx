@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeftRight, Folder, Layers, Play, Plus, Settings, X } from 'lucide-react';
+import { ArrowLeftRight, Clock, Folder, Layers, Play, Plus, Settings, X } from 'lucide-react';
 import { cn } from 'cn';
 import { useApp } from '../contexts/AppContext';
 import { isDirty, tabName, type Tab } from '../hooks/useTabs';
@@ -14,6 +14,7 @@ const SCREENS = {
   collection: { icon: Folder, title: 'Collection' },
   runner: { icon: Play, title: 'Run' },
   compare: { icon: ArrowLeftRight, title: 'Compare' },
+  past: { icon: Clock, title: 'History' },
 };
 
 /** Closes tabs, after asking when changes would be lost */
@@ -37,6 +38,7 @@ export default function TabBar() {
 
   const titleOf = (tab: Tab): string => {
     if (tab.kind === 'request') return tabName(tab);
+    if (tab.kind === 'past') return tab.title;
     const { title } = SCREENS[tab.kind];
     return 'collectionId' in tab ? `${tab.kind === 'runner' ? 'Run ' : ''}${collections.find(({ id }) => id === tab.collectionId)?.name ?? title}` : title;
   };

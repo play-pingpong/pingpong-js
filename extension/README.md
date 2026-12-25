@@ -39,8 +39,8 @@ A powerful, fast, and beautiful API testing tool available as a browser extensio
 - **Formatted responses**: Highlighted JSON, XML and HTML, with a JSONPath filter
 - **Checks**: Status, headers, body, time and size
 - **Image preview**, and every file saved as it was sent
-- **History**: Replay or edit any earlier request, optionally encrypted with a passphrase
-- **Compare**: See what changed between two responses
+- **History**: See any earlier request as it was sent, with its response, and replay or edit it. Optionally encrypted with a passphrase
+- **Compare**: See in words and line by line what changed between two responses
 
 ---
 

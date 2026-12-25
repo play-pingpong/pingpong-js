@@ -82,8 +82,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The line of a JSON body that a server complains about is marked, with its message
 - See the address with its variables filled in, and where inherited auth comes from
 - **Workspaces**: Keep the collections, environments and history of different products apart
-- **Compare Responses**: See what changed between two responses in the history
+- **Past Requests**: Open any request from the history to see the address, headers and body as they were sent, its response, how often and how fast it was sent, and what changed in the saved request since. Secret values and credentials are hidden
+- **Compare Responses**: See in words and line by line what changed between two responses, in their bodies and headers. Choose any earlier response for each side
 - Replay or edit any request from the history
+- Unlock an encrypted history right where it is shown
 - Rename, duplicate and move folders
 - **Project Import and Export**: Open and save PingPong and OpenCollection projects as `.zip` files. Files, fields and comments the extension doesn't use are kept, and secret values are never exported
 - **Test Suites**: Run the suites that came with a project

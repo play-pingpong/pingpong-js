@@ -17,10 +17,27 @@ const TEXT: Record<PassphraseTask, { title: string; description: string; action:
   remove: { title: 'Stop encrypting history', description: 'Your history is decrypted and stays readable on this device without a passphrase.', action: 'Stop encrypting' },
 };
 
+/** Opens the history with its passphrase. Gives what went wrong, or nothing. */
+export function useUnlock(): (passphrase: string) => Promise<string | undefined> {
+  const { reencryptHistory } = useApp();
+  const { validatePassphrase, unlock } = usePassphrase();
+  return async (passphrase) => {
+    try {
+      if (!(await validatePassphrase(passphrase))) return 'That isn\'t your passphrase.';
+      await unlock(passphrase);
+      // Encrypts what was added without the passphrase, such as from a backup or by a page that was sending meanwhile
+      await reencryptHistory(null, passphrase);
+    } catch (error) {
+      return messageOf(error);
+    }
+  };
+}
+
 /** Everything that needs the passphrase of the history */
 export default function PassphraseDialog({ task, onClose }: { task: PassphraseTask | null; onClose: () => void }) {
   const { reencryptHistory, reencryptTabs } = useApp();
-  const { setPassphrase, clearPassphrase, validatePassphrase, unlock } = usePassphrase();
+  const { setPassphrase, clearPassphrase, validatePassphrase } = usePassphrase();
+  const openHistory = useUnlock();
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [again, setAgain] = useState('');
@@ -42,18 +59,19 @@ export default function PassphraseDialog({ task, onClose }: { task: PassphraseTa
     if (asksNew && next !== again) return setProblem('The two passphrases are not the same.');
     setIsBusy(true);
     try {
+      if (shown === 'unlock') {
+        const wrong = await openHistory(current);
+        return wrong ? setProblem(wrong) : onClose();
+      }
       if (asksCurrent && !(await validatePassphrase(current))) return setProblem('That isn\'t your passphrase.');
       // The history changes first: if that fails, the passphrase that can read it stays
-      if (shown !== 'unlock') {
-        await reencryptHistory(asksCurrent ? current : null, asksNew ? next : null);
-        await reencryptTabs(asksCurrent ? current : null, asksNew ? next : null);
-      }
-      if (shown === 'unlock') await unlock(current);
-      else if (shown === 'remove') await clearPassphrase();
+      await reencryptHistory(asksCurrent ? current : null, asksNew ? next : null);
+      await reencryptTabs(asksCurrent ? current : null, asksNew ? next : null);
+      if (shown === 'remove') await clearPassphrase();
       else await setPassphrase(next);
-      // Encrypts what was added without the passphrase, such as from a backup or by a page that was sending meanwhile
-      if (shown !== 'remove') await reencryptHistory(null, asksNew ? next : current);
-      if (shown !== 'unlock') toast.success({ set: 'History encrypted', change: 'Passphrase changed', remove: 'History decrypted' }[shown]);
+      // Encrypts what another page added meanwhile
+      if (asksNew) await reencryptHistory(null, next);
+      toast.success({ set: 'History encrypted', change: 'Passphrase changed', remove: 'History decrypted' }[shown]);
       onClose();
     } catch (error) {
       setProblem(messageOf(error));

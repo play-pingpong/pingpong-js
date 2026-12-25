@@ -10,7 +10,7 @@ import { createServer } from 'vite';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const sample = fileURLToPath(new URL('../../format/cases/project/', import.meta.url));
 
-let vite, api, base, project, runner, zip, assertions, workspace, draft, backup, history, postman, encryption, send, files, oauth, jsonTree, variables, curl;
+let vite, api, base, project, runner, zip, assertions, workspace, draft, backup, history, postman, encryption, send, files, oauth, jsonTree, variables, curl, past;
 const received = [];
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0xff, 0x00, 0xfe]);
 before(async () => {
@@ -30,6 +30,7 @@ before(async () => {
   jsonTree = await vite.ssrLoadModule('/utils/jsonTree.ts');
   variables = await vite.ssrLoadModule('/utils/variables.ts');
   curl = await vite.ssrLoadModule('/utils/curl.ts');
+  past = await vite.ssrLoadModule('/utils/past.ts');
   assertions = await vite.ssrLoadModule('/utils/assertions.ts');
 
   api = createHttpServer(async (request, response) => {
@@ -709,4 +710,53 @@ test('commands with a form are read and written', () => {
   const request = { method: 'POST', url: 'https://a.test', headers: {}, auth: { type: 'none' }, body: '' };
   assert.match(curl.toCurl({ ...request, multipart: [{ name: 'a', type: 'file', value: ['b.jpg'] }, { name: 'c', type: 'text', value: '@d' }] }), /-F 'a=@b\.jpg' \\\n {2}--form-string 'c=@d'$/);
   assert.match(curl.toCurl({ ...request, graphql: { query: '{ a }', variables: '' } }), /--data-raw '\{"query":"\{ a \}","variables":\{\}\}'$/);
+});
+
+test('the history gets what was sent, without secrets and credentials', async () => {
+  received.length = 0;
+  const environments = [{ name: 'dev', variables: [{ key: 'host', value: base, enabled: true }, { key: 'pin', value: 's 1/2', enabled: true, isSecret: true }] }];
+  const data = { method: 'POST', url: '{{host}}/x?q={{word}}&access_token=typed-1&pin={{pin}}', headers: { 'Content-Type': 'application/json', 'X-Api-Key': 'typed-2', 'X-Pin': '{{pin}}' }, auth: { type: 'bearer', token: 'typed-3' }, body: '{"word":"{{word}}","pin":"{{pin}}"}' };
+  const options = { environments, activeEnvironment: 'dev', saved: { word: 'a b' } };
+  const dots = '\u2022'.repeat(8);
+  assert.deepEqual(await send.describeSent(data, options), {
+    url: `${base}/x?q=a%20b&access_token=${dots}&pin=${dots}`,
+    headers: { 'content-type': 'application/json', 'x-api-key': dots, 'x-pin': dots, authorization: `Bearer ${dots}` },
+    body: `{"word":"a b","pin":"${dots}"}`,
+  });
+  // Values saved from a response, or typed when one was missing, are secret by their variable or their name
+  const words = { ...data, url: '{{host}}/{{word}}/{{pin}}/{{userToken}}', headers: {}, auth: { type: 'none' }, body: '' };
+  assert.equal((await send.describeSent(words, { ...options, saved: { word: 'w', pin: 'typed-6', userToken: 'typed-7' } })).url, `${base}/w/${dots}/${dots}`);
+  // An API key keeps its secret under whatever name it has, also when the collection sets it
+  const key = { ...data, url: '{{host}}/x', headers: {}, body: '' };
+  assert.equal((await send.describeSent({ ...key, auth: { type: 'apikey', key: 'customer', value: 'typed-4', placement: 'query' } }, options)).url, `${base}/x?customer=${dots}`);
+  const collection = { id: 'c', name: 'C', requests: [{ id: 'r', name: 'R' }], file: { path: 'opencollection.yml', text: 'opencollection: "1.0.0"\nrequest:\n  auth: { type: apikey, key: X-Customer, value: typed-5, placement: header }\n' } };
+  assert.deepEqual((await send.describeSent({ ...key, auth: { type: 'inherit' } }, { ...options, collection, requestId: 'r' })).headers, { 'x-customer': dots });
+  assert.equal(await send.describeSent({ ...key, url: '{{gone}}' }, options), undefined);
+  assert.equal(received.length, 0);
+});
+
+test('a past request is explained next to what is saved and sent around it', () => {
+  const request = { method: 'GET', url: '{{host}}/a?x=1&y=2', headers: { Accept: 'a', Old: '1' }, auth: { type: 'none' }, body: '' };
+  assert.deepEqual(past.changesSince(request, { ...request, name: 'A' }), []);
+  assert.deepEqual(past.changesSince(request, { ...request, method: 'POST', url: '{{host}}/b?x=9&z=3', headers: { accept: 'b', 'X-Trace': 'on' }, auth: { type: 'inherit' }, body: '{}' }), [
+    'uses POST', 'has another address', 'has a new parameter, z', 'no longer has the parameter y', 'has another value for the parameter x',
+    'has a new header, X-Trace', 'no longer has the header Old', 'has another value for the header accept', 'has other auth', 'has another body',
+  ]);
+  const item = (day, time, more = {}) => ({ request, environment: 'dev', timestamp: `2026-12-${String(day).padStart(2, '0')}T10:00:00.000Z`, response: { status: 200, time }, ...more });
+  const all = [item(20, 100), item(19, 300), item(18, 200), item(10, 5), item(19, 1, { environment: 'prod' }), item(21, 1)];
+  assert.deepEqual(past.habitOf(all[0], all), { count: 3, low: 100, high: 300 });
+  assert.equal(past.habitOf(all[3], all), null);
+  assert.deepEqual(past.habitOf(item(20, 1), [900, 10, 20, 30, 40, 50, 60, 70].map((time) => item(20, time))), { count: 8, low: 30, high: 60 });
+});
+
+test('differences between two responses are put in words', () => {
+  const words = (before, after) => past.jsonChanges(before, after).map((change) => past.wordsFor(change).join(' '));
+  assert.deepEqual(words({ status: 'pending', total: 84, items: [{ qty: 1 }], old: 1, note: '' }, { status: 'paid', total: 84, items: [{ qty: 2 }], new: { a: 1 }, note: null }), [
+    'status went from pending to paid', 'items[0].qty went from 1 to 2', 'old is gone', 'note went from nothing to null', 'new is new',
+  ]);
+  assert.deepEqual(words({ list: [1], a: { b: 1 } }, { list: [1, 2, 3], a: [1] }), ['list has 3 instead of 1', 'a is different']);
+  assert.deepEqual(words([1], [1]), []);
+  assert.deepEqual(words('a', 'b'), ['The body went from a to b']);
+  const rows = past.compareHeaders({ Date: 'x', etag: '1', same: 'a' }, { date: 'y', ETag: '2', same: 'a', 'set-cookie': ['a', 'b'] });
+  assert.deepEqual(rows.filter(({ isChanged }) => isChanged), [{ name: 'etag', before: '1', after: '2', isChanged: true }, { name: 'set-cookie', before: undefined, after: 'a, b', isChanged: true }]);
 });

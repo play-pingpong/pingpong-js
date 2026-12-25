@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { ChevronRight, FolderPlus, Layers, Plus, Search, Upload } from 'lucide-react';
+import { ChevronRight, FolderPlus, Layers, Plus, Upload } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import CollectionTree, { useCollectionActions } from './CollectionTree';
 import HistoryList from './HistoryList';
 import type { PassphraseTask } from './PassphraseDialog';
+import { SearchField } from './bits';
 import { Button } from './ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './ui/dropdown-menu';
-import { Input } from './ui/input';
 import { Tabs, TabsList, TabsTrigger } from './ui/tabs';
 
 interface SidebarProps {
@@ -33,26 +33,23 @@ export default function Sidebar({ view, onViewChange, onPassphrase, onOpen }: Si
           </TabsList>
         </Tabs>
       )}
-      <div className="flex gap-2 p-3 pb-1">
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input type="search" className="pl-8" aria-label={`Search ${view}`} placeholder={`Search ${view}`} value={search} onChange={(event) => setSearch(event.target.value)} />
-        </div>
-        {view === 'collections' && (
-          <DropdownMenu>
-            <DropdownMenuTrigger render={<Button variant="outline" size="icon" aria-label="Add" title="Add" />}><Plus /></DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-auto">
-              <DropdownMenuItem onClick={() => { openRequest(); onOpen(); }}><Plus /> New request</DropdownMenuItem>
-              <DropdownMenuItem onClick={createCollection}><FolderPlus /> New collection</DropdownMenuItem>
-              <DropdownMenuItem onClick={importCollection}><Upload /> Import collection</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
-      </div>
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        {view === 'collections' ? <CollectionTree search={search} onOpen={onOpen} /> : <HistoryList search={search} onPassphrase={onPassphrase} onOpen={onOpen} />}
-      </div>
-      <button type="button" className="flex h-12 shrink-0 items-center gap-2 border-t px-4 outline-none hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset" onClick={() => { openScreen({ kind: 'environments' }); onOpen(); }}>
+      {view === 'history' ? <HistoryList isNarrow={!onViewChange} onPassphrase={onPassphrase} onOpen={onOpen} /> : (
+        <>
+          <div className="flex gap-2 p-3 pb-1">
+            <SearchField label="Search collections" value={search} onChange={setSearch} />
+            <DropdownMenu>
+              <DropdownMenuTrigger render={<Button variant="outline" size="icon" aria-label="Add" title="Add" />}><Plus /></DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-auto">
+                <DropdownMenuItem onClick={() => { openRequest(); onOpen(); }}><Plus /> New request</DropdownMenuItem>
+                <DropdownMenuItem onClick={createCollection}><FolderPlus /> New collection</DropdownMenuItem>
+                <DropdownMenuItem onClick={importCollection}><Upload /> Import collection</DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto"><CollectionTree search={search} onOpen={onOpen} /></div>
+        </>
+      )}
+      <button type="button" className="mt-auto flex h-12 shrink-0 items-center gap-2 border-t px-4 outline-none hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset" onClick={() => { openScreen({ kind: 'environments' }); onOpen(); }}>
         <Layers className="size-4" /> Environments <ChevronRight className="ml-auto size-4 text-muted-foreground" />
       </button>
     </aside>

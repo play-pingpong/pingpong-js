@@ -9,7 +9,7 @@ import { moveFiles } from '../utils/files';
 import { Draft, ResponseData, isSameDraft, newDraft, shortUrl, toDraft, toRequest } from '../utils/draft';
 import { addItem, allRequests, changeItems, withFileParts } from '../utils/project';
 import type { Run } from '../utils/runs';
-import { sendRequest } from '../utils/send';
+import { describeSent, sendRequest } from '../utils/send';
 import { withValues, type SavedValue } from '../utils/variables';
 import type { Workspace } from '../utils/workspace';
 
@@ -36,7 +36,9 @@ export type ScreenTab =
   | { id: string; kind: 'settings' | 'environments' }
   | { id: string; kind: 'collection'; collectionId: string }
   | { id: string; kind: 'runner'; collectionId: string; run?: Run }
-  | { id: string; kind: 'compare'; items: [string, string] };
+  /** Two responses from the history, or one request from it. There is one tab of each, and it shows what was opened last. */
+  | { id: string; kind: 'compare'; items: [string, string] }
+  | { id: string; kind: 'past'; item: string; title: string };
 export type Tab = RequestTab | ScreenTab;
 export type NewScreen = ScreenTab extends infer T ? (T extends ScreenTab ? Omit<T, 'id'> : never) : never;
 
@@ -138,6 +140,8 @@ export function useTabs(workspace: string, deps: Deps) {
 
   const openScreen = (screen: NewScreen) => {
     const { kind, ...rest } = screen;
+    const shown = (kind === 'past' || kind === 'compare') && tabs.find((tab) => tab.kind === kind);
+    if (shown) return change((current) => ({ tabs: current.tabs.map((tab) => (tab.id === shown.id ? { ...screen, id: tab.id } as Tab : tab)), activeId: shown.id }));
     const existing = tabs.find((tab) => tab.kind === kind && Object.entries(rest).every(([key, value]) => JSON.stringify((tab as any)[key]) === JSON.stringify(value)));
     if (existing) return selectTab(existing.id);
     const tab = { ...screen, id: uuidv4() } as Tab;
@@ -194,13 +198,13 @@ export function useTabs(workspace: string, deps: Deps) {
     const request = toRequest(draft);
     const controller = new AbortController();
     sending.current.set(id, controller);
-    const sent = await sendRequest(request, {
+    const options = {
       collection, requestId, environments, cookieJar,
       activeEnvironment: environment,
       saved: { ...Object.fromEntries(Object.entries(values).map(([key, { value }]) => [key, value])), ...given },
       filesOf: requestId ?? id,
-      signal: controller.signal,
-    }).finally(() => sending.current.delete(id));
+    };
+    const sent = await sendRequest(request, { ...options, signal: controller.signal }).finally(() => sending.current.delete(id));
     if (!sent) return null;
     const { response, forEnvironment } = sent;
     onResponse?.(response);
@@ -210,8 +214,9 @@ export function useTabs(workspace: string, deps: Deps) {
       await keepInEnvironment(collectionId, Object.fromEntries(Object.entries(sent.saved).filter(isKept)), { environment, isSecret: true, updateEnvironment });
       if (response.headers['set-cookie']) await saveCookies();
       if (!response.error && draft.settings.autoSaveHistory) {
+        const described = await describeSent(request, options).catch(() => undefined);
         // The one of now, because a passphrase can have been set since this was sent
-        await latest.current.addToHistory({ workspace, environment, name, collectionId, requestId, request, response });
+        await latest.current.addToHistory({ workspace, environment, name, collectionId, requestId, request, ...(described && { sent: described }), response });
       }
     } catch (error) {
       console.error('Failed to save the request to the history:', error);
