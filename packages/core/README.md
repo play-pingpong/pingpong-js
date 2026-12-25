@@ -636,6 +636,6 @@ Contributions welcome! See [CONTRIBUTING.md](https://github.com/play-pingpong/pi
 
 ---
 
-**Made with ❤️ by [0xdps](https://0xdps.xyz)**
+PingPong is a product of [0xlabs.space](https://www.0xlabs.space), developed by [0xdps](https://www.dps.codes/).
 
 🏓 **PingPong Core - Reusable HTTP testing utilities** 🚀

@@ -249,11 +249,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
 Coming soon! Subscribe to stay updated:
 - YouTube: [PingPong Channel](https://youtube.com/@0xpingpong) (planned)
 
-### Blog Posts
-
-- [Building a Fast CLI with Undici](https://0xdps.xyz/blog/fast-cli-undici) (planned)
-- [Load Testing Best Practices](https://0xdps.xyz/blog/load-testing) (planned)
-
 ---
 
 ## 🔄 Updates
