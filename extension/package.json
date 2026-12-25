@@ -4,6 +4,9 @@
   "private": true,
   "description": "PingPong Browser Extension - Modern API Testing Tool",
   "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "build:chrome": "TARGET_BROWSER=chrome NODE_ENV=production vite build --config vite.config.ext.mts",
     "build:firefox": "TARGET_BROWSER=firefox NODE_ENV=production vite build --config vite.config.ext.mts",

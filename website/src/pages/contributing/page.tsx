@@ -22,7 +22,7 @@ export default function Contributing() {
 
           <h3 className="text-xl font-semibold text-white mt-8 mb-3">Prerequisites</h3>
           <ul className="text-gray-300 list-disc list-inside space-y-2 my-4">
-            <li>Node.js 18+ and npm</li>
+            <li>Node.js 20+ and npm</li>
             <li>Git</li>
             <li>For browser extension: Chrome or Firefox</li>
             <li>For CLI: Basic terminal knowledge</li>
