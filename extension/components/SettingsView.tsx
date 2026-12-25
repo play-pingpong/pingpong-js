@@ -8,6 +8,7 @@ import { useTheme } from '../contexts/ThemeContext';
 import { DEFAULT_APP_SETTINGS } from '../hooks/useAppSettings';
 import { fromBackup, toBackup } from '../utils/backup';
 import { notSentByBrowser } from '../utils/browserHeaders';
+import { MOST_IN_BODY } from '../utils/history';
 import platformAPI from '../utils/platformAPI';
 import { SHORTCUTS, keysOf } from '../utils/shortcuts';
 import { measureStorage, type StorageUse } from '../utils/storageUse';
@@ -110,7 +111,7 @@ export default function SettingsView({ isNarrow, onPassphrase }: { isNarrow: boo
             </Section>
             <Section title="History">
               <Row label="Save requests to the history"><Switch aria-label="Save requests to the history" checked={settings.autoSaveHistory} onCheckedChange={(autoSaveHistory) => updateSettings({ autoSaveHistory })} /></Row>
-              <Row label="Keep" note="For each workspace. Bodies over 1 MB aren't kept."><span className="w-36 shrink-0"><Amount label="How many requests to keep" unit="requests" min={10} max={1000} value={settings.maxHistoryItems} onChange={(maxHistoryItems) => updateSettings({ maxHistoryItems })} /></span></Row>
+              <Row label="Keep" note={`For each workspace. Bodies over ${MOST_IN_BODY / 1e6} MB aren't kept.`}><span className="w-36 shrink-0"><Amount label="How many requests to keep" unit="requests" min={10} max={1000} value={settings.maxHistoryItems} onChange={(maxHistoryItems) => updateSettings({ maxHistoryItems })} /></span></Row>
               <Row
                 label={<span className="flex items-center gap-2">{isPassphraseSet ? <Lock className="size-4 text-success" /> : <LockOpen className="size-4 text-muted-foreground" />}{isPassphraseSet ? 'Encrypted with a passphrase' : 'Not encrypted'}</span>}
                 note={isPassphraseSet ? 'PingPong asks for it once each time you open it.' : 'Requests often hold tokens. Without a passphrase, anyone who can use this browser profile can read them.'}

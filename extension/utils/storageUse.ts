@@ -1,6 +1,6 @@
 import platformAPI from './platformAPI';
 
-export interface StorageUse { /** What the browser allows. Firefox doesn't say. */ total?: number; used: number; parts: { name: string; size: number }[] }
+export interface StorageUse { /** What the browser allows, where that is little. Firefox doesn't say. */ total?: number; used: number; parts: { name: string; size: number }[] }
 
 const PARTS: [string, RegExp][] = [['History', /^history$/], ['Collections', /^collections$/], ['Open tabs', /^(openTabs|handoff_)/], ['Earlier runs', /^runs$/]];
 
@@ -22,10 +22,9 @@ export async function measureStorage(): Promise<StorageUse> {
   const { browser, chrome } = globalThis as any;
   const isExtension = !!(browser ?? chrome)?.runtime?.id;
   const area = isExtension ? (browser ?? chrome).storage.local : undefined;
-  // Extensions count bytes, and web pages count characters
   const bytes = new TextEncoder();
-  const lengthOf = (key: string) => key.length + (isExtension ? bytes.encode(JSON.stringify(stored[key])).length : JSON.stringify(stored[key]).length);
+  const lengthOf = (key: string) => key.length + bytes.encode(JSON.stringify(stored[key])).length;
   // The browser counts some characters as more than one
   const exact = area?.getBytesInUse ? new Map<string, number>(await Promise.all(Object.keys(stored).map(async (key) => [key, await area.getBytesInUse(key)] as [string, number]))) : undefined;
-  return useOf(stored, (key) => exact?.get(key) ?? lengthOf(key), isExtension ? area.QUOTA_BYTES : 5 * 1024 * 1024);
+  return useOf(stored, (key) => exact?.get(key) ?? lengthOf(key), area?.QUOTA_BYTES);
 }

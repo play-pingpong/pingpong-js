@@ -1,9 +1,11 @@
+import { isWebApp } from './bridge';
 import type { ResponseData } from './draft';
 import { FIRST_WORKSPACE } from './workspace';
 
-// Chrome gives an extension 10 MB for everything it stores, and a website gets half of that
-const MOST_CHARACTERS = 4_000_000;
-const MOST_IN_BODY = 1_000_000;
+// Chrome gives an extension 10 MB for everything it stores. The web app has room for gigabytes, but every
+// change writes the whole history, and every page has it in memory.
+const MOST_CHARACTERS = isWebApp ? 25_000_000 : 4_000_000;
+export const MOST_IN_BODY = isWebApp ? 5_000_000 : 1_000_000;
 
 /** Leaves out a body so large that a few of them would push everything else out of the history */
 export const withoutLargeBody = (response: ResponseData): ResponseData =>
