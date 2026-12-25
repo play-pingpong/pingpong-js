@@ -32,7 +32,7 @@ Whoever controls the web app can send requests through this extension, so it doe
 
 **Firefox:** open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on** and pick `manifest.json`. It is gone after a restart. `npx addons-linter bridge` runs Mozilla's check, and its one warning is about `service_worker`, which is for Chrome.
 
-**Safari:** `pnpm pack:safari` makes an Xcode project in `builds/safari`. Open it, choose your team under **Signing & Capabilities** for both targets, and run it. That installs the extension.
+**Safari:** `pnpm pack:safari` makes an Xcode project in `builds/safari`. Open it and run it, which installs the extension. The team in `scripts/pack-safari.sh` signs both parts, the app and the extension in it.
 
 It connects to the web app that is online.
 
