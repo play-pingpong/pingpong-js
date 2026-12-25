@@ -14,6 +14,8 @@
  * - Action/BrowserAction API (icon clicks)
  */
 
+import { databaseStorage } from './database';
+
 // Declare browser global for Firefox
 declare const browser: any;
 
@@ -149,8 +151,8 @@ function detectPlatform(): 'chrome' | 'firefox' | 'tauri' | 'pwa' | 'memory' {
     // Not available, continue to fallback
   }
 
-  // PWA: a web page with localStorage. Extensions have already returned above.
-  if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
+  // PWA: a web page. Extensions have already returned above.
+  if (typeof window !== 'undefined' && typeof indexedDB !== 'undefined') {
     return 'pwa';
   }
 
@@ -534,188 +536,7 @@ class TauriPlatformAdapter implements PlatformAPI {
 // ============================================================================
 
 class PWAPlatformAdapter implements PlatformAPI {
-  private storageListeners: Set<{ listener: StorageChangeListener; area?: StorageArea }> = new Set();
-
-  constructor() {
-    // Changes made in other tabs
-    window.addEventListener('storage', ({ key, oldValue, newValue }) => {
-      const [, area, name] = /^pingpong_(local|sync)_(.*)$/.exec(key ?? '') ?? [];
-      const read = (value: string | null) => (value === null ? undefined : JSON.parse(value));
-      if (name) this.notifyListeners({ [name]: { oldValue: read(oldValue), newValue: read(newValue) } }, area as StorageArea);
-    });
-  }
-
-  // Helper to get localStorage key prefix
-  private getStoragePrefix(area: StorageArea = 'local'): string {
-    return area === 'sync' ? 'pingpong_sync_' : 'pingpong_local_';
-  }
-
-  // Helper to notify listeners about changes
-  private notifyListeners(changes: Record<string, { oldValue?: any; newValue?: any }>, area: StorageArea): void {
-    this.storageListeners.forEach(({ listener, area: listenerArea }) => {
-      if (!listenerArea || listenerArea === area) {
-        listener(changes);
-      }
-    });
-  }
-
-  // Storage implementation using localStorage
-  storage = {
-    get: async (keys?: string | string[] | Record<string, any> | null, area: StorageArea = 'local'): Promise<Record<string, any>> => {
-      const prefix = this.getStoragePrefix(area);
-      
-      if (!keys) {
-        // Get all items for this storage area
-        const result: Record<string, any> = {};
-        for (let i = 0; i < localStorage.length; i++) {
-          const key = localStorage.key(i);
-          if (key && key.startsWith(prefix)) {
-            const cleanKey = key.replace(prefix, '');
-            const value = localStorage.getItem(key);
-            if (value !== null) {
-              try {
-                result[cleanKey] = JSON.parse(value);
-              } catch {
-                result[cleanKey] = value;
-              }
-            }
-          }
-        }
-        return result;
-      }
-
-      if (typeof keys === 'string') {
-        const value = localStorage.getItem(prefix + keys);
-        if (value !== null) {
-          try {
-            return { [keys]: JSON.parse(value) };
-          } catch {
-            return { [keys]: value };
-          }
-        }
-        return {};
-      }
-
-      if (Array.isArray(keys)) {
-        const result: Record<string, any> = {};
-        keys.forEach(key => {
-          const value = localStorage.getItem(prefix + key);
-          if (value !== null) {
-            try {
-              result[key] = JSON.parse(value);
-            } catch {
-              result[key] = value;
-            }
-          }
-        });
-        return result;
-      }
-
-      // Object with defaults
-      const result: Record<string, any> = {};
-      for (const key in keys) {
-        const value = localStorage.getItem(prefix + key);
-        if (value !== null) {
-          try {
-            result[key] = JSON.parse(value);
-          } catch {
-            result[key] = value;
-          }
-        } else {
-          result[key] = keys[key]; // Use default value
-        }
-      }
-      return result;
-    },
-
-    set: async (items: Record<string, any>, area: StorageArea = 'local'): Promise<void> => {
-      const prefix = this.getStoragePrefix(area);
-      const changes: Record<string, { oldValue?: any; newValue?: any }> = {};
-      
-      for (const key in items) {
-        const fullKey = prefix + key;
-        const oldValue = localStorage.getItem(fullKey);
-        const newValue = items[key];
-        
-        changes[key] = {
-          oldValue: oldValue !== null ? JSON.parse(oldValue) : undefined,
-          newValue: newValue,
-        };
-        
-        localStorage.setItem(fullKey, JSON.stringify(newValue));
-      }
-
-      // Notify listeners
-      this.notifyListeners(changes, area);
-    },
-
-    remove: async (keys: string | string[], area: StorageArea = 'local'): Promise<void> => {
-      const prefix = this.getStoragePrefix(area);
-      const keysToRemove = Array.isArray(keys) ? keys : [keys];
-      const changes: Record<string, { oldValue?: any; newValue?: any }> = {};
-
-      keysToRemove.forEach(key => {
-        const fullKey = prefix + key;
-        const oldValue = localStorage.getItem(fullKey);
-        
-        if (oldValue !== null) {
-          changes[key] = {
-            oldValue: JSON.parse(oldValue),
-            newValue: undefined,
-          };
-          localStorage.removeItem(fullKey);
-        }
-      });
-
-      // Notify listeners
-      this.notifyListeners(changes, area);
-    },
-
-    clear: async (area: StorageArea = 'local'): Promise<void> => {
-      const prefix = this.getStoragePrefix(area);
-      const changes: Record<string, { oldValue?: any; newValue?: any }> = {};
-      
-      // Find all keys for this area
-      const keysToRemove: string[] = [];
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (key && key.startsWith(prefix)) {
-          keysToRemove.push(key);
-        }
-      }
-
-      // Remove all keys and track changes
-      keysToRemove.forEach(fullKey => {
-        const cleanKey = fullKey.replace(prefix, '');
-        const oldValue = localStorage.getItem(fullKey);
-        
-        if (oldValue !== null) {
-          changes[cleanKey] = {
-            oldValue: JSON.parse(oldValue),
-            newValue: undefined,
-          };
-        }
-        
-        localStorage.removeItem(fullKey);
-      });
-
-      // Notify listeners
-      this.notifyListeners(changes, area);
-    },
-
-    onChanged: (listener: StorageChangeListener, area?: StorageArea): (() => void) => {
-      const entry = { listener, area };
-      this.storageListeners.add(entry);
-      return () => {
-        this.storageListeners.delete(entry);
-      };
-    },
-
-    isSyncAvailable: (): boolean => {
-      // PWA can simulate sync storage using localStorage
-      return true;
-    }
-  };
+  storage = databaseStorage();
 
   // Runtime implementation
   runtime = {
