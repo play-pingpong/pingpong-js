@@ -7,7 +7,7 @@
 
 A powerful, fast, and beautiful API testing tool available as a browser extension and Progressive Web App (PWA).
 
-**🌐 [playpingpong.app](https://playpingpong.app)**
+**🌐 [www.playpingpong.app](https://www.playpingpong.app)**
 
 ---
 
@@ -80,7 +80,7 @@ pnpm build:firefox
 
 ## 📱 Web App
 
-The same app runs as a web page at `playpingpong.app/table`. It needs no browser store, works without a connection after the first visit, and can be installed with the install icon in the address bar.
+The same app runs as a web page at `www.playpingpong.app/table`. It needs no browser store, works without a connection after the first visit, and can be installed with the install icon in the address bar.
 
 A web page can only read answers from servers that allow it (CORS). For all other servers, use the browser extension.
 
@@ -240,7 +240,7 @@ extension/
 
 ## 📚 More Resources
 
-- **[Documentation](https://playpingpong.app/docs)**
+- **[Documentation](https://www.playpingpong.app/docs)**
 - **[CLI Tool](https://www.npmjs.com/package/@pingpong-js/cli)** - Command-line version
 - **[Fetch Library](https://www.npmjs.com/package/@pingpong-js/fetch)** - Universal HTTP client
 - **[Changelog](../CHANGELOG.md)** - Version history

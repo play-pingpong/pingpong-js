@@ -84,7 +84,7 @@ function Workbench() {
   const isListOpen = !isNarrow || view !== 'request';
   return (
     <div className="flex h-dvh flex-col">
-      <InstallPWABanner pwaUrl="https://playpingpong.app/table/" />
+      <InstallPWABanner pwaUrl="https://www.playpingpong.app/table/" />
       <header className="flex h-14 shrink-0 items-center gap-1 border-b px-3">
         <img src={icon} alt="" className="size-8" />
         <h1 className="mr-1 ml-1.5 text-lg font-semibold">PingPong</h1>
