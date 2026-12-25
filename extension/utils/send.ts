@@ -3,12 +3,15 @@ import type { Environment } from '../hooks/useEnvironments';
 import { isCredentialHeader } from './backup';
 import { CollectionRunner, NOT_SENT, type RunResult } from './collectionRunner';
 import type { RequestData, ResponseData } from './draft';
-import { addItem, allRequests, authSources, changeItems, isFolder } from './project';
+import { addItem, allFolders, allRequests, authSources, changeItems, isFolder } from './project';
+import { isSecretName } from './variables';
 
 interface SendOptions {
   /** Where the request is saved. It can use the collection's variables, and its folders' headers and authorization. */
   collection?: Collection;
   requestId?: string;
+  /** The folder that a request without an id is tried in */
+  folderId?: string;
   environments: Environment[];
   activeEnvironment: string;
   cookieJar?: CookieJar;
@@ -20,14 +23,14 @@ interface SendOptions {
 }
 
 /** A copy of the collection with only this request in it, as it is now */
-function copyFor(data: RequestData, collection: Collection | undefined, requestId: string | undefined): { copy: any; request: any } {
-  // Checks on the whole collection only apply when all of it runs
+function copyFor(data: RequestData, { collection, requestId, folderId }: Pick<SendOptions, 'collection' | 'requestId' | 'folderId'>): { copy: any; request: any } {
+  // Checks of a collection or folder only apply when it runs
   const { assertions: _assertions, ...whole } = (collection ?? { id: 'none', name: 'Request', requests: [] }) as any;
-  const copy = changeItems(whole, (item) => (isFolder(item) ? [item] : item.id === requestId ? [{ ...item, ...data }] : []));
+  const copy = changeItems(whole, (item) => (isFolder(item) ? [{ ...item, assertions: undefined }] : item.id === requestId ? [{ ...item, ...data }] : []));
   const [request] = allRequests(copy);
   if (request) return { copy, request };
   const added = { id: 'unsaved', name: 'Request', ...data };
-  return { copy: addItem(copy, copy.id, added), request: added };
+  return { copy: addItem(copy, folderId ?? copy.id, added), request: added };
 }
 
 export interface Preview {
@@ -44,23 +47,25 @@ const HIDDEN = '\u2022'.repeat(8);
 const MARK = 'pingpong-hidden-value';
 const hideSecrets = <T extends { isSecret?: boolean; value: string }>(variables: T[] = []): T[] =>
   variables.map((variable) => (variable.isSecret && variable.value ? { ...variable, value: MARK } : variable));
+const hideFolderSecrets = (collection: any): any => changeItems(collection, (item) => [item.variables ? { ...item, variables: hideSecrets(item.variables) } : item]);
 
 /** What a request would send. Secret values are hidden, except in `oauth`. */
-export async function previewRequest(data: RequestData, { collection, requestId, environments, ...settings }: SendOptions): Promise<Preview> {
-  const { copy, request } = copyFor({ ...data, multipart: undefined, graphql: undefined, body: '' }, collection, requestId);
+export async function previewRequest(data: RequestData, { collection, requestId, folderId, environments, ...settings }: SendOptions): Promise<Preview> {
+  const place = { collection, requestId, folderId };
+  const { copy, request } = copyFor({ ...data, multipart: undefined, graphql: undefined, body: '' }, place);
   let oauth: ProjectOAuth2 | undefined;
   const hidden = environments.map((item) => ({ ...item, variables: hideSecrets(item.variables) }));
-  const prepare = (variables: Environment[], own: any[] | undefined, from = copy) =>
+  const prepare = (variables: Environment[], own: any[] | undefined, from = hideFolderSecrets(copy)) =>
     new CollectionRunner({ ...from, variables: own }, { ...settings, environments: variables, getToken: async (auth) => ((oauth = auth), MARK) }).prepare(request);
   try {
     const { outgoing, error } = await prepare(hidden, hideSecrets(copy.variables));
     // Getting a token needs the real values
-    if (oauth) await prepare(environments, copy.variables);
+    if (oauth) await prepare(environments, copy.variables, copy);
     const show = (text: string) => text.split(MARK).join(HIDDEN);
     if (!outgoing) {
       // The address can be fine when a header or the auth isn't
-      const { copy: bare } = copyFor({ ...data, headers: {}, auth: { type: 'none' }, multipart: undefined, graphql: undefined, body: '' }, collection, requestId);
-      const { outgoing: address } = await prepare(hidden, hideSecrets(copy.variables), bare);
+      const { copy: bare } = copyFor({ ...data, headers: {}, auth: { type: 'none' }, multipart: undefined, graphql: undefined, body: '' }, place);
+      const { outgoing: address } = await prepare(hidden, hideSecrets(copy.variables), hideFolderSecrets(bare));
       return { ...(address && { url: show(address.url) }), error, oauth };
     }
     return { url: show(outgoing.url), headers: Object.fromEntries(Object.entries(outgoing.headers).map(([name, value]) => [name, show(value)])), oauth };
@@ -75,11 +80,11 @@ const MOST_IN_SENT = 100_000;
 
 /** What was sent, for the history: with its variables filled in, but without secret values and credentials */
 export async function describeSent(data: RequestData, { collection, requestId, environments, ...settings }: SendOptions): Promise<SentRequest | undefined> {
-  const { copy, request } = copyFor(data, collection, requestId);
+  const { copy, request } = copyFor(data, { collection, requestId });
   // A saved value, or one that was typed just now, is only a value: its variable or its name tells if it is secret
-  const secrets = new Set([copy.variables ?? [], ...environments.map(({ variables }) => variables)].flat().filter(({ isSecret }) => isSecret).map(({ key }) => key));
-  const saved = Object.fromEntries(Object.entries(settings.saved ?? {}).map(([name, value]) => [name, secrets.has(name) || /token|secret|passw|api[-_]?key|session|jwt/i.test(name) ? MARK : value]));
-  const runner = new CollectionRunner({ ...copy, variables: hideSecrets(copy.variables) }, {
+  const secrets = new Set([copy.variables ?? [], ...allFolders(copy).map((folder) => folder.variables ?? []), ...environments.map(({ variables }) => variables)].flat().filter(({ isSecret }) => isSecret).map(({ key }) => key));
+  const saved = Object.fromEntries(Object.entries(settings.saved ?? {}).map(([name, value]) => [name, secrets.has(name) || isSecretName(name) ? MARK : value]));
+  const runner = new CollectionRunner({ ...hideFolderSecrets(copy), variables: hideSecrets(copy.variables) }, {
     ...settings, saved, environments: environments.map((item) => ({ ...item, variables: hideSecrets(item.variables) })), getToken: async () => MARK,
   });
   const { outgoing } = await runner.prepare(request);
@@ -109,7 +114,7 @@ export async function describeSent(data: RequestData, { collection, requestId, e
  * Gives null when it was cancelled.
  */
 export async function sendRequest(data: RequestData, { collection, requestId, ...settings }: SendOptions): Promise<{ response: ResponseData; saved: Record<string, unknown>; forEnvironment: string[] } | null> {
-  const { copy, request } = copyFor(data, collection, requestId);
+  const { copy, request } = copyFor(data, { collection, requestId });
   let result: RunResult;
   try {
     result = await new CollectionRunner(copy, { ...settings, anyStatus: true }).runRequest(request as SavedRequest);

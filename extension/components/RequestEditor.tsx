@@ -8,6 +8,7 @@ import { isDirty, type RequestTab } from '../hooks/useTabs';
 import { notSentByBrowser } from '../utils/browserHeaders';
 import { fromCurl, toCurl } from '../utils/curl';
 import { Draft, queryFields, toRequest, withQuery } from '../utils/draft';
+import { withInherited } from '../utils/project';
 import type { Preview } from '../utils/send';
 import { isDialogOpen, keysOf, shortcutOf, type ShortcutId } from '../utils/shortcuts';
 import { Count, Method, messageOf } from './bits';
@@ -103,7 +104,7 @@ type Section = 'params' | 'auth' | 'headers' | 'body' | 'after' | 'settings';
 
 /** Everything about a request except its address. In the side panel a section opens when it is needed. */
 export function RequestSections({ tab, preview, isNarrow }: { tab: RequestTab; preview: Preview; isNarrow?: boolean }) {
-  const { updateTab, updateDraft, openRequest } = useApp();
+  const { updateTab, updateDraft, openRequest, placeOf } = useApp();
   const { draft } = tab;
   const section = (tab.section !== undefined ? tab.section : isNarrow ? null : draft.bodyType !== 'none' ? 'body' : 'params') as Section | null;
   const setSection = (next: Section | null) => updateTab(tab.id, () => ({ section: next }));
@@ -148,7 +149,7 @@ export function RequestSections({ tab, preview, isNarrow }: { tab: RequestTab; p
             <DropdownMenuItem onClick={() => setSection('settings')}><SlidersHorizontal /> Settings</DropdownMenuItem>
             <DropdownMenuItem onClick={() => setIsImporting(true)}><Download /> Import cURL</DropdownMenuItem>
             <DropdownMenuItem disabled={!draft.url} onClick={async () => {
-              await navigator.clipboard.writeText(toCurl(toRequest(draft)));
+              await navigator.clipboard.writeText(toCurl(withInherited(toRequest(draft), placeOf(tab.collectionId).collection, tab.requestId)));
               toast.success('Copied as cURL');
             }}><Terminal /> Copy as cURL</DropdownMenuItem>
           </DropdownMenuContent>
@@ -169,12 +170,12 @@ export function RequestSections({ tab, preview, isNarrow }: { tab: RequestTab; p
             {preview.url
               ? <p className="rounded-md border bg-card px-3 py-2 font-mono text-[13px] break-all"><Method method={draft.method} className="text-[13px]" /> {preview.url}</p>
               : preview.error && <p role="status" className="text-warning">{preview.error}</p>}
-            <Origins tab={tab} text={draft.url} />
+            <Origins collectionId={tab.collectionId} id={tab.requestId} text={draft.url} />
           </section>
         )}
       </TabsContent>
       <TabsContent value="auth" className={pane}>
-        <AuthEditor tab={tab} preview={preview} onChange={(auth) => change({ auth })} />
+        <AuthEditor auth={draft.auth} place={{ kind: 'request', collectionId: tab.collectionId, id: tab.requestId, name: tab.name, method: draft.method }} preview={preview} onChange={(auth) => change({ auth })} />
       </TabsContent>
       <TabsContent value="headers" className={pane}>
         <FieldTable label="Header" fields={draft.headers} onChange={(headers) => change({ headers })} />

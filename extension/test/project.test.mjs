@@ -10,7 +10,7 @@ import { createServer } from 'vite';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const sample = fileURLToPath(new URL('../../format/cases/project/', import.meta.url));
 
-let vite, api, base, project, runner, zip, assertions, workspace, draft, backup, history, postman, encryption, send, files, oauth, jsonTree, variables, curl, past;
+let vite, api, base, project, runner, zip, assertions, workspace, draft, backup, history, postman, encryption, send, files, oauth, jsonTree, variables, curl, past, suites, importing;
 const received = [];
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0xff, 0x00, 0xfe]);
 before(async () => {
@@ -31,6 +31,8 @@ before(async () => {
   variables = await vite.ssrLoadModule('/utils/variables.ts');
   curl = await vite.ssrLoadModule('/utils/curl.ts');
   past = await vite.ssrLoadModule('/utils/past.ts');
+  suites = await vite.ssrLoadModule('/utils/suites.ts');
+  importing = await vite.ssrLoadModule('/utils/importing.ts');
   assertions = await vite.ssrLoadModule('/utils/assertions.ts');
 
   api = createHttpServer(async (request, response) => {
@@ -182,7 +184,7 @@ test('suites run in their own order and environment', async () => {
   dev.variables.find(({ key }) => key === 'password').value = 'pw-1';
   const run = new runner.CollectionRunner(collection, { environments: [...localEnvironments(), dev], activeEnvironment: 'local', suite: 'suites/smoke.suite.yaml' });
   received.length = 0;
-  const results = await run.runAll(run.suiteRequests());
+  const results = await run.runAll(suites.suitesOf(collection).get('suites/smoke.suite.yaml').requests);
   assert.deepEqual(results.map(({ requestName, passed }) => [requestName, passed]), [['Login', true], ['Profile', true]]);
   assert.deepEqual(received.map(({ url }) => url), ['/login', '/users/7?verbose=true']);
   assert.equal(JSON.parse(received[0].body).password, 'pw-1');
@@ -497,7 +499,8 @@ test('a Postman collection keeps its auth, forms, variables and what is switched
   assert.deepEqual(collection.variables, [{ key: 'host', value: base, enabled: true }, { key: 'token', value: 't-1', enabled: true, isSecret: true }, { key: 'off', value: '1', enabled: false }]);
   const at = (name) => findRequest(collection, name);
   assert.deepEqual([at('Form').body, at('Form').disabledForm, at('Form').disabledHeaders, at('Form').disabledParams], ['name=Ada%20L', [{ name: 'q', value: 'a & {{off}}' }], [{ name: 'X-Off', value: '2' }], [{ name: 'b', value: '2' }]]);
-  assert.deepEqual(['User', 'Key', 'Open', 'Graph'].map((name) => at(name).auth), [{ type: 'basic', username: 'me', password: 'pw' }, { type: 'apikey', key: 'k', value: 'v', placement: 'query' }, { type: 'none' }, { type: 'none' }]);
+  assert.deepEqual(['User', 'Key', 'Open', 'Graph'].map((name) => at(name).auth), [{ type: 'inherit' }, { type: 'apikey', key: 'k', value: 'v', placement: 'query' }, { type: 'none' }, { type: 'none' }]);
+  assert.deepEqual([collection, collection.folders[0]].map(({ defaults }) => defaults.auth), [{ type: 'bearer', token: '{{token}}' }, { type: 'basic', username: 'me', password: 'pw' }]);
   assert.equal(at('User').url, '{{host}}/users/7');
   assert.deepEqual(at('Graph').graphql, { query: 'query Q($id: ID!) { a }', variables: '{"id": {{off}}}' });
   assert.deepEqual(at('Upload').multipart, [{ name: 'file', type: 'file', value: ['tote.jpg'] }, { name: 'name', type: 'text', value: 'Tote', disabled: true }]);
@@ -507,6 +510,11 @@ test('a Postman collection keeps its auth, forms, variables and what is switched
     { mode: 'graphql', graphql: { query: 'query Q($id: ID!) { a }', variables: '{"id": {{off}}}' } },
     { mode: 'formdata', formdata: [{ key: 'file', type: 'file', src: ['tote.jpg'] }, { key: 'name', type: 'text', value: 'Tote', disabled: true }] },
   ]);
+  // What Postman reads again gives the same auth, and secret values stay here
+  const again = postman.importFromJSON(postman.exportAsJSON(collection)).collection;
+  const auths = (all) => [all, ...project.allFolders(all)].map(({ defaults }) => defaults?.auth).concat(project.allRequests(all).map(({ auth }) => auth));
+  assert.deepEqual(auths(again), auths(collection));
+  assert.deepEqual(again.variables, [{ key: 'host', value: base, enabled: true }, { key: 'token', value: '', enabled: true, isSecret: true }, { key: 'off', value: '1', enabled: false }]);
   assert.equal(at('Raw').headers['Content-Type'], 'application/xml');
   assert.equal(at('Short').url, 'https://a.test/short');
 
@@ -759,4 +767,163 @@ test('differences between two responses are put in words', () => {
   assert.deepEqual(words('a', 'b'), ['The body went from a to b']);
   const rows = past.compareHeaders({ Date: 'x', etag: '1', same: 'a' }, { date: 'y', ETag: '2', same: 'a', 'set-cookie': ['a', 'b'] });
   assert.deepEqual(rows.filter(({ isChanged }) => isChanged), [{ name: 'etag', before: '1', after: '2', isChanged: true }, { name: 'set-cookie', before: undefined, after: 'a, b', isChanged: true }]);
+});
+
+/** A collection made here, with a folder in a folder */
+const madeHere = () => ({
+  id: 'c', name: 'Store', variables: [{ key: 'host', value: base, enabled: true }], defaults: { auth: { type: 'bearer', token: 'typed-1' }, headers: [{ name: 'X-All', value: '1' }, { name: '', value: 'x' }] }, assertions: [{ expression: 'res.status', operator: 'lt', value: '500' }],
+  requests: [
+    { id: 'in', name: 'Sign in', method: 'POST', url: '{{host}}/login', auth: { type: 'none' }, actions: [{ type: 'set-variable', phase: 'after-response', selector: { expression: 'res.body.token', method: 'jsonq' }, variable: { name: 'token', scope: 'runtime' } }] },
+    { id: 'f', type: 'folder', name: 'Orders', folders: [], variables: [{ key: 'pin', value: 'pw-1', enabled: true, isSecret: true }, { key: 'kind', value: 'outer', enabled: true }], assertions: [{ expression: 'res.responseTime', operator: 'lt', value: '9000' }], requests: [
+      { id: 'one', name: 'One', method: 'GET', url: '{{host}}/{{kind}}/{{pin}}', auth: { type: 'inherit' } },
+      { id: 'g', type: 'folder', name: 'Refunds', folders: [], variables: [{ key: 'kind', value: 'inner', enabled: true }], defaults: { auth: { type: 'apikey', key: 'X-Key', value: 'typed-2', placement: 'header' }, headers: [{ name: 'X-All', value: '2' }, { name: 'X-Off', value: '3', disabled: true }] }, requests: [
+        { id: 'two', name: 'Two', method: 'GET', url: '{{host}}/{{kind}}/{{pin}}', auth: { type: 'inherit' } },
+      ] },
+    ] },
+  ],
+});
+
+test('a request gets the auth, headers, variables and checks of its folders and collection', async () => {
+  const collection = stored(madeHere());
+  received.length = 0;
+  const run = new runner.CollectionRunner(collection);
+  const results = await run.runAll(project.allRequests(collection));
+  assert.deepEqual(received.map(({ url, headers }) => [url, headers.authorization, headers['x-key'], headers['x-all'], headers['x-off']]), [
+    ['/login', undefined, undefined, '1', undefined], ['/outer/pw-1', 'Bearer typed-1', undefined, '1', undefined], ['/inner/pw-1', undefined, 'typed-2', '2', undefined],
+  ]);
+  assert.deepEqual(results.map(({ assertions }) => assertions.map(({ type }) => type)), [['res.status'], ['res.status', 'res.responseTime'], ['res.status', 'res.responseTime']]);
+
+  // One request alone doesn't get the checks, and its preview hides the secret of a folder
+  const { response } = await send.sendRequest(draft.toRequest(draft.toDraft(findRequest(collection, 'Two'))), { collection, requestId: 'two', environments: [], activeEnvironment: '' });
+  assert.deepEqual([response.status, response.assertions], [200, []]);
+  const preview = await send.previewRequest(draft.toRequest(draft.toDraft(findRequest(collection, 'Two'))), { collection, requestId: 'two', environments: [], activeEnvironment: '' });
+  assert.equal(preview.url, `${base}/inner/${'\u2022'.repeat(8)}`);
+  // A folder can be tried without a request of it
+  const tried = await send.previewRequest({ method: 'GET', url: 'https://a.test/{{kind}}', headers: {}, auth: { type: 'inherit' } }, { collection, folderId: 'g', environments: [], activeEnvironment: '' });
+  assert.deepEqual([tried.url, tried.headers['x-key'], tried.headers.authorization], ['https://a.test/inner', 'typed-2', undefined]);
+});
+
+test('settings of folders and collections are written to their files, without credentials and secrets', () => {
+  const collection = madeHere();
+  const { collection: safe, typed } = project.withoutTypedCredentials(collection);
+  assert.deepEqual(typed, ['Store', 'Refunds']);
+  const { files } = project.collectionToFiles(safe);
+  assert.doesNotMatch(JSON.stringify(files) + postman.exportAsJSON(safe), /typed-|pw-1/);
+  const read = project.filesToCollection(files, () => String(Math.random()));
+  assert.deepEqual(project.collectionToFiles(read.collection).files, files);
+  const [outer, inner] = project.allFolders(read.collection).map(project.defaultsOf);
+  assert.deepEqual(project.defaultsOf(read.collection), { auth: { type: 'bearer', token: '' }, headers: [{ name: 'X-All', value: '1' }], variables: [{ key: 'host', value: base, enabled: true }] });
+  assert.deepEqual([outer.auth, outer.variables], [{ type: 'none' }, [{ key: 'pin', value: '', enabled: true, isSecret: true }, { key: 'kind', value: 'outer', enabled: true }]]);
+  assert.deepEqual([inner.auth.type, inner.headers], ['apikey', [{ name: 'X-All', value: '2' }, { name: 'X-Off', value: '3', disabled: true }]]);
+
+  // As secret variables they are shared by name
+  const named = project.withSecretVariables(collection);
+  assert.deepEqual(project.withoutTypedCredentials(named).typed, []);
+  assert.deepEqual([named.defaults.auth.token, project.allFolders(named)[1].defaults.auth.value], ['{{store_token}}', '{{refunds_key}}']);
+  assert.deepEqual(named.variables.slice(1), [{ key: 'store_token', value: 'typed-1', enabled: true, isSecret: true }, { key: 'refunds_key', value: 'typed-2', enabled: true, isSecret: true }]);
+
+  // An edit to an imported file keeps the rest of it
+  const { collection: imported } = importSample();
+  const file = imported.file.text;
+  const edited = { ...imported, defaults: { headers: [...project.defaultsOf(imported).headers, { name: 'X-New', value: '1' }] } };
+  const next = project.collectionToFiles(edited).files['opencollection.yml'];
+  assert.notEqual(next, file);
+  for (const line of file.split('\n').filter((text) => text.trim())) assert.ok(next.includes(line), line);
+});
+
+test('a suite made here keeps its requests when they are renamed, moved or copied', () => {
+  let collection = madeHere();
+  const names = (path) => suites.suitesOf(stored(collection)).get(path).requests.map(({ name }) => name);
+  let path;
+  ({ collection, path } = suites.saveSuite(collection, undefined, { name: 'Smoke test', onFailure: 'stop', requests: [{ id: 'two' }, { id: 'in' }] }));
+  assert.equal(path, 'suites/smoke-test.suite.yaml');
+  collection = project.changeItems(collection, (item) => [item.id === 'two' ? { ...item, name: 'Refund' } : item.id === 'g' ? { ...item, name: 'Returns' } : item]);
+  assert.deepEqual(names(path), ['Refund', 'Sign in']);
+  collection = project.moveItem(collection, 'two', 'c', 'inside');
+  collection = project.addItem(collection, 'c', { id: 'new', name: 'Two', method: 'GET', url: 'https://a.test', auth: { type: 'none' } });
+  collection = project.addItem(collection, 'f', { ...findRequest(collection, 'Refund'), id: 'copy', name: 'Copy' });
+  assert.deepEqual(names(path), ['Refund', 'Sign in']);
+
+  // The copy is a request of its own, and an edit keeps what it doesn't change
+  collection.otherFiles[path] = `# why\n${collection.otherFiles[path]}`;
+  ({ collection } = suites.saveSuite(collection, path, { name: 'Smoke test', description: 'All of it', environment: 'dev', onFailure: 'continue', requests: [{ id: 'copy' }, { id: 'two' }, { id: 'new' }, { id: 'copy' }] }));
+  assert.deepEqual(names(path), ['Copy', 'Refund', 'Two', 'Copy']);
+  assert.match(collection.otherFiles[path], /^# why/);
+  const { info } = suites.suitesOf(collection).get(path);
+  assert.deepEqual([info.info.description, info.environment, info.onFailure], ['All of it', 'dev', 'continue']);
+  // Another one with the same name gets its own file, and it can be removed
+  const second = suites.saveSuite(collection, undefined, { name: 'Smoke Test', onFailure: 'stop', requests: [{ id: 'in' }] });
+  assert.equal(second.path, 'suites/smoke-test-2.suite.yaml');
+  assert.deepEqual([...suites.suitesOf(suites.removeSuite(second.collection, path)).keys()], [second.path]);
+  // What is written is a valid project
+  const { files } = project.collectionToFiles(collection);
+  assert.deepEqual(readProject(files).suites.get(path).steps.map(({ request }) => !!files[request]), [true, true, true, true]);
+});
+
+test('the values a collection needs are found where they come from', () => {
+  const collection = stored(madeHere());
+  const environments = [{ name: 'dev', variables: [{ key: 'token', value: '', enabled: true }, { key: 'host', value: 'https://dev.test/{{port}}', enabled: true }] }];
+  const places = { collection, environments, inUse: 'dev', saved: {} };
+  const list = (requests, more = {}) => variables.needsOf(collection, requests, { ...places, ...more }).map(({ name, found, saver }) => [name, found?.value, found?.from, saver?.name]);
+  assert.deepEqual(list(project.allRequests(collection)), [['host', base, 'Store', undefined], ['kind', 'outer', 'Orders', undefined], ['pin', 'pw-1', 'Orders', undefined]]);
+  assert.equal(variables.originOf('kind', places, 'two'), 'comes from Refunds');
+  collection.defaults.auth.token = '{{token}}';
+  delete collection.variables;
+  assert.deepEqual(list([findRequest(collection, 'One')]), [['host', 'https://dev.test/{{port}}', 'dev', undefined], ['kind', 'outer', 'Orders', undefined], ['pin', 'pw-1', 'Orders', undefined], ['token', undefined, undefined, 'Sign in'], ['port', undefined, undefined, undefined]]);
+  assert.deepEqual(list([findRequest(collection, 'One')], { saved: { token: { value: 't', by: 'Sign in', at: 1 } } })[3], ['token', 't', 'Sign in', 'Sign in']);
+});
+
+test('a file is described before it is imported', async () => {
+  const { collection } = suites.saveSuite(madeHere(), undefined, { name: 'Smoke', onFailure: 'stop', requests: [{ id: 'two' }] });
+  const { files } = project.collectionToFiles(collection, [{ name: 'Dev', variables: [{ key: 'token', value: 'x', enabled: true }], project: 'c', file: { path: 'environments/dev.yml', text: '' } }]);
+  const zipped = await importing.readIncoming(new File([zip.zipProject('store', files)], 'store.zip'), []);
+  assert.deepEqual([zipped.kind, zipped.leftOut, zipped.notShown], ['PingPong or OpenCollection project', [], []]);
+  assert.deepEqual(importing.contentsOf(zipped), [['3 requests in 2 folders'], ['4 variables', '1 is secret'], ['Auth', 'Bearer token for the collection, API key for Refunds'], ['1 suite', 'Smoke'], ['1 environment', 'dev']]);
+  const json = await importing.readIncoming(new File([postman.exportAsJSON(collection)], 'store.json'), []);
+  assert.equal(json.kind, 'Postman collection');
+  await assert.rejects(importing.readIncoming(new File(['{}'], 'x.json'), []));
+});
+
+test('a collection is updated from a file and keeps its ids, secrets and typed credentials', async () => {
+  const current = stored(suites.saveSuite(madeHere(), undefined, { name: 'Smoke', onFailure: 'stop', requests: [{ id: 'two' }] }).collection);
+  current.environment = 'Staging';
+  findRequest(current, 'One').headers = { Cookie: 'typed-3' };
+  const { files } = project.collectionToFiles(project.withoutTypedCredentials(current).collection, [{ name: 'Staging', variables: [{ key: 'host', value: 'x', enabled: true }] }]);
+  const incomingFrom = (changed) => ({ kind: 'PingPong or OpenCollection project', leftOut: [], ...project.filesToCollection(changed, () => String(Math.random())) });
+  const environments = [{ name: 'Staging', variables: [] }];
+
+  // The same file changes nothing
+  const none = importing.updateFrom(current, incomingFrom(files), environments);
+  assert.deepEqual([none.added, none.changed, none.removed, none.environments], [[], [], [], { added: [], changed: [] }]);
+  assert.deepEqual(project.allRequests(none.collection).map(({ id }) => id), ['in', 'one', 'two']);
+  assert.equal(none.collection.environment, 'Staging');
+  assert.deepEqual([none.collection, ...project.allFolders(none.collection)].map((node) => project.defaultsOf(node).auth), [{ type: 'bearer', token: 'typed-1' }, { type: 'none' }, { type: 'apikey', key: 'X-Key', value: 'typed-2', placement: 'header' }]);
+  assert.equal(project.allFolders(none.collection)[0].variables[0].value, 'pw-1');
+  assert.equal(findRequest(none.collection, 'One').headers.Cookie, 'typed-3');
+  // A file has the checks of the collection in each request. They stay with the collection, until one of them is changed there.
+  const checks = ({ collection: all }) => [all, ...project.allRequests(all)].map(({ assertions }) => assertions?.length ?? 0);
+  assert.deepEqual(checks(none), [1, 0, 0, 0]);
+  findRequest(current, 'Two').assertions = [{ expression: 'size', operator: 'lt', value: '9' }];
+  assert.deepEqual(checks(importing.updateFrom(current, incomingFrom(files), environments)), [1, 0, 0, 1]);
+  const split = importing.updateFrom(current, incomingFrom({ ...files, 'sign-in.yml': files['sign-in.yml'].replace('"500"', '"400"') }), environments);
+  assert.deepEqual([split.changed, checks(split)], [['Sign in', 'Orders / One', 'Orders / Refunds / Two'], [0, 1, 2, 3]]);
+
+  const { 'orders/one.yml': one, ...rest } = files;
+  const next = importing.updateFrom(none.collection, incomingFrom({
+    ...rest, 'sign-in.yml': files['sign-in.yml'].replace('/login', '/session'), 'new.yml': one.replace('name: One', 'name: New'),
+    'environments/ci.yml': 'name: ci\nvariables:\n  - { name: pin, secret: true }\n', 'suites/smoke.suite.yaml': files['suites/smoke.suite.yaml'].replace('Smoke', 'Smoke again'),
+  }), environments);
+  assert.deepEqual([next.added, next.changed, next.removed], [['New'], ['Sign in', 'Suite Smoke again'], ['Orders / One']]);
+  assert.deepEqual(next.environments.added.map(({ name, project: owner }) => [name, owner]), [['Store / ci', 'c']]);
+  const [ci] = next.environments.added;
+  ci.variables[0].value = 'pw-2';
+  const again = importing.updateFrom(next.collection, incomingFrom({ ...rest, 'environments/ci.yml': 'name: ci\nvariables:\n  - { name: pin, secret: true }\n  - { name: b, value: "1" }\n' }), [...environments, ci]);
+  assert.deepEqual(again.environments.changed[0].variables.map(({ value }) => value), ['pw-2', '1']);
+
+  // Postman has no checks, saved values or suites, so the ones here stay
+  const { collection: incoming } = postman.importFromJSON(postman.exportAsJSON(project.withoutTypedCredentials(current).collection).replace('/login', '/session'));
+  const { collection: merged, changed, added, removed } = importing.updateFrom(current, { kind: 'Postman collection', collection: incoming, environments: [], leftOut: [], notShown: [] }, environments);
+  assert.deepEqual([added, removed, changed.includes('Sign in')], [[], [], true]);
+  assert.equal(findRequest(merged, 'Sign in').url, '{{host}}/session');
+  assert.deepEqual([findRequest(merged, 'Sign in').actions.length, merged.assertions.length, suites.suitesOf(merged).size, merged.defaults.auth.token], [1, 1, 1, 'typed-1']);
 });

@@ -42,7 +42,7 @@ export default function Sidebar({ view, onViewChange, onPassphrase, onOpen }: Si
               <DropdownMenuContent align="end" className="w-auto">
                 <DropdownMenuItem onClick={() => { openRequest(); onOpen(); }}><Plus /> New request</DropdownMenuItem>
                 <DropdownMenuItem onClick={createCollection}><FolderPlus /> New collection</DropdownMenuItem>
-                <DropdownMenuItem onClick={importCollection}><Upload /> Import collection</DropdownMenuItem>
+                <DropdownMenuItem onClick={importCollection}><Upload /> Import</DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>

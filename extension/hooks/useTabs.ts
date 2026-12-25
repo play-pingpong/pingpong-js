@@ -7,7 +7,7 @@ import type { HistoryItem } from './useHistory';
 import { useKeptTabs } from './useKeptTabs';
 import { moveFiles } from '../utils/files';
 import { Draft, ResponseData, isSameDraft, newDraft, shortUrl, toDraft, toRequest } from '../utils/draft';
-import { addItem, allRequests, changeItems, withFileParts } from '../utils/project';
+import { addItem, allFolders, allRequests, changeItems, withFileParts } from '../utils/project';
 import type { Run } from '../utils/runs';
 import { describeSent, sendRequest } from '../utils/send';
 import { withValues, type SavedValue } from '../utils/variables';
@@ -34,8 +34,10 @@ export interface RequestTab {
 /** Screens that open once, and stay as they are while other tabs are used */
 export type ScreenTab =
   | { id: string; kind: 'settings' | 'environments' }
-  | { id: string; kind: 'collection'; collectionId: string }
-  | { id: string; kind: 'runner'; collectionId: string; run?: Run }
+  /** The settings of a collection, or of a folder in it */
+  | { id: string; kind: 'collection'; collectionId: string; folderId?: string }
+  /** `show` asks for a suite to set up or an earlier run to look at, each time it is given */
+  | { id: string; kind: 'runner'; collectionId: string; run?: Run; show?: { suite?: string; past?: string } }
   /** Two responses from the history, or one request from it. There is one tab of each, and it shows what was opened last. */
   | { id: string; kind: 'compare'; items: [string, string] }
   | { id: string; kind: 'past'; item: string; title: string };
@@ -86,7 +88,7 @@ export function useTabs(workspace: string, deps: Deps) {
   const reencryptTabs = useKeptTabs<Record<string, Open>>(
     Object.fromEntries(all.flatMap(([id, current]) => {
       const kept = current.tabs.flatMap((tab): Tab[] =>
-        tab.kind === 'request' ? (isBlank(tab) ? [] : [{ ...tab, response: null, isSending: false }]) : tab.kind === 'runner' && tab.run ? [tab] : []);
+        tab.kind === 'request' ? (isBlank(tab) ? [] : [{ ...tab, response: null, isSending: false }]) : tab.kind === 'runner' && tab.run ? [{ ...tab, show: undefined }] : []);
       return kept.length ? [[id, { ...current, tabs: kept }]] : [];
     })),
     (left) => {
@@ -139,11 +141,10 @@ export function useTabs(workspace: string, deps: Deps) {
   };
 
   const openScreen = (screen: NewScreen) => {
-    const { kind, ...rest } = screen;
-    const shown = (kind === 'past' || kind === 'compare') && tabs.find((tab) => tab.kind === kind);
-    if (shown) return change((current) => ({ tabs: current.tabs.map((tab) => (tab.id === shown.id ? { ...screen, id: tab.id } as Tab : tab)), activeId: shown.id }));
-    const existing = tabs.find((tab) => tab.kind === kind && Object.entries(rest).every(([key, value]) => JSON.stringify((tab as any)[key]) === JSON.stringify(value)));
-    if (existing) return selectTab(existing.id);
+    // There is one of each screen for each collection and folder
+    const placeIn = ({ collectionId, folderId }: any) => JSON.stringify([collectionId, folderId]);
+    const existing = tabs.find((tab) => tab.kind === screen.kind && placeIn(tab) === placeIn(screen));
+    if (existing) return change((current) => ({ tabs: current.tabs.map((tab) => (tab.id === existing.id ? { ...tab, ...screen } as Tab : tab)), activeId: existing.id }));
     const tab = { ...screen, id: uuidv4() } as Tab;
     change((current) => ({ tabs: [...current.tabs, tab], activeId: tab.id }));
   };
@@ -241,16 +242,20 @@ export function useTabs(workspace: string, deps: Deps) {
     const { collection } = placeOf(tab.collectionId);
     return collection && allRequests(collection).find((request) => request.id !== tab.requestId && withFileParts(request).actions.some(({ variable, disabled }: any) => !disabled && variable.name === name));
   };
+  /** Sends a saved request for the values it saves. When it doesn't work it opens, to show why. */
+  const sendSaved = async (collectionId: string | undefined, request: any, { as = request.id, after = '' }: { as?: string; after?: string } = {}): Promise<boolean> => {
+    const response = await deliver({ id: as, name: request.name, collectionId, requestId: request.id, draft: toDraft(request) }, latest.current.activeEnvironment);
+    if (!response) return false;
+    if (!response.error && !response.assertions?.some(({ passed }) => !passed)) return true;
+    toast.error(`${request.name} didn't work${after}`);
+    openSaved(placeOf(collectionId).collection!, request, response);
+    return false;
+  };
   /** Sends another request for a value it saves, and then the one in the tab */
   const sendAfter = async (tab: RequestTab, request: any) => {
     updateTab(tab.id, () => ({ isSending: true, sentAt: Date.now() }));
-    const response = await deliver({ id: tab.id, name: request.name, collectionId: tab.collectionId, requestId: request.id, draft: toDraft(request) }, latest.current.activeEnvironment)
-      .finally(() => updateTab(tab.id, () => ({ isSending: false })));
-    if (!response) return;
-    if (response.error || response.assertions?.some(({ passed }) => !passed)) {
-      toast.error(`${request.name} didn't work, so ${tabName(tab)} wasn't sent`);
-      openSaved(placeOf(tab.collectionId).collection!, request, response);
-    } else await send(tab);
+    const isDone = await sendSaved(tab.collectionId, request, { as: tab.id, after: `, so ${tabName(tab)} wasn't sent` }).finally(() => updateTab(tab.id, () => ({ isSending: false })));
+    if (isDone) await send(tab);
   };
 
   /** Shows a request from the history again, with the response it got */
@@ -292,13 +297,16 @@ export function useTabs(workspace: string, deps: Deps) {
   useEffect(() => {
     if (deps.isLoading || !open[workspace]) return;
     const requests = new Map(collections.flatMap((collection) => allRequests(collection).map((request) => [request.id, request] as const)));
-    const hasCollection = (id: string) => collections.some((collection) => collection.id === id);
+    const isThere = (tab: Extract<Tab, { collectionId: string; kind: 'collection' | 'runner' }>) => {
+      const collection = collections.find(({ id }) => id === tab.collectionId);
+      return !!collection && (tab.kind === 'runner' || !tab.folderId || allFolders(collection).some(({ id }) => id === tab.folderId));
+    };
     change((current) => {
       let isChanged = false;
       const next = current.tabs.flatMap((tab): Tab[] => {
         if (tab.kind === 'collection' || tab.kind === 'runner') {
-          isChanged ||= !hasCollection(tab.collectionId);
-          return hasCollection(tab.collectionId) ? [tab] : [];
+          isChanged ||= !isThere(tab);
+          return isThere(tab) ? [tab] : [];
         }
         const request = tab.kind === 'request' && tab.saved && requests.get(tab.requestId!);
         if (tab.kind !== 'request' || !request || !tab.saved) return [tab];
@@ -350,6 +358,7 @@ export function useTabs(workspace: string, deps: Deps) {
     send,
     cancel,
     sendAfter,
+    sendSaved,
     saverOf,
     placeOf,
     saveValues,

@@ -4,7 +4,6 @@ import toast from 'react-hot-toast';
 import { cn } from 'cn';
 import { useApp } from '../contexts/AppContext';
 import { useStored } from '../hooks/useStored';
-import type { RequestTab } from '../hooks/useTabs';
 import type { Auth } from '../utils/draft';
 import { TOKENS, canSignIn, forgetToken, getToken, isExpired, redirectUrl, tokenKey, type Token } from '../utils/oauth';
 import { authSources } from '../utils/project';
@@ -23,7 +22,7 @@ const AUTH_TYPES = [
   { value: 'apikey', label: 'API key' },
   { value: 'oauth2', label: 'OAuth 2.0' },
 ] as const;
-const labelOf = (type: string): string => AUTH_TYPES.find(({ value }) => value === type)?.label ?? type;
+export const labelOf = (type: string): string => AUTH_TYPES.find(({ value }) => value === type)?.label ?? type;
 
 const Row = ({ label, children }: { label: string; children: React.ReactNode }) => (
   <label className="grid min-w-0 gap-1.5"><span className="text-muted-foreground">{label}</span>{children}</label>
@@ -36,19 +35,23 @@ const Field = ({ label, value = '', isSecret, placeholder, onChange }: { label: 
   </Row>
 );
 
-export default function AuthEditor({ tab, preview, onChange }: { tab: RequestTab; preview: Preview; onChange: (auth: Auth) => void }) {
-  const { auth } = tab.draft;
+/** What the auth is for */
+export interface Place { kind: 'request' | 'folder' | 'collection'; collectionId?: string; /** Of the request or folder */ id?: string; name?: string; method?: string }
+
+export default function AuthEditor({ auth, place, preview, onChange }: { auth: Auth; place: Place; preview: Preview; onChange: (auth: Auth) => void }) {
   const change = (changes: Partial<Auth>) => onChange({ ...auth, ...changes });
   return (
     <div className="grid max-w-xl gap-4">
       <Choice
         label="Type of authorization"
         value={auth.type}
-        options={AUTH_TYPES.filter(({ value }) => value !== 'inherit' || !!tab.collectionId || auth.type === 'inherit')}
+        className={place.kind === 'request' ? undefined : 'w-full'}
+        // A folder that sets nothing leaves it to what it is in
+        options={AUTH_TYPES.filter(({ value }) => value !== (place.kind === 'folder' ? 'none' : place.kind === 'collection' || (!place.collectionId && auth.type !== 'inherit') ? 'inherit' : ''))}
         onChange={(type) => change({ type, ...(type === 'apikey' && { placement: auth.placement ?? 'header' }), ...(type === 'oauth2' && { flow: auth.flow ?? (canSignIn ? 'authorization_code' : 'client_credentials') }) })}
       />
-      {auth.type === 'none' && <p className="text-muted-foreground">Sent without credentials.</p>}
-      {auth.type === 'inherit' && <Inherited tab={tab} preview={preview} />}
+      {auth.type === 'none' && <p className="text-muted-foreground">{place.kind === 'collection' ? 'Nothing is set for the requests in it.' : 'Sent without credentials.'}</p>}
+      {auth.type === 'inherit' && <Inherited place={place} preview={preview} />}
       {auth.type === 'bearer' && <Field label="Token" isSecret value={auth.token} onChange={(token) => change({ token })} />}
       {auth.type === 'basic' && (
         <>
@@ -64,62 +67,75 @@ export default function AuthEditor({ tab, preview, onChange }: { tab: RequestTab
         </>
       )}
       {auth.type === 'oauth2' && <OAuth auth={auth} preview={preview} onChange={change} />}
-      {['bearer', 'basic', 'apikey'].includes(auth.type) && <Origins tab={tab} text={JSON.stringify([auth.token, auth.username, auth.password, auth.key, auth.value])} />}
+      {['bearer', 'basic', 'apikey'].includes(auth.type) && <Origins collectionId={place.collectionId} id={place.id} text={JSON.stringify([auth.token, auth.username, auth.password, auth.key, auth.value])} />}
+      {place.kind !== 'request' && !['none', 'inherit'].includes(auth.type) && <Sent auth={auth} preview={preview} />}
     </div>
   );
 }
 
 /** Says where the variables in some text come from */
-export function Origins({ tab, text }: { tab: RequestTab; text: string }) {
+export function Origins({ collectionId, id, text }: { collectionId?: string; id?: string; text: string }) {
   const { environments, placeOf, forgetValue } = useApp();
-  const place = placeOf(tab.collectionId);
-  const known = namesIn(text).map((name) => [name, originOf(name, { ...place, environments })] as const).filter(([, origin]) => origin);
+  const place = placeOf(collectionId);
+  const known = namesIn(text).map((name) => [name, originOf(name, { ...place, environments }, id)] as const).filter(([, origin]) => origin);
   if (!known.length) return null;
   return (
     <ul className="grid gap-0.5 text-xs text-muted-foreground">
-      {known.map(([name, origin]) => <li key={name}><span className="font-mono text-code-variable">{`{{${name}}}`}</span> {origin}.{place.saved[name] && <> <button type="button" className="rounded-sm text-brand underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => forgetValue(tab.collectionId, name)}>Forget it</button></>}</li>)}
+      {known.map(([name, origin]) => <li key={name}><span className="font-mono text-code-variable">{`{{${name}}}`}</span> {origin}.{place.saved[name] && <> <button type="button" className="rounded-sm text-brand underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring" onClick={() => forgetValue(collectionId, name)}>Forget it</button></>}</li>)}
     </ul>
   );
 }
 
-function Inherited({ tab, preview }: { tab: RequestTab; preview: Preview }) {
-  const { placeOf } = useApp();
-  const [isShown, setIsShown] = useState(false);
-  const { collection } = placeOf(tab.collectionId);
+function Inherited({ place, preview }: { place: Place; preview: Preview }) {
+  const { placeOf, openScreen } = useApp();
+  const { collection } = placeOf(place.collectionId);
   if (!collection) return <p className="text-muted-foreground">Save this request in a collection first.</p>;
-  const sources = authSources(collection, tab.requestId);
+  const sources = authSources(collection, place.id);
   const used = sources.findIndex(({ auth }) => auth);
-  const [scheme, ...rest] = (preview.headers?.authorization ?? '').split(' ');
+  const auth = sources[used]?.auth;
   return (
     <>
       <section className="grid gap-2">
         <h2 className="font-semibold">Where it comes from</h2>
         <ol className="overflow-hidden rounded-md border">
-          <li className="flex items-center gap-2 px-3 py-2"><Method method={tab.draft.method} className="w-9" /> <span className="truncate">{tab.name}</span> <span className="ml-auto text-muted-foreground">Nothing set</span></li>
-          {sources.map(({ name, auth }, index) => {
+          <li className="flex items-center gap-2 px-3 py-2">{place.method ? <Method method={place.method} className="w-9" /> : <Folder className="size-4 shrink-0 text-muted-foreground" />} <span className="truncate">{place.name}</span> <span className="ml-auto text-muted-foreground">Nothing set</span></li>
+          {sources.map(({ id, name, auth }, index) => {
             const isUsed = index === used;
-            const Icon = index === sources.length - 1 ? FolderOpen : Folder;
+            const isLast = index === sources.length - 1;
+            const Icon = isLast ? FolderOpen : Folder;
             return (
-              <li key={index} aria-current={isUsed || undefined} className={cn('flex items-center gap-2 border-t px-3 py-2', isUsed && 'bg-accent font-medium')}>
-                <Icon className={cn('size-4 shrink-0', isUsed ? 'text-brand' : 'text-muted-foreground')} /> <span className="truncate">{name}</span>
-                <span className={cn('ml-auto shrink-0', !isUsed && 'text-muted-foreground')}>{auth ? labelOf((auth as { type: string }).type) : 'Nothing set'}</span>
+              <li key={id} aria-current={isUsed || undefined} className="border-t">
+                <button type="button" title={`Open the settings of ${name}`} className={cn('flex w-full items-center gap-2 px-3 py-2 text-left outline-none hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset', isUsed && 'bg-accent font-medium')} onClick={() => openScreen({ kind: 'collection', collectionId: collection.id, folderId: isLast ? undefined : id })}>
+                  <Icon className={cn('size-4 shrink-0', isUsed ? 'text-brand' : 'text-muted-foreground')} /> <span className="truncate">{name}</span>
+                  <span className={cn('ml-auto shrink-0', !isUsed && 'text-muted-foreground')}>{auth ? labelOf(auth.type) : 'Nothing set'}</span>
+                </button>
               </li>
             );
           })}
         </ol>
-        {used < 0 && <p className="text-muted-foreground">None of them sets any, so the request is sent without credentials.</p>}
+        {used < 0 && <p className="text-muted-foreground">None of them sets any, so {place.kind === 'request' ? 'the request is' : 'its requests are'} sent without credentials.</p>}
       </section>
-      {scheme && (
-        <section className="grid gap-2">
-          <h2 className="font-semibold">What is sent</h2>
-          <div className="flex items-center gap-2 rounded-md border bg-card py-1 pr-1 pl-3 font-mono text-[13px]">
-            <span className="min-w-0 break-all">Authorization: {rest.length ? scheme : ''} {isShown ? rest.join(' ') || scheme : '\u2022'.repeat(12)}</span>
-            <Button variant="ghost" size="icon-sm" className="ml-auto" aria-label={isShown ? 'Hide the value' : 'Show the value'} title={isShown ? 'Hide' : 'Show'} onClick={() => setIsShown(!isShown)}>{isShown ? <EyeOff /> : <Eye />}</Button>
-          </div>
-        </section>
-      )}
-      {used >= 0 && <Origins tab={tab} text={JSON.stringify(sources[used].auth)} />}
+      {auth && <Sent auth={auth as Auth} preview={preview} />}
+      {auth && <Origins collectionId={place.collectionId} id={place.id} text={JSON.stringify(auth)} />}
     </>
+  );
+}
+
+/** The header that some auth becomes. Its value is hidden at first. */
+function Sent({ auth, preview }: { auth: Auth; preview: Preview }) {
+  const [isShown, setIsShown] = useState(false);
+  const name = auth.type === 'apikey' ? auth.key ?? '' : 'Authorization';
+  const value = preview.headers?.[name.toLowerCase()];
+  if (!value) return preview.error && auth.type !== 'oauth2' ? <p role="status" className="text-warning">{preview.error}</p> : null;
+  const [, scheme, rest] = /^(?:(basic|bearer) )?(.*)$/i.exec(value)!;
+  return (
+    <section className="grid gap-2">
+      <h2 className="font-semibold">What is sent</h2>
+      <div className="flex items-center gap-2 rounded-md border bg-card py-1 pr-1 pl-3 font-mono text-[13px]">
+        <span className="min-w-0 break-all">{name}: {scheme} {isShown ? rest : '\u2022'.repeat(12)}</span>
+        <Button variant="ghost" size="icon-sm" className="ml-auto" aria-label={isShown ? 'Hide the value' : 'Show the value'} title={isShown ? 'Hide' : 'Show'} onClick={() => setIsShown(!isShown)}>{isShown ? <EyeOff /> : <Eye />}</Button>
+      </div>
+    </section>
   );
 }
 

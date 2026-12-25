@@ -9,7 +9,7 @@ import { SIZE, toProjectAssertion } from './assertions';
 import { readBody } from './bytes';
 import { readFile } from './files';
 import { getToken } from './oauth';
-import { DEFAULT_SETTINGS, allRequests, collectionToFiles, environmentToFile, secretsIn } from './project';
+import { DEFAULT_SETTINGS, allRequests, collectionToFiles, environmentToFile, parentsOf, secretsIn, slug } from './project';
 
 /** `base64` has the bytes of a body that isn't valid text */
 export type RunResult = RequestRunResult & {
@@ -71,7 +71,7 @@ export class CollectionRunner {
   constructor(private collection: Collection, { environments, activeEnvironment, suite, anyStatus = suite !== undefined, cookieJar, saved, filesOf, signal, ...settings }: RunSettings = {}) {
     this.signal = signal;
     const inUse = collection.environment || activeEnvironment;
-    const { files, paths, environment, secrets } = collectionToFiles(collection, environments, inUse, false);
+    const { files, paths, environment, secrets, folderSecrets } = collectionToFiles(collection, environments, inUse, false);
     this.project = readProject(files);
     this.paths = paths;
     this.anyStatus = anyStatus;
@@ -81,7 +81,10 @@ export class CollectionRunner {
     // counts, unless another one of the same collection is in use.
     const shared = environments?.find(({ name, project }) => name === inUse && project !== collection.id);
     this.suite = suite === undefined ? undefined : this.project.suites.get(suite);
-    const suiteEnvironment = environment === undefined ? this.suite?.environment : undefined;
+    const named = this.suite?.environment;
+    // One of the workspace is chosen by whoever starts the run, so it is in use already
+    const isShared = !!named && !this.project.environments.has(named) && !!environments?.some(({ name, project }) => !project && slug(name) === named);
+    const suiteEnvironment = environment === undefined && !isShared ? named : undefined;
     const idOf = (path: string) => [...paths].find(([, file]) => file === path)?.[0] ?? path;
     this.runStep = startRun(this.project, {
       send: (request) => this.send(request),
@@ -91,21 +94,9 @@ export class CollectionRunner {
       environment: suiteEnvironment ?? environment,
       secrets: suiteEnvironment ? secretsOf(environments, collection.id, suiteEnvironment) : secrets,
       collectionSecrets: secretsIn((collection as any).variables ?? []),
+      folderSecrets,
       workspace: shared && { environment: readEnvironment(shared), secrets: secretsIn(shared.variables) },
     });
-  }
-
-  /** Suites that came with the collection, by path */
-  static suitesOf(collection: Collection): Map<string, ProjectSuite> {
-    return readProject(collectionToFiles(collection).files).suites;
-  }
-
-  /** The suite's requests, in order. A file that isn't a request here keeps its path as id, so running it says why. */
-  suiteRequests(): SavedRequest[] {
-    const requests = allRequests(this.collection);
-    return (this.suite?.steps ?? []).map(({ request: path }) =>
-      requests.find(({ id }) => this.paths.get(id) === path) ?? { id: path, name: path, method: 'GET', url: '' }
-    );
   }
 
   /** Runs requests in order. Requests that weren't run have no result. */
@@ -182,7 +173,7 @@ export class CollectionRunner {
     const assertions = (step.assertions ?? []).map(({ expression, operator, value, passed }, i) =>
       describe({ expression, operator, value, description: descriptions[i] }, passed, read(expression))
     );
-    const sizeChecks = [...(this.collection.assertions ?? []), ...(request.assertions ?? [])].map(toProjectAssertion);
+    const sizeChecks = [...parentsOf(this.collection, request.id).reverse(), request].flatMap(({ assertions: own }) => own ?? []).map(toProjectAssertion);
     for (const check of sizeChecks.filter(({ expression, disabled }) => expression === SIZE && !disabled)) {
       assertions.push(describe(check, checkSize(check, base.size), base.size));
     }
