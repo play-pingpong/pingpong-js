@@ -1,0 +1,21 @@
+scripts/pack-safari.sh
+  s_5832d11cdbb10c::t_bc899b2d8a74ae 7-8,16,20-21
+bridge/README.md
+  s_5832d11cdbb10c::t_e1c61db1e38765 35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c07688eababc3b6c6a760089c25e8fb7e16b604e",
+  "prompts": {},
+  "sessions": {
+    "s_5832d11cdbb10c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cda606fc-e307-4043-b315-976997d5038f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Devendra Pratap <dps.manit@gmail.com>"
+    }
+  }
+}
