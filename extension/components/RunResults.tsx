@@ -35,7 +35,7 @@ interface RunResultsProps {
   before: PastRun[];
   context: Context;
   isNarrow: boolean;
-  /** In the side panel, the details take the place of the list */
+  /** In a narrow window, the details take the place of the list */
   isDetailOpen: boolean;
   onDetail: (isOpen: boolean) => void;
   onCompare?: (before: PastRun) => void;

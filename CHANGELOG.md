@@ -16,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - **New Design**: Every screen is rebuilt, with a light and a dark theme that follow your system
-- **Web App and Small Extension**: The app is now a web page, [www.playpingpong.app/table](https://www.playpingpong.app/table/). A small extension for Chrome, Firefox and Safari sends its requests to servers that block web pages, and shows it in the side panel. "Open in workspace" continues in a full tab
+- **Web App and Small Extension**: The app is now a web page, [www.playpingpong.app/table](https://www.playpingpong.app/table/). A small extension for Chrome, Firefox and Safari sends its requests to servers that block web pages
 - Settings, environments, collection settings and runs open in tabs, so open requests stay as they are
 - Assertions are called checks. The settings of a request are in its menu
 - The question about a passphrase waits in History instead of appearing on the first start

@@ -102,7 +102,7 @@ export default function CompareView({ tab, isNarrow }: { tab: Extract<ScreenTab,
               {shown.map((row, index) => row.kind === 'hidden' ? (
                 <tr key={index}><td colSpan={2} className="border-y bg-muted py-0.5 text-center font-sans text-xs text-muted-foreground">{row.count} {row.count === 1 ? 'line' : 'lines'} the same</td></tr>
               ) : isNarrow ? (
-                // Below each other, because two halves of a side panel are too narrow to read
+                // Below each other, because two halves of a narrow window are too narrow to read
                 <React.Fragment key={index}>
                   {(row.kind === 'same' || row.before) && <tr><Line side="before" row={row} isWide /></tr>}
                   {row.kind === 'changed' && row.after && <tr><Line side="after" row={row} isWide /></tr>}

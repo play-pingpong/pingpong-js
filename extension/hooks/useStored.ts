@@ -3,7 +3,7 @@ import { storage } from '../utils/database';
 import { updateStored } from '../utils/stored';
 
 /**
- * A value in storage, up to date on every open page: the side panel and full tabs share the same data.
+ * A value in storage, up to date on every open page.
  * `update` gets what is stored now, not what is on screen, so pages don't overwrite each other's changes.
  */
 export function useStored<T>(key: string, fallback: T) {

@@ -3,6 +3,8 @@
 
 const APP = 'https://www.playpingpong.app/table/';
 const ALL_SERVERS = { origins: ['*://*/*'] };
+// Browsers ask for access in different ways. The addresses of an extension's pages tell which one this is.
+const isIn = (scheme) => chrome.runtime.getURL('').startsWith(`${scheme}:`);
 // Chrome passes on messages of up to 64 MB, and base64 makes everything a third longer
 const MOST_BYTES = 45_000_000;
 
@@ -29,7 +31,7 @@ const answers = {
   hello: async () => ({ version: chrome.runtime.getManifest().version, isAllowed: await isAllowed() }),
   // The browser asks the person, and only right after a click. So in Chrome nothing may come before this.
   allow: async ({ url }, sender) => {
-    if (chrome.sidePanel) await chrome.permissions.request(ALL_SERVERS);
+    if (isIn('chrome-extension')) await chrome.permissions.request(ALL_SERVERS);
     else await askInTab(sender, url);
     return { isAllowed: await isAllowed(), isAllowedHere: await isAllowed(url) };
   },
@@ -49,7 +51,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
 /** Firefox and Safari don't count a click in the web app, so they need one on a page of the extension */
 async function askInTab(sender, url) {
   // Safari gives access to one server at a time. It says yes to all of them without asking, and then still refuses each one.
-  const server = chrome.sidebarAction || !url ? '' : `?server=${encodeURIComponent(serverOf(url))}`;
+  const server = isIn('moz-extension') || !url ? '' : `?server=${encodeURIComponent(serverOf(url))}`;
   const { id } = await chrome.tabs.create({ url: chrome.runtime.getURL(`allow.html${server}`), ...(sender.tab && { openerTabId: sender.tab.id }) });
   await new Promise((resolve) => {
     chrome.tabs.onRemoved.addListener(function onRemoved(closed) {

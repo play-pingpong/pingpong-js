@@ -24,7 +24,7 @@ const indexIn = (variables: Variables = [], key: string): number => {
   return all.find((index) => variables[index].enabled !== false) ?? all[0] ?? -1;
 };
 
-/** Every environment of the workspace next to each other. In the side panel there is room for one. */
+/** Every environment of the workspace next to each other. In a narrow window there is room for one. */
 export default function EnvironmentsView({ show, isNarrow }: { show?: { search: string }; isNarrow: boolean }) {
   const { environments, activeEnvironment, collections, workspace, updateEnvironment } = useApp();
   const manage = useManage();

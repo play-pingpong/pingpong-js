@@ -27,7 +27,7 @@ export function useReplay() {
   return (item: HistoryItem) => send(openHistoryItem(item), item.environment);
 }
 
-/** The requests sent from this workspace, newest first. In the side panel a request unfolds, and next to the tabs it opens in one. */
+/** The requests sent from this workspace, newest first. In a narrow window a request unfolds, and next to the tabs it opens in one. */
 export default function HistoryList({ isNarrow, onPassphrase, onOpen }: { isNarrow: boolean; onPassphrase: (task: PassphraseTask) => void; onOpen: () => void }) {
   const { history, isLocked, settings, activeTab, openHistoryItem, openScreen, deleteFromHistory, clearHistory, workspace } = useApp();
   const [search, setSearch] = useState('');
