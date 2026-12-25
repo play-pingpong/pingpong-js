@@ -468,7 +468,7 @@ console.log(response.text());     // Response body as string
 console.log(response.time);       // Request duration in ms
 console.log(response.size);       // Response size in bytes
 console.log(response.ok());       // true (status 2xx)
-console.log(response.getHeaders());  // Response headers
+console.log(response.headers);    // Response headers
 ```
 
 ### JSON Parsing

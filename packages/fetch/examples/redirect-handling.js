@@ -26,7 +26,7 @@ async function main() {
   });
   console.log(`Status: ${response.status}`);
   if (response.redirected()) {
-    console.log(`Location header: ${response.getHeaders()['location']}`);
+    console.log(`Location header: ${response.header('location')}`);
   }
 
   // Custom max redirects

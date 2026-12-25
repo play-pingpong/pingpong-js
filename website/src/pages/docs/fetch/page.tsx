@@ -24,7 +24,7 @@ const navItems = [
       { id: 'method-ok', title: '.ok() - Check 2xx' },
       { id: 'method-iserror', title: '.isError() - Check 4xx/5xx' },
       { id: 'method-redirected', title: '.redirected() - Check 3xx' },
-      { id: 'method-getheaders', title: '.getHeaders()' },
+      { id: 'method-header', title: '.header()' },
       { id: 'method-raw', title: '.raw()' },
     ]
   },
@@ -240,7 +240,7 @@ console.log(newUser.id);`}</code>
   raw(): HttpResponseBase;       // Get raw response
   json<T>(): T;                  // Parse as JSON
   text(): string;                // Get body as text
-  getHeaders(): HttpHeaders;     // Get headers
+  header(name: string): string | string[] | undefined;  // Get one header
   ok(): boolean;                 // Check if 2xx
   redirected(): boolean;         // Check if 3xx
   isError(): boolean;            // Check if 4xx/5xx
@@ -324,13 +324,13 @@ console.log(response.redirected()); // true`}</code>
             </div>
           </div>
 
-          <div id="method-getheaders" className="scroll-mt-20">
-            <h3 className="text-2xl font-semibold text-white mb-3"><code>.getHeaders()</code> - Get response headers</h3>
+          <div id="method-header" className="scroll-mt-20">
+            <h3 className="text-2xl font-semibold text-white mb-3"><code>.header()</code> - Get a response header</h3>
             <div className="bg-gray-900 border border-gray-800 rounded-lg p-4 mb-4">
               <pre className="text-sm text-gray-300">
                 <code>{`const response = await client.get('/data');
-const headers = response.getHeaders();
-console.log(headers['content-type']);`}</code>
+console.log(response.header('Content-Type')); // Upper or lower case doesn't matter
+console.log(response.headers); // All headers`}</code>
               </pre>
             </div>
           </div>

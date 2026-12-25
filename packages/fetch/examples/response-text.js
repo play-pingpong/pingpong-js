@@ -26,7 +26,7 @@ async function main() {
   console.log('  • .ok() - Check if success');
   console.log('  • .isError() - Check if error');
   console.log('  • .redirected() - Check if redirected');
-  console.log('  • .getHeaders() - Get headers');
+  console.log('  • .header(name) - Get a header');
 
   console.log('\n✅ Done!');
 }
