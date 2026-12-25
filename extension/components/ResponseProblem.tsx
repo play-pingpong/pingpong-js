@@ -5,7 +5,7 @@ import { useApp } from '../contexts/AppContext';
 import { useExtension } from '../hooks/useExtension';
 import { useLocalAccess } from '../hooks/useLocalAccess';
 import type { RequestTab } from '../hooks/useTabs';
-import { STORE_URL, allowExtension, isSafari, isWebApp } from '../utils/bridge';
+import { STORE_URL, allowExtension, isAllowedFor, isSafari, isWebApp } from '../utils/bridge';
 import type { ResponseData } from '../utils/draft';
 import { nearbyOf } from '../utils/nearby';
 import { sendingAround, sendingOf } from '../utils/project';
@@ -55,10 +55,10 @@ export default function ResponseProblem({ tab, error }: { tab: RequestTab; error
   const access = useLocalAccess(extension?.isAllowed ? undefined : error.origin);
   if (error.variable) return <MissingValue key={error.variable} tab={tab} name={error.variable} />;
   // Then the browser may be the reason, and the extension helps
-  const isBlocked = isWebApp && !extension?.isAllowed;
+  const isBlocked = isWebApp && !isAllowedFor(error.origin);
   const allow = async () => {
     try {
-      if (await allowExtension()) await send(tab);
+      if (await allowExtension(error.origin)) await send(tab);
     } catch (error) {
       toast.error(messageOf(error));
     }
@@ -86,7 +86,7 @@ export default function ResponseProblem({ tab, error }: { tab: RequestTab; error
         {error.origin.startsWith('https') && <li>The server has a certificate that the browser doesn't trust. <a className="text-brand underline underline-offset-4" href={error.origin} target="_blank" rel="noreferrer">Open it in a tab</a> and accept it there.</li>}
         {isBlocked && <li>The server doesn't let web pages read its answers (CORS).</li>}
       </ul>
-      {isBlocked && !isSafari && <p>{extension ? 'The PingPong extension can send this request, once you allow it.' : `The PingPong extension can send requests like this one.${STORE_URL ? '' : ' It is coming soon.'}`}</p>}
+      {isBlocked && <p>{extension ? 'The PingPong extension can send this request, once you allow it.' : `The PingPong extension can send requests like this one.${STORE_URL ? '' : ' It is coming soon.'}`}</p>}
       <div className="flex flex-wrap gap-2">
         {isBlocked && extension ? <Button onClick={() => void allow()}><RotateCw /> Allow and send again</Button> : again}
         {isBlocked && !extension && STORE_URL && <Button variant="outline" nativeButton={false} render={<a href={STORE_URL} target="_blank" rel="noreferrer" />}>Get the extension</Button>}

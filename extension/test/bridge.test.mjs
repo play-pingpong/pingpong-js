@@ -27,7 +27,7 @@ before(async () => {
   };
   globalThis.fetch = async (url) => { direct.push(url); return new Response('from the page'); };
   asked = [];
-  answer = async () => ({ version: '1', isAllowed: true, redirectUrl: 'https://x.chromiumapp.org/' });
+  answer = async () => ({ version: '1', isAllowed: true });
   vite = await createServer({ root: fileURLToPath(new URL('..', import.meta.url)), configFile: false, logLevel: 'error', server: { middlewareMode: true, hmr: false, ws: false }, optimizeDeps: { noDiscovery: true }, appType: 'custom' });
   bridge = await vite.ssrLoadModule('/utils/bridge.ts');
   await tick();
@@ -36,7 +36,7 @@ after(() => vite.close());
 
 /** Connects again, with an extension that answers like this */
 const extension = async (isAllowed, then) => {
-  answer = async () => ({ version: '1', isAllowed, redirectUrl: 'https://x.chromiumapp.org/' });
+  answer = async () => ({ version: '1', isAllowed });
   for (const listener of listeners.focus) listener();
   await tick();
   answer = then;
@@ -98,4 +98,26 @@ test('servers that browsers protect from web pages are recognised', async () => 
   assert.deepEqual(places(['192.168.1.4', '10.0.0.2:8080', '172.16.0.1', '172.31.9.9', 'printer.local', '[fd00::1]']), Array(6).fill('your network'));
   assert.deepEqual(places(['example.com', '172.32.0.1', '10.example.com', 'localhost.example.com', '8.8.8.8', 'local']), Array(6).fill(null));
   assert.equal(nearbyOf('not an address'), null);
+});
+
+test('in Safari each server is allowed by itself', async () => {
+  Object.defineProperty(globalThis, 'navigator', { value: { userAgent: 'Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.4 Safari/605.1.15' }, configurable: true });
+  listeners.focus.clear();
+  answer = async () => ({ version: '1', isAllowed: false });
+  const safari = await vite.ssrLoadModule('/utils/bridge.ts?safari');
+  await tick();
+  const allowed = new Set();
+  answer = async ({ type, url }) => {
+    if (type === 'allow') allowed.add(new URL(url).host);
+    const isHere = allowed.has(new URL(url).host);
+    return type === 'allow' ? { isAllowed: false, isAllowedHere: isHere } : { isAllowed: isHere, kind: 'basic', status: 200, headers: [], body: '' };
+  };
+  assert.equal(safari.isSafari, true);
+  await safari.fetchAnywhere('http://a.test:3000/1');
+  assert.deepEqual([direct, safari.isAllowedFor('http://a.test:3000')], [['http://a.test:3000/1'], false]);
+  assert.equal(await safari.allowExtension('http://a.test:3000'), true);
+  await safari.fetchAnywhere('http://a.test:3000/2');
+  await safari.fetchAnywhere('http://b.test/');
+  assert.deepEqual(direct, ['http://a.test:3000/1', 'http://b.test/']);
+  assert.deepEqual([safari.isAllowedFor('http://a.test:3000/x'), safari.isAllowedFor('http://b.test')], [true, false]);
 });

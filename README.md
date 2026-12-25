@@ -12,7 +12,7 @@ PingPong sends requests to an API and checks what comes back. It works in the br
 | | What it is | More |
 |---|---|---|
 | **App** | The API client, as a [web page](https://www.playpingpong.app/table/). It also still builds as a full extension for Chrome and Firefox, which the small one below replaces. | [extension](extension/README.md) |
-| **Browser extension** | Small extension for Chrome and Firefox that sends requests for the web app and shows it in the side panel | [bridge](bridge/README.md) |
+| **Browser extension** | Small extension for Chrome, Firefox and Safari that sends requests for the web app | [bridge](bridge/README.md) |
 | **CLI** | Requests, collections, checks and load tests from a terminal or CI | [`@pingpong-js/cli`](packages/cli/README.md) |
 | **Fetch** | HTTP client for Node and browsers, with plugins | [`@pingpong-js/fetch`](packages/fetch/README.md) |
 | **Core** | Reads and runs PingPong projects, plus variables, checks and cookies | [`@pingpong-js/core`](packages/core/README.md) |

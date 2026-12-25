@@ -12,6 +12,7 @@
       img { display: block; margin-bottom: 1.25rem; }
       h1 { margin: 0 0 0.75rem; font-size: 1.5rem; line-height: 1.25; }
       p { margin: 0 0 1rem; color: var(--quiet); }
+      strong { color: var(--text); }
       button { font: 600 1rem/1 system-ui, sans-serif; padding: 0.7rem 1.1rem; margin-right: 0.5rem; border-radius: 0.5rem; border: 1px solid var(--line); background: none; color: inherit; cursor: pointer; }
       #allow { background: #d4380d; border-color: #d4380d; color: #fff; }
       button:focus-visible { outline: 3px solid #fb4414; outline-offset: 2px; }
@@ -21,7 +22,8 @@
     <main>
       <img src="icons/icon-48.png" alt="" width="48" height="48">
       <h1>Let PingPong send your requests?</h1>
-      <p>Many servers don't answer web pages. This extension can reach them for PingPong, and for that it needs access to all sites.</p>
+      <p id="all">Many servers don't answer web pages. This extension can reach them for PingPong, and for that it needs access to all sites.</p>
+      <p id="one" hidden>Many servers don't answer web pages. This extension can reach them for PingPong, and for that it needs access to <strong id="name"></strong>. Safari asks this for each server.</p>
       <p>It only sends the requests that you send in PingPong, and never the cookies of this browser. You can take the access back at any time in the settings of the extension.</p>
       <button id="allow" autofocus>Allow</button><button id="close">Not now</button>
     </main>

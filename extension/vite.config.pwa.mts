@@ -8,13 +8,14 @@ const OUT_DIR = resolve(__dirname, '../builds/pwa');
 
 console.log('Building PWA version...');
 
-// Copies the manifest, the headers for the host and the icons
+// Copies the manifest, the headers for the host, the page after signing in and the icons
 function copyPWAAssets(): Plugin {
   return {
     name: 'copy-pwa-assets',
     closeBundle() {
       copyFileSync(resolve(__dirname, 'manifests/pwa-manifest.webmanifest'), resolve(OUT_DIR, 'manifest.webmanifest'));
       copyFileSync(resolve(__dirname, 'manifests/pwa-headers'), resolve(OUT_DIR, '_headers'));
+      for (const file of ['signed-in.html', 'signed-in.js']) copyFileSync(resolve(__dirname, 'assets', file), resolve(OUT_DIR, file));
       cpSync(resolve(__dirname, 'assets/icons'), resolve(OUT_DIR, 'icons'), { recursive: true });
     }
   };
