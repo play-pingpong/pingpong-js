@@ -1,3 +1,4 @@
+import { writeFileSync } from 'fs';
 /**
  * Load test metrics reporter and formatter
  */
@@ -216,8 +217,7 @@ export class LoadTestReporter {
    * Export results to JSON
    */
   static exportJSON(result: LoadTestResult, filepath: string): void {
-    const fs = require('fs');
-    fs.writeFileSync(filepath, JSON.stringify(result, null, 2));
+    writeFileSync(filepath, JSON.stringify(result, null, 2));
   }
 
   /**

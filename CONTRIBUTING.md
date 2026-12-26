@@ -255,7 +255,7 @@ What actually happens.
 ## Environment
 - OS: [e.g., macOS 14.0, Windows 11, Ubuntu 22.04]
 - Browser: [if extension bug: Chrome 120, Firefox 121]
-- Node.js: [if CLI/Core bug: v18.17.0]
+- Node.js: [if CLI/Core bug: v20.18.0]
 - Package version: [e.g., CLI v1.0.0]
 
 ## Screenshots/Logs

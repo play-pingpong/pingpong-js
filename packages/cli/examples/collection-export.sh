@@ -33,7 +33,7 @@ cat exported-collection.json | jq .
 
 echo ""
 echo "📝 Importing collection from JSON..."
-pingpong collection:import imported-collection.json
+pingpong collection:import exported-collection.json
 
 echo ""
 echo "✅ Export/Import complete!"

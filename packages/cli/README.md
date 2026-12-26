@@ -25,6 +25,8 @@ Fast, beautiful, and powerful command-line API testing tool.
 
 ## 📦 Installation
 
+Needs Node 20 or newer.
+
 ```bash
 # Install globally
 npm install -g @pingpong-js/cli
@@ -86,11 +88,11 @@ Options:
   -t, --timeout <ms>         Request timeout
   -x, --proxy <url>          HTTP proxy
   -a, --assert <assertion>   Response assertions
-  -e, --extract <var=path>   Extract variables
+  -e, --extract <var=path>   Save a value of the response as a variable
   -c, --concurrent <number>  Send N requests concurrently
   --no-redirect              Don't follow redirects
   --no-cookies               Disable cookies
-  --no-save                  Don't save to history
+  --no-save                  Don't save to history, and don't keep extracted values
   --show-headers             Display response headers (hidden by default)
 
 Examples:
@@ -106,20 +108,22 @@ Examples:
 # Create collection
 pingpong collection:create my-api --base-url https://api.lemock.dev
 
-# Add requests with chaining
-pingpong collection:add my-api login \
-  -m POST -u /auth/login \
-  -d '{"email":"user@example.com","password":"pass"}' \
-  -e "token=$.token" \
+# Add requests with chaining: the first finds the customer of an order, the second asks for that customer
+pingpong collection:add my-api get-order \
+  -m GET -u /orders/3 \
+  -e "customerId=$.customer_id" \
   -a "status == 200"
 
-pingpong collection:add my-api get-profile \
-  -m GET -u /users/me \
-  -H "Authorization: Bearer {{token}}" \
-  -e "userId=$.id"
+pingpong collection:add my-api get-customer \
+  -m GET -u "/customers/{{customerId}}" \
+  -a "status == 200"
 
-# Run collection
+# Run collection, with the active environment or another one
+pingpong collection:run my-api
 pingpong collection:run my-api -e dev
+
+# Run one request of it
+pingpong collection:run my-api get-order
 
 # Run from JSON file
 pingpong collection:run collection.json --file
@@ -140,6 +144,8 @@ pingpong env:set dev API_KEY dev_key_123
 pingpong env:use dev
 pingpong send GET "{{BASE_URL}}/users" -H "X-API-Key: {{API_KEY}}"
 ```
+
+`send` and `collection:run` use the active environment. `collection:run -e <name>` uses another one for that run.
 
 ### `load` - Load Testing
 
@@ -165,18 +171,21 @@ pingpong collection:run my-api --load -n 50 -c 5
 
 ## 🔗 Request Chaining
 
-Extract values from responses and use them in subsequent requests:
+Extract values from responses and use them in subsequent requests. In a [collection](#collection---manage-collections) they last for the run. Between two `send` commands they are kept in the active environment, so choose one first:
 
 ```bash
-# Extract token from login
-pingpong send POST https://api.lemock.dev/auth/login \
-  -d '{"email":"user@example.com","password":"pass"}' \
-  --extract "token=$.token"
+pingpong env:create dev
+pingpong env:use dev
 
-# Use token in next request
-pingpong send GET https://api.lemock.dev/users/me \
-  -H "Authorization: Bearer {{token}}"
+# Save the customer of an order
+pingpong send GET https://api.lemock.dev/orders/3 \
+  --extract "customerId=$.customer_id"
+
+# Use it in the next request
+pingpong send GET "https://api.lemock.dev/customers/{{customerId}}"
 ```
+
+Environments and history are files on your computer and are not encrypted. With `--no-save`, a request isn't written to the history and its extracted values aren't kept. Cookies still are, unless you add `--no-cookies`.
 
 **JSONPath Syntax:**
 - `$.property` - Root property
@@ -224,21 +233,19 @@ pingpong cookies:import cookies.json
 # 1. Create collection
 pingpong collection:create my-api --base-url https://api.lemock.dev
 
-# 2. Add login (extracts token)
-pingpong collection:add my-api login \
-  -m POST -u /auth/login \
-  -d '{"email":"user@example.com","password":"pass"}' \
-  -e "token=$.token" \
+# 2. Add an order (extracts its customer)
+pingpong collection:add my-api get-order \
+  -m GET -u /orders/3 \
+  -e "customerId=$.customer_id" \
   -a "status == 200"
 
-# 3. Add profile request (uses token)
-pingpong collection:add my-api get-profile \
-  -m GET -u /users/me \
-  -H "Authorization: Bearer {{token}}" \
-  -e "userId=$.id"
+# 3. Add the customer (uses that value)
+pingpong collection:add my-api get-customer \
+  -m GET -u "/customers/{{customerId}}" \
+  -a "status == 200"
 
 # 4. Run entire flow
-pingpong collection:run my-api -e dev
+pingpong collection:run my-api
 
 # 5. Load test the flow
 pingpong collection:run my-api --load -n 50 -c 5
@@ -248,6 +255,8 @@ pingpong collection:export my-api my-api.json
 ```
 
 ## 🔄 CI/CD Integration
+
+Every command exits with `0` when it worked and with `1` when it didn't, so a job stops at the first problem. That includes a failed assertion, no answer from the server, an unknown variable, collection or environment, and a value that wasn't in the response. An answer such as 404 or 500 only counts as a failure if you check for it, for example with `-a "status == 200"`.
 
 ```yaml
 # .github/workflows/api-tests.yml

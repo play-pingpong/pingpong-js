@@ -100,7 +100,7 @@ jobs:
     
     strategy:
       matrix:
-        node-version: [18.x, 20.x]
+        node-version: [20.x, 22.x]
     
     steps:
       - name: Checkout code
@@ -128,6 +128,9 @@ jobs:
       - name: Build CLI
         run: pnpm run build:cli
       
+      - name: Test CLI
+        run: pnpm --filter @pingpong-js/cli test
+
       - name: Test CLI version
         run: |
           cd packages/cli

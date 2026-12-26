@@ -1,3 +1,4 @@
+import { readFileSync, writeFileSync } from 'fs';
 import Conf from 'conf';
 import { HistoryItem, Config } from './types';
 
@@ -53,7 +54,8 @@ export class Storage {
 
   addHistory(item: HistoryItem): void {
     const items = this.getHistory();
-    items.unshift(item);
+    // The request that came back with the response contains uploaded files. The item's own one only has their names.
+    items.unshift({ ...item, response: { ...item.response, request: item.request } });
     
     const maxItems = this.config.get('maxHistoryItems') as number;
     if (items.length > maxItems) {
@@ -68,14 +70,12 @@ export class Storage {
   }
 
   exportHistory(filePath: string): void {
-    const fs = require('fs');
     const items = this.getHistory();
-    fs.writeFileSync(filePath, JSON.stringify(items, null, 2));
+    writeFileSync(filePath, JSON.stringify(items, null, 2));
   }
 
   importHistory(filePath: string): void {
-    const fs = require('fs');
-    const data = fs.readFileSync(filePath, 'utf-8');
+    const data = readFileSync(filePath, 'utf-8');
     const items = JSON.parse(data);
     this.historyStore.set('items', items);
   }

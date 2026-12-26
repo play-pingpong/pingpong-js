@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Example: Create and Manage Collections
-# Description: Create a collection, add requests, and manage them
+# Description: Create a collection and add requests that use each other's values
 
 echo "🏓 PingPong CLI - Collections Example"
 echo "===================================="
@@ -9,51 +9,30 @@ echo ""
 
 # Create a new collection
 echo "📝 Creating API collection..."
-pingpong collection:create user-api \
+pingpong collection:create shop-api \
   --base-url https://api.lemock.dev
 
 echo ""
-echo "📝 Adding GET users request..."
-pingpong collection:add user-api "list-users" \
+echo "📝 Adding a request for all orders..."
+pingpong collection:add shop-api "list-orders" \
   -m GET \
-  -u /users
-
-echo ""
-echo "📝 Adding GET user by ID request..."
-pingpong collection:add user-api "get-user" \
-  -m GET \
-  -u "/users/{{userId}}"
-
-echo ""
-echo "📝 Adding POST create user request..."
-pingpong collection:add user-api "create-user" \
-  -m POST \
-  -u /users \
-  -d '{
-    "name": "{{userName}}",
-    "email": "{{userEmail}}"
-  }' \
-  -e "userId=$.id" \
-  -a "status == 201"
-
-echo ""
-echo "📝 Adding PUT update user request..."
-pingpong collection:add user-api "update-user" \
-  -m PUT \
-  -u "/users/{{userId}}" \
-  -d '{
-    "name": "{{newName}}",
-    "email": "{{newEmail}}"
-  }' \
+  -u /orders \
   -a "status == 200"
 
 echo ""
-echo "📝 Adding DELETE user request..."
-pingpong collection:add user-api "delete-user" \
-  -m DELETE \
-  -u "/users/{{userId}}" \
-  -a "status == 204"
+echo "📝 Adding a request for one order, which saves its customer..."
+pingpong collection:add shop-api "get-order" \
+  -m GET \
+  -u /orders/3 \
+  -e "customerId=$.customer_id" \
+  -a "status == 200"
 
 echo ""
-echo "✅ Collection created with 5 requests!"
+echo "📝 Adding a request for that customer..."
+pingpong collection:add shop-api "get-customer" \
+  -m GET \
+  -u "/customers/{{customerId}}" \
+  -a "status == 200" "time < 5000"
 
+echo ""
+echo "✅ Collection created with 3 requests!"

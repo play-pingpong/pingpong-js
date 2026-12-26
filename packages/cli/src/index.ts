@@ -4,9 +4,9 @@ import chalk from 'chalk';
 import ora from 'ora';
 import inquirer from 'inquirer';
 import { HttpClient, proxyFetch } from '@pingpong-js/fetch/node';
-import type { HttpRequest as FetchHttpRequest, RequestOptions } from '@pingpong-js/fetch';
+import type { HttpResponse, RequestOptions } from '@pingpong-js/fetch';
 import { VariableResolver, AssertionEngine, JSONPath, LoadTester } from '@pingpong-js/core';
-import type { Collection, Environment, SavedRequest, LoadTestConfig } from '@pingpong-js/core';
+import type { Collection, Environment, Extract, SavedRequest, LoadTestConfig } from '@pingpong-js/core';
 import { Storage } from './storage';
 import { Formatter } from './formatter';
 import { HttpRequest, HttpMethod, HistoryItem } from './types';
@@ -14,7 +14,7 @@ import { collectionStorage } from './collectionStorage';
 import { cookieStorage } from './cookieStorage';
 import { MultipartBuilder } from './multipart';
 import { LoadTestReporter } from './loadTestReporter';
-import { readFileSync } from 'fs';
+import { readFileSync, writeFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 
@@ -28,8 +28,54 @@ const client = new HttpClient();
 const storage = new Storage();
 const program = new Command();
 
-// Runtime variables for request chaining
-const runtimeVariables = new VariableResolver();
+/** Sends a request. The client answers with status 0 when there was no response, which is an error here. */
+async function send(request: HttpRequest, options?: RequestOptions, sender = client): Promise<HttpResponse> {
+  const response = await sender.send(request, options);
+  if (response.status === 0) throw response.error ?? new Error(response.statusText);
+  return response;
+}
+
+/** The variables of an environment, or of the active one when none is named */
+function variablesOf(name?: string): VariableResolver {
+  const environment = collectionStorage.getEnvironment(name ?? collectionStorage.getActiveEnvironment() ?? '');
+  if (name && !environment) throw new Error(`Environment '${name}' not found`);
+  return new VariableResolver(environment?.variables);
+}
+
+/** Reads `name=$.path` */
+function parseExtract(text: string): Extract {
+  const at = text.indexOf('=');
+  if (at < 1 || at === text.length - 1) throw new Error(`Invalid format: ${text} (use: varName=$.path)`);
+  return { name: text.slice(0, at).trim(), type: 'json', path: text.slice(at + 1).trim() };
+}
+
+/** Finds a value in a response, as the text of a variable. Up to version 1.1.2, collections kept `name=$.path` as text. */
+function readExtract(entry: Extract | string, response: HttpResponse): { name: string; value: string } {
+  const { name, type, path } = typeof entry === 'string' ? parseExtract(entry) : entry;
+  const match = type === 'regex' ? response.body.match(new RegExp(path)) : null;
+  const value = type === 'regex' ? match?.[1] || match?.[0] : JSONPath.extract(response.json(), path);
+  if (value === undefined) throw new Error(`Nothing found for '${name}' at ${path}`);
+  return { name, value: typeof value === 'string' ? value : JSON.stringify(value) };
+}
+
+/** Finds all values, shows them, and returns them by name */
+function extractAll(entries: (Extract | string)[], response: HttpResponse): Record<string, string> {
+  const found: Record<string, string> = {};
+  console.log('\n' + chalk.bold('Extracted Variables:\n'));
+  for (const entry of entries) {
+    // Skip header extraction in CLI for now
+    if (typeof entry !== 'string' && entry.type === 'header') continue;
+    try {
+      const { name, value } = readExtract(entry, response);
+      found[name] = value;
+      const truncated = value.length > 100 ? value.substring(0, 100) + '...' : value;
+      console.log(`  ${chalk.green('✓')} ${chalk.cyan(name)} = ${chalk.gray(truncated)}`);
+    } catch (error: any) {
+      Formatter.error(error.message);
+    }
+  }
+  return found;
+}
 
 /**
  * Run collection as a load test
@@ -51,15 +97,7 @@ async function runCollectionLoadTest(
     }
 
     // Load environment
-    const resolver = new VariableResolver();
-    if (options.env) {
-      const env = collectionStorage.getEnvironment(options.env);
-      if (env) {
-        for (const [key, value] of Object.entries(env.variables)) {
-          resolver.set(key, String(value));
-        }
-      }
-    }
+    const resolver = variablesOf(options.env);
 
     // Build config
     const iterations = parseInt(options.requests);
@@ -121,14 +159,14 @@ async function runCollectionLoadTest(
 
         const body = savedReq.body ? resolver.resolve(savedReq.body) : undefined;
 
-        const request: FetchHttpRequest = {
+        const request: HttpRequest = {
           method: savedReq.method as any,
           url,
           headers,
           body,
         };
 
-        const response = await client.send(request as any, {
+        const response = await send(request, {
           timeout: config.timeout,
         });
 
@@ -137,13 +175,10 @@ async function runCollectionLoadTest(
         // Extract variables for next request in sequence
         if (savedReq.extracts && savedReq.extracts.length > 0) {
           try {
-            const responseData = response.json();
-            for (const extraction of savedReq.extracts) {
-              const extract = extraction as any;
-              if (extract.type === 'json' && extract.path) {
-                const value = JSONPath.extract(responseData, extract.path);
-                resolver.set(extract.name, value);
-              }
+            for (const entry of savedReq.extracts) {
+              if (entry.type === 'header') continue;
+              const { name, value } = readExtract(entry, response);
+              resolver.set(name, value);
             }
           } catch (error) {
             // Silent extraction errors in load test
@@ -160,7 +195,7 @@ async function runCollectionLoadTest(
         time: 0,
         size: 0,
       };
-    }, {} as FetchHttpRequest);
+    }, {} as HttpRequest);
 
     // Stop metrics
     clearInterval(metricsInterval);
@@ -222,37 +257,34 @@ program
         });
       }
 
-      let body: string | undefined;
+      let body: string | Buffer | undefined;
       
       // Handle file uploads
       if (options.file && options.file.length > 0) {
         const builder = new MultipartBuilder();
         
         for (const fileSpec of options.file) {
-          const [fieldName, filePath] = fileSpec.split('=');
-          if (!filePath || !filePath.startsWith('@')) {
+          const at = fileSpec.indexOf('=@');
+          if (at < 1) {
             Formatter.error(`Invalid file format: ${fileSpec}. Use: fieldName=@filepath`);
             process.exit(1);
           }
-          builder.addFile(fieldName, filePath.substring(1));
+          builder.addFile(fileSpec.slice(0, at), fileSpec.slice(at + 2));
         }
         
         headers['Content-Type'] = builder.getContentType();
-        body = builder.getBody().toString('base64'); // Store as base64 for now
+        body = builder.getBody();
       }
       // Parse body
       else if (options.data) {
-        body = options.data;
-        if (body && body.startsWith('@')) {
-          const fs = require('fs');
-          body = fs.readFileSync(body.substring(1), 'utf-8');
-        }
+        body = options.data.startsWith('@') ? readFileSync(options.data.substring(1), 'utf-8') : options.data;
       }
 
       // Resolve variables in URL, headers, and body
-      const resolvedUrl = runtimeVariables.resolve(url);
-      const resolvedHeaders = runtimeVariables.resolveObject(headers) as Record<string, string>;
-      const resolvedBody = body ? runtimeVariables.resolve(body) : undefined;
+      const variables = variablesOf();
+      const resolvedUrl = variables.resolve(url);
+      const resolvedHeaders = variables.resolveObject(headers) as Record<string, string>;
+      const resolvedBody = typeof body === 'string' ? variables.resolve(body) : body;
 
       // Add cookies from jar if enabled
       if (options.cookies !== false) {
@@ -285,7 +317,7 @@ program
         }).start();
 
         const results = await Promise.allSettled(
-          Array.from({ length: concurrency }, () => sender.send(request, requestOptions))
+          Array.from({ length: concurrency }, () => send(request, requestOptions, sender))
         );
 
         spinner.stop();
@@ -349,7 +381,7 @@ program
         color: 'cyan'
       }).start();
 
-      const response = await sender.send(request, requestOptions);
+      const response = await send(request, requestOptions, sender);
 
       // Store cookies from response if enabled
       if (options.cookies !== false && response.headers['set-cookie']) {
@@ -408,31 +440,15 @@ program
 
       // Extract variables from response
       if (options.extract && options.extract.length > 0) {
-        console.log('\n' + chalk.bold('Extracted Variables:\n'));
-        
-        try {
-          const responseData = response.json();
-          
-          for (const extraction of options.extract) {
-            const [varName, jsonPath] = extraction.split('=');
-            if (!varName || !jsonPath) {
-              console.log(`  ${chalk.red('✗')} Invalid format: ${extraction} (use: varName=$.path)`);
-              continue;
-            }
-            
-            try {
-              const value = JSONPath.extract(responseData, jsonPath);
-              runtimeVariables.set(varName.trim(), value);
-              
-              const displayValue = typeof value === 'string' ? value : JSON.stringify(value);
-              const truncated = displayValue.length > 100 ? displayValue.substring(0, 100) + '...' : displayValue;
-              console.log(`  ${chalk.green('✓')} ${chalk.cyan(varName.trim())} = ${chalk.gray(truncated)}`);
-            } catch (error) {
-              console.log(`  ${chalk.red('✗')} Failed to extract ${varName}: ${error instanceof Error ? error.message : String(error)}`);
-            }
-          }
-        } catch (error) {
-          console.log(`  ${chalk.red('✗')} Failed to parse response as JSON: ${error instanceof Error ? error.message : String(error)}`);
+        const found = extractAll(options.extract, response);
+
+        // The next command is a new process, so it can only find them in the active environment
+        const environment = collectionStorage.getEnvironment(collectionStorage.getActiveEnvironment() ?? '');
+        if (options.save !== false && environment) {
+          collectionStorage.saveEnvironment({ ...environment, variables: { ...environment.variables, ...found } });
+          Formatter.info(`Kept in the environment '${environment.name}'`);
+        } else {
+          Formatter.info(environment ? 'Not kept, because of --no-save' : "Not kept. Choose an environment with 'pingpong env:use' to use them in the next command.");
         }
       }
 
@@ -441,7 +457,8 @@ program
         const historyItem: HistoryItem = {
           id: Date.now().toString(),
           timestamp: new Date().toISOString(),
-          request,
+          // The names of uploaded files, not their content
+          request: options.file ? { ...request, body: options.file.join(' ') } : request,
           response
         };
         storage.addHistory(historyItem);
@@ -533,7 +550,7 @@ program
       };
 
       const spinner = ora('Sending request...').start();
-      const response = await client.send(request);
+      const response = await send(request);
       spinner.stop();
 
       // Save to history
@@ -694,19 +711,23 @@ program
       });
     }
 
-    const request: SavedRequest = {
-      id: Math.random().toString(36).substring(2, 11),
-      name: requestName,
-      method: options.method.toUpperCase(),
-      url: options.url,
-      headers: Object.keys(headers).length > 0 ? headers : undefined,
-      body: options.data,
-      extracts: options.extract,
-      assertions: options.assert
-    };
+    try {
+      const request: SavedRequest = {
+        id: Math.random().toString(36).substring(2, 11),
+        name: requestName,
+        method: options.method.toUpperCase(),
+        url: options.url,
+        headers: Object.keys(headers).length > 0 ? headers : undefined,
+        body: options.data,
+        extracts: options.extract?.map(parseExtract),
+        assertions: options.assert
+      };
 
-    collectionStorage.addRequestToCollection(collectionName, request);
-    Formatter.success(`Added '${requestName}' to collection '${collectionName}'`);
+      collectionStorage.addRequestToCollection(collectionName, request);
+      Formatter.success(`Added '${requestName}' to collection '${collectionName}'`);
+    } catch (error: any) {
+      Formatter.error(error.message);
+    }
   });
 
 program
@@ -726,8 +747,7 @@ program
     // Load from file if --file flag is used
     if (options.file) {
       try {
-        const fs = require('fs');
-        const fileContent = fs.readFileSync(collectionName, 'utf-8');
+        const fileContent = readFileSync(collectionName, 'utf-8');
         collection = JSON.parse(fileContent);
         console.log(chalk.gray(`Loaded collection from ${collectionName}`));
       } catch (error: any) {
@@ -749,24 +769,12 @@ program
       return await runCollectionLoadTest(collection, requestName, options);
     }
 
-    // Get environment and combine with runtime variables
-    const resolver = new VariableResolver();
-    
-    // Load environment variables if specified
-    if (options.env) {
-      const env = collectionStorage.getEnvironment(options.env);
-      if (!env) {
-        Formatter.error(`Environment '${options.env}' not found`);
-        return;
-      }
-      for (const [key, value] of Object.entries(env.variables)) {
-        resolver.set(key, String(value));
-      }
-    }
-    
-    // Add runtime variables from previous extractions
-    for (const [key, value] of Object.entries(runtimeVariables['variables'])) {
-      resolver.set(key, String(value));
+    let resolver: VariableResolver;
+    try {
+      resolver = variablesOf(options.env);
+    } catch (error: any) {
+      Formatter.error(error.message);
+      return;
     }
 
     // Filter requests
@@ -812,7 +820,7 @@ program
           body
         };
 
-        const response = await client.send(request, { timeout: storage.getConfig().defaultTimeout });
+        const response = await send(request, { timeout: storage.getConfig().defaultTimeout });
         spinner.stop();
         
         console.log(`\n${chalk.bold(savedReq.name)}`);
@@ -851,46 +859,7 @@ program
 
         // Extract variables for next requests
         if (savedReq.extracts && savedReq.extracts.length > 0) {
-          console.log('\n' + chalk.bold('Extracted Variables:\n'));
-          
-          try {
-            const responseData = response.json();
-            
-            for (const extraction of savedReq.extracts) {
-              const extract = extraction as any;
-              if (!extract.name || !extract.path) {
-                console.log(`  ${chalk.red('✗')} Invalid extract format`);
-                continue;
-              }
-              
-              try {
-                let value: any;
-                if (extract.type === 'json') {
-                  value = JSONPath.extract(responseData, extract.path);
-                } else if (extract.type === 'header') {
-                  // Skip header extraction in CLI for now
-                  continue;
-                } else if (extract.type === 'regex') {
-                  const regex = new RegExp(extract.path);
-                  const match = response.body.match(regex);
-                  value = match ? match[1] || match[0] : undefined;
-                }
-                
-                if (value !== undefined) {
-                resolver.set(extract.name, value);
-                runtimeVariables.set(extract.name, value);
-                
-                const displayValue = typeof value === 'string' ? value : JSON.stringify(value);
-                const truncated = displayValue.length > 100 ? displayValue.substring(0, 100) + '...' : displayValue;
-                console.log(`  ${chalk.green('✓')} ${chalk.cyan(extract.name)} = ${chalk.gray(truncated)}`);
-                }
-              } catch (error) {
-                console.log(`  ${chalk.red('✗')} Failed to extract ${extract.name}: ${error instanceof Error ? error.message : String(error)}`);
-              }
-            }
-          } catch (error) {
-            console.log(`  ${chalk.red('✗')} Failed to parse response as JSON`);
-          }
+          for (const [name, value] of Object.entries(extractAll(savedReq.extracts, response))) resolver.set(name, value);
         }
       } catch (error: any) {
         spinner.stop();
@@ -906,7 +875,7 @@ program
   .action((name: string, file: string) => {
     try {
       const json = collectionStorage.exportCollection(name);
-      require('fs').writeFileSync(file, json);
+      writeFileSync(file, json);
       Formatter.success(`Exported collection '${name}' to ${file}`);
     } catch (error: any) {
       Formatter.error(error.message);
@@ -918,7 +887,7 @@ program
   .description('Import collection from JSON file')
   .action((file: string) => {
     try {
-      const json = require('fs').readFileSync(file, 'utf-8');
+      const json = readFileSync(file, 'utf-8');
       collectionStorage.importCollection(json);
       Formatter.success(`Imported collection from ${file}`);
     } catch (error: any) {
@@ -1108,7 +1077,7 @@ program
   .action((file: string) => {
     try {
       const json = cookieStorage.export();
-      require('fs').writeFileSync(file, json);
+      writeFileSync(file, json);
       Formatter.success(`Exported cookies to ${file}`);
     } catch (error: any) {
       Formatter.error(error.message);
@@ -1120,7 +1089,7 @@ program
   .description('Import cookies from JSON file')
   .action((file: string) => {
     try {
-      const json = require('fs').readFileSync(file, 'utf-8');
+      const json = readFileSync(file, 'utf-8');
       cookieStorage.import(json);
       Formatter.success(`Imported cookies from ${file}`);
     } catch (error: any) {
@@ -1159,7 +1128,7 @@ program
       }
 
       // Build request
-      const request: FetchHttpRequest = {
+      const request: HttpRequest = {
         method: options.method.toUpperCase() as any,
         url,
         headers: Object.keys(headers).length > 0 ? headers : undefined,
@@ -1231,7 +1200,7 @@ program
       // Run load test
       const result = await loadTester.run(
         async (req) => {
-          return await client.send(req as any, {
+          return await send(req, {
             timeout: req.timeout,
           });
         },
