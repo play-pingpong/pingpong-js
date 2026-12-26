@@ -2,11 +2,9 @@
 
 # PingPong for JavaScript
 
-**Call APIs from your JavaScript and TypeScript code, and test them from the terminal.** An HTTP client that works the same in browsers, web workers and Node.js, plugins for caching, retries and validation, and a command line tool.
+**Call APIs from your JavaScript and TypeScript code.** An HTTP client that works the same in browsers, web workers and Node.js, with plugins for caching, retries and validation.
 
-[![Build and Test](https://github.com/play-pingpong/pingpong-js/actions/workflows/test-pipeline.yml/badge.svg)](https://github.com/play-pingpong/pingpong-js/actions/workflows/test-pipeline.yml)
 [![fetch on npm](https://img.shields.io/npm/v/@pingpong-js/fetch.svg?label=fetch)](https://www.npmjs.com/package/@pingpong-js/fetch)
-[![cli on npm](https://img.shields.io/npm/v/@pingpong-js/cli.svg?label=cli)](https://www.npmjs.com/package/@pingpong-js/cli)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 ## Why PingPong
@@ -33,11 +31,8 @@ An application that calls an API has the same problems again and again. The serv
 | [`@pingpong-js/plugin-cache`](https://www.npmjs.com/package/@pingpong-js/plugin-cache) | Caches responses in memory, localStorage or IndexedDB, and merges identical requests | [Readme](packages/plugin-cache/README.md) |
 | [`@pingpong-js/plugin-retry`](https://www.npmjs.com/package/@pingpong-js/plugin-retry) | Retries with backoff, circuit breaker, rate limit, fallback and hedging | [Readme](packages/plugin-retry/README.md) |
 | [`@pingpong-js/plugin-zod`](https://www.npmjs.com/package/@pingpong-js/plugin-zod) | Validates requests and responses with Zod schemas and derives their types | [Readme](packages/plugin-zod/README.md) |
-| [`@pingpong-js/cli`](https://www.npmjs.com/package/@pingpong-js/cli) | Sends and checks requests from a terminal or CI | [Readme](packages/cli/README.md) |
 
 ## Get started
-
-### In your application
 
 ```bash
 npm install @pingpong-js/fetch
@@ -65,14 +60,6 @@ api.use(createCache({ ttl: 60_000 }).middleware);
 
 The [readme of fetch](packages/fetch/README.md) describes everything it can do.
 
-### In your terminal
-
-```bash
-npx @pingpong-js/cli send GET https://api.lemock.dev/users/1 --assert "status == 200"
-```
-
-This command line tool sends single requests, checks them and runs load tests. It can't run PingPong projects. The new [command line in Rust](https://github.com/play-pingpong/pingpong-cli) does that, and will replace this one. Until then, this one is maintained.
-
 ## What comes next
 
 **A client that remembers.** While you develop, Fetch will save the calls your application makes as requests in your PingPong project, each with a first check. You need an HTTP client anyway, and this one will create your API tests along the way. This is planned as a trial and doesn't exist yet. The [roadmap](https://www.playpingpong.app/roadmap) shows where we are.
@@ -85,7 +72,7 @@ Every product can be used on its own. The web app, the command line and Core all
 |---|---|---|
 | [**Web app**](https://www.playpingpong.app/table/) | Build requests, collections and test suites, run them, and see why something failed | Available |
 | [**Browser extension**](https://github.com/play-pingpong/pingpong-extension) | Let the web app reach servers that don't allow requests from web pages | Available for [Chrome](https://chromewebstore.google.com/detail/pingpong-api-testing-tool/gbabdmkdmcdoiniobiijnlkamaplleaa), in review for Firefox and Safari |
-| [**Command line**](https://github.com/play-pingpong/pingpong-cli) | Run projects in a terminal and in CI/CD | In development |
+| [**Command line**](https://github.com/play-pingpong/pingpong-cli) | Run projects in a terminal and in CI/CD | Available |
 | [**Core**](https://www.npmjs.com/package/@pingpong-js/core) | Run projects from your own JavaScript code | Available |
 | [**Project format**](https://github.com/play-pingpong/pingpong-format) | Understand the files of a project, or build a tool of your own | Available |
 
