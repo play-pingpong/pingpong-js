@@ -15,9 +15,8 @@ jobs:
   publish-fetch:
     permissions:
       contents: write
-      packages: write
+      id-token: write
     uses: ./.github/workflows/publish-package.yml
     with:
       package-name: 'fetch'
       package-version: ${{ github.event.inputs.version || github.ref_name }}
-    secrets: inherit
