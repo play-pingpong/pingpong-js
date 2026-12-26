@@ -73,6 +73,10 @@ npx @pingpong-js/cli send GET https://api.lemock.dev/users/1 --assert "status ==
 
 This command line tool sends single requests, checks them and runs load tests. It can't run PingPong projects. The new [command line in Rust](https://github.com/play-pingpong/pingpong-cli) does that, and will replace this one. Until then, this one is maintained.
 
+## What comes next
+
+**A client that remembers.** While you develop, Fetch will save the calls your application makes as requests in your PingPong project, each with a first check. You need an HTTP client anyway, and this one will create your API tests along the way. This is planned as a trial and doesn't exist yet. The [roadmap](https://www.playpingpong.app/roadmap) shows where we are.
+
 ## The PingPong family
 
 Every product can be used on its own. The web app, the command line and Core all work with the same projects.
