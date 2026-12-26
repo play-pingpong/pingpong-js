@@ -1,0 +1,247 @@
+extension/utils/bridge.ts
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 5,7-12,52,58-73,75,80-81,96-98,101
+package.json
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 5,9,18
+packages/fetch/examples/error-handling.js
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 3-4,7-8,10-11,13-17,19,21
+packages/fetch/examples/formdata-upload.js
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 3-5,9-18
+packages/plugin-cache/CHANGELOG.md
+  s_5832d11cdbb10c::t_90326148104afb 3
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 1-2,4-14
+extension/assets/signed-in.html
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 1-17
+extension/pages/App.tsx
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 30,33,76-77,159-160,172-173
+packages/core/test/utils.test.mjs
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 1-101
+packages/core/src/utils/variableResolver.ts
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 1-2,4,33-34,38-42,46,48-50,54,56
+extension/components/RequestEditor.tsx
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 56,106
+packages/core/README.md
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 5,14,56,61,63-66,69,76,78-84,87,89,91,97-99,101-102,105,107,111,113,117-120,122,125-129,131,133,137,139-140,142-143,145-146,149-150,153,155,157
+.github/workflows/test-pipeline.yml
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 82-83,85,87-88,197-198,284,307,310-311
+packages/fetch/CHANGELOG.md
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 10-18,21-22,25-34,37-43
+  s_5832d11cdbb10c::t_90326148104afb 8
+  s_5832d11cdbb10c::t_d12e4c9b68d49d 9
+packages/fetch/examples/validation-status.js
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 3-4,7-8,10-13
+extension/manifests/pwa-manifest.webmanifest
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 4
+bridge/background.js
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 1,6-7,22-23,29-37,47,51-55,69-70,87-92
+packages/plugin-cache/package.json
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 3-4,16,18,23-24,40,45,52-55
+packages/plugin-retry/test/retry.test.mjs
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 1-158
+packages/plugin-zod/src/index.ts
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 7,15,54-61,185,193,209,283-286,309,313-314,332-336,360,367,369-373,377-386,390-394,443
+packages/cli/src/storage.ts
+  s_5832d11cdbb10c::t_5c971e35447aa8 57-58
+packages/plugin-zod/test/zod.test.mjs
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 1-69
+extension/components/ResponseProblem.tsx
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 8,58,61,89
+extension/utils/stored.ts
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 1,7-8
+packages/plugin-cache/tsconfig.json
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 6
+packages/plugin-cache/README.md
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 5,8,15-17,19-20,22,25,27-37,39,41,43,45-49,51,53,59-60,62-63,66,68,70
+bridge/page.js
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 3-4,6-7,15,18
+CONTRIBUTING.md
+  s_5832d11cdbb10c::t_90326148104afb 258
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 21,31,33-35,48-49,56,109-110,131-133,137
+extension/hooks/useLocalAccess.ts
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 9
+extension/hooks/useStored.ts
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 2,6,15,19
+extension/utils/storageUse.ts
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 1,3,8,17,21,23
+packages/fetch/package.json
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 3-4,20-25,28,30,47,53,56,58-62,65,71-72
+packages/plugin-retry/README.md
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 5,8,11,15,17-18,20-23,26,28,30-40,42,44,48,50-52,54-59,61-67,69,71,73,75,77,79,81,83,85,87,89
+packages/core/src/utils/loadTester.ts
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 36,105-110,113-119,121-122,124,161-163,170
+packages/fetch/src/httpClient/send.ts
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 1-134
+packages/plugin-retry/package.json
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 3-4,16,18,23-24,40,51-54
+extension/utils/database.ts
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 4-16,65,100,123-124
+packages/fetch/examples/README.md
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 1,3,6,9-21
+CHANGELOG.md
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 19,26,29,70,96
+packages/fetch/test/client.test.mjs
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 1-279
+scripts/pack-safari.sh
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 1-26
+extension/test/project.test.mjs
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 2,462,464-465,989
+packages/fetch/src/utils/url.ts
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 55-57,96-97,99-100,103-104,108-110
+packages/plugin-zod/CHANGELOG.md
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 1-2,4-13
+  s_5832d11cdbb10c::t_90326148104afb 3
+packages/plugin-zod/README.md
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 77-80,100,166,168,172,183,195,197
+packages/cli/README.md
+  s_5832d11cdbb10c::t_90326148104afb 28
+packages/fetch/src/plugins/index.ts
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 12,73-74,377-378
+bridge/allow.js
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 1-8,13-14
+bridge/manifest.json
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 4-5,9,21,29-30
+packages/plugin-cache/src/index.ts
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 1-2,4-6,10-11,17,19,21,23,25,27,30,32,34,42-43,46-48,51,54-60,63-64,66-67,70-75,78-81,83-85,87,91-95,99-100,102,104-110,113-115,118-122,125-126,128,133-139,143-144,146-151,153-156,158-163,165-166,168-169,171-175,177-199,201,203-204,207-210,212-219,222,224-231,233-239,241,243-244,247-251,254-257,260-262,265-267,270-272,275-277,280,282,288-289,291,294-296,298,300-309,311-316
+extension/test/bridge.test.mjs
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 30,39,102-122
+  s_5832d11cdbb10c::t_fd540dce8bf6ce 123
+packages/plugin-retry/CHANGELOG.md
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 1-2,4-11
+  s_5832d11cdbb10c::t_90326148104afb 3
+extension/components/HistoryList.tsx
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 30
+packages/core/src/types.ts
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 19
+packages/cli/package.json
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 57-58
+  s_5832d11cdbb10c::t_a5b8d654a437af 3,35
+packages/plugin-cache/test/cache.test.mjs
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 1-144
+extension/utils/oauth.ts
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 2-4,69,72,98
+packages/core/src/utils/cookieJar.ts
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 3-14,16-21,23,25-27,29-37,40,42,44-48,52,54-60,63,65,73,76,78,81,85,89-105,108-109
+packages/fetch/src/httpClient/response.ts
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 1-45
+bridge/allow.html
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 15,25-26
+.github/workflows/publish-package.yml
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 65,68
+extension/test/sign-in.test.mjs
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 1-48
+extension/components/CollectionTree.tsx
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 84
+extension/components/RunResults.tsx
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 38
+packages/fetch/tsconfig.json
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 5
+extension/hooks/useHistory.ts
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 8,72,89
+extension/utils/history.ts
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 4-6
+extension/contexts/ThemeContext.tsx
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 2,75,130
+extension/utils/signIn.ts
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 1-32
+packages/fetch/src/httpClient/index.ts
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 1-4,11-13,15-16,18,20-21,23-29,31-33,35,37-40,42-43,46-55,57-60,63-66,69-70,73-75,77-82,84-85,90-99,103-111,113-120,123-129,132-151,154-156,159-168,171-172
+packages/plugin-retry/src/index.ts
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 1-2,4-10,12-13,15-16,18,21,23,25,27,29,31,33,35,37,39,43-50,52-55,57-63,65-88,96,98,100,102,104,107,123,125-126,131,134-149,151-158,160,162-168,171-176,179-185,189,194,197,199,202,204,214-215,217,220,222,228-229,231,233-238,243,245,247,253-254,256,258-267,272,274,276,282-283,289-290,292,294-297,299-302,304-307,312,314,316,321-322,324,326-354
+packages/cli/test/cli.test.mjs
+  s_5832d11cdbb10c::t_90326148104afb 19,117-124,128-133
+  s_5832d11cdbb10c::t_000e4bbec82ef1 125-127
+extension/components/SettingsView.tsx
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 12,54,58,61,69-70,192,195,198,203
+packages/fetch/examples/proxy.js
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 1,3-5,8-11
+extension/components/AuthEditor.tsx
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 8,10,13,54,155,160,163,188,191-197,209
+packages/core/src/utils/assertions.ts
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 40,92-93,95-96,98-99,101-104,110-117,125-129,134-136,143-145,166-168
+packages/fetch/README.md
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 5,10-14,20,25,27-29,32,38-40,42,45-46,49,51,53,55-70,72,74,79-80,82-84,87,89,91-101,103,105,107-112,114,119-121,125,131-133,136,138,141-144,147-148,151,156-161,163-165,168-170,172,174,177,179-183,187,189,192,194-197,199-201,204-211,213-218,220,222,225,227,230,232,235,237,240,242,244,246-248,250,252-259,261
+extension/manifests/pwa-headers
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 1,3
+packages/fetch/src/index.ts
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 3-6,8-10,12
+  s_5832d11cdbb10c::t_e0f48524dc5e53 1
+packages/plugin-zod/package.json
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 3-4,16,18,23-24,40,53-56
+README.md
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 14-15,17,38,40-41,44,54-55,60-67,69,78,86
+packages/fetch/examples/abort-signal.js
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 3-4,8,10-11,13-14
+extension/test/database.test.mjs
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 2
+packages/core/src/utils/jsonPath.ts
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 3,8,11-13,15-22,24-26,89
+extension/README.md
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 3,5,7,11-13,44,68,128,144,147-149,151,158,162-164
+packages/fetch/examples/redirect-handling.js
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 3-4,7-8,10-12,14-16
+packages/core/package.json
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 3-4,16,18,25-26,35-40
+packages/fetch/src/http-types.ts
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 7-13,15,17,19,21,23,25-27,29-32,35-40,43-46,49-52,56-57,59,61,63,66,68,70,73,75,77-79,81,84-86,88,90,92,100-101
+bridge/README.md
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 7,10,14,16,31,33-35,39,41-42,46
+extension/components/StatusBar.tsx
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 6,23-24,39
+extension/hooks/useWorkspaces.ts
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 5,46,55
+extension/assets/signed-in.js
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 1-3
+.gitignore
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 31,33
+extension/test/pretend-browser.mjs
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 1-11
+packages/cli/src/index.ts
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 6,307,309
+  s_5832d11cdbb10c::t_a5b8d654a437af 7,32-34,260,267-268,272,276,280,287,320,384,460-461
+  s_5832d11cdbb10c::t_69589e2802a817 162,198,1131
+extension/test/runs.test.mjs
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 1,71-72
+packages/core/CHANGELOG.md
+  s_5832d11cdbb10c::t_90326148104afb 8
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 9-19
+extension/hooks/useCookieJar.ts
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 3,16,32
+extension/components/CompareView.tsx
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 105
+extension/vite.config.pwa.mts
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 11,18
+extension/package.json
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 5,12,38
+packages/fetch/examples/timeout.js
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 3-4,7-9,11-13
+packages/fetch/src/node.ts
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 1-13
+packages/fetch/src/utils/headers.ts
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 143-149
+packages/fetch/test/bundlers.test.mjs
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 1-124
+extension/components/EnvironmentsView.tsx
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 27
+packages/cli/CHANGELOG.md
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 19-20,24,26-28
+  s_5832d11cdbb10c::t_90326148104afb 8,10-11,14-15,17-18,21-23,25
+extension/hooks/useCollections.ts
+  s_5832d11cdbb10c::t_e2c17d8c87edd8 4,22,26,28,32
+pnpm-lock.yaml
+  s_5832d11cdbb10c::t_2671c742bca841 91,109,114,117,173-174,176-178,182-187,191-196,206-208,570-572,603-620,836-838,856-858,893-948,957-969,973-975,1014-1016,1034-1037,1088-1090,1117-1120,1146-1149,1163-1169,1196-1198,1215-1218,1233-1236,1245-1247,1256-1259,1379-1385,1394-1448,1496-1498,1502-1505,1553-1557,1583-1592,1613-1619,1638-1645,1653-1657,1690-1692,1747-1750,1754-1766,2111-2115,2151-2168,2332-2333,2354-2355,2389,2397,2401-2482,2487-2495,2503-2509,2555-2556,2573-2574,2619-2620,2648-2649,2671-2672,2703-2706,2726-2727,2738-2741,2770-2773,2778-2779,2784-2789,2877-2880,2885-2894,2935-2936,2939-2940,2987-2993,3039-3047,3058-3064,3085-3090,3095-3101,3122,3138,3147,3151-3154,3159-3195
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "27a9ecaf201a9827edfbf93e6b9bfeb5f2eab009",
+  "prompts": {},
+  "sessions": {
+    "s_5832d11cdbb10c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cda606fc-e307-4043-b315-976997d5038f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Devendra Pratap <dps.manit@gmail.com>"
+    }
+  }
+}
