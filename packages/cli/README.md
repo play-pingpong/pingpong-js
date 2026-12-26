@@ -2,369 +2,258 @@
 
 # @pingpong-js/cli
 
-Fast, beautiful, and powerful command-line API testing tool.
+**Test HTTP APIs from the terminal and in CI.** Send requests, check the responses, chain requests into collections and measure how a server behaves under load, with one command: `pingpong`.
 
 [![npm version](https://img.shields.io/npm/v/@pingpong-js/cli.svg)](https://www.npmjs.com/package/@pingpong-js/cli)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-## ✨ Features
+> **A successor is in development.** The new [command line in Rust](https://github.com/play-pingpong/pingpong-cli) runs complete PingPong projects and will replace this package. It keeps the commands and uses the same saved data. This version is maintained until then.
 
-- 🚀 **Blazing fast** - Built with @pingpong-js/fetch and Undici (2-3x faster than native fetch), ~42KB gzipped
-- 🔗 **Query parameters** - Built-in support for clean query param handling
-- 📋 **Case-insensitive headers** - RFC 2616 compliant header access
-- 🎨 **Beautiful output** - Colorful responses with syntax highlighting
-- 📝 **Interactive mode** - Build requests with guided prompts
-- 📁 **Collections** - Organize and reuse requests
-- 🌍 **Environments** - Switch between dev/staging/prod with variables
-- 🔗 **Request chaining** - Extract values from responses, use in next requests
-- 🍪 **Cookie management** - Automatic cookie handling with persistent storage
-- ✅ **Assertions** - Validate responses for CI/CD pipelines
-- ⚡ **Load testing** - Performance testing with concurrent requests and detailed metrics
-- 📤 **File uploads** - Multipart form data support
-- 🔒 **Proxy support** - Route requests through HTTP proxies
+## Why PingPong
 
-## 📦 Installation
+PingPong is part of building an API, from day one. It isn't one more testing tool that comes in when the work is done.
 
-Needs Node 20 or newer.
+Usually, the same knowledge about an API is written down again and again: as a request someone tries out, as a shared collection, as a test, as a script for CI and as documentation. The copies drift apart, and nobody knows which one is right. With PingPong, the first request you try while writing an endpoint **becomes** the test that protects it, the collection your team shares and the check that runs before every release. It is all kept as plain text in your project, so it grows with your API.
+
+[Read the whole story](https://github.com/play-pingpong) and see how a project develops from the first request to CI.
+
+## What the command line adds
+
+The terminal is where you build your API, and where your pipeline checks it. Tools like `curl` are great for sending a request there, but they don't decide whether the response is right. PingPong does:
+
+- **Checks:** `--assert "status == 200"` turns a request into a test. A failed check ends with exit code 1, so a CI job stops.
+- **Chained requests:** take a value from one response, such as a token, and use it in the next request.
+- **Collections and environments:** save requests once, and run them against your development, staging or production server.
+- **Load tests:** see response times and error rates with many requests at once.
+- **Readable output:** formatted and colored JSON, and an interactive mode that asks for everything it needs.
+
+## Installation
+
+It needs Node.js 20 or newer.
 
 ```bash
-# Install globally
 npm install -g @pingpong-js/cli
+pingpong --version
+```
 
-# Or use with npx (no install needed)
+You can also use it without installing it:
+
+```bash
 npx @pingpong-js/cli send GET https://api.lemock.dev/users
 ```
 
-## ⚡ Performance
-
-- **Bundle Size**: ~42KB gzipped (optimized with minification)
-- **Build Time**: Fast compilation with TypeScript
-- **Runtime Speed**: Built on Undici for maximum performance
-- **Memory Usage**: Efficient multipart/form-data handling
-
-## 🚀 Quick Start
+## Quick start
 
 ```bash
-# Simple GET request
-pingpong send GET https://api.lemock.dev/users
+# Send a request. LeMock is a free API for practicing.
+pingpong send GET https://api.lemock.dev/users/1
 
-# POST with JSON
-pingpong send POST https://api.lemock.dev/users \
+# Check the response
+pingpong send GET https://api.lemock.dev/users/1 --assert "status == 200" "time < 2000" "body.id == 1"
+
+# Send JSON
+pingpong send POST https://api.example.com/users \
   -H "Content-Type: application/json" \
-  -d '{"name":"John","email":"john@example.com"}'
+  -d '{"name":"Ann"}'
 
-# Interactive mode
+# Build a request step by step
 pingpong request
-
-# Load testing
-pingpong load https://api.lemock.dev/users -n 100 -c 10
 ```
 
-## 📖 Examples
+## Contents
 
-Check out the [examples](./examples) directory for complete working examples of all features:
+[Sending requests](#sending-requests) · [Checks](#checks) · [Environments](#environments) · [Chaining requests](#chaining-requests) · [Collections](#collections) · [Load tests](#load-tests) · [Cookies, history and settings](#cookies-history-and-settings) · [Using it in CI](#using-it-in-ci) · [Stored data](#stored-data)
 
-- **[Basic Requests](./examples/simple-get.sh)** - GET, POST, Headers
-- **[Request Chaining](./examples/request-chaining.sh)** - Extract and reuse values
-- **[Collections](./examples/collection-create.sh)** - Organize and manage requests
-- **[Assertions](./examples/assertions-basic.sh)** - Validate responses
-- **[File Operations](./examples/file-upload.sh)** - Upload files and send from files
-- **[Load Testing](./examples/load-test-basic.sh)** - Performance testing
-- **[Advanced Features](./examples/proxy-support.sh)** - Proxies, cookies, interactive mode
-
-See [examples/README.md](./examples/README.md) for complete example documentation.
-
-## 📚 Commands
-
-### `send` - Send HTTP Request
+## Sending requests
 
 ```bash
-pingpong send <METHOD> <URL> [options]
-
-Options:
-  -H, --header <key:value>   Headers (repeatable)
-  -d, --data <body>          Request body (JSON or @file)
-  -f, --file <name=@path>    Upload files
-  -t, --timeout <ms>         Request timeout
-  -x, --proxy <url>          HTTP proxy
-  -a, --assert <assertion>   Response assertions
-  -e, --extract <var=path>   Save a value of the response as a variable
-  -c, --concurrent <number>  Send N requests concurrently
-  --no-redirect              Don't follow redirects
-  --no-cookies               Disable cookies
-  --no-save                  Don't save to history, and don't keep extracted values
-  --show-headers             Display response headers (hidden by default)
-
-Examples:
-  pingpong send GET https://httpbin.org/get
-  pingpong send POST https://api.lemock.dev/users -d @body.json
-  pingpong send POST https://api.lemock.dev/upload -f "avatar=@photo.jpg"
-  pingpong send GET https://api.lemock.dev/users --show-headers
+pingpong send <method> <url> [options]
 ```
 
-### `collection` - Manage Collections
+| Option | Description |
+|---|---|
+| `-H, --header "Name: value"` | One or more headers |
+| `-d, --data <body>` | The request body, or `@` and the path of a file that contains it |
+| `-f, --file <name=@path>` | Uploads one or more files as a form |
+| `-a, --assert <check>` | One or more [checks](#checks) |
+| `-e, --extract <name=$.path>` | Saves values of the response for [later requests](#chaining-requests) |
+| `-p, --pick <path>` | Shows only one part of a JSON response, such as `$.token` |
+| `-t, --timeout <ms>` | Timeout in milliseconds |
+| `-x, --proxy <url>` | Sends the request through an HTTP proxy |
+| `-c, --concurrent <number>` | Sends the request several times at once |
+| `--show-headers` | Shows the response headers |
+| `--no-body` | Hides the response body |
+| `--no-redirect` | Doesn't follow redirects |
+| `--no-cookies` | Neither sends nor stores cookies |
+| `--no-save` | Doesn't add the request to the history, and doesn't keep extracted values |
 
 ```bash
-# Create collection
-pingpong collection:create my-api --base-url https://api.lemock.dev
-
-# Add requests with chaining: the first finds the customer of an order, the second asks for that customer
-pingpong collection:add my-api get-order \
-  -m GET -u /orders/3 \
-  -e "customerId=$.customer_id" \
-  -a "status == 200"
-
-pingpong collection:add my-api get-customer \
-  -m GET -u "/customers/{{customerId}}" \
-  -a "status == 200"
-
-# Run collection, with the active environment or another one
-pingpong collection:run my-api
-pingpong collection:run my-api -e dev
-
-# Run one request of it
-pingpong collection:run my-api get-order
-
-# Run from JSON file
-pingpong collection:run collection.json --file
-
-# Show response headers
-pingpong collection:run my-api --show-headers
+pingpong send POST https://api.example.com/users -d @user.json
+pingpong send POST https://api.example.com/photos -f "photo=@cat.jpg"
+pingpong send GET https://api.lemock.dev/users/1 --pick '$.email'
 ```
 
-### `env` - Manage Environments
+## Checks
+
+A check is a short condition in quotes:
 
 ```bash
-# Create environment
+pingpong send GET https://api.lemock.dev/users/1 \
+  --assert "status == 200" "time < 1000" 'header.content-type contains "json"' "body.email exists"
+```
+
+Texts inside a check need double quotes, so put the whole check in single quotes then.
+
+| What you can check | Operators |
+|---|---|
+| `status`, and `time` in milliseconds | `==`, `!=`, `>`, `>=`, `<`, `<=` |
+| `header.<name>` | `==`, `!=`, `contains`, `startsWith`, `endsWith`, `exists` |
+| `body`, `body.user.name`, `body.items[0].id` | All of the above |
+
+Without a check, every response counts as a success, including a 404 or 500.
+
+## Environments
+
+An environment is a named set of variables. Write a variable as `{{name}}` in the address, headers or body.
+
+```bash
 pingpong env:create dev
 pingpong env:set dev BASE_URL https://api.lemock.dev
-pingpong env:set dev API_KEY dev_key_123
-
-# Use in requests
-pingpong env:use dev
-pingpong send GET "{{BASE_URL}}/users" -H "X-API-Key: {{API_KEY}}"
-```
-
-`send` and `collection:run` use the active environment. `collection:run -e <name>` uses another one for that run.
-
-### `load` - Load Testing
-
-```bash
-# Simple load test
-pingpong load https://api.lemock.dev/users -n 100 -c 10
-
-# Duration-based test
-pingpong load https://api.lemock.dev/users \
-  --duration 60 \
-  --rate 20 \
-  -c 20
-
-# Collection load test
-pingpong collection:run my-api --load -n 50 -c 5
-```
-
-**Metrics Provided:**
-- Latency: min, mean, median, p95, p99, max
-- Throughput: requests/sec, bytes/sec
-- Status code distribution
-- Virtual user statistics
-
-## 🔗 Request Chaining
-
-Extract values from responses and use them in subsequent requests. In a [collection](#collection---manage-collections) they last for the run. Between two `send` commands they are kept in the active environment, so choose one first:
-
-```bash
-pingpong env:create dev
 pingpong env:use dev
 
-# Save the customer of an order
-pingpong send GET https://api.lemock.dev/orders/3 \
-  --extract "customerId=$.customer_id"
+pingpong send GET "{{BASE_URL}}/users"
+```
 
-# Use it in the next request
+| Command | Description |
+|---|---|
+| `env` | Lists the environments |
+| `env:create <name>`, `env:delete <name>` | Creates or deletes an environment |
+| `env:set <name> <key> <value>` | Sets a variable |
+| `env:get <name> [key]` | Shows one variable, or all |
+| `env:use <name>` | Selects the environment that other commands use |
+
+## Chaining requests
+
+`--extract` saves a value of the response as a variable in the active environment, where the next command finds it:
+
+```bash
+pingpong send GET https://api.lemock.dev/orders/3 --extract "customerId=$.customer_id"
 pingpong send GET "https://api.lemock.dev/customers/{{customerId}}"
 ```
 
-Environments and history are files on your computer that only you can read. They are not encrypted. With `--no-save`, a request isn't written to the history and its extracted values aren't kept. Cookies still are, unless you add `--no-cookies`.
+Paths use JSONPath: `$.name`, `$.user.name`, `$.items[0]` and `$.items[*].id`.
 
-**JSONPath Syntax:**
-- `$.property` - Root property
-- `$.nested.value` - Nested property
-- `$.array[0]` - Array element
-- `$.items[*]` - All array items
+## Collections
 
-## ✅ Assertions
-
-Validate responses for CI/CD:
+A collection is a saved list of requests that run in order. Values that one request extracts are available to the ones after it.
 
 ```bash
-# Status and timing
-pingpong send GET https://api.lemock.dev/users \
-  -a "status == 200" \
-  -a "time < 1000"
+pingpong collection:create shop --base-url https://api.lemock.dev
 
-# Headers
-pingpong send GET https://api.lemock.dev \
-  -a "header.content-type == 'application/json'"
+pingpong collection:add shop get-order -m GET -u /orders/3 \
+  --extract "customerId=$.customer_id" --assert "status == 200"
 
-# JSON body
-pingpong send GET https://api.lemock.dev/users/1 \
-  -a "body.id == 1" \
-  -a "body.email exists"
+pingpong collection:add shop get-customer -m GET -u "/customers/{{customerId}}" \
+  --assert "status == 200"
+
+pingpong collection:run shop
 ```
 
-## 🍪 Cookie Management
+| Command | Description |
+|---|---|
+| `collection` | Lists the collections |
+| `collection:create <name>` | Creates a collection. `--base-url` is added in front of relative addresses |
+| `collection:add <collection> <name>` | Adds a request |
+| `collection:run <collection> [request]` | Runs all requests, or only one. `--env <name>` selects another environment, `--file` runs a JSON file |
+| `collection:export <name> <file>`, `collection:import <file>` | Saves a collection as a JSON file, or loads one |
+| `collection:delete <name>` | Deletes a collection |
+
+These collections belong to this tool. It can't run the [project folders](https://github.com/play-pingpong/pingpong-format) that the web app exports. The [program in Rust](https://github.com/play-pingpong/pingpong-cli) does that.
+
+## Load tests
 
 ```bash
-# List cookies
-pingpong cookies
+# 100 requests, 10 at a time
+pingpong load https://api.lemock.dev/users -n 100 -c 10
 
-# Clear cookies
-pingpong cookies:clear [domain]
+# 20 requests per second for one minute, with the results in a file
+pingpong load https://api.lemock.dev/users --duration 60 --rate 20 -c 20 --output results.json
 
-# Export/Import
-pingpong cookies:export cookies.json
-pingpong cookies:import cookies.json
+# A whole collection, 50 times
+pingpong collection:run shop --load -n 50 -c 5
 ```
 
-## 🎯 Complete Example
+The result shows the response times (mean, median, 95th and 99th percentile, maximum), the number of requests per second and the status codes. Only test servers that you are allowed to put under load.
 
-```bash
-# 1. Create collection
-pingpong collection:create my-api --base-url https://api.lemock.dev
+## Cookies, history and settings
 
-# 2. Add an order (extracts its customer)
-pingpong collection:add my-api get-order \
-  -m GET -u /orders/3 \
-  -e "customerId=$.customer_id" \
-  -a "status == 200"
+| Command | Description |
+|---|---|
+| `cookies` | Lists stored cookies |
+| `cookies:clear [domain]` | Deletes the cookies of one domain, or all with `--all` |
+| `cookies:export <file>`, `cookies:import <file>` | Saves cookies to a file, or loads them |
+| `history` | Shows earlier requests. `--clear` deletes them, `--export` and `--import` save and load them |
+| `config` | Shows the settings. `--set <key>=<value>` changes one, `--get <key>` shows one |
 
-# 3. Add the customer (uses that value)
-pingpong collection:add my-api get-customer \
-  -m GET -u "/customers/{{customerId}}" \
-  -a "status == 200"
+| Setting | Default | Description |
+|---|---|---|
+| `defaultTimeout` | `30000` | Timeout in milliseconds |
+| `maxHistoryItems` | `100` | Number of requests in the history |
+| `autoSaveHistory` | `true` | Whether requests are added to the history |
 
-# 4. Run entire flow
-pingpong collection:run my-api
+## Using it in CI
 
-# 5. Load test the flow
-pingpong collection:run my-api --load -n 50 -c 5
-
-# 6. Export and share
-pingpong collection:export my-api my-api.json
-```
-
-## 🔄 CI/CD Integration
-
-Every command exits with `0` when it worked and with `1` when it didn't, so a job stops at the first problem. That includes a failed assertion, no answer from the server, an unknown variable, collection or environment, and a value that wasn't in the response. An answer such as 404 or 500 only counts as a failure if you check for it, for example with `-a "status == 200"`.
+Every command ends with exit code 0 if it succeeded and 1 if it failed. These count as failures: a failed check, no response from the server, an unknown variable, collection or environment, and a value that isn't in the response.
 
 ```yaml
 # .github/workflows/api-tests.yml
-name: API Tests
-
+name: API tests
 on: [push, pull_request]
 
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v2
-      
-      - name: Install PingPong CLI
-        run: npm install -g @pingpong-js/cli
-      
-      - name: Run API tests
-        run: |
-          pingpong send GET ${{ secrets.API_URL }}/health \
-            --assert "status == 200" \
-            --assert "time < 2000" \
-            --no-save
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install -g @pingpong-js/cli
+      - run: pingpong send GET "$API_URL/health" --assert "status == 200" "time < 2000" --no-save
+        env:
+          API_URL: ${{ secrets.API_URL }}
 ```
 
-## 🆚 Why PingPong CLI?
+## Stored data
 
-| Feature | PingPong | curl | httpie | Postman CLI |
-|---------|-----------|------|--------|-------------|
-| Speed | ⚡⚡⚡ | ⚡⚡ | ⚡⚡ | ⚡⚡ |
-| Beautiful output | ✅ | ❌ | ✅ | ✅ |
-| Interactive mode | ✅ | ❌ | ❌ | ❌ |
-| Collections | ✅ | ❌ | ❌ | ✅ |
-| Load testing | ✅ | ❌ | ❌ | ⚠️ |
-| Request chaining | ✅ | ❌ | ❌ | ✅ |
-| Assertions | ✅ | ❌ | ❌ | ✅ |
-| Free & Open Source | ✅ | ✅ | ✅ | ⚠️ Limited |
+Everything is stored on your computer in `~/.config/pingpong/`, as `collections.json`, `environments.json`, `history.json`, `cookies.json` and `config.json`. Nothing is sent to us.
 
-## 💡 Tips & Tricks
+The files are **not encrypted**, and the history contains requests as they were sent, including tokens and passwords. Use `--no-save` for requests that shouldn't be written down. Cookies are still stored then, unless you also add `--no-cookies`.
 
-```bash
-# Load body from file
-pingpong send POST https://api.lemock.dev/users -d @body.json
+## Examples
 
-# Multiple headers
-pingpong send GET https://api.lemock.dev \
-  -H "Accept: application/json" \
-  -H "User-Agent: MyApp/1.0"
+The folder [`examples`](https://github.com/play-pingpong/pingpong-js/tree/trunk/packages/cli/examples) contains a script for each feature.
 
-# Custom timeout
-pingpong send GET https://slow-api.example.com --timeout 60000
+## The PingPong family
 
-# Don't save sensitive requests
-pingpong send POST https://api.lemock.dev/auth --no-save
+Every product can be used on its own. The web app, the command line and Core all work with the same projects.
 
-# Use proxy for debugging
-pingpong send GET https://api.lemock.dev -x http://localhost:8888
-```
+| Product | Use it to | Status |
+|---|---|---|
+| [**Web app**](https://www.playpingpong.app/table/) | Build requests, collections and test suites, run them, and see why something failed | Available |
+| [**Browser extension**](https://github.com/play-pingpong/pingpong-extension) | Let the web app reach servers that don't allow requests from web pages | In review at the stores |
+| [**Command line**](https://github.com/play-pingpong/pingpong-cli) | Run projects in a terminal and in CI/CD | In development |
+| [**Core**](https://www.npmjs.com/package/@pingpong-js/core) | Run projects from your own JavaScript code | Available |
+| [**Fetch**](https://www.npmjs.com/package/@pingpong-js/fetch) | Call APIs from your application | Available |
+| [**Project format**](https://github.com/play-pingpong/pingpong-format) | Understand the files of a project, or build a tool of your own | Available |
 
-## 🔧 Configuration
+## Help and development
 
-```bash
-# View config
-pingpong config
+- **Questions and problems:** the [support page](https://www.playpingpong.app/support) helps with common ones and says how to reach us.
+- **Bugs and ideas:** open an [issue](https://github.com/play-pingpong/pingpong-js/issues).
+- **What has changed:** see the [changelog](https://github.com/play-pingpong/pingpong-js/blob/trunk/packages/cli/CHANGELOG.md).
+- **Working on the code:** the [development guide](https://github.com/play-pingpong/pingpong-js/blob/trunk/DEVELOPMENT.md) explains the setup, the structure and the tests. The [contributing guide](https://github.com/play-pingpong/.github/blob/trunk/CONTRIBUTING.md) applies to all PingPong projects.
+- **Security problems:** please report them [privately](https://github.com/play-pingpong/.github/blob/trunk/SECURITY.md).
 
-# Set timeout
-pingpong config --set defaultTimeout=5000
+## License
 
-# Set max history
-pingpong config --set maxHistoryItems=200
-```
-
-**Storage Location:**
-All data is stored in `~/.config/pingpong/`:
-- `collections.json` - Request collections
-- `environments.json` - Environment variables
-- `history.json` - Request history
-- `cookies.json` - Cookie storage
-- `config.json` - CLI configuration
-
-## 📖 More Resources
-
-- **[Documentation](https://www.playpingpong.app/docs)**
-- **[Web app](https://www.playpingpong.app/table/)** - API testing in your browser
-- **[@pingpong-js/fetch](https://www.npmjs.com/package/@pingpong-js/fetch)** - Universal HTTP client (query params, case-insensitive headers)
-- **[@pingpong-js/core](https://www.npmjs.com/package/@pingpong-js/core)** - Reads and runs PingPong projects
-- **[Changelog](https://github.com/play-pingpong/pingpong-js/blob/trunk/packages/cli/CHANGELOG.md)** - Version history
-- **[Contributing](https://github.com/play-pingpong/pingpong-js/blob/trunk/CONTRIBUTING.md)** - Development guide
-
-## 🐛 Issues & Support
-
-- **Bug reports**: [GitHub Issues](https://github.com/play-pingpong/pingpong-js/issues)
-- **Email**: dps.manit@gmail.com
-
-## 📄 License
-
-MIT License - see [LICENSE](https://github.com/play-pingpong/pingpong-js/blob/trunk/LICENSE)
-
-## 🙏 Credits
-
-Built with:
-- [undici](https://github.com/nodejs/undici) - Fast HTTP client
-- [commander](https://github.com/tj/commander.js) - CLI framework
-- [chalk](https://github.com/chalk/chalk) - Terminal colors
-- [inquirer](https://github.com/SBoudrias/Inquirer.js) - Interactive prompts
-- [ora](https://github.com/sindresorhus/ora) - Elegant spinners
-
----
-
-PingPong is a product of [0xlabs.space](https://www.0xlabs.space), developed by [0xdps](https://www.dps.codes/).
-
-🏓 **PingPong CLI - Fast, beautiful API testing** 🚀
+MIT. PingPong is a product of [0xlabs.space](https://www.0xlabs.space), developed by [0xdps](https://www.dps.codes/).

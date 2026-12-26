@@ -2,20 +2,40 @@
 
 # @pingpong-js/fetch
 
-HTTP client for browsers, workers and Node, built on `fetch`.
+**One HTTP client for browsers, web workers and Node.js.** It is built on the standard `fetch` and adds what every project ends up writing by hand: timeouts, retries, parsed JSON, shared settings, listeners and middleware.
 
 [![npm version](https://img.shields.io/npm/v/@pingpong-js/fetch)](https://www.npmjs.com/package/@pingpong-js/fetch)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-- **Works everywhere without setup:** React, Vue, Next.js, web workers and Node 18.17 or newer. There is nothing to configure in Vite, webpack, Rollup or esbuild
-- **Small:** about 5 KB, and no dependency in the browser
-- **Less to write:** JSON is parsed, and base address, headers and parameters are set once
-- **Reliable:** retries, timeouts for the whole answer, and cancelling
-- **Open:** listeners and middleware, with plugins for [caching](https://www.npmjs.com/package/@pingpong-js/plugin-cache), [retries and circuit breakers](https://www.npmjs.com/package/@pingpong-js/plugin-retry) and [Zod](https://www.npmjs.com/package/@pingpong-js/plugin-zod)
+## Why PingPong
+
+PingPong is part of building an API, from day one. It isn't one more testing tool that comes in when the work is done.
+
+Usually, the same knowledge about an API is written down again and again: as a request someone tries out, as a shared collection, as a test, as a script for CI and as documentation. The copies drift apart, and nobody knows which one is right. With PingPong, the first request you try while writing an endpoint **becomes** the test that protects it, the collection your team shares and the check that runs before every release. It is all kept as plain text in your project, so it grows with your API.
+
+[Read the whole story](https://github.com/play-pingpong) and see how a project develops from the first request to CI.
+
+## What Fetch adds
+
+The other PingPong products help you build and test an API. This package is for the code that uses it:
+
+- **It works everywhere without configuration.** The same import runs in React, Vue, Next.js, web workers and Node.js. Vite, webpack, Rollup and esbuild need no special settings.
+- **It is small.** About 5 KB compressed, and no dependencies in the browser.
+- **It saves code.** JSON is parsed for you, and the base address, headers and parameters are set once.
+- **It handles failure.** Timeouts cover the whole response, retries wait longer each time, and a server that is down gives you a response you can check instead of an exception.
+- **It can be extended.** Middleware can change, repeat or answer requests. Plugins add [caching](https://www.npmjs.com/package/@pingpong-js/plugin-cache), [advanced retries and a circuit breaker](https://www.npmjs.com/package/@pingpong-js/plugin-retry) and [validation with Zod](https://www.npmjs.com/package/@pingpong-js/plugin-zod).
+
+## Installation
 
 ```bash
 npm install @pingpong-js/fetch
 ```
+
+It needs Node.js 18.17 or newer, or a current browser. The package contains ES modules only. `require()` works from Node.js 20.19 on.
+
+## Contents
+
+[Quick start](#quick-start) · [Settings](#settings) · [Sending data](#sending-data) · [Responses](#responses) · [Listeners](#listeners) · [Middleware](#middleware) · [Built-in plugins](#built-in-plugins) · [Proxy](#using-a-proxy-in-nodejs) · [Testing](#testing-your-code) · [Migration](#migrating-from-version-1)
 
 ## Quick start
 
@@ -29,7 +49,7 @@ if (response.ok()) console.log(response.data.name);
 else console.error(response.status, response.error?.message);
 ```
 
-With settings of your own:
+Create a client with your own settings:
 
 ```typescript
 import pingpong from '@pingpong-js/fetch';
@@ -46,32 +66,32 @@ const api = pingpong.create({
 const users = await api.get('/users', { params: { page: 2 } });
 ```
 
-`new HttpClient(options)` makes a client that doesn't start from another one.
+`pingpong.create(options)` takes over the settings of the existing client. `new HttpClient(options)` starts from nothing.
 
 ## Settings
 
-For a client, and most of them for a single request too. A request wins over its client.
+Most settings can be given to a client or to a single request. The request takes precedence.
 
-| Option | Default | |
+| Option | Default | Description |
 |---|---|---|
-| `baseURL` | | Goes before addresses that aren't complete, and keeps its own path. Only for a client |
-| `params` | | Query parameters. Lists repeat the name, and `null` and `undefined` are left out |
-| `headers` | | Upper and lower case don't matter |
-| `timeout` | none | Milliseconds for the whole answer. Each retry has its own |
-| `retries` | `0` | How often to try again |
-| `retryDelay` | `1000` | Milliseconds before the first retry, twice as long before each next one |
-| `retryCondition` | no answer, 429, 5xx | `(response) => boolean` |
-| `validateStatus` | | `(status) => boolean`. A status it says no to is sent again |
-| `followRedirects` | `true` | In a browser, the answer of a redirect that isn't followed can't be read |
-| `maxRedirects` | 20 | Only in Node. Browsers don't let anyone change it |
+| `baseURL` | | Added in front of relative addresses. Its path is kept. Only for a client |
+| `params` | | Query parameters. A list repeats the name. `null` and `undefined` are left out |
+| `headers` | | Headers. Names are not case-sensitive |
+| `timeout` | none | Milliseconds until the complete response must have arrived. It applies to each attempt |
+| `retries` | `0` | Number of additional attempts |
+| `retryDelay` | `1000` | Milliseconds before the first retry. The delay doubles each time |
+| `retryCondition` | no response, 429, 5xx | `(response) => boolean`, decides whether to retry |
+| `validateStatus` | | `(status) => boolean`. A status that isn't valid is retried |
+| `followRedirects` | `true` | Browsers don't reveal the target of a redirect that isn't followed |
+| `maxRedirects` | `20` | Only in Node.js. Browsers have a fixed limit |
 | `credentials` | `same-origin` | Whether browsers send cookies: `omit`, `same-origin` or `include` |
-| `json` | `true` | Fill `data` from a JSON answer |
-| `signal` | | Cancels a request. Only for a request |
-| `fetch` | the built-in one | Sends the requests, for example [through a proxy](#proxy-in-node). Only for a client |
+| `json` | `true` | Parses a JSON response into `data` |
+| `signal` | | An `AbortSignal` that cancels the request. Only for a request |
+| `fetch` | the built-in one | The function that sends requests, for example [through a proxy](#using-a-proxy-in-nodejs). Only for a client |
 
-## Sending
+## Sending data
 
-`get`, `head`, `options` and `delete` take an address and options. `post`, `put` and `patch` take the data before the options:
+`get`, `head`, `options` and `delete` take an address and options. `post`, `put` and `patch` take the data as their second argument:
 
 ```typescript
 import pingpong from '@pingpong-js/fetch';
@@ -84,34 +104,39 @@ form.set('photo', new Blob(['…'], { type: 'image/png' }), 'photo.png');
 await pingpong.post('https://api.example.com/photos', form);
 ```
 
-Forms, files and bytes are sent as they are, with the right `Content-Type`. Text is sent as JSON, unless you give another `Content-Type`. `send({ method, url, body })` sends anything else, and adds nothing.
+Forms, files and binary data are sent unchanged with the matching `Content-Type`. Objects and text are sent as JSON, unless you set another `Content-Type`. For full control, `send({ method, url, body })` sends exactly what you give it.
+
+The `fetch` standard doesn't allow a body with GET or HEAD.
 
 ## Responses
 
-| | |
+| Property or method | Description |
 |---|---|
-| `status`, `statusText`, `headers` | `set-cookie` is always a list |
-| `data` | The parsed JSON, or `null` when it isn't JSON |
-| `body`, `text()`, `bytes()` | As text, and as it was received, for images and other files |
-| `json()` | The parsed JSON. Throws when it isn't JSON |
-| `header(name)` | In any case |
-| `ok()`, `redirected()`, `isError()` | 2xx, 3xx, and 4xx, 5xx or no answer |
-| `time`, `size` | Milliseconds and bytes |
-| `request` | What was sent |
-| `error` | Why there was no answer |
+| `status`, `statusText`, `headers` | As sent by the server. `set-cookie` is always a list |
+| `data` | The parsed JSON, or `null` if the response isn't JSON |
+| `body`, `text()` | The body as text |
+| `bytes()` | The body as bytes, for images and other files |
+| `json()` | The parsed JSON. Throws if the response isn't JSON |
+| `header(name)` | One header. The name is not case-sensitive |
+| `ok()` | Whether the status is 2xx |
+| `redirected()` | Whether the status is 3xx |
+| `isError()` | Whether the status is 4xx or 5xx, or there was no response |
+| `time`, `size` | Duration in milliseconds, and size in bytes |
+| `request` | The request that was sent |
+| `error` | The reason if there was no response |
 
-### No answer
+### When there is no response
 
-A request doesn't throw when the server is down, too slow, or when you cancel it. The response has the status 0 then, and `statusText` says what happened:
+A request doesn't throw when the server is down or too slow, or when you cancel it. Instead, you get a response with the status 0, and `statusText` tells you what happened:
 
-| `statusText` | |
+| `statusText` | Meaning |
 |---|---|
-| `Error` | The server can't be reached, or the browser doesn't allow it. See `response.error` |
-| `Timeout` | `timeout` was over |
-| `Cancelled` | Your `signal` cancelled it |
-| `Redirect` | `followRedirects` is off, and a browser doesn't show where to |
+| `Error` | The server can't be reached, or the browser blocked the response (CORS). See `response.error` |
+| `Timeout` | The `timeout` was exceeded |
+| `Cancelled` | Your `signal` cancelled the request |
+| `Redirect` | `followRedirects` is off, and the browser doesn't reveal the target |
 
-If you would rather catch errors, throw them for the whole client:
+If you prefer exceptions, turn failures into errors for the whole client:
 
 ```typescript
 import pingpong from '@pingpong-js/fetch';
@@ -135,7 +160,7 @@ response.statusText; // 'Cancelled'
 
 ### Streams
 
-`getStream` and `sendStream` give the body while it arrives, as a `ReadableStream` in browsers and Node. They throw when there is no answer. Retries, middleware and response listeners don't apply to them.
+`getStream` and `sendStream` return the body while it arrives, as a web `ReadableStream` in browsers and in Node.js. They throw if there is no response. Retries, middleware and response listeners don't apply to streams.
 
 ```typescript
 import { createWriteStream } from 'node:fs';
@@ -150,6 +175,8 @@ await pipeline(Readable.fromWeb(stream as ReadableStream), createWriteStream('la
 
 ## Listeners
 
+Listeners react to events of a client. Use them for logging, authentication or small changes to requests and responses.
+
 ```typescript
 import pingpong from '@pingpong-js/fetch';
 
@@ -160,18 +187,18 @@ api.onRetry((attempt, request, response) => { console.log('Retry', attempt, requ
 api.onError((error, request) => { console.error(request.url, error.message); });
 api.onAbort((request) => { console.log('Cancelled', request.url); });
 
-remove();             // this one
-api.off('response');  // all of one kind
-api.off();            // all of them
+remove();             // removes this listener
+api.off('response');  // removes all listeners of one kind
+api.off();            // removes all listeners
 ```
 
-- `onRequest` and `onResponse` can change what they get, or return something else
-- `onError` hears about requests without an answer, once after all retries, and about errors in listeners
-- Listeners belong to one client. `create()` takes over the settings, but not the listeners
+- `onRequest` and `onResponse` can change the object they receive, or return a new one.
+- `onError` is called once when there is no response after all retries, and when a listener throws.
+- Listeners belong to one client. `create()` takes over the settings, but not the listeners.
 
 ## Middleware
 
-Middleware stands between the client and the server. It can answer itself, change a request, or send it more than once. The first one added is the outermost.
+Middleware wraps every request. It can change a request, send it more than once, or answer it without contacting the server. The middleware you add first is the outermost one. This example answers one address itself, and repeats a request with a new token after a 401:
 
 ```typescript
 import pingpong, { createResponse } from '@pingpong-js/fetch';
@@ -186,7 +213,7 @@ api.use(async (request, next) => {
 
 ## Built-in plugins
 
-They are listeners, ready to use:
+The package includes ready-made listeners for common tasks:
 
 ```typescript
 import pingpong, { withAuth, withLogging, withMetrics, withThrowOnStatus } from '@pingpong-js/fetch';
@@ -201,25 +228,29 @@ api.onRequest(logRequest);
 api.onResponse(logResponse);
 ```
 
-| For `onRequest` | |
+| For `onRequest` | What it does |
 |---|---|
-| `withAuth(getToken)` | Bearer token |
-| `withApiKey(key, header?)` | API key, in `X-API-Key` by default |
-| `withBasicAuth(user, password)` | |
-| `withHeaders(headers)`, `withRequestId(header?, make?)` | |
-| `withTimeout(ms)` | When the request has none |
-| `withRequestLogging(options?)` | |
+| `withAuth(getToken)` | Adds a bearer token |
+| `withApiKey(key, header?)` | Adds an API key, by default in `X-API-Key` |
+| `withBasicAuth(user, password)` | Adds basic authentication |
+| `withHeaders(headers)` | Adds headers |
+| `withRequestId(header?, make?)` | Adds a unique ID to each request |
+| `withTimeout(ms)` | Sets a timeout if the request has none |
+| `withRequestLogging(options?)` | Logs requests |
 
-| For `onResponse` | |
+| For `onResponse` | What it does |
 |---|---|
-| `withValidation(check, options?)`, `withTransform(change)` | |
-| `withStatusHandlers({ 401: ... })`, `withThrowOnStatus([500])` | |
-| `withMetrics(report)`, `withSlowRequestWarning(ms, onSlow?)` | |
-| `withResponseLogging(options?)` | |
+| `withValidation(check, options?)` | Checks the data |
+| `withTransform(change)` | Changes the data |
+| `withStatusHandlers({ 401: ... })` | Calls a function for certain status codes |
+| `withThrowOnStatus([500])` | Throws for certain status codes |
+| `withMetrics(report)` | Reports address, status, time and size |
+| `withSlowRequestWarning(ms, onSlow?)` | Warns about slow requests |
+| `withResponseLogging(options?)` | Logs responses |
 
-`withErrorReporting(report)` is for `onError`, and `withRetryLogging(options?)` for `onRetry`.
+`withErrorReporting(report)` belongs to `onError`, and `withRetryLogging(options?)` to `onRetry`.
 
-## Proxy, in Node
+## Using a proxy in Node.js
 
 ```typescript
 import { HttpClient, proxyFetch } from '@pingpong-js/fetch/node';
@@ -227,9 +258,11 @@ import { HttpClient, proxyFetch } from '@pingpong-js/fetch/node';
 const api = new HttpClient({ fetch: proxyFetch('http://user:password@proxy.example.com:8080') });
 ```
 
-`@pingpong-js/fetch/node` has everything from the main entry, and `proxyFetch`. It uses [undici](https://github.com/nodejs/undici), so don't import it in a frontend.
+`@pingpong-js/fetch/node` exports everything from the main entry and `proxyFetch`. It uses [undici](https://github.com/nodejs/undici) and only works in Node.js, so don't import it in a frontend. Browsers use the proxy settings of the system.
 
-The option `fetch` takes any function that works like the built-in one, for example a pretend server in your tests:
+## Testing your code
+
+The setting `fetch` accepts any function that works like the built-in one. In tests, it can replace the server:
 
 ```typescript
 import { HttpClient } from '@pingpong-js/fetch';
@@ -237,29 +270,52 @@ import { HttpClient } from '@pingpong-js/fetch';
 const api = new HttpClient({ fetch: async () => new Response('{"id":1}') });
 ```
 
-## Helpers
+## Helper functions
 
-`buildURL`, `joinURL`, `mergeParams` and `parseQueryString` for addresses, `getHeader`, `setHeader`, `deleteHeader`, `hasHeader`, `mergeHeaders` and `normalizeHeaders` for headers, and `getStatusText` for the text of a status.
+| For | Functions |
+|---|---|
+| Addresses | `buildURL`, `joinURL`, `mergeParams`, `parseQueryString` |
+| Headers | `getHeader`, `setHeader`, `deleteHeader`, `hasHeader`, `mergeHeaders`, `normalizeHeaders` |
+| Status codes | `getStatusText` |
 
-## Good to know
+## Migrating from version 1
 
-- `fetch` doesn't send a body with GET or HEAD.
-- In browsers, servers have to allow requests from other sites (CORS).
-- The package has ES modules only. `require()` works from Node 20.19 on.
+| Topic | What changed |
+|---|---|
+| Bundlers | Remove any settings that kept `undici` out of your frontend, such as aliases. They are no longer needed. |
+| Proxy | `proxy: 'http://…'` is now `fetch: proxyFetch('http://…')`, imported from `@pingpong-js/fetch/node`. |
+| Streams | `stream` is a web `ReadableStream` in Node.js too. `Readable.fromWeb(stream)` turns it into a Node.js stream. |
+| Redirects | They are now followed in Node.js as well. |
+| Timeouts | They now cover the whole response. |
+| `baseURL` | Its path is kept: `https://a.test/v1` and `/users` become `https://a.test/v1/users`. |
+| `isError()` | Also returns `true` when there was no response. |
+| `set-cookie` | Is always a list. |
+| Removed | `NodeHttpClient`, `BrowserHttpClient` (use `HttpClient`), `calculateSize`, and `withCache` (use [plugin-cache](https://www.npmjs.com/package/@pingpong-js/plugin-cache)). |
 
-## Coming from version 1
+## Examples
 
-- **Proxy:** `proxy: 'http://…'` is now `fetch: proxyFetch('http://…')`, from `@pingpong-js/fetch/node`.
-- **Streams:** `stream` is a web `ReadableStream` in Node too. `Readable.fromWeb(stream)` makes a Node stream of it.
-- **Redirects** are followed in Node now, and **timeouts** count for the whole answer.
-- **`baseURL`** keeps its path: `https://a.test/v1` and `/users` is `https://a.test/v1/users`.
-- **`isError()`** is also true when there was no answer.
-- **`set-cookie`** is always a list.
-- `NodeHttpClient`, `BrowserHttpClient`, `calculateSize` and `withCache` are gone. Use `HttpClient`, and [plugin-cache](https://www.npmjs.com/package/@pingpong-js/plugin-cache) for a cache.
-- You can remove what you set up to keep `undici` out of your frontend, such as aliases.
+The folder [`examples`](https://github.com/play-pingpong/pingpong-js/tree/trunk/packages/fetch/examples) contains runnable programs for each feature.
 
-The [examples](https://github.com/play-pingpong/pingpong-js/tree/trunk/packages/fetch/examples) show more. For questions, see the [support page](https://www.playpingpong.app/support).
+## The PingPong family
 
----
+Every product can be used on its own. The web app, the command line and Core all work with the same projects.
 
-PingPong is a product of [0xlabs.space](https://www.0xlabs.space), developed by [0xdps](https://www.dps.codes/).
+| Product | Use it to | Status |
+|---|---|---|
+| [**Web app**](https://www.playpingpong.app/table/) | Build requests, collections and test suites, run them, and see why something failed | Available |
+| [**Browser extension**](https://github.com/play-pingpong/pingpong-extension) | Let the web app reach servers that don't allow requests from web pages | In review at the stores |
+| [**Command line**](https://github.com/play-pingpong/pingpong-cli) | Run projects in a terminal and in CI/CD | In development |
+| [**Core**](https://www.npmjs.com/package/@pingpong-js/core) | Run projects from your own JavaScript code | Available |
+| [**Project format**](https://github.com/play-pingpong/pingpong-format) | Understand the files of a project, or build a tool of your own | Available |
+
+## Help and development
+
+- **Questions and problems:** the [support page](https://www.playpingpong.app/support) helps with common ones and says how to reach us.
+- **Bugs and ideas:** open an [issue](https://github.com/play-pingpong/pingpong-js/issues).
+- **What has changed:** see the [changelog](https://github.com/play-pingpong/pingpong-js/blob/trunk/packages/fetch/CHANGELOG.md).
+- **Working on the code:** the [development guide](https://github.com/play-pingpong/pingpong-js/blob/trunk/DEVELOPMENT.md) explains the setup, the structure and the tests. The [contributing guide](https://github.com/play-pingpong/.github/blob/trunk/CONTRIBUTING.md) applies to all PingPong projects.
+- **Security problems:** please report them [privately](https://github.com/play-pingpong/.github/blob/trunk/SECURITY.md).
+
+## License
+
+MIT. PingPong is a product of [0xlabs.space](https://www.0xlabs.space), developed by [0xdps](https://www.dps.codes/).

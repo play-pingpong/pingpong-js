@@ -22,7 +22,7 @@ pingpong send GET https://api.lemock.dev/users \
 echo ""
 echo "📝 Testing headers..."
 pingpong send GET https://api.lemock.dev/users \
-  --assert "header.content-type == 'application/json'" \
+  --assert 'header.content-type contains "json"' \
   --no-save
 
 echo ""

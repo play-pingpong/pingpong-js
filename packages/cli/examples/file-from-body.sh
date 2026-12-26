@@ -25,7 +25,7 @@ EOF
 
 echo ""
 echo "📝 Sending POST request with body from file..."
-pingpong send POST https://api.lemock.dev/users \
+pingpong send POST https://httpbin.org/post \
   -d @user-data.json \
   --no-save
 
@@ -44,7 +44,7 @@ EOF
 
 echo ""
 echo "📝 Sending bulk data from file..."
-pingpong send POST https://api.lemock.dev/bulk \
+pingpong send POST https://httpbin.org/post \
   -d @bulk-data.json \
   --no-save
 

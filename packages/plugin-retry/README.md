@@ -2,13 +2,43 @@
 
 # @pingpong-js/plugin-retry
 
-Retries, circuit breaker, rate limit, timeouts, fallback and hedging for [@pingpong-js/fetch](https://www.npmjs.com/package/@pingpong-js/fetch).
+**Keeps your application working when a server is slow, overloaded or down.** Retries, a circuit breaker, rate limiting, timeouts, fallback data and request hedging for [`@pingpong-js/fetch`](https://www.npmjs.com/package/@pingpong-js/fetch).
+
+[![npm version](https://img.shields.io/npm/v/@pingpong-js/plugin-retry)](https://www.npmjs.com/package/@pingpong-js/plugin-retry)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+
+## Why PingPong
+
+PingPong is part of building an API, from day one. It isn't one more testing tool that comes in when the work is done.
+
+Usually, the same knowledge about an API is written down again and again: as a request someone tries out, as a shared collection, as a test, as a script for CI and as documentation. The copies drift apart, and nobody knows which one is right. With PingPong, the first request you try while writing an endpoint **becomes** the test that protects it, the collection your team shares and the check that runs before every release. It is all kept as plain text in your project, so it grows with your API.
+
+[Read the whole story](https://github.com/play-pingpong) and see how a project develops from the first request to CI.
+
+## What this plugin adds
+
+Requests fail for reasons that have nothing to do with your code: a deployment, a short overload, a lost connection. Many of these problems are gone a second later, but a careless retry makes an overload worse. This plugin contains the established patterns for this, ready to combine:
+
+| Pattern | Helps when |
+|---|---|
+| [Retries](#retries) | a failure is temporary |
+| [Circuit breaker](#circuit-breaker) | a server is down, and further requests only make you wait |
+| [Rate limit](#rate-limit) | an API allows only a certain number of requests |
+| [Timeouts](#timeouts) | some methods need more time than others |
+| [Fallback](#fallback) | old or default data is better than none |
+| [Hedging](#hedging) | a few requests are much slower than the rest |
+
+## Installation
 
 ```bash
 npm install @pingpong-js/fetch @pingpong-js/plugin-retry
 ```
 
-All of them are middleware, added with `use`. The first one added is the outermost, so this order makes sense:
+It needs `@pingpong-js/fetch` 2, and Node.js 18.17 or newer, or a current browser.
+
+## Quick start
+
+All patterns are middleware, which you add with `use`. The first one is the outermost, so the order matters. This one works well:
 
 ```typescript
 import pingpong from '@pingpong-js/fetch';
@@ -25,23 +55,23 @@ api.use(withRateLimit({ maxRequests: 10 }));
 
 ## Retries
 
-`withAdvancedRetry(options?)` replaces the option `retries` of the client.
+`withAdvancedRetry(options?)` replaces the simple setting `retries` of the client.
 
-| Option | Default | |
+| Option | Default | Description |
 |---|---|---|
-| `maxRetries` | `3` | |
-| `baseDelay`, `maxDelay` | `1000`, `30000` | Milliseconds of the first and the longest pause |
-| `backoff` | `'exponential'` | Or `'linear'`, `'constant'`, `'fibonacci'` or `'decorrelated'` |
-| `jitter` | `'full'` | Makes pauses random, from 0 or with `'equal'` from half. `'none'` doesn't |
-| `retryStatusCodes` | 408, 429, 500, 502, 503, 504 | No answer at all counts too |
-| `retryCondition` | | Decides instead |
-| `retryMethods` | all but POST and PATCH | Those can do something twice |
-| `respectRetryAfter` | `true` | Waits as long as the server says. If that is longer than `maxDelay`, there is no retry |
-| `onRetry` | | `(attempt, delay, response)`, before each pause |
+| `maxRetries` | `3` | Maximum number of additional attempts |
+| `baseDelay`, `maxDelay` | `1000`, `30000` | Shortest and longest delay in milliseconds |
+| `backoff` | `'exponential'` | How the delay grows: `'exponential'`, `'linear'`, `'constant'`, `'fibonacci'` or `'decorrelated'` |
+| `jitter` | `'full'` | Makes delays random, so that many clients don't return at the same moment. `'full'` starts from 0, `'equal'` from half of the delay, `'none'` turns it off |
+| `retryStatusCodes` | 408, 429, 500, 502, 503, 504 | Status codes to retry. A missing response is always retried |
+| `retryCondition` | | A function that decides instead |
+| `retryMethods` | all except POST and PATCH | Repeating POST or PATCH could do something twice |
+| `respectRetryAfter` | `true` | Waits as long as the server asks for. If that is longer than `maxDelay`, there is no retry |
+| `onRetry` | | Called as `(attempt, delay, response)` before each delay |
 
 ## Circuit breaker
 
-After some failures in a row it stops sending, and requests throw a `CircuitOpenError`. Later it lets one request at a time through, and closes again when those work.
+After several failures in a row, the circuit breaker opens: requests are no longer sent and throw a `CircuitOpenError` immediately. After a while it lets single requests through, and closes again when they succeed.
 
 ```typescript
 import pingpong from '@pingpong-js/fetch';
@@ -58,36 +88,59 @@ try {
 }
 ```
 
-| Option | Default | |
+| Option | Default | Description |
 |---|---|---|
-| `failureThreshold`, `successThreshold` | `5`, `2` | Failures that open it, and successes that close it |
+| `failureThreshold` | `5` | Failures in a row that open the breaker |
+| `successThreshold` | `2` | Successes that close it again |
 | `timeout` | `30000` | Milliseconds until it tries again |
-| `failureStatusCodes` | 500, 502, 503, 504 | |
-| `trackNetworkErrors` | `true` | Whether no answer is a failure |
-| `include`, `exclude` | | Patterns for addresses |
+| `failureStatusCodes` | 500, 502, 503, 504 | Status codes that count as failures |
+| `trackNetworkErrors` | `true` | Whether a missing response counts as a failure |
+| `include`, `exclude` | | Patterns for addresses to watch or to ignore |
+| `onStateChange` | | Called as `(state, previousState)` |
 
-`getState()`, `getStats()`, `isHealthy()`, `reset()` and `trip()` read and change it. It counts all addresses together, so use one for each server.
+You can read its state with `getState()`, `getStats()` and `isHealthy()`, and change it with `reset()` and `trip()`. One breaker counts all addresses together, so create a separate one for each server.
 
 ## Rate limit
 
-`withRateLimit({ maxRequests: 10, window: 1000 })` sends at most 10 requests within a second. The others wait, or throw a `RateLimitError` with `strategy: 'reject'`. `onLimited(request, waitTime)` hears about them.
+`withRateLimit({ maxRequests: 10, window: 1000 })` sends at most 10 requests within 1000 milliseconds. Further requests wait. With `strategy: 'reject'` they throw a `RateLimitError` instead. `onLimited(request, waitTime)` tells you when the limit is reached.
 
 ## Timeouts
 
-`withTimeoutPlugin({ timeout: 10_000, methodTimeouts: { POST: 30_000 }, onTimeout })` sets them by method. A shorter one of the request stays.
+`withTimeoutPlugin({ timeout: 10_000, methodTimeouts: { POST: 30_000 }, onTimeout })` sets timeouts for each method. A shorter timeout of a single request is kept.
 
 ## Fallback
 
-`withFallback({ fallbackData })` or `withFallback({ fallbackFn: async (error, request) => … })` fills `data` when a request fails. The response keeps its status, so `ok()` is still false. `triggerStatusCodes` says which statuses count, by default all from 400 on.
+`withFallback({ fallbackData })` fills `data` with your own data when a request fails. `withFallback({ fallbackFn: async (error, request) => … })` asks a function for it. The response keeps its status, so `ok()` still returns `false`. `triggerStatusCodes` defines which status codes count as a failure. By default, these are all from 400 on.
 
 ## Hedging
 
-`withHedge({ hedgeDelay: 100, maxHedges: 2 })` sends a slow GET again, takes the first good answer and cancels the others. It makes the slowest requests faster, and gives the server more to do.
+`withHedge({ hedgeDelay: 100, maxHedges: 2 })` sends a GET request again if there is no response after 100 milliseconds, uses the first good response and cancels the others. This shortens the slowest requests, at the price of more load on the server.
 
-## Coming from version 1
+## Migrating from version 1
 
-Only the circuit breaker did something in version 1. All of them need `@pingpong-js/fetch` 2 now, and are added with `use` instead of `onRequest`, `onResponse`, `onError` and `onRetry`. For the breaker it is `api.use(breaker.middleware)`.
+In version 1, only the circuit breaker had an effect. In version 2, everything is added with `use` instead of `onRequest`, `onResponse`, `onError` and `onRetry`. For the circuit breaker, write `api.use(breaker.middleware)`.
 
----
+## The PingPong family
 
-PingPong is a product of [0xlabs.space](https://www.0xlabs.space), developed by [0xdps](https://www.dps.codes/).
+Every product can be used on its own. The web app, the command line and Core all work with the same projects.
+
+| Product | Use it to | Status |
+|---|---|---|
+| [**Web app**](https://www.playpingpong.app/table/) | Build requests, collections and test suites, run them, and see why something failed | Available |
+| [**Browser extension**](https://github.com/play-pingpong/pingpong-extension) | Let the web app reach servers that don't allow requests from web pages | In review at the stores |
+| [**Command line**](https://github.com/play-pingpong/pingpong-cli) | Run projects in a terminal and in CI/CD | In development |
+| [**Core**](https://www.npmjs.com/package/@pingpong-js/core) | Run projects from your own JavaScript code | Available |
+| [**Fetch**](https://www.npmjs.com/package/@pingpong-js/fetch) | Call APIs from your application | Available |
+| [**Project format**](https://github.com/play-pingpong/pingpong-format) | Understand the files of a project, or build a tool of your own | Available |
+
+## Help and development
+
+- **Questions and problems:** the [support page](https://www.playpingpong.app/support) helps with common ones and says how to reach us.
+- **Bugs and ideas:** open an [issue](https://github.com/play-pingpong/pingpong-js/issues).
+- **What has changed:** see the [changelog](https://github.com/play-pingpong/pingpong-js/blob/trunk/packages/plugin-retry/CHANGELOG.md).
+- **Working on the code:** the [development guide](https://github.com/play-pingpong/pingpong-js/blob/trunk/DEVELOPMENT.md) explains the setup, the structure and the tests. The [contributing guide](https://github.com/play-pingpong/.github/blob/trunk/CONTRIBUTING.md) applies to all PingPong projects.
+- **Security problems:** please report them [privately](https://github.com/play-pingpong/.github/blob/trunk/SECURITY.md).
+
+## License
+
+MIT. PingPong is a product of [0xlabs.space](https://www.0xlabs.space), developed by [0xdps](https://www.dps.codes/).
