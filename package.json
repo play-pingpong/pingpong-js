@@ -2,7 +2,7 @@
   "name": "@pingpong-js/monorepo",
   "version": "1.0.0",
   "private": true,
-  "description": "PingPong for JavaScript: fetch, its plugins, and the Node CLI",
+  "description": "PingPong for JavaScript: fetch and its plugins",
   "scripts": {
     "build:fetch": "pnpm --filter @pingpong-js/fetch run build",
     "build:cli": "pnpm --filter @pingpong-js/cli run build",
