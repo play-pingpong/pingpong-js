@@ -2,11 +2,26 @@
 
 # @pingpong-js/plugin-cache
 
-Cache for [@pingpong-js/fetch](https://www.npmjs.com/package/@pingpong-js/fetch), in memory, localStorage or IndexedDB.
+**A response cache for [`@pingpong-js/fetch`](https://www.npmjs.com/package/@pingpong-js/fetch).** It answers repeated requests from memory, localStorage or IndexedDB, and merges identical requests that are on their way at the same time.
+
+[![npm version](https://img.shields.io/npm/v/@pingpong-js/plugin-cache)](https://www.npmjs.com/package/@pingpong-js/plugin-cache)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+
+It is part of [PingPong](https://github.com/play-pingpong), an open-source toolkit for working with HTTP APIs.
+
+## Why use it
+
+Applications often ask for the same data several times: when components need the same user, or when someone goes back to a page. A cache makes these requests instant and takes load off the server. This plugin adds one to your HTTP client without changing the code that sends requests. It also makes sure that people with different logins never see each other's data.
+
+## Installation
 
 ```bash
 npm install @pingpong-js/fetch @pingpong-js/plugin-cache
 ```
+
+It needs `@pingpong-js/fetch` 2, and Node.js 18.17 or newer, or a current browser.
+
+## Quick start
 
 ```typescript
 import pingpong from '@pingpong-js/fetch';
@@ -24,33 +39,43 @@ await cache.invalidate('/users');
 
 ## Options
 
-| Option | Default | |
+`createCache(options)` accepts:
+
+| Option | Default | Description |
 |---|---|---|
-| `storage` | `'memory'` | Or `'localStorage'`, for a little that stays, or `'indexeddb'`, for much |
-| `ttl` | 5 minutes | Milliseconds an answer counts as fresh. `0` keeps nothing |
-| `maxEntries` | `100` | The oldest goes first |
-| `methods` | `['GET']` | |
-| `include`, `exclude` | | Patterns for addresses |
-| `staleWhileRevalidate` | `false` | Answer with an old entry right away, and get a new one in the background |
-| `respectCacheControl` | `false` | Do what `Cache-Control` of the answer says |
-| `keyGenerator` | see below | Requests with the same key get the same answer |
-| `name` | `'pingpong-cache'` | Name in localStorage or IndexedDB |
+| `storage` | `'memory'` | `'memory'` is fast and gone after a reload. `'localStorage'` keeps small amounts of data, `'indexeddb'` larger ones |
+| `ttl` | 5 minutes | Milliseconds that a response stays fresh. `0` stores nothing |
+| `maxEntries` | `100` | Maximum number of responses. The oldest are removed first |
+| `methods` | `['GET']` | Methods whose responses are cached |
+| `include`, `exclude` | | Patterns for addresses to cache or to skip |
+| `staleWhileRevalidate` | `false` | Returns an expired response at once and updates it in the background |
+| `respectCacheControl` | `false` | Follows the `Cache-Control` header of the response |
+| `keyGenerator` | see below | Decides which requests count as the same |
+| `name` | `'pingpong-cache'` | Name of the entry in localStorage or of the IndexedDB database |
 
-Only answers with a status 2xx are kept. The key is the method, the address, the body and the headers `Authorization`, `Cookie`, `X-API-Key`, `Accept` and `Accept-Language`, so two people never get each other's answers. An answer that depends on another header, by its `Vary`, isn't kept.
+## What is cached
 
-Answers in localStorage and IndexedDB can be read by everyone who can use that browser. Call `cache.clear()` when someone signs out.
+Only successful responses (status 2xx) are stored. Two requests count as the same if the method, the address, the body and these headers match: `Authorization`, `Cookie`, `X-API-Key`, `Accept` and `Accept-Language`. A response that depends on any other header, according to its `Vary` header, isn't stored.
 
-## The cache
+**Mind sensitive data:** everyone who can use the browser profile can read what is in localStorage and IndexedDB. Call `cache.clear()` when someone signs out.
 
-| | |
+## Managing the cache
+
+| Method | Description |
 |---|---|
-| `get(url)`, `set(url, data, ttl?)` | Read it, or put something in |
-| `invalidate(url, method?)`, `invalidatePattern(pattern)`, `clear()` | Forget one address, some, or all |
-| `getStats()`, `getHitRate()` | `{ hits, misses, entries, size }`, and a number from 0 to 1 |
+| `get(url)` | Returns a cached response |
+| `set(url, data, ttl?)` | Stores data for an address |
+| `invalidate(url, method?)` | Removes the responses for one address |
+| `invalidatePattern(pattern)` | Removes all responses whose address matches |
+| `clear()` | Removes everything |
+| `getStats()` | Returns `{ hits, misses, entries, size }` |
+| `getHitRate()` | Returns the share of requests answered from the cache, from 0 to 1 |
 
-All but `getHitRate` give a promise. With a `baseURL`, the path of an address is enough, with the one of the `baseURL`: `/v1/users` for `https://api.example.com/v1/users`.
+All methods except `getHitRate` return a promise. If the client has a `baseURL`, you can leave out the server, but not its path: use `/v1/users` for `https://api.example.com/v1/users`.
 
-## Equal requests only once
+## Merging identical requests
+
+`withDedupe()` works without a cache. While a request is on its way, identical ones wait for its response instead of being sent.
 
 ```typescript
 import pingpong from '@pingpong-js/fetch';
@@ -63,12 +88,20 @@ api.use(withDedupe());
 await Promise.all([api.get('/users/1'), api.get('/users/1'), api.get('/users/1')]);
 ```
 
-Requests with a `signal` go their own way, because cancelling one would cancel the others.
+Requests with a `signal` are always sent separately, because cancelling one would cancel the others.
 
-## Coming from version 1
+## Migrating from version 1
 
-Version 1 counted hits, but sent every request anyway. It needs `@pingpong-js/fetch` 2 now, and is added with `use`: `api.use(cache.middleware)` instead of `onRequest(cache.request)` and `onResponse(cache.response)`. `withCachePlugin` is gone, and `getStats()` gives a promise.
+Version 1 counted hits, but still sent every request. In version 2:
 
----
+- Add the cache with `api.use(cache.middleware)` instead of `onRequest(cache.request)` and `onResponse(cache.response)`.
+- `getStats()` returns a promise.
+- `withCachePlugin` has been removed. Use `createCache`.
 
-PingPong is a product of [0xlabs.space](https://www.0xlabs.space), developed by [0xdps](https://www.dps.codes/).
+## Contributing and support
+
+The source is in [pingpong-js](https://github.com/play-pingpong/pingpong-js/tree/trunk/packages/plugin-cache). Please open [issues](https://github.com/play-pingpong/pingpong-js/issues) there, and see the [support page](https://www.playpingpong.app/support) for questions. The [changelog](https://github.com/play-pingpong/pingpong-js/blob/trunk/packages/plugin-cache/CHANGELOG.md) lists all changes.
+
+## License
+
+MIT. PingPong is a product of [0xlabs.space](https://www.0xlabs.space), developed by [0xdps](https://www.dps.codes/).

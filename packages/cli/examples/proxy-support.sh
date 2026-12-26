@@ -15,7 +15,7 @@ pingpong send GET https://api.lemock.dev/users \
 
 echo ""
 echo "📝 Sending POST request through proxy..."
-pingpong send POST https://api.lemock.dev/users \
+pingpong send POST https://httpbin.org/post \
   -x http://localhost:3128 \
   -d '{"name":"John","email":"john@example.com"}' \
   --no-save

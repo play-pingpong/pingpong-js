@@ -2,28 +2,28 @@
 
 # @pingpong-js/plugin-zod
 
-Zod schema validation plugin for [@pingpong-js/fetch](https://www.npmjs.com/package/@pingpong-js/fetch) with type-safe API responses.
+**Makes sure an API really returns what your code expects.** Validates requests and responses of [`@pingpong-js/fetch`](https://www.npmjs.com/package/@pingpong-js/fetch) with [Zod](https://zod.dev) schemas, and gives you their TypeScript types.
+
+[![npm version](https://img.shields.io/npm/v/@pingpong-js/plugin-zod)](https://www.npmjs.com/package/@pingpong-js/plugin-zod)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+
+It is part of [PingPong](https://github.com/play-pingpong), an open-source toolkit for working with HTTP APIs.
+
+## Why use it
+
+TypeScript types disappear when your code runs. If an API changes a field, the compiler can't notice, and the error shows up somewhere else, as `undefined`. With this plugin, a response that doesn't match its schema fails right where it arrives, with a message that names the field. The types come from the same schema, so you don't write them twice.
 
 ## Installation
 
 ```bash
-npm install @pingpong-js/plugin-zod
-# peer dependencies
-npm install @pingpong-js/fetch zod
+npm install @pingpong-js/fetch @pingpong-js/plugin-zod zod
 ```
 
-## Features
-
-- ✅ **Response Validation**: Validate API responses against Zod schemas
-- 🔄 **Data Transformation**: Parse and transform response data
-- 📝 **Request Validation**: Validate request bodies before sending
-- 🎯 **URL Pattern Matching**: Different schemas for different endpoints
-- 🏭 **Typed Client Factory**: Create fully typed API clients
-- ⚠️ **Custom Error Handling**: Flexible error handling options
+It needs `@pingpong-js/fetch` 2, Zod 3 or 4, and Node.js 18.17 or newer, or a current browser.
 
 ## Usage
 
-### Basic Validation
+### Validating responses
 
 ```typescript
 import pingpong from '@pingpong-js/fetch';
@@ -42,7 +42,9 @@ const user = await pingpong.get('/api/users/1');
 // Throws ZodValidationError if response doesn't match schema!
 ```
 
-### Data Transformation
+### Transforming data
+
+`withZodParse` replaces `response.data` with the result of the schema, including its transformations.
 
 ```typescript
 import pingpong from '@pingpong-js/fetch';
@@ -62,9 +64,9 @@ console.log(user.data.created_at instanceof Date); // true!
 console.log(user.data.name); // "JOHN DOE"
 ```
 
-### Schema Registry
+### One schema for each endpoint
 
-Different schemas for different endpoints:
+`withZodRegistry` chooses the schema by the address:
 
 ```typescript
 import pingpong from '@pingpong-js/fetch';
@@ -80,9 +82,9 @@ pingpong.onResponse(withZodRegistry([
 ]));
 ```
 
-### Typed Client Factory
+### A typed client
 
-Create fully typed API clients:
+`createTypedClient` returns the validated data directly, with the type of the schema:
 
 ```typescript
 import pingpong from '@pingpong-js/fetch';
@@ -102,7 +104,9 @@ const user = await userApi.get('/api/users/1');
 console.log(user.name); // TypeScript knows this is string!
 ```
 
-### Request Body Validation
+### Validating what you send
+
+`withZodRequest` checks request bodies before they leave your application.
 
 ```typescript
 import pingpong from '@pingpong-js/fetch';
@@ -126,7 +130,9 @@ await pingpong.post('/api/users', {
 });
 ```
 
-### Error Response Validation
+### Validating error responses
+
+`withZodError` checks responses with a status other than 2xx.
 
 ```typescript
 import pingpong from '@pingpong-js/fetch';
@@ -143,41 +149,42 @@ const ErrorSchema = z.object({
 pingpong.onResponse(withZodError(ErrorSchema));
 ```
 
-## API Reference
+## Reference
 
 ### `withZod(schema, options?)`
 
-Validate response data against a Zod schema.
+Validates the data of a response.
 
-**Options:**
-- `strict`: Throw on validation failure (default: `true`)
-- `onError`: Custom error handler
-- `formatError`: Custom error message formatter
-- `statusCodes`: Only validate specific status codes
+| Option | Default | Description |
+|---|---|---|
+| `strict` | `true` | Throws if the data doesn't match. With `false`, only a warning is logged |
+| `onError` | | Called when the data doesn't match |
+| `formatError` | | Creates your own error message |
+| `statusCodes` | 2xx | Status codes whose responses are validated |
 
 ### `withZodParse(schema, options?)`
 
-Parse and transform response data. Replaces `response.data` with parsed value.
+Validates and transforms the data, and replaces `response.data` with the result. It accepts the same options.
 
 ### `withZodError(schema, options?)`
 
-Validate error responses (non-2xx status codes).
+Validates error responses, that is, all with a status other than 2xx.
 
 ### `withZodRegistry(schemas, options?)`
 
-Validate responses based on URL patterns. With `requireMatch: true`, an address without a schema is an error.
+Validates each response with the schema whose pattern matches the address. With `requireMatch: true`, an address without a schema is an error.
 
 ### `createTypedClient(client, schema, options?)`
 
-Create a typed API client that returns validated data directly. When the server answers with an error, or not at all, it throws a `RequestFailedError` with the `response`.
+Creates a client that returns validated data directly. If the server responds with an error, or not at all, it throws a `RequestFailedError` that contains the `response`.
 
 ### `withZodRequest(schema, options?)`
 
-Validate request bodies before sending.
+Validates request bodies before they are sent. `methods` and `urlPattern` limit it to certain requests.
 
 ### `ZodValidationError`
 
-Custom error class with access to the underlying Zod error.
+The error that is thrown when data doesn't match. `zodError` contains the details from Zod.
 
 ```typescript
 import pingpong from '@pingpong-js/fetch';
@@ -192,10 +199,16 @@ try {
 }
 ```
 
-## Coming from version 1
+## Migrating from version 1
 
-It needs `@pingpong-js/fetch` 2. `withZodRegistry` knows the address of each answer now, so leave out its second argument, which mixed up parallel requests. `createTypedClient` throws a `RequestFailedError` for a failed request, instead of a confusing validation error. Zod 3 and 4 both work.
+- Update `@pingpong-js/fetch` to version 2.
+- Remove the second argument of `withZodRegistry`. The plugin now knows the address of each response by itself.
+- `createTypedClient` throws a `RequestFailedError` when a request fails, instead of a validation error.
 
----
+## Contributing and support
 
-PingPong is a product of [0xlabs.space](https://www.0xlabs.space), developed by [0xdps](https://www.dps.codes/).
+The source is in [pingpong-js](https://github.com/play-pingpong/pingpong-js/tree/trunk/packages/plugin-zod). Please open [issues](https://github.com/play-pingpong/pingpong-js/issues) there, and see the [support page](https://www.playpingpong.app/support) for questions. The [changelog](https://github.com/play-pingpong/pingpong-js/blob/trunk/packages/plugin-zod/CHANGELOG.md) lists all changes.
+
+## License
+
+MIT. PingPong is a product of [0xlabs.space](https://www.0xlabs.space), developed by [0xdps](https://www.dps.codes/).

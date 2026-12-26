@@ -9,7 +9,7 @@ echo ""
 
 # POST request with JSON body
 echo "📝 Creating a new user..."
-pingpong send POST https://api.lemock.dev/users \
+pingpong send POST https://httpbin.org/post \
   -H "Content-Type: application/json" \
   -d '{
     "name": "John Doe",
