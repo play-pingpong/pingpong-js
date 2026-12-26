@@ -32,7 +32,7 @@
   },
   "homepage": "https://github.com/play-pingpong/pingpong-js/tree/trunk/packages/cli#readme",
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=18.17.0"
   },
   "scripts": {
     "build": "tsc && ts-add-js-extension add --dir=dist",
@@ -54,8 +54,8 @@
     "conf": "^10.2.0",
     "inquirer": "^8.2.6",
     "ora": "^5.4.1",
-    "@pingpong-js/fetch": "workspace:^1.0.2",
-    "@pingpong-js/core": "workspace:^1.0.1",
+    "@pingpong-js/fetch": "workspace:^2.0.0",
+    "@pingpong-js/core": "workspace:^1.1.0",
     "pretty-ms": "^9.3.0"
   },
   "devDependencies": {

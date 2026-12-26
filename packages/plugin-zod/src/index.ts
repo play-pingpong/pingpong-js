@@ -4,7 +4,7 @@
  * 
  * @example
  * import pingpong from '@pingpong-js/fetch';
- * import { withZod, withZodParse, createTypedClient } from '@pingpong-js/plugin-zod';
+ * import { withZod } from '@pingpong-js/plugin-zod';
  * import { z } from 'zod';
  * 
  * const UserSchema = z.object({ id: z.number(), name: z.string() });
@@ -12,7 +12,7 @@
  */
 
 import { z } from 'zod';
-import type { HttpRequest, HttpResponse, RequestListener, ResponseListener } from '@pingpong-js/fetch';
+import type { HttpResponse, RequestListener, RequestOptions, ResponseListener } from '@pingpong-js/fetch';
 
 // ═══════════════════════════════════════════════════════════════
 // Types
@@ -48,6 +48,14 @@ export class ZodValidationError extends Error {
     super(message);
     this.name = 'ZodValidationError';
     this.zodError = zodError;
+  }
+}
+
+/** The server answered with an error, or not at all. There is no data to check. */
+export class RequestFailedError extends Error {
+  name = 'RequestFailedError';
+  constructor(public readonly response: HttpResponse) {
+    super(response.status ? `Request failed with status ${response.status} ${response.statusText}` : `Request failed: ${response.error?.message ?? response.statusText}`);
   }
 }
 
@@ -174,6 +182,7 @@ export function withZodParse<T extends z.ZodTypeAny>(
     strict = true, 
     onError,
     formatError = defaultFormatError,
+    statusCodes,
   } = options;
 
   return (response) => {
@@ -181,7 +190,7 @@ export function withZodParse<T extends z.ZodTypeAny>(
       return response;
     }
 
-    if (!response.ok()) {
+    if (statusCodes ? !statusCodes.includes(response.status) : !response.ok()) {
       return response;
     }
 
@@ -197,6 +206,7 @@ export function withZodParse<T extends z.ZodTypeAny>(
       if (strict) {
         throw new ZodValidationError(errorMessage, result.error);
       }
+      console.warn('[@pingpong-js/plugin-zod] Validation warning:', errorMessage);
 
       return response;
     }
@@ -266,33 +276,17 @@ export function withZodError<T extends z.ZodTypeAny>(
  * Validate responses based on URL patterns
  * 
  * @param schemas - Array of [pattern, schema] tuples  
- * @param urlExtractor - Function to extract URL (track via onRequest)
  * @param options - Validation options
  * @returns Response listener function
  * 
  * @example
- * import { z } from 'zod';
- * import pingpong from '@pingpong-js/fetch';
- * import { withZodRegistry } from '@pingpong-js/plugin-zod';
- * 
- * // Track URL via request listener
- * let lastUrl = '';
- * pingpong.onRequest(req => { lastUrl = req.url; return req; });
- * 
- * const UserSchema = z.object({ id: z.number(), name: z.string() });
- * const PostSchema = z.object({ id: z.number(), title: z.string() });
- * 
- * pingpong.onResponse(withZodRegistry(
- *   [
- *     [/\/users\/\d+$/, UserSchema],
- *     [/\/posts\/\d+$/, PostSchema],
- *   ],
- *   () => lastUrl
- * ));
+ * pingpong.onResponse(withZodRegistry([
+ *   [/\/users\/\d+$/, UserSchema],
+ *   [/\/posts\/\d+$/, PostSchema],
+ * ]));
  */
 export function withZodRegistry<T = any>(
   schemas: Array<[RegExp | string, z.ZodTypeAny]>,
-  urlExtractor: () => string,
   options: SchemaRegistryOptions = {}
 ): ResponseListener<T> {
   const { requireMatch = false, ...zodOptions } = options;
@@ -312,12 +306,12 @@ export function withZodRegistry<T = any>(
       return response;
     }
 
-    // Get URL from extractor function
-    const url = urlExtractor();
+    const { url } = response.request;
 
     // Find matching schema
     for (const [pattern, schema] of patterns) {
-      if (pattern.test(url)) {
+      // `test` would go on from the last match when the pattern has the flag g
+      if (url.search(pattern) >= 0) {
         return withZod(schema, zodOptions)(response);
       }
     }
@@ -335,11 +329,11 @@ export function withZodRegistry<T = any>(
 // ═══════════════════════════════════════════════════════════════
 
 interface HttpClient {
-  get: <R = any>(url: string, options?: any) => Promise<HttpResponse<R>>;
-  post: <R = any>(url: string, body?: any, options?: any) => Promise<HttpResponse<R>>;
-  put: <R = any>(url: string, body?: any, options?: any) => Promise<HttpResponse<R>>;
-  patch: <R = any>(url: string, body?: any, options?: any) => Promise<HttpResponse<R>>;
-  delete: <R = any>(url: string, options?: any) => Promise<HttpResponse<R>>;
+  get: <R = any>(url: string, options?: RequestOptions) => Promise<HttpResponse<R>>;
+  post: <R = any>(url: string, body?: any, options?: RequestOptions) => Promise<HttpResponse<R>>;
+  put: <R = any>(url: string, body?: any, options?: RequestOptions) => Promise<HttpResponse<R>>;
+  patch: <R = any>(url: string, body?: any, options?: RequestOptions) => Promise<HttpResponse<R>>;
+  delete: <R = any>(url: string, options?: RequestOptions) => Promise<HttpResponse<R>>;
 }
 
 /**
@@ -363,58 +357,41 @@ interface HttpClient {
  * 
  * const userApi = createTypedClient(pingpong, UserSchema);
  * 
- * // Returns validated, typed data directly (not HttpResponse)!
+ * // Returns validated, typed data directly (not HttpResponse), and throws when the request fails
  * const user = await userApi.get('/api/users/1');
  * console.log(user.name); // TypeScript knows this is string!
  */
 export function createTypedClient<T extends z.ZodTypeAny>(
   client: HttpClient,
   schema: T,
-  options: ZodValidationOptions = {}
+  options: Omit<ZodValidationOptions, 'statusCodes'> = {}
 ): {
-  get: (url: string, fetchOptions?: any) => Promise<z.infer<T>>;
-  post: (url: string, body?: any, fetchOptions?: any) => Promise<z.infer<T>>;
-  put: (url: string, body?: any, fetchOptions?: any) => Promise<z.infer<T>>;
-  patch: (url: string, body?: any, fetchOptions?: any) => Promise<z.infer<T>>;
-  delete: (url: string, fetchOptions?: any) => Promise<z.infer<T>>;
+  get: (url: string, fetchOptions?: RequestOptions) => Promise<z.infer<T>>;
+  post: (url: string, body?: any, fetchOptions?: RequestOptions) => Promise<z.infer<T>>;
+  put: (url: string, body?: any, fetchOptions?: RequestOptions) => Promise<z.infer<T>>;
+  patch: (url: string, body?: any, fetchOptions?: RequestOptions) => Promise<z.infer<T>>;
+  delete: (url: string, fetchOptions?: RequestOptions) => Promise<z.infer<T>>;
 } {
   const { strict = true, onError, formatError = defaultFormatError } = options;
 
-  const validate = (data: unknown): z.infer<T> => {
-    const result = schema.safeParse(data);
-    if (!result.success) {
-      const errorMessage = formatError(result.error);
-      if (onError) {
-        onError(result.error, {} as HttpResponse);
-      }
-      if (strict) {
-        throw new ZodValidationError(errorMessage, result.error);
-      }
-    }
-    return result.success ? result.data : (data as z.infer<T>);
+  const validate = async (sent: Promise<HttpResponse>): Promise<z.infer<T>> => {
+    const response = await sent;
+    if (!response.ok()) throw new RequestFailedError(response);
+    const result = schema.safeParse(response.data);
+    if (result.success) return result.data;
+    const errorMessage = formatError(result.error);
+    onError?.(result.error, response);
+    if (strict) throw new ZodValidationError(errorMessage, result.error);
+    console.warn('[@pingpong-js/plugin-zod] Validation warning:', errorMessage);
+    return response.data;
   };
 
   return {
-    get: async (url, fetchOptions) => {
-      const res = await client.get(url, fetchOptions);
-      return validate(res.data);
-    },
-    post: async (url, body, fetchOptions) => {
-      const res = await client.post(url, body, fetchOptions);
-      return validate(res.data);
-    },
-    put: async (url, body, fetchOptions) => {
-      const res = await client.put(url, body, fetchOptions);
-      return validate(res.data);
-    },
-    patch: async (url, body, fetchOptions) => {
-      const res = await client.patch(url, body, fetchOptions);
-      return validate(res.data);
-    },
-    delete: async (url, fetchOptions) => {
-      const res = await client.delete(url, fetchOptions);
-      return validate(res.data);
-    },
+    get: (url, fetchOptions) => validate(client.get(url, fetchOptions)),
+    post: (url, body, fetchOptions) => validate(client.post(url, body, fetchOptions)),
+    put: (url, body, fetchOptions) => validate(client.put(url, body, fetchOptions)),
+    patch: (url, body, fetchOptions) => validate(client.patch(url, body, fetchOptions)),
+    delete: (url, fetchOptions) => validate(client.delete(url, fetchOptions)),
   };
 }
 
@@ -463,7 +440,7 @@ export function withZodRequest<T extends z.ZodTypeAny>(
       return request;
     }
 
-    if (urlPattern && !urlPattern.test(request.url)) {
+    if (urlPattern && request.url.search(urlPattern) < 0) {
       return request;
     }
 

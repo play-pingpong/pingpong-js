@@ -1,7 +1,7 @@
 {
   "name": "@pingpong-js/core",
-  "version": "1.0.1",
-  "description": "Core utilities and types for PingPong HTTP client ecosystem",
+  "version": "1.1.0",
+  "description": "Reads and runs PingPong projects, and has cookies, variables, JSONPath, checks and load tests for API tools",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "type": "module",
@@ -13,16 +13,17 @@
     }
   },
   "scripts": {
-    "build": "tsc",
+    "build": "rm -rf dist && tsc",
     "dev": "tsc --watch",
-    "test": "node --test test/format.test.mjs",
+    "test": "node --test test/*.test.mjs",
     "clean": "rm -rf dist",
     "prepublishOnly": "npm run build"
   },
   "files": [
     "dist",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "CHANGELOG.md"
   ],
   "repository": {
     "type": "git",
@@ -30,16 +31,13 @@
     "directory": "packages/core"
   },
   "keywords": [
-    "http",
-    "client",
     "api",
-    "rest",
-    "fetch",
-    "axios",
-    "request",
-    "browser",
-    "node",
-    "universal",
+    "testing",
+    "cookies",
+    "jsonpath",
+    "assertions",
+    "load-testing",
+    "opencollection",
     "typescript"
   ],
   "author": "Devendra Pratap <dps.manit@gmail.com>",

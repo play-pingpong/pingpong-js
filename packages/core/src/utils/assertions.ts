@@ -37,7 +37,7 @@ export class AssertionEngine {
 
         case 'header':
           result.passed = this.assertHeader(response, parsed.header!, parsed.operator, parsed.value);
-          result.actual = response.headers[parsed.header!];
+          result.actual = this.findHeader(response, parsed.header!);
           result.expected = parsed.value;
           result.message = result.passed
             ? `Header ${parsed.header} ${parsed.operator} ${parsed.value}`
@@ -89,54 +89,30 @@ export class AssertionEngine {
     // body.data.length > 0
     // time < 1000
 
-    const statusMatch = assertion.match(/^status\s*(==|!=|>|<|>=|<=)\s*(\d+)$/);
-    if (statusMatch) {
-      return {
-        type: 'status',
-        operator: statusMatch[1],
-        value: parseInt(statusMatch[2], 10)
-      };
-    }
+    // body.user.email exists
+    // body.user.email startsWith "john"
 
-    const headerMatch = assertion.match(/^header\.([\w-]+)\s*(==|!=|contains|startsWith|endsWith)\s*"([^"]+)"$/);
-    if (headerMatch) {
-      return {
-        type: 'header',
-        header: headerMatch[1],
-        operator: headerMatch[2],
-        value: headerMatch[3]
-      };
-    }
+    const number = assertion.match(/^(status|time)\s*(==|!=|>=|<=|>|<)\s*(\d+)$/);
+    if (number) return { type: number[1] as 'status' | 'time', operator: number[2], value: Number(number[3]) };
 
-    const bodyMatch = assertion.match(/^body(\.[\w.\[\]]+)?\s*(==|!=|>|<|>=|<=|contains|exists)\s*(.+)$/);
-    if (bodyMatch) {
-      let value: any = bodyMatch[3].trim();
-      
-      // Parse value
-      if (value === 'true') value = true;
-      else if (value === 'false') value = false;
-      else if (value === 'null') value = null;
-      else if (value.startsWith('"') && value.endsWith('"')) value = value.slice(1, -1);
-      else if (!isNaN(Number(value))) value = Number(value);
+    const header = assertion.match(/^header\.([\w-]+)\s*(?:(exists)|(==|!=|contains|startsWith|endsWith)\s*"([^"]*)")$/);
+    if (header) return { type: 'header', header: header[1], operator: header[2] ?? header[3], value: header[4] };
 
-      return {
-        type: 'body',
-        path: bodyMatch[1] ? `$${bodyMatch[1]}` : '$',
-        operator: bodyMatch[2],
-        value
-      };
-    }
-
-    const timeMatch = assertion.match(/^time\s*(==|!=|>|<|>=|<=)\s*(\d+)$/);
-    if (timeMatch) {
-      return {
-        type: 'time',
-        operator: timeMatch[1],
-        value: parseInt(timeMatch[2], 10)
-      };
+    const body = assertion.match(/^body((?:\.[\w$-]+|\[[^\]]+\])*)\s*(?:(exists)(?:\s+(true|false))?|(==|!=|>=|<=|>|<|contains\b|startsWith\b|endsWith\b)\s*(\S.*))$/);
+    if (body) {
+      const [, path, exists, isThere, operator, text] = body;
+      return { type: 'body', path: `$${path}`, operator: exists ?? operator, value: exists ? isThere !== 'false' : this.parseValue(text) };
     }
 
     throw new Error(`Invalid assertion syntax: ${assertion}`);
+  }
+
+  /** Numbers, true, false and null get their type, the rest is text */
+  private static parseValue(text: string): any {
+    const value = text.trim();
+    if (value === 'true' || value === 'false' || value === 'null') return JSON.parse(value);
+    if (value.length > 1 && value.startsWith('"') && value.endsWith('"')) return value.slice(1, -1);
+    return Number.isNaN(Number(value)) ? value : Number(value);
   }
 
   /**
@@ -146,44 +122,27 @@ export class AssertionEngine {
     return this.compare(response.status, operator, expected);
   }
 
+  private static findHeader({ headers }: HttpResponse, name: string): string | undefined {
+    const value = Object.entries(headers).find(([key]) => key.toLowerCase() === name.toLowerCase())?.[1];
+    return Array.isArray(value) ? value.join(', ') : value;
+  }
+
   /**
    * Assert header
    */
   private static assertHeader(response: HttpResponse, header: string, operator: string, expected: string): boolean {
-    const actual = response.headers[header.toLowerCase()];
-    if (!actual) return false;
-
-    const value = Array.isArray(actual) ? actual.join(', ') : actual;
-
-    if (operator === 'contains') return value.includes(expected);
-    if (operator === 'startsWith') return value.startsWith(expected);
-    if (operator === 'endsWith') return value.endsWith(expected);
-    
-    return this.compare(value, operator, expected);
+    const value = this.findHeader(response, header);
+    if (value === undefined) return false;
+    return operator === 'exists' || this.compare(value, operator, expected);
   }
 
   /**
    * Assert body
    */
   private static assertBody(response: HttpResponse, path: string, operator: string, expected: any): boolean {
-    try {
-      const data = this.parseBody(response.body);
-      const actual = JSONPath.extract(data, path);
-
-      if (operator === 'exists') {
-        return actual !== undefined && actual !== null;
-      }
-
-      if (operator === 'contains') {
-        if (typeof actual === 'string') return actual.includes(expected);
-        if (Array.isArray(actual)) return actual.includes(expected);
-        return false;
-      }
-
-      return this.compare(actual, operator, expected);
-    } catch {
-      return false;
-    }
+    const actual = JSONPath.extract(this.parseBody(response.body), path);
+    if (operator === 'exists') return (actual !== undefined && actual !== null) === expected;
+    return this.compare(actual, operator, expected);
   }
 
   /**
@@ -204,6 +163,9 @@ export class AssertionEngine {
       case '<': return actual < expected;
       case '>=': return actual >= expected;
       case '<=': return actual <= expected;
+      case 'contains': return (typeof actual === 'string' || Array.isArray(actual)) && actual.includes(expected as never);
+      case 'startsWith': return typeof actual === 'string' && actual.startsWith(expected);
+      case 'endsWith': return typeof actual === 'string' && actual.endsWith(expected);
       default: return false;
     }
   }

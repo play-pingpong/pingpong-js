@@ -2,152 +2,72 @@
 
 # @pingpong-js/plugin-cache
 
-Smart caching plugin for [@pingpong-js/fetch](https://www.npmjs.com/package/@pingpong-js/fetch) with multiple storage backends.
-
-## Installation
+Cache for [@pingpong-js/fetch](https://www.npmjs.com/package/@pingpong-js/fetch), in memory, localStorage or IndexedDB.
 
 ```bash
-npm install @pingpong-js/plugin-cache
-# peer dependency
-npm install @pingpong-js/fetch
+npm install @pingpong-js/fetch @pingpong-js/plugin-cache
 ```
-
-## Features
-
-- 🗄️ **Multiple Storage Backends**: Memory, localStorage, IndexedDB
-- ⏰ **Configurable TTL**: Time-to-live for cache entries
-- 🎯 **URL Pattern Matching**: Include/exclude specific URLs
-- 🔄 **Stale-While-Revalidate**: Serve stale data while refreshing
-- 📊 **Cache Statistics**: Track hits, misses, and hit rate
-- 🚫 **Request Deduplication**: Prevent duplicate concurrent requests
-
-## Usage
-
-### Basic Usage
 
 ```typescript
 import pingpong from '@pingpong-js/fetch';
 import { createCache } from '@pingpong-js/plugin-cache';
 
-const cache = createCache({
-  storage: 'memory',
-  ttl: 60000, // 1 minute
-});
+const api = pingpong.create({ baseURL: 'https://api.example.com' });
+const cache = createCache({ ttl: 60_000 });
+api.use(cache.middleware);
 
-// Register cache listeners
-pingpong.onRequest(cache.request);
-pingpong.onResponse(cache.response);
+await api.get('/users'); // asks the server
+await api.get('/users'); // comes from the cache
 
-// First request - cache miss
-await pingpong.get('/api/users'); // 200ms
-
-// Second request - cache hit
-await pingpong.get('/api/users'); // <1ms
+await cache.invalidate('/users');
 ```
 
-### Quick Setup
+## Options
 
-```typescript
-import pingpong from '@pingpong-js/fetch';
-import { withCachePlugin } from '@pingpong-js/plugin-cache';
+| Option | Default | |
+|---|---|---|
+| `storage` | `'memory'` | Or `'localStorage'`, for a little that stays, or `'indexeddb'`, for much |
+| `ttl` | 5 minutes | Milliseconds an answer counts as fresh. `0` keeps nothing |
+| `maxEntries` | `100` | The oldest goes first |
+| `methods` | `['GET']` | |
+| `include`, `exclude` | | Patterns for addresses |
+| `staleWhileRevalidate` | `false` | Answer with an old entry right away, and get a new one in the background |
+| `respectCacheControl` | `false` | Do what `Cache-Control` of the answer says |
+| `keyGenerator` | see below | Requests with the same key get the same answer |
+| `name` | `'pingpong-cache'` | Name in localStorage or IndexedDB |
 
-const { request, response, cache } = withCachePlugin({ ttl: 60000 });
+Only answers with a status 2xx are kept. The key is the method, the address, the body and the headers `Authorization`, `Cookie`, `X-API-Key`, `Accept` and `Accept-Language`, so two people never get each other's answers. An answer that depends on another header, by its `Vary`, isn't kept.
 
-pingpong.onRequest(request);
-pingpong.onResponse(response);
+Answers in localStorage and IndexedDB can be read by everyone who can use that browser. Call `cache.clear()` when someone signs out.
 
-// Invalidate cache manually
-cache.invalidate('/api/users');
-cache.clear();
-```
+## The cache
 
-### Storage Options
+| | |
+|---|---|
+| `get(url)`, `set(url, data, ttl?)` | Read it, or put something in |
+| `invalidate(url, method?)`, `invalidatePattern(pattern)`, `clear()` | Forget one address, some, or all |
+| `getStats()`, `getHitRate()` | `{ hits, misses, entries, size }`, and a number from 0 to 1 |
 
-```typescript
-// Memory cache (default)
-const memoryCache = createCache({ storage: 'memory' });
+All but `getHitRate` give a promise. With a `baseURL`, the path of an address is enough, with the one of the `baseURL`: `/v1/users` for `https://api.example.com/v1/users`.
 
-// localStorage (persists across sessions)
-const localCache = createCache({ storage: 'localStorage' });
-
-// IndexedDB (large data, persists)
-const idbCache = createCache({ storage: 'indexeddb' });
-```
-
-### Advanced Options
-
-```typescript
-const cache = createCache({
-  storage: 'memory',
-  ttl: 5 * 60 * 1000, // 5 minutes
-  maxEntries: 100,
-  methods: ['GET'], // Only cache GET requests
-  include: [/\/api\/users/], // Only cache matching URLs
-  exclude: [/\/api\/auth/], // Exclude from caching
-  staleWhileRevalidate: true, // Serve stale while refreshing
-  respectCacheControl: true, // Honor server Cache-Control headers
-});
-```
-
-### Request Deduplication
-
-Prevent duplicate concurrent requests:
+## Equal requests only once
 
 ```typescript
 import pingpong from '@pingpong-js/fetch';
 import { withDedupe } from '@pingpong-js/plugin-cache';
 
-pingpong.onRequest(withDedupe());
+const api = pingpong.create({ baseURL: 'https://api.example.com' });
+api.use(withDedupe());
 
-// These will only make ONE actual request
-const [user1, user2, user3] = await Promise.all([
-  pingpong.get('/api/users/1'),
-  pingpong.get('/api/users/1'),
-  pingpong.get('/api/users/1'),
-]);
+// One request, three answers
+await Promise.all([api.get('/users/1'), api.get('/users/1'), api.get('/users/1')]);
 ```
 
-### Cache Statistics
+Requests with a `signal` go their own way, because cancelling one would cancel the others.
 
-```typescript
-const cache = createCache();
+## Coming from version 1
 
-// ... make some requests ...
-
-console.log(cache.getStats());
-// { hits: 42, misses: 10, size: 52, entries: 25 }
-
-console.log(cache.getHitRate());
-// 0.807 (80.7% hit rate)
-```
-
-## API Reference
-
-### `createCache(options?)`
-
-Creates a new cache instance.
-
-**Options:**
-- `storage`: `'memory'` | `'localStorage'` | `'indexeddb'` (default: `'memory'`)
-- `ttl`: Time to live in ms (default: `300000` - 5 minutes)
-- `maxEntries`: Maximum cache entries (default: `100`)
-- `methods`: HTTP methods to cache (default: `['GET']`)
-- `include`: URL patterns to cache (RegExp[])
-- `exclude`: URL patterns to exclude (RegExp[])
-- `staleWhileRevalidate`: Serve stale while refreshing (default: `false`)
-- `respectCacheControl`: Honor server Cache-Control headers (default: `false`)
-
-### `withCachePlugin(options?)`
-
-Quick setup helper that returns request/response listeners and cache instance.
-
-### `withDedupe(options?)`
-
-Request deduplication listener.
-
-## License
-
-MIT
+Version 1 counted hits, but sent every request anyway. It needs `@pingpong-js/fetch` 2 now, and is added with `use`: `api.use(cache.middleware)` instead of `onRequest(cache.request)` and `onResponse(cache.response)`. `withCachePlugin` is gone, and `getStats()` gives a promise.
 
 ---
 

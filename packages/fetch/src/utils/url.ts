@@ -52,9 +52,9 @@ export function buildURL(baseURL: string, params?: Record<string, any>): string 
     return baseURL;
   }
 
-  // Handle existing query params in baseURL
-  const separator = baseURL.includes('?') ? '&' : '?';
-  return `${baseURL}${separator}${queryString}`;
+  const [address, fragment] = baseURL.split(/(?=#)/, 2);
+  const separator = !address.includes('?') ? '?' : /[?&]$/.test(address) ? '' : '&';
+  return `${address}${separator}${queryString}${fragment ?? ''}`;
 }
 
 /**
@@ -93,37 +93,21 @@ export function parseQueryString(url: string): Record<string, string | string[]>
   return result;
 }
 
+export const isAbsoluteURL = (url: string): boolean => /^([a-z][a-z\d+.-]*:)?\/\//i.test(url);
+
 /**
- * Join base URL with relative path, handling trailing/leading slashes
- * 
- * @param baseURL - Base URL
- * @param path - Relative path
- * @returns Combined URL
- * 
+ * Adds a path to a base URL, which keeps its own path
+ *
  * @example
  * ```typescript
- * joinURL('https://api.example.com', '/users')
- * // => 'https://api.example.com/users'
- * 
- * joinURL('https://api.example.com/', '/users')
- * // => 'https://api.example.com/users'
+ * joinURL('https://api.example.com/v1', '/users')
+ * // => 'https://api.example.com/v1/users'
  * ```
  */
 export function joinURL(baseURL: string, path: string): string {
-  // If path is absolute URL, return it as-is
-  if (path.startsWith('http://') || path.startsWith('https://')) {
-    return path;
-  }
-
-  // Use URL constructor for proper URL joining
-  try {
-    return new URL(path, baseURL).href;
-  } catch {
-    // Fallback to simple string joining if URL construction fails
-    const base = baseURL.endsWith('/') ? baseURL.slice(0, -1) : baseURL;
-    const relative = path.startsWith('/') ? path : `/${path}`;
-    return base + relative;
-  }
+  if (isAbsoluteURL(path)) return path;
+  if (!path || /^[?#]/.test(path)) return baseURL + path;
+  return `${baseURL.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`;
 }
 
 /**

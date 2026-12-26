@@ -16,7 +16,6 @@ export class LoadTester {
   private startTime: number = 0;
   private metrics: LoadTestMetrics;
   private activeVirtualUsers: number = 0;
-  private requestQueue: Array<() => Promise<void>> = [];
   private isRunning: boolean = false;
 
   constructor(private config: LoadTestConfig) {
@@ -34,7 +33,7 @@ export class LoadTester {
         errors: {},
       },
       latency: {
-        min: Infinity,
+        min: 0,
         max: 0,
         mean: 0,
         median: 0,
@@ -103,43 +102,26 @@ export class LoadTester {
     request: HttpRequest,
     errors: LoadTestResult['errors']
   ): Promise<void> {
-    const duration = phase.duration * 1000; // convert to ms
-    const startTime = Date.now();
-    const endTime = startTime + duration;
-
-    let arrivalRate = phase.arrivalRate || 1;
-    const rampTo = phase.rampTo;
-
-    // Calculate interval between requests
-    let interval = 1000 / arrivalRate; // ms between requests
+    const { duration, arrivalRate = 1, rampTo = arrivalRate } = phase;
+    const start = Date.now();
+    const elapsed = () => Math.min((Date.now() - start) / 1000, duration);
+    /** How many belong into the first seconds. Going by the clock keeps the rate, and adding up pauses would fall behind. */
+    const countAfter = (seconds: number) => arrivalRate * seconds + ((rampTo - arrivalRate) * seconds ** 2) / (2 * duration);
+    const total = Math.round(countAfter(duration));
 
     const requestPromises: Promise<void>[] = [];
-
-    while (Date.now() < endTime && this.isRunning) {
-      const elapsed = Date.now() - startTime;
-      const progress = elapsed / duration;
-
-      // Ramp up arrival rate if configured
-      if (rampTo !== undefined) {
-        const currentRate = arrivalRate + (rampTo - arrivalRate) * progress;
-        interval = 1000 / currentRate;
+    for (let started = 0; started < total && this.isRunning;) {
+      const due = Math.min(total, Math.floor(countAfter(elapsed())) + 1);
+      for (; started < due; started++) {
+        // Those over the limit are left out, and not sent later
+        if (!this.config.maxVusers || this.activeVirtualUsers < this.config.maxVusers) {
+          requestPromises.push(this.executeRequest(executor, request, errors));
+        }
       }
-
-      // Respect max virtual users limit
-      if (
-        !this.config.maxVusers ||
-        this.activeVirtualUsers < this.config.maxVusers
-      ) {
-        const promise = this.executeRequest(executor, request, errors);
-        requestPromises.push(promise);
-
-        // Don't wait for completion, fire and forget
-        promise.catch(() => {}); // Handle rejections
-      }
-
-      // Wait for next request
-      await this.sleep(interval);
+      const rate = arrivalRate + ((rampTo - arrivalRate) * elapsed()) / duration;
+      await this.sleep(Math.min(1000 / Math.max(rate, 1), 1000 * (duration - elapsed())));
     }
+    if (this.isRunning) await this.sleep(1000 * (duration - elapsed()));
 
     // Wait for all requests in this phase to complete
     await Promise.allSettled(requestPromises);
@@ -176,13 +158,16 @@ export class LoadTester {
         timeout: this.config.timeout,
       });
 
+      // Clients such as @pingpong-js/fetch answer with status 0 when the server didn't
+      if (response.status === 0) throw (response as { error?: Error }).error ?? new Error(response.statusText || 'No answer');
+
       const duration = Date.now() - startTime;
 
       // Track metrics
       this.metrics.requests.completed++;
       this.metrics.latency.values.push(duration);
 
-      if (duration < this.metrics.latency.min) {
+      if (this.metrics.latency.values.length === 1 || duration < this.metrics.latency.min) {
         this.metrics.latency.min = duration;
       }
       if (duration > this.metrics.latency.max) {

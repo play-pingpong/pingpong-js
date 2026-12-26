@@ -99,19 +99,12 @@ export default defineConfig({
   },
   
   define: {
-    // Exclude Node.js-only dependencies
-    'undici': 'undefined',
     // Set PWA mode
     'import.meta.env.VITE_PWA_MODE': JSON.stringify('true')
   },
   
   css: {
     postcss: './postcss.config.mjs'
-  },
-  
-  // Optimize dependencies
-  optimizeDeps: {
-    exclude: ['undici']
   }
 });
 

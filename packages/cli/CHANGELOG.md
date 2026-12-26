@@ -5,6 +5,21 @@ All notable changes to pingpong-cli will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Security
+- Cookies for `.example.com` were also sent to `evilexample.com`, and every server could set cookies for any other
+
+### Fixed
+- Redirects are followed, and `--timeout` stops slow servers
+- Checks with `>=` and `<=` on a body, and `body.x exists`
+- Cookies keep their whole value, and deleted ones are gone
+- A `$` in a value, and texts such as `$100`, are no longer an error
+
+### Changed
+- Needs Node 18.17
+- GET and HEAD can't have a body
+
 ## [1.2.0] - 2025-12-27
 
 ### Changed
