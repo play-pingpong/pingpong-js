@@ -1,0 +1,29 @@
+README.md
+  s_5183fe015b864a::t_7b1fb8441b7ba2 5,75
+package.json
+  s_5183fe015b864a::t_0c8d84e607139b 5
+packages/fetch/README.md
+  s_5183fe015b864a::t_693d8fbdd55f69 307
+packages/plugin-cache/README.md
+  s_5183fe015b864a::t_bf8ae3858f6c5e 115
+packages/plugin-retry/README.md
+  s_5183fe015b864a::t_d708ea0ab1a9c2 131
+packages/plugin-zod/README.md
+  s_5183fe015b864a::t_e089cd2caaf23d 222
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b1be7b3483a3623ced5e14a5367aeeedaed616ac",
+  "prompts": {},
+  "sessions": {
+    "s_5183fe015b864a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8c0bbf29-8d34-48de-8d1f-e9d14bab5725",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Devendra Pratap <dps.manit@gmail.com>"
+    }
+  }
+}
