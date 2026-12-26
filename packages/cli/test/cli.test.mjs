@@ -1,7 +1,7 @@
 // Runs the built command against a local server. Each test has a home folder of its own, so nobody's real data is touched.
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -130,4 +130,17 @@ test('uploaded files arrive as they are, and history keeps only their names', as
 test('nothing goes around a proxy', async () => {
   for (const more of [[], ['-c', '2']]) assert.equal((await pingpong('send', 'GET', api, '--proxy', DEAD, ...more)).code, 1);
   assert.deepEqual(asked, []);
+});
+
+test('only you can read what is saved, also what older versions saved', { skip: process.platform === 'win32' && 'Windows has no file modes' }, async () => {
+  const folder = join(home, '.config', 'pingpong');
+  const modes = () => Object.fromEntries(readdirSync(folder).map((name) => [name, (statSync(join(folder, name)).mode & 0o777).toString(8)]));
+  await all(['env:create', 'dev'], ['collection:create', 'c'], ['send', 'GET', api]);
+  const expected = Object.fromEntries(['collections', 'config', 'cookies', 'environments', 'history'].map((name) => [`${name}.json`, '600']));
+  assert.deepEqual(modes(), expected);
+
+  for (const name of readdirSync(folder)) chmodSync(join(folder, name), 0o666);
+  await all(['env']);
+  assert.deepEqual(modes(), expected, 'a command that only reads is enough');
+  assert.match((await pingpong('env')).text, /dev/);
 });

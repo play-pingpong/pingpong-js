@@ -1,5 +1,6 @@
 import { readFileSync, writeFileSync } from 'fs';
-import Conf from 'conf';
+import type Conf from 'conf';
+import { openStore } from './openStore';
 import { HistoryItem, Config } from './types';
 
 export class Storage {
@@ -7,30 +8,8 @@ export class Storage {
   private historyStore: Conf<any>;
 
   constructor() {
-    const configDir = process.platform === 'win32' 
-      ? (process.env.USERPROFILE || process.env.HOME) + '\\.config\\pingpong'
-      : (process.env.HOME || process.env.USERPROFILE) + '/.config/pingpong';
-    
-    this.config = new Conf({
-      projectName: 'pingpong',
-      configName: 'config',
-      cwd: configDir,
-      defaults: {
-        defaultTimeout: 30000,
-        maxHistoryItems: 100,
-        theme: 'dark',
-        autoSaveHistory: true
-      }
-    });
-
-    this.historyStore = new Conf({
-      projectName: 'pingpong',
-      configName: 'history',
-      cwd: configDir,
-      defaults: {
-        items: []
-      }
-    });
+    this.config = openStore('config', { defaultTimeout: 30000, maxHistoryItems: 100, theme: 'dark', autoSaveHistory: true });
+    this.historyStore = openStore('history', { items: [] });
   }
 
   // Config methods

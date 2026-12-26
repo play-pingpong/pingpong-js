@@ -185,7 +185,7 @@ pingpong send GET https://api.lemock.dev/orders/3 \
 pingpong send GET "https://api.lemock.dev/customers/{{customerId}}"
 ```
 
-Environments and history are files on your computer and are not encrypted. With `--no-save`, a request isn't written to the history and its extracted values aren't kept. Cookies still are, unless you add `--no-cookies`.
+Environments and history are files on your computer that only you can read. They are not encrypted. With `--no-save`, a request isn't written to the history and its extracted values aren't kept. Cookies still are, unless you add `--no-cookies`.
 
 **JSONPath Syntax:**
 - `$.property` - Root property

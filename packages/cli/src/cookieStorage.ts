@@ -1,6 +1,7 @@
-import Conf from 'conf';
+import type Conf from 'conf';
 import { CookieJar } from '@pingpong-js/core';
 import type { CookieJar as CookieJarData } from '@pingpong-js/core';
+import { openStore } from './openStore';
 
 /**
  * Persistent cookie storage for CLI
@@ -10,15 +11,7 @@ export class CookieStorage {
   private jar: CookieJar;
 
   constructor() {
-    const configDir = process.platform === 'win32' 
-      ? (process.env.USERPROFILE || process.env.HOME) + '\\.config\\pingpong'
-      : (process.env.HOME || process.env.USERPROFILE) + '/.config/pingpong';
-    
-    this.store = new Conf({ 
-      projectName: 'pingpong',
-      configName: 'cookies',
-      cwd: configDir
-    }) as any;
+    this.store = openStore('cookies');
     this.jar = new CookieJar();
     this.load();
   }
