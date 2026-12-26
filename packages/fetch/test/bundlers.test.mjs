@@ -7,6 +7,7 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
+import { setTimeout as pause } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
 const own = fileURLToPath(new URL('..', import.meta.url));
@@ -27,7 +28,17 @@ const run = async () => {
   writeFileSync(file('page.js'), `${work}\nrun().then((text) => report('page', text), (error) => report('page', 'FAILED ' + error.message));`);
   writeFileSync(file('worker.js'), `${work}\nrun().then(postMessage, (error) => postMessage('FAILED ' + error.message));`);
 });
-after(() => rmSync(folder, { recursive: true, force: true, maxRetries: 5 }));
+// Chrome's helpers write into the profile for a moment after it ended. `maxRetries` doesn't delete files that are new since the first try.
+after(async () => {
+  for (let tries = 1; ; tries++) {
+    try {
+      return rmSync(folder, { recursive: true, force: true });
+    } catch (error) {
+      if (tries === 50) throw error;
+      await pause(100);
+    }
+  }
+});
 
 // Each writes page.js and worker.js into its own folder. No plugins or aliases, except that Rollup can't find packages without one.
 const names = ['page', 'worker'];
