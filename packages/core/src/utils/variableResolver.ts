@@ -1,8 +1,7 @@
-/**
- * Resolve environment variables in strings
- * Supports {{VAR}} and ${VAR} syntax
- */
+// {{NAME}} and ${NAME}, and $NAME without brackets. A price like $100 isn't a name.
+const VARIABLE = /\{\{\s*([\w.-]+)\s*\}\}|\$\{([\w.-]+)\}|\$([A-Za-z_]\w*)/g;
 
+/** Fills in variables: `{{NAME}}`, `${NAME}` and `$NAME` */
 export class VariableResolver {
   private variables: Map<string, string>;
 
@@ -31,91 +30,29 @@ export class VariableResolver {
   }
 
   /**
-   * Resolve variables in a string
-   * Supports: {{VAR}}, ${VAR}, $VAR
+   * Fills in the variables of a text. Values stay as they are, also when they look like a variable.
+   * An unknown name is an error, except for `$name`, because that is often just text, as in GraphQL.
    */
   resolve(text: string): string {
     if (!text) return text;
-
-    let resolved = text;
-
-    // Replace {{VAR}}
-    resolved = resolved.replace(/\{\{(\w+)\}\}/g, (match, varName) => {
-      const value = this.variables.get(varName);
-      if (value === undefined) {
-        throw new Error(`Variable '${varName}' is not defined`);
-      }
-      return value;
+    return text.replace(VARIABLE, (match, curly, braced, bare) => {
+      const name = curly ?? braced ?? bare;
+      const value = this.variables.get(name);
+      if (value === undefined && !bare) throw new Error(`Variable '${name}' is not defined`);
+      return value === undefined ? match : String(value);
     });
-
-    // Replace ${VAR}
-    resolved = resolved.replace(/\$\{(\w+)\}/g, (match, varName) => {
-      const value = this.variables.get(varName);
-      if (value === undefined) {
-        throw new Error(`Variable '${varName}' is not defined`);
-      }
-      return value;
-    });
-
-    // Replace $VAR (but not ${ or $$)
-    resolved = resolved.replace(/\$(?!\{|\$)(\w+)/g, (match, varName) => {
-      const value = this.variables.get(varName);
-      if (value === undefined) {
-        throw new Error(`Variable '${varName}' is not defined`);
-      }
-      return value;
-    });
-
-    return resolved;
   }
 
-  /**
-   * Resolve variables in an object recursively
-   */
+  /** Fills in the variables of all texts in an object or list */
   resolveObject<T>(obj: T): T {
-    if (typeof obj === 'string') {
-      return this.resolve(obj) as any;
-    }
-
-    if (Array.isArray(obj)) {
-      return obj.map(item => this.resolveObject(item)) as any;
-    }
-
-    if (obj && typeof obj === 'object') {
-      const resolved: any = {};
-      for (const [key, value] of Object.entries(obj)) {
-        resolved[key] = this.resolveObject(value);
-      }
-      return resolved;
-    }
-
+    if (typeof obj === 'string') return this.resolve(obj) as T;
+    if (Array.isArray(obj)) return obj.map((item) => this.resolveObject(item)) as T;
+    if (obj && typeof obj === 'object') return Object.fromEntries(Object.entries(obj).map(([key, value]) => [key, this.resolveObject(value)])) as T;
     return obj;
   }
 
-  /**
-   * Extract variable names from a string
-   */
+  /** The names of the variables in a text */
   static extractVariables(text: string): string[] {
-    const variables = new Set<string>();
-
-    // Extract {{VAR}}
-    const curlyMatches = text.matchAll(/\{\{(\w+)\}\}/g);
-    for (const match of curlyMatches) {
-      variables.add(match[1]);
-    }
-
-    // Extract ${VAR}
-    const dollarBraceMatches = text.matchAll(/\$\{(\w+)\}/g);
-    for (const match of dollarBraceMatches) {
-      variables.add(match[1]);
-    }
-
-    // Extract $VAR
-    const dollarMatches = text.matchAll(/\$(?!\{|\$)(\w+)/g);
-    for (const match of dollarMatches) {
-      variables.add(match[1]);
-    }
-
-    return Array.from(variables);
+    return [...new Set([...text.matchAll(VARIABLE)].map(([, curly, braced, bare]) => curly ?? braced ?? bare))];
   }
 }

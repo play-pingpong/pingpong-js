@@ -1,512 +1,174 @@
-/**
- * Universal HTTP Client with environment detection
- * Works in both Node.js (undici) and Browser (fetch)
- */
+import type { Fetch, HttpBody, HttpClientOptions, HttpRequest, HttpResponse, RequestOptions, StreamResponse } from '../http-types.js';
+import { mergeHeaders } from '../utils/headers.js';
+import { buildURL, isAbsoluteURL, joinURL, mergeParams } from '../utils/url.js';
+import { openStream, pause, sendOnce } from './send.js';
 
-import type { HttpRequest, HttpResponse, HttpClientOptions, RequestOptions, StreamResponse } from '../types.js';
-import type { IHttpClient } from './base.js';
-import { NodeHttpClient } from './node.js';
-import { BrowserHttpClient } from './browser.js';
-import { buildURL, mergeParams, joinURL } from '../utils/url.js';
-
-/**
- * Event listener types for HTTP lifecycle events
- */
 export type RequestListener = (request: HttpRequest) => HttpRequest | void | Promise<HttpRequest | void>;
 export type ResponseListener<T = any> = (response: HttpResponse<T>) => HttpResponse<T> | void | Promise<HttpResponse<T> | void>;
 export type ErrorListener = (error: Error, request: HttpRequest) => void | Promise<void>;
 export type RetryListener = (attempt: number, request: HttpRequest, response: HttpResponse) => void | Promise<void>;
 export type AbortListener = (request: HttpRequest) => void | Promise<void>;
+export type Next = (request: HttpRequest) => Promise<HttpResponse>;
+/** Stands between the client and the server. It can answer itself, send something else, or send more than once. */
+export type Middleware = (request: HttpRequest, next: Next) => HttpResponse | Promise<HttpResponse>;
 
-/**
- * Event context passed to listeners
- */
-export interface EventContext {
-  request: HttpRequest;
-  options?: RequestOptions;
-  attempt?: number;
-  response?: HttpResponse;
-  error?: Error;
+type Listeners = { request: RequestListener[]; response: ResponseListener[]; error: ErrorListener[]; retry: RetryListener[]; abort: AbortListener[] };
+type Event = keyof Listeners;
+
+const noListeners = (): Listeners => ({ request: [], response: [], error: [], retry: [], abort: [] });
+
+const shouldRetry = ({ status, statusText }: HttpResponse): boolean =>
+  (status === 0 && statusText !== 'Cancelled' && statusText !== 'Redirect') || status >= 500 || status === 429;
+
+/** Objects become JSON. Everything `fetch` knows by itself, such as forms and files, stays what it is. */
+function toBody(data: any): Pick<HttpRequest, 'body' | 'headers'> {
+  if (data === undefined) return {};
+  const isKnown = [globalThis.FormData, URLSearchParams, globalThis.Blob, ArrayBuffer, globalThis.ReadableStream].some((type) => type && data instanceof type) || ArrayBuffer.isView(data);
+  if (isKnown) return { body: data as HttpBody };
+  return { body: typeof data === 'string' ? data : JSON.stringify(data), headers: { 'Content-Type': 'application/json' } };
 }
 
+function refuseProxy(settings: object = {}): void {
+  if ((settings as { proxy?: unknown }).proxy) {
+    throw new Error('The option "proxy" is now a function for Node: import { proxyFetch } from \'@pingpong-js/fetch/node\', and use new HttpClient({ fetch: proxyFetch(\'http://proxy:8080\') })');
+  }
+}
+
+/** Works the same in browsers, workers and Node, because all of them have `fetch`. */
 export class HttpClient {
-  private client: IHttpClient;
-  private config: HttpClientOptions;
-  
-  // Event listeners storage - supports multiple listeners per event
-  private requestListeners: RequestListener[] = [];
-  private responseListeners: ResponseListener[] = [];
-  private errorListeners: ErrorListener[] = [];
-  private retryListeners: RetryListener[] = [];
-  private abortListeners: AbortListener[] = [];
+  private listeners = noListeners();
+  private middleware: Middleware[] = [];
 
-  constructor(options: HttpClientOptions = {}) {
-    this.config = options;
-    
-    // Detect environment
-    if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-      // Browser environment
-      this.client = new BrowserHttpClient();
-    } else {
-      // Node.js environment
-      this.client = new NodeHttpClient();
-    }
+  constructor(private config: HttpClientOptions = {}) {
+    refuseProxy(config);
   }
 
-  /**
-   * Register a request listener - called before each request is sent
-   * Can modify the request by returning a new request object
-   * @param listener - Function called with the request object
-   * @returns Unsubscribe function to remove the listener
-   */
-  onRequest(listener: RequestListener): () => void {
-    this.requestListeners.push(listener);
-    return () => {
-      const index = this.requestListeners.indexOf(listener);
-      if (index > -1) this.requestListeners.splice(index, 1);
-    };
+  /** Called before each request, and can change it. Returns a function that removes the listener. */
+  onRequest(listener: RequestListener): () => void { return this.listen('request', listener); }
+  /** Called after each response, and can change it */
+  onResponse<T = any>(listener: ResponseListener<T>): () => void { return this.listen('response', listener as ResponseListener); }
+  /** Called when there was no answer in time, and when a listener or middleware throws */
+  onError(listener: ErrorListener): () => void { return this.listen('error', listener); }
+  /** Called before each retry */
+  onRetry(listener: RetryListener): () => void { return this.listen('retry', listener); }
+  /** Called when the signal of a request cancelled it */
+  onAbort(listener: AbortListener): () => void { return this.listen('abort', listener); }
+
+  /** Adds middleware, such as a cache. The first one added is the outermost. Returns a function that removes it. */
+  use(middleware: Middleware): () => void {
+    this.middleware.push(middleware);
+    return () => { this.middleware = this.middleware.filter((other) => other !== middleware); };
   }
 
-  /**
-   * Register a response listener - called after each response is received
-   * Can modify the response by returning a new response object
-   * @param listener - Function called with the response object
-   * @returns Unsubscribe function to remove the listener
-   */
-  onResponse<T = any>(listener: ResponseListener<T>): () => void {
-    this.responseListeners.push(listener as ResponseListener);
-    return () => {
-      const index = this.responseListeners.indexOf(listener as ResponseListener);
-      if (index > -1) this.responseListeners.splice(index, 1);
-    };
+  /** Removes the listeners of one kind, or all of them */
+  off(event?: Event): void {
+    if (event) this.listeners[event] = [];
+    else this.listeners = noListeners();
   }
 
-  /**
-   * Register an error listener - called when a request fails
-   * @param listener - Function called with error and request
-   * @returns Unsubscribe function to remove the listener
-   */
-  onError(listener: ErrorListener): () => void {
-    this.errorListeners.push(listener);
-    return () => {
-      const index = this.errorListeners.indexOf(listener);
-      if (index > -1) this.errorListeners.splice(index, 1);
-    };
+  listenerCount(event: Event): number {
+    return this.listeners[event]?.length ?? 0;
   }
 
-  /**
-   * Register a retry listener - called before each retry attempt
-   * @param listener - Function called with attempt number, request, and last response
-   * @returns Unsubscribe function to remove the listener
-   */
-  onRetry(listener: RetryListener): () => void {
-    this.retryListeners.push(listener);
-    return () => {
-      const index = this.retryListeners.indexOf(listener);
-      if (index > -1) this.retryListeners.splice(index, 1);
-    };
-  }
-
-  /**
-   * Register an abort listener - called when a request is aborted
-   * @param listener - Function called with the aborted request
-   * @returns Unsubscribe function to remove the listener
-   */
-  onAbort(listener: AbortListener): () => void {
-    this.abortListeners.push(listener);
-    return () => {
-      const index = this.abortListeners.indexOf(listener);
-      if (index > -1) this.abortListeners.splice(index, 1);
-    };
-  }
-
-  /**
-   * Remove all listeners of a specific type or all listeners
-   * @param event - Optional event type to clear, or undefined to clear all
-   */
-  off(event?: 'request' | 'response' | 'error' | 'retry' | 'abort'): void {
-    if (!event) {
-      this.requestListeners = [];
-      this.responseListeners = [];
-      this.errorListeners = [];
-      this.retryListeners = [];
-      this.abortListeners = [];
-    } else {
-      switch (event) {
-        case 'request': this.requestListeners = []; break;
-        case 'response': this.responseListeners = []; break;
-        case 'error': this.errorListeners = []; break;
-        case 'retry': this.retryListeners = []; break;
-        case 'abort': this.abortListeners = []; break;
-      }
-    }
-  }
-
-  /**
-   * Execute request listeners and allow them to modify the request
-   */
-  private async executeRequestListeners(request: HttpRequest): Promise<HttpRequest> {
-    let modifiedRequest = request;
-    for (const listener of this.requestListeners) {
-      const result = await listener(modifiedRequest);
-      if (result) modifiedRequest = result;
-    }
-    return modifiedRequest;
-  }
-
-  /**
-   * Execute response listeners and allow them to modify the response
-   */
-  private async executeResponseListeners<T>(response: HttpResponse<T>): Promise<HttpResponse<T>> {
-    let modifiedResponse = response;
-    for (const listener of this.responseListeners) {
-      const result = await listener(modifiedResponse);
-      if (result) modifiedResponse = result as HttpResponse<T>;
-    }
-    return modifiedResponse;
-  }
-
-  /**
-   * Execute error listeners
-   */
-  private async executeErrorListeners(error: Error, request: HttpRequest): Promise<void> {
-    for (const listener of this.errorListeners) {
-      await listener(error, request);
-    }
-  }
-
-  /**
-   * Execute retry listeners
-   */
-  private async executeRetryListeners(attempt: number, request: HttpRequest, response: HttpResponse): Promise<void> {
-    for (const listener of this.retryListeners) {
-      await listener(attempt, request, response);
-    }
-  }
-
-  /**
-   * Execute abort listeners
-   */
-  private async executeAbortListeners(request: HttpRequest): Promise<void> {
-    for (const listener of this.abortListeners) {
-      await listener(request);
-    }
-  }
-
-  /**
-   * Send HTTP request
-   */
-  async send<T = any>(request: HttpRequest, options?: RequestOptions): Promise<HttpResponse<T>> {
-    // Merge query parameters (client-level + request-level + options-level)
-    const mergedParams = mergeParams(
-      this.config.params,
-      options?.params
-    );
-
-    // Build URL with merged params
-    let finalURL = request.url;
-    if (Object.keys(mergedParams).length > 0) {
-      finalURL = buildURL(request.url, mergedParams);
-    }
-
-    // Add baseURL if provided and URL is relative
-    if (this.config.baseURL && !finalURL.startsWith('http')) {
-      finalURL = joinURL(this.config.baseURL, finalURL);
-    }
-
-    // Merge client options with request options
-    // Request-level options take precedence over client-level options
-    let mergedRequest: HttpRequest = {
-      ...request,
-      url: finalURL,
-      headers: {
-        ...this.config.headers,
-        ...request.headers,
-        ...options?.headers,
-      },
-      timeout: request.timeout ?? this.config.timeout,
-      proxy: request.proxy ?? this.config.proxy,
-      followRedirects: request.followRedirects ?? this.config.followRedirects,
-      maxRedirects: request.maxRedirects ?? this.config.maxRedirects,
-      credentials: request.credentials ?? this.config.credentials,
-    };
-
-    // Execute request listeners (can modify request)
-    mergedRequest = await this.executeRequestListeners(mergedRequest);
-
-    // Merge RequestOptions: options parameter takes precedence over client config
-    // Request-level signal takes precedence over options-level signal
-    const mergedOptions: RequestOptions = {
-      timeout: options?.timeout ?? this.config.timeout,
-      proxy: options?.proxy ?? this.config.proxy,
-      followRedirects: options?.followRedirects ?? this.config.followRedirects,
-      maxRedirects: options?.maxRedirects ?? this.config.maxRedirects,
-      credentials: options?.credentials ?? this.config.credentials,
-      retries: request.retries ?? options?.retries ?? this.config.retries,
-      retryDelay: request.retryDelay ?? options?.retryDelay ?? this.config.retryDelay,
-      retryCondition: options?.retryCondition ?? (request.validateStatus ? (response: any) => !request.validateStatus!(response.status) : this.config.retryCondition),
-      headers: {
-        ...this.config.headers,
-        ...options?.headers,
-      },
-      signal: request.signal ?? options?.signal,
-      json: options?.json ?? this.config.json,
-    };
-
+  /** A request without an answer gives a response with status 0, and doesn't throw */
+  async send<T = any>(request: HttpRequest, options: RequestOptions = {}): Promise<HttpResponse<T>> {
+    let prepared = this.prepare(request, options);
     try {
-      // Check if already aborted
-      if (mergedOptions.signal?.aborted) {
-        await this.executeAbortListeners(mergedRequest);
-        // Return cancelled response
-        return this.client.send(mergedRequest, mergedOptions) as Promise<HttpResponse<T>>;
-      }
-
-      // Set up abort listener if signal provided
-      if (mergedOptions.signal) {
-        mergedOptions.signal.addEventListener('abort', () => {
-          this.executeAbortListeners(mergedRequest);
-        }, { once: true });
-      }
-
-      let response = await this.client.send(mergedRequest, mergedOptions) as HttpResponse<T>;
-
-      // Check if response indicates abort
-      if (response.status === 0 && response.statusText === 'Cancelled') {
-        await this.executeAbortListeners(mergedRequest);
-      }
-
-      // Execute response listeners (can modify response)
-      response = await this.executeResponseListeners(response);
-
+      prepared = await this.runRequestListeners(prepared);
+      const send = this.middleware.reduceRight<Next>((next, middleware) => async (current) => middleware(current, next), (current) => this.sendWithRetries(current));
+      let response: HttpResponse<T> = await send(prepared);
+      if (response.status === 0 && response.statusText === 'Cancelled') for (const listener of this.listeners.abort) await listener(prepared);
+      else if (response.status === 0 && response.statusText !== 'Redirect') await this.reportError(response.error ?? new Error(response.statusText), prepared);
+      for (const listener of this.listeners.response) response = ((await listener(response)) as HttpResponse<T> | undefined) || response;
       return response;
-    } catch (error: any) {
-      await this.executeErrorListeners(error, mergedRequest);
+    } catch (error) {
+      await this.reportError(error as Error, prepared);
       throw error;
     }
   }
 
-  /**
-   * Send HTTP request and return stream
-   */
-  async sendStream(request: HttpRequest, options?: RequestOptions): Promise<StreamResponse> {
-    // Merge query parameters (client-level + request-level + options-level)
-    const mergedParams = mergeParams(
-      this.config.params,
-      options?.params
-    );
-
-    // Build URL with merged params
-    let finalURL = request.url;
-    if (Object.keys(mergedParams).length > 0) {
-      finalURL = buildURL(request.url, mergedParams);
+  /** Gives the body while it arrives. Throws without an answer. Retries, middleware and response listeners don't apply. */
+  async sendStream(request: HttpRequest, options: RequestOptions = {}): Promise<StreamResponse> {
+    let prepared = this.prepare(request, options);
+    try {
+      prepared = await this.runRequestListeners(prepared);
+      return await openStream(prepared, this.fetch);
+    } catch (error) {
+      if (prepared.signal?.aborted) for (const listener of this.listeners.abort) await listener(prepared);
+      else await this.reportError(error as Error, prepared);
+      throw error;
     }
-
-    // Add baseURL if provided and URL is relative
-    if (this.config.baseURL && !finalURL.startsWith('http')) {
-      finalURL = joinURL(this.config.baseURL, finalURL);
-    }
-
-    // Merge client options with request options
-    const mergedRequest: HttpRequest = {
-      ...request,
-      url: finalURL,
-      headers: {
-        ...this.config.headers,
-        ...request.headers,
-        ...options?.headers,
-      },
-      timeout: request.timeout ?? this.config.timeout,
-      proxy: request.proxy ?? this.config.proxy,
-      followRedirects: request.followRedirects ?? this.config.followRedirects,
-      maxRedirects: request.maxRedirects ?? this.config.maxRedirects,
-      credentials: request.credentials ?? this.config.credentials,
-    };
-
-    const mergedOptions: RequestOptions = {
-      timeout: options?.timeout ?? this.config.timeout,
-      proxy: options?.proxy ?? this.config.proxy,
-      followRedirects: options?.followRedirects ?? this.config.followRedirects,
-      maxRedirects: options?.maxRedirects ?? this.config.maxRedirects,
-      credentials: options?.credentials ?? this.config.credentials,
-      headers: {
-        ...this.config.headers,
-        ...options?.headers,
-      },
-      signal: request.signal ?? options?.signal,
-    };
-
-    return this.client.sendStream(mergedRequest, mergedOptions);
   }
 
-  /**
-   * Convenience method: GET request
-   * @template T - The expected response data type
-   */
-  async get<T = any>(url: string, options?: RequestOptions): Promise<HttpResponse<T>> {
-    return this.send<T>(
-      {
-        method: 'GET',
-        url,
-        headers: options?.headers,
-      },
-      options
-    );
-  }
+  get<T = any>(url: string, options?: RequestOptions): Promise<HttpResponse<T>> { return this.send<T>({ method: 'GET', url }, options); }
+  delete<T = any>(url: string, options?: RequestOptions): Promise<HttpResponse<T>> { return this.send<T>({ method: 'DELETE', url }, options); }
+  head(url: string, options?: RequestOptions): Promise<HttpResponse> { return this.send({ method: 'HEAD', url }, options); }
+  options(url: string, options?: RequestOptions): Promise<HttpResponse> { return this.send({ method: 'OPTIONS', url }, options); }
+  /** Sends objects as JSON, and forms, files and bytes as they are */
+  post<T = any>(url: string, data?: any, options?: RequestOptions): Promise<HttpResponse<T>> { return this.send<T>({ method: 'POST', url, ...toBody(data) }, options); }
+  put<T = any>(url: string, data?: any, options?: RequestOptions): Promise<HttpResponse<T>> { return this.send<T>({ method: 'PUT', url, ...toBody(data) }, options); }
+  patch<T = any>(url: string, data?: any, options?: RequestOptions): Promise<HttpResponse<T>> { return this.send<T>({ method: 'PATCH', url, ...toBody(data) }, options); }
+  getStream(url: string, options?: RequestOptions): Promise<StreamResponse> { return this.sendStream({ method: 'GET', url }, options); }
 
-  /**
-   * Convenience method: GET request returning stream
-   */
-  async getStream(url: string, options?: RequestOptions): Promise<StreamResponse> {
-    return this.sendStream(
-      {
-        method: 'GET',
-        url,
-        headers: options?.headers,
-      },
-      options
-    );
-  }
-
-  /**
-   * Convenience method: POST request
-   * @template T - The expected response data type
-   */
-  async post<T = any>(
-    url: string,
-    data?: any,
-    options?: RequestOptions
-  ): Promise<HttpResponse<T>> {
-    return this.send<T>(
-      {
-        method: 'POST',
-        url,
-        body: typeof data === 'string' ? data : JSON.stringify(data),
-        headers: {
-          'Content-Type': 'application/json',
-          ...options?.headers,
-        },
-      },
-      options
-    );
-  }
-
-  /**
-   * Convenience method: PUT request
-   * @template T - The expected response data type
-   */
-  async put<T = any>(
-    url: string,
-    data?: any,
-    options?: RequestOptions
-  ): Promise<HttpResponse<T>> {
-    return this.send<T>(
-      {
-        method: 'PUT',
-        url,
-        body: typeof data === 'string' ? data : JSON.stringify(data),
-        headers: {
-          'Content-Type': 'application/json',
-          ...options?.headers,
-        },
-      },
-      options
-    );
-  }
-
-  /**
-   * Convenience method: PATCH request
-   * @template T - The expected response data type
-   */
-  async patch<T = any>(
-    url: string,
-    data?: any,
-    options?: RequestOptions
-  ): Promise<HttpResponse<T>> {
-    return this.send<T>(
-      {
-        method: 'PATCH',
-        url,
-        body: typeof data === 'string' ? data : JSON.stringify(data),
-        headers: {
-          'Content-Type': 'application/json',
-          ...options?.headers,
-        },
-      },
-      options
-    );
-  }
-
-  /**
-   * Convenience method: DELETE request
-   * @template T - The expected response data type
-   */
-  async delete<T = any>(url: string, options?: RequestOptions): Promise<HttpResponse<T>> {
-    return this.send<T>(
-      {
-        method: 'DELETE',
-        url,
-        headers: options?.headers,
-      },
-      options
-    );
-  }
-
-  /**
-   * Convenience method: HEAD request
-   */
-  async head(url: string, options?: RequestOptions): Promise<HttpResponse> {
-    return this.send(
-      {
-        method: 'HEAD',
-        url,
-        headers: options?.headers,
-      },
-      options
-    );
-  }
-
-  /**
-   * Convenience method: OPTIONS request
-   */
-  async options(url: string, options?: RequestOptions): Promise<HttpResponse> {
-    return this.send(
-      {
-        method: 'OPTIONS',
-        url,
-        headers: options?.headers,
-      },
-      options
-    );
-  }
-
-  /**
-   * Create a new client with different options
-   * Note: Listeners are NOT copied to the new client
-   */
-  create(clientOptions: HttpClientOptions): HttpClient {
+  /** A new client with these options on top of the ones here. Listeners and middleware stay with the client they were added to. */
+  create(options: HttpClientOptions = {}): HttpClient {
     return new HttpClient({
       ...this.config,
-      ...clientOptions,
+      ...options,
+      headers: mergeHeaders(this.config.headers, options.headers),
+      params: mergeParams(this.config.params, options.params),
     });
   }
 
-  /**
-   * Get the number of listeners for a specific event
-   */
-  listenerCount(event: 'request' | 'response' | 'error' | 'retry' | 'abort'): number {
-    switch (event) {
-      case 'request': return this.requestListeners.length;
-      case 'response': return this.responseListeners.length;
-      case 'error': return this.errorListeners.length;
-      case 'retry': return this.retryListeners.length;
-      case 'abort': return this.abortListeners.length;
-      default: return 0;
+  private listen<E extends Event>(event: E, listener: Listeners[E][number]): () => void {
+    const list = this.listeners[event] as Listeners[E][number][];
+    list.push(listener);
+    return () => {
+      const index = list.indexOf(listener);
+      if (index >= 0) list.splice(index, 1);
+    };
+  }
+
+  // Looked up for each request, so that tests and other tools can replace it later
+  private fetch: Fetch = (url, init) => (this.config.fetch ?? globalThis.fetch)(url, init);
+
+  private prepare(request: HttpRequest, options: RequestOptions): HttpRequest {
+    refuseProxy(request);
+    refuseProxy(options);
+    const { baseURL, params, fetch: _, ...defaults } = this.config;
+    const { params: ownParams, ...ownOptions } = options;
+    const url = buildURL(request.url, mergeParams(params, ownParams));
+    const isSet = ([, value]: [string, unknown]) => value !== undefined;
+    return {
+      ...defaults,
+      ...Object.fromEntries(Object.entries(request).filter(isSet)),
+      ...Object.fromEntries(Object.entries(ownOptions).filter(isSet)),
+      method: request.method,
+      url: baseURL && !isAbsoluteURL(url) ? joinURL(baseURL, url) : url,
+      headers: mergeHeaders(defaults.headers, request.headers, options.headers),
+      // The condition of a request counts more than the one of the client, whichever of the two ways it is written in
+      retryCondition: options.retryCondition ?? request.retryCondition ?? (options.validateStatus || request.validateStatus ? undefined : defaults.retryCondition),
+    };
+  }
+
+  private async runRequestListeners(request: HttpRequest): Promise<HttpRequest> {
+    for (const listener of this.listeners.request) request = (await listener(request)) || request;
+    return request;
+  }
+
+  private async sendWithRetries(request: HttpRequest): Promise<HttpResponse> {
+    const { retries = 0, retryDelay = 1000, validateStatus, signal } = request;
+    const isWrong = request.retryCondition ?? (validateStatus ? ({ status }: HttpResponse) => !validateStatus(status) : shouldRetry);
+    for (let attempt = 1; ; attempt++) {
+      const response = await sendOnce(request, this.fetch);
+      if (attempt > retries || signal?.aborted || !isWrong(response)) return response;
+      for (const listener of this.listeners.retry) await listener(attempt, request, response);
+      // After a cancel the next round only gives the response for that, and sends nothing
+      await pause(retryDelay * 2 ** (attempt - 1), signal);
     }
   }
-}
 
-// Export everything
-export { NodeHttpClient } from './node.js';
-export { BrowserHttpClient } from './browser.js';
-export { calculateSize, enhanceHttpResponse } from './base.js';
-export type { IHttpClient, EnhanceOptions } from './base.js';
+  private async reportError(error: Error, request: HttpRequest): Promise<void> {
+    for (const listener of this.listeners.error) await listener(error, request);
+  }
+}

@@ -130,7 +130,7 @@ chore(deps): update undici to v7.16.0
 ```bash
 pnpm type-check                              # types of the web app
 pnpm --filter pingpong-extension test        # logic of the web app
-pnpm --filter @pingpong-js/core test         # core, against format/cases
+pnpm --filter './packages/*' test            # the packages, fetch also with bundlers and in Chrome
 pnpm build:all                               # everything builds
 ```
 

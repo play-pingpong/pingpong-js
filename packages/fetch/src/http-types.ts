@@ -1,123 +1,95 @@
-/**
- * Shared HTTP types for PingPong ecosystem
- * These types are used across fetch, cli, and other packages
- */
-
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 'OPTIONS';
 
 export interface HttpHeaders {
   [key: string]: string | string[];
 }
 
-export interface HttpRequest {
+export type HttpBody = string | Uint8Array | ArrayBuffer | Blob | FormData | URLSearchParams | ReadableStream<Uint8Array>;
+
+/** The built-in `fetch`, or something that works like it */
+export type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
+
+/** What a client, a request and its options can set. The options win over the request, and the request over the client. */
+export interface RequestSettings {
+  headers?: HttpHeaders;
+  /** Milliseconds for the whole answer. Each retry has its own. Without it there is no limit. */
+  timeout?: number;
+  /** Default: true. In a browser the answer of a redirect that isn't followed can't be read. */
+  followRedirects?: boolean;
+  /** Without it the platform decides, which is 20. Browsers don't let anyone change it. */
+  maxRedirects?: number;
+  /** Default: 0 */
+  retries?: number;
+  /** Milliseconds before the first retry, twice as long before each next one. Default: 1000 */
+  retryDelay?: number;
+  /** Default: no answer, 429 and from 500 on */
+  retryCondition?: (response: HttpResponse) => boolean;
+  /** A status it says no to is sent again. `retryCondition` wins over it. */
+  validateStatus?: (status: number) => boolean;
+  /** Whether browsers send cookies */
+  credentials?: 'omit' | 'same-origin' | 'include';
+  /** Fill `data` from a JSON answer. Default: true */
+  json?: boolean;
+}
+
+export interface HttpClientOptions extends RequestSettings {
+  baseURL?: string;
+  /** Query parameters for every request */
+  params?: Record<string, any>;
+  /** Sends the requests instead of the built-in `fetch`, for example through a proxy: see `proxyFetch` in `@pingpong-js/fetch/node` */
+  fetch?: Fetch;
+}
+
+export interface RequestOptions extends RequestSettings {
+  /** Query parameters, together with those of the client */
+  params?: Record<string, any>;
+  signal?: AbortSignal;
+}
+
+export interface HttpRequest extends RequestSettings {
   method: HttpMethod;
   url: string;
-  headers?: HttpHeaders;
-  body?: string | Uint8Array | Blob | FormData;
-  timeout?: number;
+  body?: HttpBody;
   signal?: AbortSignal;
-  proxy?: string;
-  followRedirects?: boolean;
-  maxRedirects?: number;
-  retries?: number;
-  retryDelay?: number;
-  validateStatus?: (status: number) => boolean;
-  credentials?: 'omit' | 'same-origin' | 'include'; // Browser only: controls cookie sending
 }
 
-export interface RetryOptions {
-  retries?: number; // Number of retry attempts (default: 0)
-  retryDelay?: number; // Delay between retries in ms (default: 1000)
-  retryCondition?: (response: HttpResponse) => boolean; // Custom retry condition
-}
-
-export interface HttpClientOptions {
-  baseURL?: string;
-  timeout?: number;
-  headers?: HttpHeaders;
-  params?: Record<string, any>; // Default query parameters for all requests
-  proxy?: string; // Node.js only
-  validateStatus?: (status: number) => boolean;
-  followRedirects?: boolean;
-  maxRedirects?: number;
-  retries?: number; // Default retry attempts for all requests
-  retryDelay?: number; // Default retry delay in ms
-  retryCondition?: (response: HttpResponse) => boolean; // Default retry condition
-  credentials?: 'omit' | 'same-origin' | 'include'; // Browser only: controls cookie sending
-  /** Auto-parse JSON responses and populate `data` property (default: true) */
-  json?: boolean;
-}
-
-export interface RequestOptions {
-  timeout?: number;
-  headers?: HttpHeaders;
-  params?: Record<string, any>; // Query parameters for this specific request (merged with client-level params)
-  signal?: AbortSignal;
-  proxy?: string; // Node.js only
-  followRedirects?: boolean;
-  maxRedirects?: number;
-  retries?: number; // Override retry attempts for this request
-  retryDelay?: number; // Override retry delay for this request
-  retryCondition?: (response: HttpResponse) => boolean; // Override retry condition for this request
-  credentials?: 'omit' | 'same-origin' | 'include'; // Browser only: controls cookie sending
-  /** Auto-parse JSON response and populate `data` property (default: true). Set to false for non-JSON responses. */
-  json?: boolean;
-}
+export type RetryOptions = Pick<RequestSettings, 'retries' | 'retryDelay' | 'retryCondition'>;
 
 export interface HttpResponseBase {
+  /** 0 when there was no answer. Then `error` says why. */
   status: number;
+  /** Without an answer: `Error`, `Timeout`, `Cancelled`, or `Redirect` for one that wasn't followed in a browser */
   statusText: string;
+  /** `set-cookie` is always a list */
   headers: HttpHeaders;
   body: string;
+  /** Milliseconds */
   time: number;
+  /** Bytes of the body */
   size: number;
+  error?: Error;
 }
 
-/**
- * HTTP Response with convenience methods and auto-parsed data
- * @template T - The type of the parsed JSON data (default: any)
- */
+/** @template T - The type of the parsed JSON data */
 export interface HttpResponse<T = any> extends HttpResponseBase {
-  /**
-   * Auto-parsed JSON response data (Axios-style)
-   * Available when `json: true` (default). Contains parsed JSON or null if parsing fails.
-   */
+  /** The parsed JSON, or null when the body isn't JSON */
   data: T;
-
-  /**
-   * Get the raw response object
-   */
+  /** What was asked, after the listeners changed it */
+  request: HttpRequest;
+  /** The response without helpers */
   raw(): HttpResponseBase;
-
-  /**
-   * Parse response body as JSON
-   */
+  /** The parsed JSON. Throws when the body isn't JSON. */
   json<R = T>(): R;
-
-  /**
-   * Get response body as text
-   */
   text(): string;
-
-  /**
-   * Get a specific header value (case-insensitive)
-   * @param name - Header name (case-insensitive)
-   */
+  /** The body as it was received, for images and other files */
+  bytes(): Uint8Array;
+  /** A header by its name in any case */
   header(name: string): string | string[] | undefined;
-
-  /**
-   * Check if status is 2xx (200-299)
-   */
+  /** Status 2xx */
   ok(): boolean;
-
-  /**
-   * Check if response was redirected (3xx)
-   */
+  /** Status 3xx */
   redirected(): boolean;
-
-  /**
-   * Check if status is 4xx or 5xx
-   */
+  /** Status 4xx or 5xx, or no answer */
   isError(): boolean;
 }
 
@@ -125,6 +97,7 @@ export interface StreamResponse {
   status: number;
   statusText: string;
   headers: HttpHeaders;
-  stream: ReadableStream<Uint8Array> | NodeJS.ReadableStream;
+  stream: ReadableStream<Uint8Array>;
+  /** Milliseconds until the headers were there */
   time: number;
 }

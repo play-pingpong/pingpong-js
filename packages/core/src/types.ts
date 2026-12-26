@@ -16,10 +16,9 @@ export interface HttpRequest {
   method: HttpMethod;
   url: string;
   headers?: HttpHeaders;
-  body?: string | Uint8Array | Blob | FormData;
+  body?: string | Uint8Array | ArrayBuffer | Blob | FormData | URLSearchParams | ReadableStream<Uint8Array>;
   timeout?: number;
   signal?: AbortSignal;
-  proxy?: string;
   followRedirects?: boolean;
   maxRedirects?: number;
   retries?: number;

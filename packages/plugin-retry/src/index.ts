@@ -1,242 +1,111 @@
-/**
- * @pingpong-js/plugin-retry
- * Advanced retry strategies with circuit breaker pattern
- * 
- * @example
- * import pingpong from '@pingpong-js/fetch';
- * import { createCircuitBreaker, withAdvancedRetry } from '@pingpong-js/plugin-retry';
- * 
- * const breaker = createCircuitBreaker({ failureThreshold: 5 });
- * pingpong.onRequest(breaker.request);
- * pingpong.onResponse(breaker.response);
- * pingpong.onError(breaker.error);
- */
+import { createResponse } from '@pingpong-js/fetch';
+import type { HttpRequest, HttpResponse, Middleware } from '@pingpong-js/fetch';
 
-import type { HttpRequest, HttpResponse, RequestListener, ResponseListener, ErrorListener, RetryListener } from '@pingpong-js/fetch';
+/** Waits, but not longer than until the signal ends it */
+const pause = (ms: number, signal?: AbortSignal) => new Promise<void>((resolve) => {
+  if (signal?.aborted) return resolve();
+  const end = () => { clearTimeout(timer); signal?.removeEventListener('abort', end); resolve(); };
+  const timer = setTimeout(end, ms);
+  signal?.addEventListener('abort', end, { once: true });
+});
 
-// ═══════════════════════════════════════════════════════════════
-// Backoff Strategies
-// ═══════════════════════════════════════════════════════════════
+/** The server is down, doesn't answer in time, or can't be reached. Someone who cancels a request isn't a failure. */
+const hasNoAnswer = ({ status, statusText }: HttpResponse) => status === 0 && statusText !== 'Cancelled' && statusText !== 'Redirect';
+
+// `test` would go on from the last match when the pattern has the flag g
+const matches = (patterns: RegExp[], url: string) => patterns.some((pattern) => url.search(pattern) >= 0);
 
 export type BackoffStrategy = 'exponential' | 'linear' | 'constant' | 'fibonacci' | 'decorrelated';
 
-/**
- * Calculate delay based on backoff strategy
- */
-function calculateBackoff(
-  attempt: number,
-  baseDelay: number,
-  strategy: BackoffStrategy,
-  maxDelay: number,
-  previousDelay?: number
-): number {
-  let delay: number;
-
-  switch (strategy) {
-    case 'exponential':
-      // delay = baseDelay * 2^attempt
-      delay = baseDelay * Math.pow(2, attempt);
-      break;
-    
-    case 'linear':
-      // delay = baseDelay * attempt
-      delay = baseDelay * (attempt + 1);
-      break;
-    
-    case 'constant':
-      // delay = baseDelay
-      delay = baseDelay;
-      break;
-    
-    case 'fibonacci':
-      // Fibonacci sequence: 1, 1, 2, 3, 5, 8, 13...
-      delay = baseDelay * fibonacci(attempt + 1);
-      break;
-    
-    case 'decorrelated':
-      // AWS decorrelated jitter: delay = random(baseDelay, previousDelay * 3)
-      const prev = previousDelay || baseDelay;
-      delay = Math.random() * (prev * 3 - baseDelay) + baseDelay;
-      break;
-    
-    default:
-      delay = baseDelay;
-  }
-
-  return Math.min(delay, maxDelay);
-}
-
-function fibonacci(n: number): number {
-  if (n <= 1) return 1;
-  let a = 1, b = 1;
-  for (let i = 2; i < n; i++) {
-    const temp = a + b;
-    a = b;
-    b = temp;
-  }
-  return b;
-}
-
-/**
- * Add jitter to delay to prevent thundering herd
- */
-function addJitter(delay: number, jitter: number, jitterMode: 'full' | 'equal' | 'none'): number {
-  switch (jitterMode) {
-    case 'full':
-      // Random between 0 and delay
-      return Math.random() * delay;
-    
-    case 'equal':
-      // Random between delay/2 and delay
-      const half = delay / 2;
-      return half + Math.random() * half;
-    
-    case 'none':
-    default:
-      return delay;
-  }
-}
-
-// ═══════════════════════════════════════════════════════════════
-// Advanced Retry Options
-// ═══════════════════════════════════════════════════════════════
-
 export interface AdvancedRetryOptions {
-  /** Maximum retry attempts (default: 3) */
+  /** Default: 3 */
   maxRetries?: number;
-  /** Base delay in ms (default: 1000) */
+  /** Milliseconds before the first retry. Default: 1000 */
   baseDelay?: number;
-  /** Maximum delay in ms (default: 30000) */
+  /** Milliseconds between two tries at most. Default: 30000. A server that wants a longer pause gets no retry. */
   maxDelay?: number;
-  /** Backoff strategy (default: 'exponential') */
+  /** How the pause grows. Default: 'exponential' */
   backoff?: BackoffStrategy;
-  /** Jitter mode to prevent thundering herd (default: 'full') */
+  /** Makes pauses random, so that many clients don't come back at the same moment: 'full' from 0, 'equal' from half. Default: 'full' */
   jitter?: 'full' | 'equal' | 'none';
-  /** Status codes to retry (default: [408, 429, 500, 502, 503, 504]) */
+  /** Default: 408, 429, 500, 502, 503 and 504. No answer at all counts too. */
   retryStatusCodes?: number[];
-  /** Custom retry condition */
+  /** Decides instead of `retryStatusCodes` */
   retryCondition?: (response: HttpResponse) => boolean;
-  /** HTTP methods to retry (default: ['GET', 'HEAD', 'OPTIONS', 'PUT', 'DELETE']) */
+  /** Default: GET, HEAD, OPTIONS, PUT and DELETE, because sending the others twice can do something twice */
   retryMethods?: string[];
-  /** Callback on each retry */
+  /** Called before each pause. The first retry is 1. */
   onRetry?: (attempt: number, delay: number, response: HttpResponse) => void;
-  /** Respect Retry-After header from server */
+  /** Wait as long as the Retry-After header says. Default: true */
   respectRetryAfter?: boolean;
 }
 
-/**
- * Create advanced retry configuration
- * 
- * @example
- * import pingpong from '@pingpong-js/fetch';
- * import { withAdvancedRetry } from '@pingpong-js/plugin-retry';
- * 
- * const api = pingpong.create({
- *   baseURL: 'https://api.example.com',
- * });
- * 
- * // Apply advanced retry logic
- * api.onRetry(withAdvancedRetry({
- *   maxRetries: 5,
- *   backoff: 'exponential',
- *   jitter: 'full',
- *   onRetry: (attempt, delay) => {
- *     console.log(`Retry ${attempt}, waiting ${delay}ms`);
- *   },
- * }));
- */
-export function withAdvancedRetry(options: AdvancedRetryOptions = {}): RetryListener {
-  const {
-    maxRetries = 3,
-    baseDelay = 1000,
-    maxDelay = 30000,
-    backoff = 'exponential',
-    jitter = 'full',
-    retryStatusCodes = [408, 429, 500, 502, 503, 504],
-    retryCondition,
-    retryMethods = ['GET', 'HEAD', 'OPTIONS', 'PUT', 'DELETE'],
-    onRetry,
-    respectRetryAfter = true,
-  } = options;
-
-  let previousDelay = baseDelay;
-
-  return async (attempt, request, response) => {
-    // Check if we should retry
-    if (attempt > maxRetries) {
-      return;
+function growingDelay(retry: number, base: number, strategy: BackoffStrategy, previous: number): number {
+  switch (strategy) {
+    case 'linear': return base * retry;
+    case 'constant': return base;
+    case 'fibonacci': {
+      let [a, b] = [1, 1];
+      for (let i = 1; i < retry; i++) [a, b] = [b, a + b];
+      return base * a;
     }
-
-    // Check method
-    if (!retryMethods.includes(request.method)) {
-      return;
-    }
-
-    // Check custom condition first
-    if (retryCondition && !retryCondition(response)) {
-      return;
-    }
-
-    // Check status code
-    if (!retryCondition && !retryStatusCodes.includes(response.status)) {
-      return;
-    }
-
-    // Calculate delay
-    let delay = calculateBackoff(attempt, baseDelay, backoff, maxDelay, previousDelay);
-    delay = addJitter(delay, 0, jitter);
-    previousDelay = delay;
-
-    // Respect Retry-After header if present
-    if (respectRetryAfter) {
-      const retryAfter = response.header('retry-after');
-      if (retryAfter) {
-        const retryAfterValue = Array.isArray(retryAfter) ? retryAfter[0] : retryAfter;
-        const parsed = parseInt(retryAfterValue, 10);
-        if (!isNaN(parsed)) {
-          delay = parsed * 1000; // Convert seconds to ms
-        } else {
-          // Try parsing as HTTP date
-          const date = new Date(retryAfterValue);
-          if (!isNaN(date.getTime())) {
-            delay = Math.max(0, date.getTime() - Date.now());
-          }
-        }
-      }
-    }
-
-    // Call onRetry callback
-    if (onRetry) {
-      onRetry(attempt, delay, response);
-    }
-
-    // Wait for delay
-    await new Promise(resolve => setTimeout(resolve, delay));
-  };
+    case 'decorrelated': return base + Math.random() * (previous * 3 - base);
+    default: return base * 2 ** (retry - 1);
+  }
 }
 
-// ═══════════════════════════════════════════════════════════════
-// Circuit Breaker
-// ═══════════════════════════════════════════════════════════════
+/** Milliseconds, from a number of seconds or a date */
+function readRetryAfter(response: HttpResponse): number | undefined {
+  const text = String(response.header('retry-after') ?? '').trim();
+  if (/^\d+$/.test(text)) return Number(text) * 1000;
+  const date = Date.parse(text);
+  return Number.isNaN(date) ? undefined : Math.max(0, date - Date.now());
+}
+
+/**
+ * Sends a request again when it failed. Use it instead of the option `retries` of the client.
+ *
+ * @example
+ * pingpong.use(withAdvancedRetry({ maxRetries: 5, backoff: 'fibonacci' }));
+ */
+export function withAdvancedRetry({
+  maxRetries = 3, baseDelay = 1000, maxDelay = 30_000, backoff = 'exponential', jitter = 'full', retryStatusCodes = [408, 429, 500, 502, 503, 504],
+  retryCondition = (response) => hasNoAnswer(response) || retryStatusCodes.includes(response.status),
+  retryMethods = ['GET', 'HEAD', 'OPTIONS', 'PUT', 'DELETE'], onRetry, respectRetryAfter = true,
+}: AdvancedRetryOptions = {}): Middleware {
+  return async (request, next) => {
+    let previous = baseDelay;
+    for (let retry = 1; ; retry++) {
+      // Otherwise the client would retry each of the tries
+      const response = await next({ ...request, retries: 0 });
+      if (retry > maxRetries || request.signal?.aborted || !retryMethods.includes(request.method) || !retryCondition(response)) return response;
+      previous = Math.min(growingDelay(retry, baseDelay, backoff, previous), maxDelay);
+      let delay = jitter === 'full' ? Math.random() * previous : jitter === 'equal' ? previous / 2 + (Math.random() * previous) / 2 : previous;
+      const asked = respectRetryAfter ? readRetryAfter(response) : undefined;
+      if (asked !== undefined && asked > maxDelay) return response;
+      delay = asked ?? delay;
+      onRetry?.(retry, delay, response);
+      await pause(delay, request.signal);
+    }
+  };
+}
 
 export type CircuitState = 'closed' | 'open' | 'half-open';
 
 export interface CircuitBreakerOptions {
-  /** Number of failures before opening circuit (default: 5) */
+  /** Failures in a row that open it. Default: 5 */
   failureThreshold?: number;
-  /** Number of successes needed to close circuit from half-open (default: 2) */
+  /** Successes that close it again. Default: 2 */
   successThreshold?: number;
-  /** Time to wait before trying again when open (default: 30000ms) */
+  /** Milliseconds until it tries again. Default: 30000 */
   timeout?: number;
-  /** Status codes considered failures (default: [500, 502, 503, 504]) */
+  /** Default: 500, 502, 503 and 504 */
   failureStatusCodes?: number[];
-  /** Include network errors as failures (default: true) */
+  /** Whether no answer at all is a failure. Default: true */
   trackNetworkErrors?: boolean;
-  /** Callback when state changes */
   onStateChange?: (state: CircuitState, previousState: CircuitState) => void;
-  /** URL patterns to apply circuit breaker to (undefined = all) */
+  /** Only these addresses */
   include?: RegExp[];
-  /** URL patterns to exclude from circuit breaker */
   exclude?: RegExp[];
 }
 
@@ -251,491 +120,237 @@ export interface CircuitBreakerStats {
   totalSuccesses: number;
 }
 
-/**
- * Circuit Breaker Error - thrown when circuit is open
- */
+/** The circuit is open, so the request wasn't sent */
 export class CircuitOpenError extends Error {
-  constructor(message: string = 'Circuit breaker is open') {
+  name = 'CircuitOpenError';
+  constructor(message = 'Circuit breaker is open') {
     super(message);
-    this.name = 'CircuitOpenError';
   }
 }
 
-/**
- * Circuit Breaker implementation
- */
+/** Stops sending to a server that keeps failing, and tries again later with one request at a time */
 export class CircuitBreaker {
   private state: CircuitState = 'closed';
-  private failures = 0;
-  private successes = 0;
-  private lastFailure: number | null = null;
-  private lastSuccess: number | null = null;
-  private lastStateChange: number = Date.now();
-  private totalRequests = 0;
-  private totalFailures = 0;
-  private totalSuccesses = 0;
-  private options: Required<CircuitBreakerOptions>;
-  private lastUrl = '';
+  private changedAt = 0;
+  private isTrying = false;
+  private stats = { failures: 0, successes: 0, lastFailure: null as number | null, lastSuccess: null as number | null, totalRequests: 0, totalFailures: 0, totalSuccesses: 0 };
 
-  constructor(options: CircuitBreakerOptions = {}) {
-    this.options = {
-      failureThreshold: options.failureThreshold ?? 5,
-      successThreshold: options.successThreshold ?? 2,
-      timeout: options.timeout ?? 30000,
-      failureStatusCodes: options.failureStatusCodes ?? [500, 502, 503, 504],
-      trackNetworkErrors: options.trackNetworkErrors ?? true,
-      onStateChange: options.onStateChange ?? (() => {}),
-      include: options.include ?? [],
-      exclude: options.exclude ?? [],
-    };
-  }
+  constructor(private options: CircuitBreakerOptions = {}) {}
 
-  private shouldApply(url: string): boolean {
-    // Check exclude patterns
-    for (const pattern of this.options.exclude) {
-      if (pattern.test(url)) return false;
+  /** For `client.use(breaker.middleware)` */
+  middleware: Middleware = async (request, next) => {
+    const { include = [], exclude = [], failureStatusCodes = [500, 502, 503, 504], trackNetworkErrors = true, timeout = 30_000 } = this.options;
+    if (matches(exclude, request.url) || (include.length && !matches(include, request.url))) return next(request);
+    this.stats.totalRequests++;
+    const state = this.getState();
+    if (state === 'open') throw new CircuitOpenError(`Circuit breaker is open. Retry after ${Math.ceil((this.changedAt + timeout - Date.now()) / 1000)}s`);
+    if (state === 'half-open') {
+      if (this.isTrying) throw new CircuitOpenError('Circuit breaker is open, and another request tries whether the server is back');
+      this.isTrying = true;
     }
-
-    // Check include patterns (if specified)
-    if (this.options.include.length > 0) {
-      for (const pattern of this.options.include) {
-        if (pattern.test(url)) return true;
-      }
-      return false;
-    }
-
-    return true;
-  }
-
-  private changeState(newState: CircuitState): void {
-    if (this.state !== newState) {
-      const previousState = this.state;
-      this.state = newState;
-      this.lastStateChange = Date.now();
-      this.options.onStateChange(newState, previousState);
-    }
-  }
-
-  private recordSuccess(): void {
-    this.lastSuccess = Date.now();
-    this.totalSuccesses++;
-
-    if (this.state === 'half-open') {
-      this.successes++;
-      if (this.successes >= this.options.successThreshold) {
-        this.failures = 0;
-        this.successes = 0;
-        this.changeState('closed');
-      }
-    } else if (this.state === 'closed') {
-      // Reset failure count on success
-      this.failures = 0;
-    }
-  }
-
-  private recordFailure(): void {
-    this.lastFailure = Date.now();
-    this.totalFailures++;
-
-    if (this.state === 'half-open') {
-      // Single failure in half-open goes back to open
-      this.successes = 0;
-      this.changeState('open');
-    } else if (this.state === 'closed') {
-      this.failures++;
-      if (this.failures >= this.options.failureThreshold) {
-        this.changeState('open');
-      }
-    }
-  }
-
-  /**
-   * Request listener - checks if circuit is open
-   */
-  request: RequestListener = (request) => {
-    this.lastUrl = request.url;
-
-    if (!this.shouldApply(request.url)) {
-      return request;
-    }
-
-    this.totalRequests++;
-
-    if (this.state === 'open') {
-      // Check if timeout has passed
-      const timeSinceOpen = Date.now() - this.lastStateChange;
-      if (timeSinceOpen >= this.options.timeout) {
-        // Try half-open
-        this.changeState('half-open');
-        return request;
-      }
-      
-      // Circuit is open, reject request
-      throw new CircuitOpenError(
-        `Circuit breaker is open. Retry after ${Math.ceil((this.options.timeout - timeSinceOpen) / 1000)}s`
-      );
-    }
-
-    return request;
-  };
-
-  /**
-   * Response listener - records success/failure
-   */
-  response: ResponseListener = (response) => {
-    if (!this.shouldApply(this.lastUrl)) {
+    try {
+      const response = await next(request);
+      if (hasNoAnswer(response) ? trackNetworkErrors : failureStatusCodes.includes(response.status)) this.fail(state);
+      // Any other answer, such as 404, shows that the server works
+      else if (response.status !== 0) this.succeed(state);
       return response;
-    }
-
-    if (this.options.failureStatusCodes.includes(response.status)) {
-      this.recordFailure();
-    } else if (response.ok()) {
-      this.recordSuccess();
-    }
-
-    return response;
-  };
-
-  /**
-   * Error listener - records failures
-   */
-  error: ErrorListener = (error, request) => {
-    if (!this.shouldApply(request.url)) {
-      return;
-    }
-
-    if (this.options.trackNetworkErrors) {
-      this.recordFailure();
+    } finally {
+      if (state === 'half-open') this.isTrying = false;
     }
   };
 
-  /**
-   * Get current circuit state
-   */
+  /** A request that left before the state changed says nothing about the new one */
+  private succeed(sentIn: CircuitState): void {
+    this.stats.lastSuccess = Date.now();
+    this.stats.totalSuccesses++;
+    if (this.state !== sentIn) return;
+    this.stats.failures = 0;
+    if (this.state === 'half-open' && ++this.stats.successes >= (this.options.successThreshold ?? 2)) this.change('closed');
+  }
+
+  private fail(sentIn: CircuitState): void {
+    this.stats.lastFailure = Date.now();
+    this.stats.totalFailures++;
+    if (this.state !== sentIn) return;
+    this.stats.failures++;
+    if (this.state === 'half-open' || this.stats.failures >= (this.options.failureThreshold ?? 5)) this.change('open');
+  }
+
+  private change(state: CircuitState): void {
+    const previous = this.state;
+    this.changedAt = Date.now();
+    this.stats.successes = 0;
+    if (state === 'closed') this.stats.failures = 0;
+    this.state = state;
+    if (state !== previous) this.options.onStateChange?.(state, previous);
+  }
+
   getState(): CircuitState {
-    // Check if we should transition from open to half-open
-    if (this.state === 'open') {
-      const timeSinceOpen = Date.now() - this.lastStateChange;
-      if (timeSinceOpen >= this.options.timeout) {
-        this.changeState('half-open');
-      }
-    }
+    if (this.state === 'open' && Date.now() - this.changedAt >= (this.options.timeout ?? 30_000)) this.change('half-open');
     return this.state;
   }
 
-  /**
-   * Get circuit breaker statistics
-   */
   getStats(): CircuitBreakerStats {
-    return {
-      state: this.getState(),
-      failures: this.failures,
-      successes: this.successes,
-      lastFailure: this.lastFailure,
-      lastSuccess: this.lastSuccess,
-      totalRequests: this.totalRequests,
-      totalFailures: this.totalFailures,
-      totalSuccesses: this.totalSuccesses,
-    };
+    return { state: this.getState(), ...this.stats };
   }
 
-  /**
-   * Manually reset circuit to closed state
-   */
+  /** Closes it by hand */
   reset(): void {
-    this.failures = 0;
-    this.successes = 0;
-    this.changeState('closed');
+    this.change('closed');
   }
 
-  /**
-   * Manually trip circuit to open state
-   */
+  /** Opens it by hand */
   trip(): void {
-    this.changeState('open');
+    this.change('open');
   }
 
-  /**
-   * Check if circuit is healthy
-   */
   isHealthy(): boolean {
     return this.getState() === 'closed';
   }
 }
 
 /**
- * Create a circuit breaker instance
- * 
  * @example
- * import pingpong from '@pingpong-js/fetch';
- * import { createCircuitBreaker } from '@pingpong-js/plugin-retry';
- * 
- * const breaker = createCircuitBreaker({
- *   failureThreshold: 5,
- *   timeout: 30000,
- *   onStateChange: (state, prev) => {
- *     console.log(`Circuit: ${prev} -> ${state}`);
- *   },
- * });
- * 
- * pingpong.onRequest(breaker.request);
- * pingpong.onResponse(breaker.response);
- * pingpong.onError(breaker.error);
- * 
- * try {
- *   await pingpong.get('/api/unreliable');
- * } catch (error) {
- *   if (error instanceof CircuitOpenError) {
- *     console.log('Circuit is open, try again later');
- *   }
- * }
+ * const breaker = createCircuitBreaker({ failureThreshold: 5 });
+ * pingpong.use(breaker.middleware);
  */
-export function createCircuitBreaker(options?: CircuitBreakerOptions): CircuitBreaker {
-  return new CircuitBreaker(options);
-}
-
-// ═══════════════════════════════════════════════════════════════
-// Timeout Wrapper
-// ═══════════════════════════════════════════════════════════════
+export const createCircuitBreaker = (options?: CircuitBreakerOptions): CircuitBreaker => new CircuitBreaker(options);
 
 export interface TimeoutOptions {
-  /** Request timeout in ms (default: 10000) */
+  /** Milliseconds. Default: 10000. A shorter one of the request stays. */
   timeout?: number;
-  /** Per-method timeouts */
+  /** For example `{ POST: 30_000 }` */
   methodTimeouts?: Partial<Record<string, number>>;
-  /** Callback when timeout occurs */
   onTimeout?: (request: HttpRequest, timeout: number) => void;
 }
 
 /**
- * Add configurable timeout to requests
- * 
+ * Sets the timeout by method, and tells when one was over
+ *
  * @example
- * import pingpong from '@pingpong-js/fetch';
- * import { withTimeoutPlugin } from '@pingpong-js/plugin-retry';
- * 
- * pingpong.onRequest(withTimeoutPlugin({
- *   timeout: 5000,
- *   methodTimeouts: {
- *     POST: 30000,  // POST gets 30s
- *     GET: 5000,    // GET gets 5s
- *   },
- * }));
+ * pingpong.use(withTimeoutPlugin({ timeout: 5000, methodTimeouts: { POST: 30_000 } }));
  */
-export function withTimeoutPlugin(options: TimeoutOptions = {}): RequestListener {
-  const {
-    timeout = 10000,
-    methodTimeouts = {},
-    onTimeout,
-  } = options;
-
-  return (request) => {
-    const methodTimeout = methodTimeouts[request.method];
-    const finalTimeout = methodTimeout ?? timeout;
-
-    if (!request.timeout || request.timeout > finalTimeout) {
-      request.timeout = finalTimeout;
-    }
-
-    return request;
+export function withTimeoutPlugin({ timeout = 10_000, methodTimeouts = {}, onTimeout }: TimeoutOptions = {}): Middleware {
+  return async (request, next) => {
+    const most = Math.min(request.timeout || Infinity, methodTimeouts[request.method] ?? timeout);
+    const response = await next({ ...request, timeout: most });
+    if (response.statusText === 'Timeout') onTimeout?.(request, most);
+    return response;
   };
 }
 
-// ═══════════════════════════════════════════════════════════════
-// Fallback Handler
-// ═══════════════════════════════════════════════════════════════
-
 export interface FallbackOptions<T = any> {
-  /** Fallback data to return on failure */
+  /** The data to give when a request fails */
   fallbackData?: T;
-  /** Fallback function (receives error and request) */
+  /** Makes the data. Used before `fallbackData`. */
   fallbackFn?: (error: Error, request: HttpRequest) => T | Promise<T>;
-  /** Status codes to trigger fallback (default: all errors) */
+  /** Default: no answer, and every status from 400 on */
   triggerStatusCodes?: number[];
-  /** Callback when fallback is used */
   onFallback?: (error: Error, request: HttpRequest, fallbackData: T) => void;
 }
 
 /**
- * Return fallback data when requests fail
- * 
+ * Fills `data` when a request fails. The response keeps its status, so `ok()` is still false.
+ *
  * @example
- * import pingpong from '@pingpong-js/fetch';
- * import { withFallback } from '@pingpong-js/plugin-retry';
- * 
- * // Static fallback
- * pingpong.onError(withFallback({
- *   fallbackData: { users: [], error: true },
- *   onFallback: (error) => console.warn('Using fallback:', error.message),
- * }));
- * 
- * // Dynamic fallback
- * pingpong.onError(withFallback({
- *   fallbackFn: async (error, request) => {
- *     // Return cached data, default data, etc.
- *     return getCachedData(request.url);
- *   },
- * }));
+ * pingpong.use(withFallback({ fallbackData: { users: [] } }));
  */
-export function withFallback<T = any>(options: FallbackOptions<T>): ErrorListener {
-  const {
-    fallbackData,
-    fallbackFn,
-    onFallback,
-  } = options;
-
-  return async (error, request) => {
-    let data: T;
-
-    if (fallbackFn) {
-      data = await fallbackFn(error, request);
-    } else if (fallbackData !== undefined) {
-      data = fallbackData;
-    } else {
-      return; // No fallback configured
-    }
-
-    if (onFallback) {
-      onFallback(error, request, data);
-    }
-
-    // Store fallback data on error for retrieval
-    (error as any).__fallbackData = data;
+export function withFallback<T = any>({ fallbackData, fallbackFn, triggerStatusCodes, onFallback }: FallbackOptions<T>): Middleware {
+  return async (request, next) => {
+    // Middleware behind this one can throw, such as an open circuit breaker
+    const response = await next(request).catch((error: Error) => createResponse({ status: 0, statusText: 'Error', error }, request));
+    const hasFailed = hasNoAnswer(response) || (triggerStatusCodes ? triggerStatusCodes.includes(response.status) : response.status >= 400);
+    if (!hasFailed || (!fallbackFn && fallbackData === undefined)) return response;
+    const error = response.error ?? new Error(`Request failed with status ${response.status}`);
+    const data = fallbackFn ? await fallbackFn(error, request) : fallbackData!;
+    onFallback?.(error, request, data);
+    return { ...response, data };
   };
 }
 
-// ═══════════════════════════════════════════════════════════════
-// Rate Limiter
-// ═══════════════════════════════════════════════════════════════
-
 export interface RateLimiterOptions {
-  /** Maximum requests per window (default: 10) */
+  /** Default: 10 */
   maxRequests?: number;
-  /** Time window in ms (default: 1000 = 1 second) */
+  /** Milliseconds. Default: 1000 */
   window?: number;
-  /** Strategy when limit reached: 'queue' | 'reject' | 'delay' (default: 'delay') */
+  /** 'delay' and 'queue' wait for the next free place, 'reject' throws a RateLimitError. Default: 'delay' */
   strategy?: 'queue' | 'reject' | 'delay';
-  /** Callback when rate limited */
   onLimited?: (request: HttpRequest, waitTime: number) => void;
 }
 
-/**
- * Rate limit error - thrown when using 'reject' strategy
- */
 export class RateLimitError extends Error {
-  public readonly retryAfter: number;
-  
-  constructor(retryAfter: number) {
+  name = 'RateLimitError';
+  constructor(public readonly retryAfter: number) {
     super(`Rate limit exceeded. Retry after ${retryAfter}ms`);
-    this.name = 'RateLimitError';
-    this.retryAfter = retryAfter;
   }
 }
 
 /**
- * Client-side rate limiter to prevent overwhelming servers
- * 
+ * Sends at most so many requests within a time
+ *
  * @example
- * import pingpong from '@pingpong-js/fetch';
- * import { withRateLimit } from '@pingpong-js/plugin-retry';
- * 
- * // 10 requests per second
- * pingpong.onRequest(withRateLimit({
- *   maxRequests: 10,
- *   window: 1000,
- *   strategy: 'delay',  // Wait instead of rejecting
- * }));
+ * pingpong.use(withRateLimit({ maxRequests: 10, window: 1000 }));
  */
-export function withRateLimit(options: RateLimiterOptions = {}): RequestListener {
-  const {
-    maxRequests = 10,
-    window = 1000,
-    strategy = 'delay',
-    onLimited,
-  } = options;
-
-  const timestamps: number[] = [];
-
-  return async (request) => {
+export function withRateLimit({ maxRequests = 10, window = 1000, strategy = 'delay', onLimited }: RateLimiterOptions = {}): Middleware {
+  /** When the last requests left, or will leave. A new one can go one window after the oldest of them. */
+  const places: number[] = [];
+  return async (request, next) => {
     const now = Date.now();
-    
-    // Remove timestamps outside window
-    while (timestamps.length > 0 && timestamps[0] <= now - window) {
-      timestamps.shift();
+    const at = places.length < maxRequests ? now : Math.max(now, places[0] + window);
+    if (at > now) {
+      onLimited?.(request, at - now);
+      if (strategy === 'reject') throw new RateLimitError(at - now);
     }
-
-    if (timestamps.length >= maxRequests) {
-      const oldestTimestamp = timestamps[0];
-      const waitTime = oldestTimestamp + window - now;
-
-      if (onLimited) {
-        onLimited(request, waitTime);
-      }
-
-      switch (strategy) {
-        case 'reject':
-          throw new RateLimitError(waitTime);
-        
-        case 'delay':
-          await new Promise(resolve => setTimeout(resolve, waitTime));
-          timestamps.shift(); // Remove oldest after waiting
-          break;
-        
-        case 'queue':
-          // For queue strategy, just wait
-          await new Promise(resolve => setTimeout(resolve, waitTime));
-          timestamps.shift();
-          break;
-      }
-    }
-
-    timestamps.push(now);
-    return request;
+    places.push(at);
+    if (places.length > maxRequests) places.shift();
+    if (at > now) await pause(at - now, request.signal);
+    return next(request);
   };
 }
 
-// ═══════════════════════════════════════════════════════════════
-// Hedge Request (send multiple, use fastest)
-// ═══════════════════════════════════════════════════════════════
-
 export interface HedgeOptions {
-  /** Delay before sending hedge request (default: 100ms) */
+  /** Milliseconds without an answer before the next request. Default: 100 */
   hedgeDelay?: number;
-  /** Maximum hedge requests (default: 2) */
+  /** How many more requests at most. Default: 2 */
   maxHedges?: number;
-  /** Only hedge these methods (default: ['GET']) */
+  /** Default: ['GET'] */
   methods?: string[];
 }
 
 /**
- * Hedge requests - send duplicate requests after delay, use fastest response
- * Useful for latency-sensitive applications
- * 
+ * Sends a slow request again, takes the first good answer and cancels the others
+ *
  * @example
- * import pingpong from '@pingpong-js/fetch';
- * import { withHedge } from '@pingpong-js/plugin-retry';
- * 
- * // If request takes > 100ms, send another one
- * // Use whichever completes first
- * pingpong.onRequest(withHedge({
- *   hedgeDelay: 100,
- *   maxHedges: 2,
- * }));
+ * pingpong.use(withHedge({ hedgeDelay: 100 }));
  */
-export function withHedge(options: HedgeOptions = {}): RequestListener {
-  const {
-    hedgeDelay = 100,
-    methods = ['GET'],
-  } = options;
-
-  return (request) => {
-    if (!methods.includes(request.method)) {
-      return request;
-    }
-
-    // Mark request for hedging
-    (request as any).__hedgeDelay = hedgeDelay;
-    
-    return request;
+export function withHedge({ hedgeDelay = 100, maxHedges = 2, methods = ['GET'] }: HedgeOptions = {}): Middleware {
+  return (request, next) => {
+    if (!methods.includes(request.method)) return next(request);
+    const controllers: AbortController[] = [];
+    const cancelAll = () => controllers.forEach((controller) => controller.abort());
+    request.signal?.addEventListener('abort', cancelAll, { once: true });
+    let timer: ReturnType<typeof setTimeout>;
+    return new Promise<HttpResponse>((resolve, reject) => {
+      let open = 0;
+      const send = () => {
+        const controller = new AbortController();
+        if (request.signal?.aborted) controller.abort();
+        controllers.push(controller);
+        open++;
+        if (controllers.length <= maxHedges) timer = setTimeout(send, hedgeDelay);
+        next({ ...request, signal: controller.signal }).then((response) => {
+          open--;
+          // A bad answer only counts when no other request can still bring a good one
+          const isBad = hasNoAnswer(response) || response.status >= 500;
+          if (isBad && (open > 0 || controllers.length <= maxHedges) && !request.signal?.aborted) return;
+          resolve({ ...response, request });
+        }, reject);
+      };
+      send();
+    }).finally(() => {
+      clearTimeout(timer);
+      request.signal?.removeEventListener('abort', cancelAll);
+      cancelAll();
+    });
   };
 }

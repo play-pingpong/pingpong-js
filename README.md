@@ -14,7 +14,7 @@ PingPong sends requests to an API and checks what comes back. It works in the br
 | **App** | The API client, as a [web page](https://www.playpingpong.app/table/). | [extension](extension/README.md) |
 | **Browser extension** | Small extension for Chrome, Firefox and Safari that sends requests for the web app | [bridge](bridge/README.md) |
 | **CLI** | Requests, collections, checks and load tests from a terminal or CI | [`@pingpong-js/cli`](packages/cli/README.md) |
-| **Fetch** | HTTP client for Node and browsers, with plugins | [`@pingpong-js/fetch`](packages/fetch/README.md) |
+| **Fetch** | HTTP client for browsers, workers and Node, with plugins | [`@pingpong-js/fetch`](packages/fetch/README.md) |
 | **Core** | Reads and runs PingPong projects, plus variables, checks and cookies | [`@pingpong-js/core`](packages/core/README.md) |
 | **Fetch plugins** | [Cache](packages/plugin-cache/README.md), [retry](packages/plugin-retry/README.md) and [validation with Zod](packages/plugin-zod/README.md) | `packages/plugin-*` |
 | **Project format** | How collections, environments and test suites are written to files | [format](format/README.md) |
@@ -35,11 +35,10 @@ npm install @pingpong-js/fetch
 ```
 
 ```typescript
-import { HttpClient } from '@pingpong-js/fetch';
+import pingpong from '@pingpong-js/fetch';
 
-const client = new HttpClient({ timeout: 5000 });
-const response = await client.get('https://api.lemock.dev/users');
-console.log(response.status, response.body);
+const response = await pingpong.get('https://api.lemock.dev/users');
+console.log(response.status, response.data);
 ```
 
 **In the browser:** open [www.playpingpong.app/table](https://www.playpingpong.app/table/). [bridge](bridge/README.md) says how to load the extension from this repository.
@@ -65,7 +64,7 @@ pnpm build:pwa        # writes builds/pwa
 | `pnpm pack:safari` | Makes the Mac app for the App Store, as an Xcode project. Needs a Mac with Xcode |
 | `pnpm type-check` | Checks the types of the web app |
 | `pnpm --filter pingpong-extension test` | Tests the web app |
-| `pnpm --filter @pingpong-js/core test` | Tests `core` against the shared cases in `format/cases` |
+| `pnpm --filter './packages/*' test` | Tests the packages. `core` also against the shared cases in `format/cases` |
 
 [CONTRIBUTING.md](CONTRIBUTING.md) has the rest, and [CHANGELOG.md](CHANGELOG.md) what is new in the app. Each package has its own changelog.
 

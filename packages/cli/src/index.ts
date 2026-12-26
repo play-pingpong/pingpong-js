@@ -3,7 +3,7 @@ import { Command } from 'commander';
 import chalk from 'chalk';
 import ora from 'ora';
 import inquirer from 'inquirer';
-import { HttpClient } from '@pingpong-js/fetch';
+import { HttpClient, proxyFetch } from '@pingpong-js/fetch/node';
 import type { HttpRequest as FetchHttpRequest, RequestOptions } from '@pingpong-js/fetch';
 import { VariableResolver, AssertionEngine, JSONPath, LoadTester } from '@pingpong-js/core';
 import type { Collection, Environment, SavedRequest, LoadTestConfig } from '@pingpong-js/core';
@@ -272,9 +272,9 @@ program
       const config = storage.getConfig();
       const requestOptions = {
         timeout: options.timeout ? parseInt(options.timeout) : config.defaultTimeout,
-        followRedirects: options.redirect,
-        proxy: options.proxy
+        followRedirects: options.redirect
       };
+      const sender = options.proxy ? new HttpClient({ fetch: proxyFetch(options.proxy) }) : client;
 
       // --- Concurrent mode ---
       const concurrency = options.concurrent ? parseInt(options.concurrent) : 1;
@@ -285,7 +285,7 @@ program
         }).start();
 
         const results = await Promise.allSettled(
-          Array.from({ length: concurrency }, () => client.send(request, requestOptions))
+          Array.from({ length: concurrency }, () => sender.send(request, requestOptions))
         );
 
         spinner.stop();
@@ -349,7 +349,7 @@ program
         color: 'cyan'
       }).start();
 
-      const response = await client.send(request, requestOptions);
+      const response = await sender.send(request, requestOptions);
 
       // Store cookies from response if enabled
       if (options.cookies !== false && response.headers['set-cookie']) {
@@ -358,7 +358,7 @@ program
           : [response.headers['set-cookie']];
         
         for (const setCookie of setCookieHeaders) {
-          cookieStorage.getJar().setCookieFromHeader(setCookie, url);
+          cookieStorage.getJar().setCookieFromHeader(setCookie, resolvedUrl);
         }
         cookieStorage.save();
       }

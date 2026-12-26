@@ -1,39 +1,13 @@
-/**
- * pingpong-fetch/node
- * Node.js-only entry point - includes undici for optimal Node.js performance
- */
+import { ProxyAgent, fetch } from 'undici';
+import type { Fetch } from './http-types.js';
 
-// Export types
-export type {
-  HttpMethod,
-  HttpHeaders,
-  HttpRequest,
-  HttpResponse,
-  HttpClientOptions,
-  RequestOptions,
-} from './types.js';
+// Everything from the main entry, and what only Node can do. Nothing of the main entry may need this file: bundlers
+// for browsers would follow it to undici, and fail.
+export * from './index.js';
+export { default } from './index.js';
 
-// Export base interfaces
-export type { IHttpClient } from './httpClient/base.js';
-export { calculateSize } from './httpClient/base.js';
-export { getStatusText } from './httpClient/statusCodes.js';
-
-// Export Node HTTP client only
-export { NodeHttpClient } from './httpClient/node.js';
-
-// Export the full HttpClient wrapper with all convenience methods
-export { HttpClient } from './httpClient/index.js';
-
-// Create pre-configured instance for branded usage
-import { HttpClient } from './httpClient/index.js';
-
-/**
- * Pre-configured HTTP client instance for Node.js
- * @example
- * import pingpong from '@pingpong-js/fetch/node';
- * const response = await pingpong.get('https://api.example.com/users');
- */
-export const pingpong = new HttpClient();
-
-// Default export for branded usage
-export default pingpong;
+/** Sends requests through a proxy: `new HttpClient({ fetch: proxyFetch('http://user:password@proxy:8080') })` */
+export function proxyFetch(proxy: string): Fetch {
+  const dispatcher = new ProxyAgent(proxy);
+  return (url, init) => fetch(url, { ...init, dispatcher } as any) as unknown as Promise<Response>;
+}

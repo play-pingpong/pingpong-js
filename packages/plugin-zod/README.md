@@ -71,19 +71,13 @@ import pingpong from '@pingpong-js/fetch';
 import { withZodRegistry } from '@pingpong-js/plugin-zod';
 import { z } from 'zod';
 
-let lastUrl = '';
-pingpong.onRequest(req => { lastUrl = req.url; return req; });
-
 const UserSchema = z.object({ id: z.number(), name: z.string() });
 const PostSchema = z.object({ id: z.number(), title: z.string() });
 
-pingpong.onResponse(withZodRegistry(
-  [
-    [/\/users\/\d+$/, UserSchema],
-    [/\/posts\/\d+$/, PostSchema],
-  ],
-  () => lastUrl
-));
+pingpong.onResponse(withZodRegistry([
+  [/\/users\/\d+$/, UserSchema],
+  [/\/posts\/\d+$/, PostSchema],
+]));
 ```
 
 ### Typed Client Factory
@@ -103,7 +97,7 @@ const UserSchema = z.object({
 
 const userApi = createTypedClient(pingpong, UserSchema);
 
-// Returns validated, typed data directly!
+// Returns validated, typed data directly. Throws a RequestFailedError when the request fails.
 const user = await userApi.get('/api/users/1');
 console.log(user.name); // TypeScript knows this is string!
 ```
@@ -169,13 +163,13 @@ Parse and transform response data. Replaces `response.data` with parsed value.
 
 Validate error responses (non-2xx status codes).
 
-### `withZodRegistry(schemas, urlExtractor, options?)`
+### `withZodRegistry(schemas, options?)`
 
-Validate responses based on URL patterns.
+Validate responses based on URL patterns. With `requireMatch: true`, an address without a schema is an error.
 
 ### `createTypedClient(client, schema, options?)`
 
-Create a typed API client that returns validated data directly.
+Create a typed API client that returns validated data directly. When the server answers with an error, or not at all, it throws a `RequestFailedError` with the `response`.
 
 ### `withZodRequest(schema, options?)`
 
@@ -186,6 +180,7 @@ Validate request bodies before sending.
 Custom error class with access to the underlying Zod error.
 
 ```typescript
+import pingpong from '@pingpong-js/fetch';
 import { ZodValidationError } from '@pingpong-js/plugin-zod';
 
 try {
@@ -197,9 +192,9 @@ try {
 }
 ```
 
-## License
+## Coming from version 1
 
-MIT
+It needs `@pingpong-js/fetch` 2. `withZodRegistry` knows the address of each answer now, so leave out its second argument, which mixed up parallel requests. `createTypedClient` throws a `RequestFailedError` for a failed request, instead of a confusing validation error. Zod 3 and 4 both work.
 
 ---
 

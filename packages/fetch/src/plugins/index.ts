@@ -9,7 +9,7 @@
  * pingpong.onResponse(withLogging());
  */
 
-import type { HttpRequest, HttpResponse } from '../types.js';
+import type { HttpRequest, HttpResponse } from '../http-types.js';
 import type { RequestListener, ResponseListener, ErrorListener, RetryListener } from '../httpClient/index.js';
 
 // ═══════════════════════════════════════════════════════════════
@@ -70,9 +70,8 @@ export function withBasicAuth(
   return (req) => {
     const user = typeof username === 'function' ? username() : username;
     const pass = typeof password === 'function' ? password() : password;
-    const encoded = typeof btoa !== 'undefined' 
-      ? btoa(`${user}:${pass}`)
-      : Buffer.from(`${user}:${pass}`).toString('base64');
+    // `btoa` only takes bytes, and names can have other characters
+    const encoded = btoa(String.fromCharCode(...new TextEncoder().encode(`${user}:${pass}`)));
     req.headers = { ...req.headers, 'Authorization': `Basic ${encoded}` };
     return req;
   };
@@ -264,48 +263,6 @@ export function withTransform<T = any, R = T>(
   };
 }
 
-/**
- * Cache successful GET responses
- * @param options - Cache options
- * @example
- * pingpong.onResponse(withCache({ ttl: 60000 }));
- */
-export function withCache<T = any>(options: {
-  /** Time to live in milliseconds (default: 5 minutes) */
-  ttl?: number;
-  /** Custom cache key generator */
-  keyGenerator?: (res: HttpResponse<T>) => string;
-  /** Max cache size (default: 100) */
-  maxSize?: number;
-} = {}): ResponseListener<T> {
-  const { ttl = 5 * 60 * 1000, maxSize = 100 } = options;
-  const cache = new Map<string, { data: T; expires: number }>();
-  
-  return (res) => {
-    // Only cache successful GET responses
-    if (!res.ok() || res.data === null) return res;
-    
-    const key = options.keyGenerator?.(res) || res.raw().body?.slice(0, 100) || '';
-    
-    // Check if already cached
-    const cached = cache.get(key);
-    if (cached && cached.expires > Date.now()) {
-      return { ...res, data: cached.data } as HttpResponse<T>;
-    }
-    
-    // Cache the response
-    if (cache.size >= maxSize) {
-      // Remove oldest entry
-      const firstKey = cache.keys().next().value;
-      if (firstKey) cache.delete(firstKey);
-    }
-    
-    cache.set(key, { data: res.data, expires: Date.now() + ttl });
-    
-    return res;
-  };
-}
-
 // ═══════════════════════════════════════════════════════════════
 // Error Handling Plugins
 // ═══════════════════════════════════════════════════════════════
@@ -417,8 +374,8 @@ export function withMetrics<T = any>(
 ): ResponseListener<T> {
   return (res) => {
     onMetric({
-      url: res.raw().body?.slice(0, 100) || 'unknown', // Approximate, actual URL not on response
-      method: 'UNKNOWN', // Not available on response
+      url: res.request.url,
+      method: res.request.method,
       status: res.status,
       time: res.time,
       size: res.size,

@@ -2,165 +2,91 @@
 
 # @pingpong-js/plugin-retry
 
-Advanced retry strategies and resilience patterns for [@pingpong-js/fetch](https://www.npmjs.com/package/@pingpong-js/fetch).
-
-## Installation
+Retries, circuit breaker, rate limit, timeouts, fallback and hedging for [@pingpong-js/fetch](https://www.npmjs.com/package/@pingpong-js/fetch).
 
 ```bash
-npm install @pingpong-js/plugin-retry
-# peer dependency
-npm install @pingpong-js/fetch
+npm install @pingpong-js/fetch @pingpong-js/plugin-retry
 ```
 
-## Features
-
-- 🔄 **Advanced Retry**: Exponential, linear, fibonacci, decorrelated backoff
-- ⚡ **Circuit Breaker**: Prevent cascading failures
-- 🚦 **Rate Limiting**: Client-side request throttling
-- ⏱️ **Configurable Timeout**: Per-method timeout settings
-- 🎯 **Fallback Handler**: Return fallback data on failure
-- 🛡️ **Jitter Support**: Prevent thundering herd
-
-## Usage
-
-### Advanced Retry
+All of them are middleware, added with `use`. The first one added is the outermost, so this order makes sense:
 
 ```typescript
 import pingpong from '@pingpong-js/fetch';
-import { withAdvancedRetry } from '@pingpong-js/plugin-retry';
+import { createCircuitBreaker, withAdvancedRetry, withFallback, withRateLimit } from '@pingpong-js/plugin-retry';
 
-pingpong.onRetry(withAdvancedRetry({
-  maxRetries: 5,
-  backoff: 'exponential',
-  jitter: 'full',
-  onRetry: (attempt, delay, response) => {
-    console.log(`Retry ${attempt}, waiting ${delay}ms`);
-  },
-}));
+const api = pingpong.create({ baseURL: 'https://api.example.com', timeout: 5000 });
+const breaker = createCircuitBreaker({ failureThreshold: 5 });
+
+api.use(withFallback({ fallbackData: { users: [] } })); // when all else fails
+api.use(withAdvancedRetry({ maxRetries: 3 }));
+api.use(breaker.middleware);                            // counts each try
+api.use(withRateLimit({ maxRequests: 10 }));
 ```
 
-### Circuit Breaker
+## Retries
+
+`withAdvancedRetry(options?)` replaces the option `retries` of the client.
+
+| Option | Default | |
+|---|---|---|
+| `maxRetries` | `3` | |
+| `baseDelay`, `maxDelay` | `1000`, `30000` | Milliseconds of the first and the longest pause |
+| `backoff` | `'exponential'` | Or `'linear'`, `'constant'`, `'fibonacci'` or `'decorrelated'` |
+| `jitter` | `'full'` | Makes pauses random, from 0 or with `'equal'` from half. `'none'` doesn't |
+| `retryStatusCodes` | 408, 429, 500, 502, 503, 504 | No answer at all counts too |
+| `retryCondition` | | Decides instead |
+| `retryMethods` | all but POST and PATCH | Those can do something twice |
+| `respectRetryAfter` | `true` | Waits as long as the server says. If that is longer than `maxDelay`, there is no retry |
+| `onRetry` | | `(attempt, delay, response)`, before each pause |
+
+## Circuit breaker
+
+After some failures in a row it stops sending, and requests throw a `CircuitOpenError`. Later it lets one request at a time through, and closes again when those work.
 
 ```typescript
 import pingpong from '@pingpong-js/fetch';
-import { createCircuitBreaker, CircuitOpenError } from '@pingpong-js/plugin-retry';
+import { CircuitOpenError, createCircuitBreaker } from '@pingpong-js/plugin-retry';
 
-const breaker = createCircuitBreaker({
-  failureThreshold: 5, // Open after 5 failures
-  timeout: 30000, // Try again after 30s
-  onStateChange: (state, prev) => {
-    console.log(`Circuit: ${prev} -> ${state}`);
-  },
-});
-
-pingpong.onRequest(breaker.request);
-pingpong.onResponse(breaker.response);
-pingpong.onError(breaker.error);
+const breaker = createCircuitBreaker({ onStateChange: (state, before) => { console.log(before, state); } });
+const api = pingpong.create({ baseURL: 'https://api.example.com' });
+api.use(breaker.middleware);
 
 try {
-  await pingpong.get('/api/unreliable');
+  await api.get('/users');
 } catch (error) {
-  if (error instanceof CircuitOpenError) {
-    console.log('Circuit is open, try again later');
-  }
+  if (error instanceof CircuitOpenError) console.log(error.message);
 }
 ```
 
-### Rate Limiting
+| Option | Default | |
+|---|---|---|
+| `failureThreshold`, `successThreshold` | `5`, `2` | Failures that open it, and successes that close it |
+| `timeout` | `30000` | Milliseconds until it tries again |
+| `failureStatusCodes` | 500, 502, 503, 504 | |
+| `trackNetworkErrors` | `true` | Whether no answer is a failure |
+| `include`, `exclude` | | Patterns for addresses |
 
-```typescript
-import pingpong from '@pingpong-js/fetch';
-import { withRateLimit } from '@pingpong-js/plugin-retry';
+`getState()`, `getStats()`, `isHealthy()`, `reset()` and `trip()` read and change it. It counts all addresses together, so use one for each server.
 
-// 10 requests per second
-pingpong.onRequest(withRateLimit({
-  maxRequests: 10,
-  window: 1000,
-  strategy: 'delay', // 'delay' | 'reject' | 'queue'
-}));
-```
+## Rate limit
 
-### Fallback Handler
+`withRateLimit({ maxRequests: 10, window: 1000 })` sends at most 10 requests within a second. The others wait, or throw a `RateLimitError` with `strategy: 'reject'`. `onLimited(request, waitTime)` hears about them.
 
-```typescript
-import pingpong from '@pingpong-js/fetch';
-import { withFallback } from '@pingpong-js/plugin-retry';
+## Timeouts
 
-// Static fallback
-pingpong.onError(withFallback({
-  fallbackData: { users: [], error: true },
-  onFallback: (error) => console.warn('Using fallback:', error.message),
-}));
+`withTimeoutPlugin({ timeout: 10_000, methodTimeouts: { POST: 30_000 }, onTimeout })` sets them by method. A shorter one of the request stays.
 
-// Dynamic fallback
-pingpong.onError(withFallback({
-  fallbackFn: async (error, request) => {
-    return getCachedData(request.url);
-  },
-}));
-```
+## Fallback
 
-### Configurable Timeout
+`withFallback({ fallbackData })` or `withFallback({ fallbackFn: async (error, request) => … })` fills `data` when a request fails. The response keeps its status, so `ok()` is still false. `triggerStatusCodes` says which statuses count, by default all from 400 on.
 
-```typescript
-import pingpong from '@pingpong-js/fetch';
-import { withTimeoutPlugin } from '@pingpong-js/plugin-retry';
+## Hedging
 
-pingpong.onRequest(withTimeoutPlugin({
-  timeout: 5000,
-  methodTimeouts: {
-    POST: 30000, // POST gets 30s
-    GET: 5000,   // GET gets 5s
-  },
-}));
-```
+`withHedge({ hedgeDelay: 100, maxHedges: 2 })` sends a slow GET again, takes the first good answer and cancels the others. It makes the slowest requests faster, and gives the server more to do.
 
-## API Reference
+## Coming from version 1
 
-### `withAdvancedRetry(options?)`
-
-Advanced retry with configurable backoff strategies.
-
-**Options:**
-- `maxRetries`: Maximum retry attempts (default: `3`)
-- `baseDelay`: Base delay in ms (default: `1000`)
-- `maxDelay`: Maximum delay in ms (default: `30000`)
-- `backoff`: `'exponential'` | `'linear'` | `'constant'` | `'fibonacci'` | `'decorrelated'`
-- `jitter`: `'full'` | `'equal'` | `'none'`
-- `retryStatusCodes`: Status codes to retry (default: `[408, 429, 500, 502, 503, 504]`)
-- `respectRetryAfter`: Honor Retry-After header (default: `true`)
-
-### `createCircuitBreaker(options?)`
-
-Circuit breaker pattern implementation.
-
-**Options:**
-- `failureThreshold`: Failures before opening (default: `5`)
-- `successThreshold`: Successes to close from half-open (default: `2`)
-- `timeout`: Time before trying half-open (default: `30000`)
-- `failureStatusCodes`: Status codes considered failures
-- `onStateChange`: Callback when state changes
-
-### `withRateLimit(options?)`
-
-Client-side rate limiting.
-
-**Options:**
-- `maxRequests`: Requests per window (default: `10`)
-- `window`: Window size in ms (default: `1000`)
-- `strategy`: `'delay'` | `'reject'` | `'queue'`
-
-### `withFallback(options)`
-
-Return fallback data on failure.
-
-### `withTimeoutPlugin(options?)`
-
-Add configurable timeout to requests.
-
-## License
-
-MIT
+Only the circuit breaker did something in version 1. All of them need `@pingpong-js/fetch` 2 now, and are added with `use` instead of `onRequest`, `onResponse`, `onError` and `onRetry`. For the breaker it is `api.use(breaker.middleware)`.
 
 ---
 
