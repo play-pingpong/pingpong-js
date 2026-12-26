@@ -7,9 +7,15 @@
 [![npm version](https://img.shields.io/npm/v/@pingpong-js/plugin-zod)](https://www.npmjs.com/package/@pingpong-js/plugin-zod)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-It is part of [PingPong](https://github.com/play-pingpong), an open-source toolkit for working with HTTP APIs.
+## Why PingPong
 
-## Why use it
+PingPong is part of building an API, from day one. It isn't one more testing tool that comes in when the work is done.
+
+Usually, the same knowledge about an API is written down again and again: as a request someone tries out, as a shared collection, as a test, as a script for CI and as documentation. The copies drift apart, and nobody knows which one is right. With PingPong, the first request you try while writing an endpoint **becomes** the test that protects it, the collection your team shares and the check that runs before every release. It is all kept as plain text in your project, so it grows with your API.
+
+[Read the whole story](https://github.com/play-pingpong) and see how a project develops from the first request to CI.
+
+## What this plugin adds
 
 TypeScript types disappear when your code runs. If an API changes a field, the compiler can't notice, and the error shows up somewhere else, as `undefined`. With this plugin, a response that doesn't match its schema fails right where it arrives, with a message that names the field. The types come from the same schema, so you don't write them twice.
 
@@ -205,9 +211,26 @@ try {
 - Remove the second argument of `withZodRegistry`. The plugin now knows the address of each response by itself.
 - `createTypedClient` throws a `RequestFailedError` when a request fails, instead of a validation error.
 
-## Contributing and support
+## The PingPong family
 
-The source is in [pingpong-js](https://github.com/play-pingpong/pingpong-js/tree/trunk/packages/plugin-zod). Please open [issues](https://github.com/play-pingpong/pingpong-js/issues) there, and see the [support page](https://www.playpingpong.app/support) for questions. The [changelog](https://github.com/play-pingpong/pingpong-js/blob/trunk/packages/plugin-zod/CHANGELOG.md) lists all changes.
+Every product can be used on its own. The web app, the command line and Core all work with the same projects.
+
+| Product | Use it to | Status |
+|---|---|---|
+| [**Web app**](https://www.playpingpong.app/table/) | Build requests, collections and test suites, run them, and see why something failed | Available |
+| [**Browser extension**](https://github.com/play-pingpong/pingpong-extension) | Let the web app reach servers that don't allow requests from web pages | In review at the stores |
+| [**Command line**](https://github.com/play-pingpong/pingpong-cli) | Run projects in a terminal and in CI/CD | In development |
+| [**Core**](https://www.npmjs.com/package/@pingpong-js/core) | Run projects from your own JavaScript code | Available |
+| [**Fetch**](https://www.npmjs.com/package/@pingpong-js/fetch) | Call APIs from your application | Available |
+| [**Project format**](https://github.com/play-pingpong/pingpong-format) | Understand the files of a project, or build a tool of your own | Available |
+
+## Help and development
+
+- **Questions and problems:** the [support page](https://www.playpingpong.app/support) helps with common ones and says how to reach us.
+- **Bugs and ideas:** open an [issue](https://github.com/play-pingpong/pingpong-js/issues).
+- **What has changed:** see the [changelog](https://github.com/play-pingpong/pingpong-js/blob/trunk/packages/plugin-zod/CHANGELOG.md).
+- **Working on the code:** the [development guide](https://github.com/play-pingpong/pingpong-js/blob/trunk/DEVELOPMENT.md) explains the setup, the structure and the tests. The [contributing guide](https://github.com/play-pingpong/.github/blob/trunk/CONTRIBUTING.md) applies to all PingPong projects.
+- **Security problems:** please report them [privately](https://github.com/play-pingpong/.github/blob/trunk/SECURITY.md).
 
 ## License
 

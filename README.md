@@ -2,18 +2,30 @@
 
 # PingPong for JavaScript
 
-**An HTTP client for browsers, web workers and Node.js, with plugins for caching, retries and validation, and a command line tool for testing APIs.**
+**Call APIs from your JavaScript and TypeScript code, and test them from the terminal.** An HTTP client that works the same in browsers, web workers and Node.js, plugins for caching, retries and validation, and a command line tool.
 
 [![Build and Test](https://github.com/play-pingpong/pingpong-js/actions/workflows/test-pipeline.yml/badge.svg)](https://github.com/play-pingpong/pingpong-js/actions/workflows/test-pipeline.yml)
 [![fetch on npm](https://img.shields.io/npm/v/@pingpong-js/fetch.svg?label=fetch)](https://www.npmjs.com/package/@pingpong-js/fetch)
 [![cli on npm](https://img.shields.io/npm/v/@pingpong-js/cli.svg?label=cli)](https://www.npmjs.com/package/@pingpong-js/cli)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-## About PingPong
+## Why PingPong
 
-[PingPong](https://github.com/play-pingpong) is an open-source toolkit for working with HTTP APIs: a [web app](https://www.playpingpong.app/table/) to try out and test APIs, command line tools, and libraries for your own code. This repository contains the npm packages around sending requests in JavaScript and TypeScript.
+PingPong is part of building an API, from day one. It isn't one more testing tool that comes in when the work is done.
 
-## Packages
+Usually, the same knowledge about an API is written down again and again: as a request someone tries out, as a shared collection, as a test, as a script for CI and as documentation. The copies drift apart, and nobody knows which one is right. With PingPong, the first request you try while writing an endpoint **becomes** the test that protects it, the collection your team shares and the check that runs before every release. It is all kept as plain text in your project, so it grows with your API.
+
+[Read the whole story](https://github.com/play-pingpong) and see how a project develops from the first request to CI.
+
+## What this repository adds
+
+The [web app](https://www.playpingpong.app/table/) and the [command line](https://github.com/play-pingpong/pingpong-cli) help you build and test an API. The packages here are for the other side: **the code that uses it.**
+
+An application that calls an API has the same problems again and again. The server is slow or down, the response looks different than expected, the same data is loaded five times. The built-in `fetch` leaves all of this to you: there is no simple timeout or retry, a failed status is easy to miss, and JSON has to be parsed by hand. Many clients that help with it behave differently in Node.js and in browsers, or need extra settings to keep Node.js code out of a frontend.
+
+`@pingpong-js/fetch` is one small client for all environments. It uses the `fetch` that is already there, has no dependencies in the browser, and needs no configuration in Vite, webpack, Rollup or esbuild. The plugins add what larger applications need, and you only install those you use.
+
+## The packages
 
 | Package | What it does | Documentation |
 |---|---|---|
@@ -23,13 +35,9 @@
 | [`@pingpong-js/plugin-zod`](https://www.npmjs.com/package/@pingpong-js/plugin-zod) | Validates requests and responses with Zod schemas and derives their types | [Readme](packages/plugin-zod/README.md) |
 | [`@pingpong-js/cli`](https://www.npmjs.com/package/@pingpong-js/cli) | Sends and checks requests from a terminal or CI | [Readme](packages/cli/README.md) |
 
-## Why another HTTP client?
+## Get started
 
-The built-in `fetch` is available everywhere, but it leaves a lot to you: there is no simple timeout or retry, failed status codes are easy to miss, and JSON has to be parsed by hand. Many clients that add these features behave differently in Node.js and in browsers, or need extra bundler settings to keep Node code out of a frontend.
-
-`@pingpong-js/fetch` is one implementation for all environments. It uses the `fetch` that is already there, has no dependencies in the browser and needs no configuration in Vite, webpack, Rollup or esbuild. A test builds and runs it with all four of them.
-
-## Quick start
+### In your application
 
 ```bash
 npm install @pingpong-js/fetch
@@ -45,71 +53,44 @@ if (response.ok()) console.log(response.data);
 else console.error('The request failed:', response.status, response.error?.message);
 ```
 
-Or test an API from the terminal, with nothing to write:
+Add a cache with one more package and one more line:
+
+```typescript
+import pingpong from '@pingpong-js/fetch';
+import { createCache } from '@pingpong-js/plugin-cache';
+
+const api = pingpong.create({ baseURL: 'https://api.lemock.dev' });
+api.use(createCache({ ttl: 60_000 }).middleware);
+```
+
+The [readme of fetch](packages/fetch/README.md) describes everything it can do.
+
+### In your terminal
 
 ```bash
 npx @pingpong-js/cli send GET https://api.lemock.dev/users/1 --assert "status == 200"
 ```
 
-## Development
+This command line tool sends single requests, checks them and runs load tests. It can't run PingPong projects. The new [command line in Rust](https://github.com/play-pingpong/pingpong-cli) does that, and will replace this one. Until then, this one is maintained.
 
-### Requirements
+## The PingPong family
 
-- Node.js 20 or newer. The published libraries also run on Node.js 18.17.
-- [pnpm](https://pnpm.io/installation) 9. The packages depend on each other through a pnpm workspace, so `npm install` doesn't work.
-- Google Chrome or Chromium, for the test that runs the bundled client in a real browser
+Every product can be used on its own. The web app, the command line and Core all work with the same projects.
 
-### Setup
+| Product | Use it to | Status |
+|---|---|---|
+| [**Web app**](https://www.playpingpong.app/table/) | Build requests, collections and test suites, run them, and see why something failed | Available |
+| [**Browser extension**](https://github.com/play-pingpong/pingpong-extension) | Let the web app reach servers that don't allow requests from web pages | In review at the stores |
+| [**Command line**](https://github.com/play-pingpong/pingpong-cli) | Run projects in a terminal and in CI/CD | In development |
+| [**Core**](https://www.npmjs.com/package/@pingpong-js/core) | Run projects from your own JavaScript code | Available |
+| [**Project format**](https://github.com/play-pingpong/pingpong-format) | Understand the files of a project, or build a tool of your own | Available |
 
-```bash
-git clone https://github.com/play-pingpong/pingpong-js.git
-cd pingpong-js
-pnpm install
-pnpm build:packages
-pnpm test
-```
+## Help and development
 
-### Project structure
-
-```
-pingpong-js/
-├── packages/
-│   ├── fetch/          @pingpong-js/fetch, with examples
-│   ├── plugin-cache/   Plugins for fetch
-│   ├── plugin-retry/
-│   ├── plugin-zod/
-│   └── cli/            @pingpong-js/cli, with examples
-├── scripts/            Helpers for releases
-└── .github/workflows/  Tests, and one workflow to publish each package
-```
-
-| Command | What it does |
-|---|---|
-| `pnpm build:packages` | Builds all packages |
-| `pnpm build:fetch`, `build:cli`, `build:plugins` | Builds only these |
-| `pnpm test` | Runs the tests of all packages |
-| `pnpm --filter @pingpong-js/fetch test` | Runs the tests of one package |
-| `pnpm type-check` | Checks the types |
-
-### Releasing a package
-
-1. Set the new version in its `package.json` and describe the changes in its `CHANGELOG.md`.
-2. Merge that into `trunk`.
-3. Start the publish workflow of the package on GitHub, for example **Publish Fetch**. It runs the tests and publishes the package on npm. When several packages change, start with `fetch`, because the others depend on it.
-
-## The future of the command line tool
-
-A new [command line program in Rust](https://github.com/play-pingpong/pingpong-cli) will replace `@pingpong-js/cli`. It needs no Node.js and runs the same [project folders](https://github.com/play-pingpong/pingpong-format) as the web app. Until it is complete, the Node version is maintained here.
-
-## Contributing
-
-Bug reports and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to work on this repository. Please report security problems [privately](https://github.com/play-pingpong/.github/blob/trunk/SECURITY.md), and see the [support page](https://www.playpingpong.app/support) for questions.
-
-## Related projects
-
-- [pingpong-pwa](https://github.com/play-pingpong/pingpong-pwa): the web app, and `@pingpong-js/core`, which reads and runs PingPong projects
-- [pingpong-cli](https://github.com/play-pingpong/pingpong-cli): the command line program in Rust
-- [pingpong-format](https://github.com/play-pingpong/pingpong-format): how PingPong projects are written
+- **Questions and problems:** the [support page](https://www.playpingpong.app/support) helps with common ones and says how to reach us.
+- **Bugs and ideas:** open an [issue](https://github.com/play-pingpong/pingpong-js/issues).
+- **Working on the code:** [DEVELOPMENT.md](DEVELOPMENT.md) explains the setup, the structure and the tests. The [contributing guide](https://github.com/play-pingpong/.github/blob/trunk/CONTRIBUTING.md) applies to all PingPong projects.
+- **Security problems:** please report them [privately](https://github.com/play-pingpong/.github/blob/trunk/SECURITY.md).
 
 ## License
 
