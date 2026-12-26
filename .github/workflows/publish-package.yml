@@ -11,17 +11,13 @@ on:
         required: true
         type: string
         description: 'Package version (e.g., 1.0.0)'
-    secrets:
-      NPM_TOKEN:
-        required: true
-        description: 'npm authentication token'
 
 jobs:
   publish:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      packages: write
+      id-token: write # npm trusts this repository, so there is no token
     
     steps:
       - name: Checkout code
@@ -35,7 +31,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24' # npm needs 11.5.1 for publishing without a token
           registry-url: 'https://registry.npmjs.org'
 
       - name: Install dependencies
@@ -70,9 +66,9 @@ jobs:
       - name: Publish to npm
         run: |
           cd packages/${{ inputs.package-name }}
-          pnpm publish --access public --no-git-checks
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          # pnpm fills in the versions of our own packages, npm knows how to publish without a token
+          pnpm pack --pack-destination "$RUNNER_TEMP/packed"
+          npm publish "$RUNNER_TEMP"/packed/*.tgz --access public
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v1
