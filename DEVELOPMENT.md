@@ -26,8 +26,7 @@ pingpong-js/
 │   ├── fetch/          @pingpong-js/fetch, with examples
 │   ├── plugin-cache/   Plugins for fetch
 │   ├── plugin-retry/
-│   ├── plugin-zod/
-│   └── cli/            @pingpong-js/cli, with examples
+│   └── plugin-zod/
 ├── scripts/            Helpers for releases
 └── .github/workflows/  Tests, and one workflow to publish each package
 ```
@@ -37,7 +36,7 @@ pingpong-js/
 | Command | What it does |
 |---|---|
 | `pnpm build:packages` | Builds all packages |
-| `pnpm build:fetch`, `build:cli`, `build:plugins` | Builds only these |
+| `pnpm build:fetch`, `build:plugins` | Builds only these |
 | `pnpm test` | Runs the tests of all packages |
 | `pnpm --filter @pingpong-js/fetch test` | Runs the tests of one package |
 | `pnpm type-check` | Checks the types |
@@ -47,9 +46,8 @@ pingpong-js/
 The tests use Node's built-in test runner and real local servers instead of mocks. They are in the folder `test` of each package.
 
 - **`fetch`** is also built with Vite, webpack, Rollup and esbuild, without any settings, and the result runs in a real Chrome, in a page and in a web worker. If Chrome isn't found, set the variable `CHROME` to its path.
-- **The command line tool** is tested by running the finished program with a home folder of its own, so your saved data isn't touched.
 
-After a change in `packages/fetch`, run `pnpm build:fetch`, so that the plugins and the command line tool use the new version. GitHub runs all tests on several versions of Node.js for each pull request.
+After a change in `packages/fetch`, run `pnpm build:fetch`, so that the plugins use the new version. GitHub runs all tests on several versions of Node.js for each pull request.
 
 ## Rules for the packages
 
@@ -61,8 +59,6 @@ After a change in `packages/fetch`, run `pnpm build:fetch`, so that the plugins 
 ## Code style
 
 Two spaces, single quotes and semicolons, as in the existing code. Comments explain why something is done, not what the code does.
-
-The Node command line tool gets fixes, but no larger features any more, because the one in [Rust](https://github.com/play-pingpong/pingpong-cli) will replace it.
 
 ## Releasing a package
 
