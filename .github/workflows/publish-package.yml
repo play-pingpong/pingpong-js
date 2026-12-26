@@ -62,11 +62,10 @@ jobs:
         id: package
         run: echo "version=$(node -p "require('./packages/${{ inputs.package-name }}/package.json').version")" >> "$GITHUB_OUTPUT"
 
-      - name: Run tests (if available)
+      - name: Run tests
         run: |
           cd packages/${{ inputs.package-name }}
-          pnpm test || echo "No tests found, skipping..."
-        continue-on-error: true
+          pnpm test
 
       - name: Publish to npm
         run: |

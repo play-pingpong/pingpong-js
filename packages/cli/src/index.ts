@@ -3,8 +3,8 @@ import { Command } from 'commander';
 import chalk from 'chalk';
 import ora from 'ora';
 import inquirer from 'inquirer';
-import { HttpClient } from '@pingpong-js/fetch';
-import type { HttpRequest as FetchHttpRequest, HttpResponse, RequestOptions } from '@pingpong-js/fetch';
+import { HttpClient, proxyFetch } from '@pingpong-js/fetch/node';
+import type { HttpResponse, RequestOptions } from '@pingpong-js/fetch';
 import { VariableResolver, AssertionEngine, JSONPath, LoadTester } from '@pingpong-js/core';
 import type { Collection, Environment, Extract, SavedRequest, LoadTestConfig } from '@pingpong-js/core';
 import { Storage } from './storage';
@@ -29,9 +29,9 @@ const storage = new Storage();
 const program = new Command();
 
 /** Sends a request. The client answers with status 0 when there was no response, which is an error here. */
-async function send(request: HttpRequest | FetchHttpRequest, options?: RequestOptions): Promise<HttpResponse> {
-  const response = await client.send(request as any, options);
-  if (response.status === 0) throw new Error(JSON.parse(response.body).error);
+async function send(request: HttpRequest, options?: RequestOptions, sender = client): Promise<HttpResponse> {
+  const response = await sender.send(request, options);
+  if (response.status === 0) throw response.error ?? new Error(response.statusText);
   return response;
 }
 
@@ -159,7 +159,7 @@ async function runCollectionLoadTest(
 
         const body = savedReq.body ? resolver.resolve(savedReq.body) : undefined;
 
-        const request: FetchHttpRequest = {
+        const request: HttpRequest = {
           method: savedReq.method as any,
           url,
           headers,
@@ -195,7 +195,7 @@ async function runCollectionLoadTest(
         time: 0,
         size: 0,
       };
-    }, {} as FetchHttpRequest);
+    }, {} as HttpRequest);
 
     // Stop metrics
     clearInterval(metricsInterval);
@@ -257,37 +257,34 @@ program
         });
       }
 
-      let body: string | undefined;
+      let body: string | Buffer | undefined;
       
       // Handle file uploads
       if (options.file && options.file.length > 0) {
         const builder = new MultipartBuilder();
         
         for (const fileSpec of options.file) {
-          const [fieldName, filePath] = fileSpec.split('=');
-          if (!filePath || !filePath.startsWith('@')) {
+          const at = fileSpec.indexOf('=@');
+          if (at < 1) {
             Formatter.error(`Invalid file format: ${fileSpec}. Use: fieldName=@filepath`);
             process.exit(1);
           }
-          builder.addFile(fieldName, filePath.substring(1));
+          builder.addFile(fileSpec.slice(0, at), fileSpec.slice(at + 2));
         }
         
         headers['Content-Type'] = builder.getContentType();
-        body = builder.getBody().toString('base64'); // Store as base64 for now
+        body = builder.getBody();
       }
       // Parse body
       else if (options.data) {
-        body = options.data;
-        if (body && body.startsWith('@')) {
-          body = readFileSync(body.substring(1), 'utf-8');
-        }
+        body = options.data.startsWith('@') ? readFileSync(options.data.substring(1), 'utf-8') : options.data;
       }
 
       // Resolve variables in URL, headers, and body
       const variables = variablesOf();
       const resolvedUrl = variables.resolve(url);
       const resolvedHeaders = variables.resolveObject(headers) as Record<string, string>;
-      const resolvedBody = body ? variables.resolve(body) : undefined;
+      const resolvedBody = typeof body === 'string' ? variables.resolve(body) : body;
 
       // Add cookies from jar if enabled
       if (options.cookies !== false) {
@@ -307,9 +304,9 @@ program
       const config = storage.getConfig();
       const requestOptions = {
         timeout: options.timeout ? parseInt(options.timeout) : config.defaultTimeout,
-        followRedirects: options.redirect,
-        proxy: options.proxy
+        followRedirects: options.redirect
       };
+      const sender = options.proxy ? new HttpClient({ fetch: proxyFetch(options.proxy) }) : client;
 
       // --- Concurrent mode ---
       const concurrency = options.concurrent ? parseInt(options.concurrent) : 1;
@@ -320,7 +317,7 @@ program
         }).start();
 
         const results = await Promise.allSettled(
-          Array.from({ length: concurrency }, () => send(request, requestOptions))
+          Array.from({ length: concurrency }, () => send(request, requestOptions, sender))
         );
 
         spinner.stop();
@@ -384,7 +381,7 @@ program
         color: 'cyan'
       }).start();
 
-      const response = await send(request, requestOptions);
+      const response = await send(request, requestOptions, sender);
 
       // Store cookies from response if enabled
       if (options.cookies !== false && response.headers['set-cookie']) {
@@ -460,7 +457,8 @@ program
         const historyItem: HistoryItem = {
           id: Date.now().toString(),
           timestamp: new Date().toISOString(),
-          request,
+          // The names of uploaded files, not their content
+          request: options.file ? { ...request, body: options.file.join(' ') } : request,
           response
         };
         storage.addHistory(historyItem);
@@ -1130,7 +1128,7 @@ program
       }
 
       // Build request
-      const request: FetchHttpRequest = {
+      const request: HttpRequest = {
         method: options.method.toUpperCase() as any,
         url,
         headers: Object.keys(headers).length > 0 ? headers : undefined,

@@ -25,7 +25,7 @@ Fast, beautiful, and powerful command-line API testing tool.
 
 ## 📦 Installation
 
-Needs Node 20.18.1 or newer.
+Needs Node 20 or newer.
 
 ```bash
 # Install globally

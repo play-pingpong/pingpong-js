@@ -18,7 +18,7 @@ Thank you for your interest in contributing! This document provides guidelines f
 
 - Node.js 20 or newer
 - [pnpm](https://pnpm.io/installation). `npm install` doesn't work here, because the packages use each other directly
-- For the extension: Chrome or Firefox
+- For the web app and the extension: Chrome, Firefox or Safari
 
 ### Setup
 
@@ -28,10 +28,11 @@ git clone https://github.com/YOUR_USERNAME/pingpong-js.git
 cd pingpong-js
 
 pnpm install
-pnpm build:packages   # the extension and the CLI use the built packages
+pnpm build:packages   # the web app and the CLI use the built packages
 
-# Extension, built again after each change
-pnpm dev:chrome       # or dev:firefox, dev:pwa
+# Web app, built again after each change
+pnpm dev:pwa
+pnpm preview:pwa      # in another terminal, shows it at http://localhost:3000
 
 # CLI
 pnpm build:cli
@@ -44,15 +45,15 @@ After a change in `packages/core` or `packages/fetch`, build it again (`pnpm bui
 
 ```
 pingpong-js/
-├── extension/        # The app: web app, and the full browser extension
-├── bridge/           # Small browser extension that works with the web app
+├── extension/        # The web app
+├── bridge/           # The browser extension, which sends requests for the web app
 ├── packages/
 │   ├── core/         # @pingpong-js/core: projects, variables, checks, cookies
 │   ├── fetch/        # @pingpong-js/fetch: HTTP client for Node and browsers
 │   ├── cli/          # @pingpong-js/cli
 │   └── plugin-*/     # Plugins for fetch: cache, retry, zod
 ├── format/           # The project format, with the test cases every client passes
-└── builds/           # What the extension's builds write, not in git
+└── builds/           # What the builds write, not in git
 ```
 
 ## 🔀 Git Workflow
@@ -105,7 +106,8 @@ We follow [Conventional Commits](https://www.conventionalcommits.org/):
 - `perf`: Performance improvements
 
 **Scopes:**
-- `extension`: Browser extension
+- `extension`: Web app
+- `bridge`: Browser extension
 - `cli`: `@pingpong-js/cli`
 - `fetch`: `@pingpong-js/fetch`
 - `core`: `@pingpong-js/core`
@@ -126,13 +128,13 @@ chore(deps): update undici to v7.16.0
 ## 🧪 Testing
 
 ```bash
-pnpm type-check                              # types of the extension
-pnpm --filter pingpong-extension test        # logic of the extension
-pnpm --filter @pingpong-js/core test         # core, against format/cases
+pnpm type-check                              # types of the web app
+pnpm --filter pingpong-extension test        # logic of the web app
+pnpm --filter './packages/*' test            # the packages, fetch also with bundlers and in Chrome
 pnpm build:all                               # everything builds
 ```
 
-Try a change to a screen in the browser too, in a full tab and in the side panel: load `builds/chrome` or `builds/firefox`.
+Try a change to a screen in the browser too, in a wide window and in a narrow one.
 
 A change to the project format needs a case in `format/cases`, because clients in other languages follow those.
 
@@ -253,7 +255,7 @@ What actually happens.
 ## Environment
 - OS: [e.g., macOS 14.0, Windows 11, Ubuntu 22.04]
 - Browser: [if extension bug: Chrome 120, Firefox 121]
-- Node.js: [if CLI/Core bug: v18.17.0]
+- Node.js: [if CLI/Core bug: v20.18.0]
 - Package version: [e.g., CLI v1.0.0]
 
 ## Screenshots/Logs

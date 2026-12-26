@@ -16,17 +16,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - **New Design**: Every screen is rebuilt, with a light and a dark theme that follow your system
-- **Side Panel**: The toolbar button opens PingPong next to the page you are on instead of in a new tab. "Open in workspace" continues in a full tab
+- **Web App and Small Extension**: The app is now a web page, [www.playpingpong.app/table](https://www.playpingpong.app/table/). A small extension for Chrome, Firefox and Safari sends its requests to servers that block web pages
 - Settings, environments, collection settings and runs open in tabs, so open requests stay as they are
 - Assertions are called checks. The settings of a request are in its menu
 - The question about a passphrase waits in History instead of appearing on the first start
 - While an encrypted history is locked, new requests aren't added to it. They used to be saved unencrypted
 - Backups and exports no longer contain credentials, also those typed in a request. A message names the requests they were left out of
 - `{{name}}` is the only way to write a variable. `$name` and `${name}` in your collections are updated once, and `$id` in a GraphQL query stays as it is
-- The history keeps up to about 4 MB, and no bodies over 1 MB, so it can't fill the browser's storage. The limit on the number of requests counts for each workspace
+- The history keeps up to about 25 MB, and no bodies over 5 MB. The limit on the number of requests counts for each workspace
 - **Postman Import** keeps authorization, also of folders and the collection, url-encoded forms, GraphQL bodies, variables, and headers and parameters that are switched off. It lists what isn't supported
 - **Postman Export** has authorization, variables, and headers that are switched off. Secret values are left out
-- Needs Chrome 114 or Firefox 128
+- The extension needs Chrome 121, Firefox 142 or Safari
 - The project is now at [play-pingpong/pingpong-js](https://github.com/play-pingpong/pingpong-js), and its links lead there
 - PingPong starts empty. The 100 example requests that used to be added are now a small example you can open: five requests with checks and a test suite, at [LeMock](https://www.lemock.dev). An example you already have stays, with its addresses updated because `mockly.codes` is offline
 - **Settings** are in one list with a menu. "Export data" and "Import data" are now "Back up everything" and "Restore a backup"
@@ -67,6 +67,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Browser extension now correctly uses browser-specific HTTP client entry point
 
 ### Removed
+- The full extension for Chrome and Firefox, which had the whole app in it
 - Binary bodies, which never worked
 - Settings for the HTTP version, which browsers don't let extensions choose, and for the headers view, debug mode, and hiding time and size
 - The help panel. Settings lists the keyboard shortcuts
@@ -92,7 +93,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **First Start**: Send a request right away, bring your collections, or look at an example
 - **Search Everything**: Find requests, history, variables and commands with the search button or `Cmd/Ctrl+Shift+P` (`Cmd/Ctrl+J` in Firefox), and send a request from there. Type `>` for commands only
 - **Closing a Tab** shows what would be lost, next to what is saved, and can save it. Credentials are hidden. A request that was never saved also asks, unless it is in the history
-- **Storage Meter**: See how full the browser's storage is, and what takes it
+- **Storage Meter**: See how much PingPong keeps in the browser, and what takes it
 - Choose the text size of the editors
 - The environment menu shows the address of each environment
 - **Workspaces**: Keep the collections, environments and history of different products apart
@@ -621,96 +622,6 @@ All data stored in `~/.config/pingpong/`:
 - No runtime dependencies
 - ESM and CommonJS builds
 - Source maps included
-
-</details>
-
----
-
-## Future Plans
-
-<details>
-<summary><strong>🌐 Browser Extension</strong> - Click to expand</summary>
-
-### ✅ Completed Features (Now in v1.0.0)
-- [x] Export/Import collections (Postman format support)
-- [x] Environment variables support (with encryption)
-- [x] Request chaining (via Collection Runner)
-- [x] Response assertions (AssertionsPanel)
-- [x] Folder creation UI within collections
-- [x] Collection-level assertions (global assertions for collection runner)
-
-### Planned for v1.1.0
-- [ ] Request templates
-- [ ] Bulk operations on history (select multiple, delete, export)
-- [ ] Custom theme editor (color customization)
-- [ ] Enhanced cURL export (additional formats)
-- [ ] Response diffing (compare two responses)
-
-### Planned for v2.0.0 (Better suited for Desktop App)
-- [ ] WebSocket support (browser limitations apply)
-- [ ] GraphQL support (introspection, schema validation)
-- [ ] Mock responses / Mock server
-- [ ] Team collaboration features (sharing, sync)
-- [ ] Pre-request scripts / Post-response scripts
-- [ ] Advanced authentication flows (OAuth 2.0)
-
-</details>
-
-<details>
-<summary><strong>⚡ CLI (pingpong-cli)</strong> - Click to expand</summary>
-
-### Planned for v1.1.0
-- [ ] GraphQL introspection
-- [ ] WebSocket support
-- [ ] Request templates
-- [ ] Custom scripts (pre-request, post-request)
-- [ ] HTML/XML response formatting
-- [ ] CSV export for load test results
-
-### Planned for v2.0.0
-- [ ] Cloud sync (optional)
-- [ ] Team collaboration features
-- [ ] Mock server
-- [ ] API documentation generation
-- [ ] Contract testing
-
-</details>
-
-<details>
-<summary><strong>🚀 Fetch (pingpong-fetch)</strong> - Click to expand</summary>
-
-### Planned for v1.1.0
-- [ ] Request/response interceptors
-- [ ] Automatic retry logic
-- [ ] Request/response transformers
-- [ ] Progress tracking for uploads/downloads
-- [ ] WebSocket support
-
-### Planned for v2.0.0
-- [ ] HTTP/3 support
-- [ ] Advanced caching strategies
-- [ ] Request queuing
-- [ ] Rate limiting utilities
-- [ ] Streaming response support
-
-</details>
-
-<details>
-<summary><strong>📦 Core (pingpong-core)</strong> - Click to expand</summary>
-
-### Planned for v1.1.0
-- [ ] XML/HTML parsing utilities
-- [ ] Schema validation (JSON Schema)
-- [ ] Request builder utility
-- [ ] Response transformer utility
-- [ ] Rate limiter utility
-
-### Planned for v2.0.0
-- [ ] GraphQL utilities
-- [ ] WebSocket utilities
-- [ ] Streaming response handling
-- [ ] Advanced JSONPath features (filters, expressions)
-- [ ] Mock server utilities
 
 </details>
 

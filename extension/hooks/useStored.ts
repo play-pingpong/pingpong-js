@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import platformAPI from '../utils/platformAPI';
+import { storage } from '../utils/database';
 import { updateStored } from '../utils/stored';
 
 /**
- * A value in storage, up to date on every open page: the side panel and full tabs share the same data.
+ * A value in storage, up to date on every open page.
  * `update` gets what is stored now, not what is on screen, so pages don't overwrite each other's changes.
  */
 export function useStored<T>(key: string, fallback: T) {
@@ -12,11 +12,11 @@ export function useStored<T>(key: string, fallback: T) {
   useEffect(() => {
     let isCurrent = true;
     const show = (value: T | undefined) => isCurrent && setState({ key, value: value ?? fallback });
-    platformAPI.storage.get(key).then((stored) => show(stored[key]), (error) => {
+    storage.get(key).then((stored) => show(stored[key]), (error) => {
       console.error(`Failed to load ${key}:`, error);
       show(undefined);
     });
-    const stop = platformAPI.storage.onChanged((changes) => changes[key] && show(changes[key].newValue), 'local');
+    const stop = storage.onChanged((changes) => changes[key] && show(changes[key].newValue), 'local');
     return () => {
       isCurrent = false;
       stop();

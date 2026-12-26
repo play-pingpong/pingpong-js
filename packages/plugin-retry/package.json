@@ -1,7 +1,7 @@
 {
   "name": "@pingpong-js/plugin-retry",
-  "version": "1.0.1",
-  "description": "Advanced retry plugin for @pingpong-js/fetch with circuit breaker, rate limiting, and backoff strategies",
+  "version": "2.0.0",
+  "description": "Retries, circuit breaker, rate limit, timeouts, fallback and hedging for @pingpong-js/fetch",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -13,13 +13,15 @@
     }
   },
   "scripts": {
-    "build": "tsc",
+    "build": "rm -rf dist && tsc",
     "dev": "tsc --watch",
+    "test": "node --test test/*.test.mjs",
     "prepublishOnly": "npm run build"
   },
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "CHANGELOG.md"
   ],
   "keywords": [
     "pingpongjs",
@@ -35,7 +37,7 @@
   "author": "Devendra Pratap <dps.manit@gmail.com>",
   "license": "MIT",
   "peerDependencies": {
-    "@pingpong-js/fetch": ">=1.0.0"
+    "@pingpong-js/fetch": "^2.0.0"
   },
   "devDependencies": {
     "@pingpong-js/fetch": "workspace:*",
@@ -46,5 +48,9 @@
     "type": "git",
     "url": "git+https://github.com/play-pingpong/pingpong-js.git",
     "directory": "packages/plugin-retry"
+  },
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18.17.0"
   }
 }

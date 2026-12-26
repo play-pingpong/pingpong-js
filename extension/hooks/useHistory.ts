@@ -5,7 +5,7 @@ import { usePassphrase } from '../contexts/PassphraseContext';
 import type { RequestData, ResponseData } from '../utils/draft';
 import { decryptData, encryptData } from '../utils/encryption';
 import { trimHistory, withoutLargeBody } from '../utils/history';
-import platformAPI from '../utils/platformAPI';
+import { storage } from '../utils/database';
 import type { SentRequest } from '../utils/send';
 import { belongsTo } from '../utils/workspace';
 import { useStored } from './useStored';
@@ -69,7 +69,7 @@ export function useHistory(workspace: string, maxItems: number) {
     /** An item can say which workspace it was sent from, when that isn't the open one any more */
     addToHistory: async (item: Omit<HistoryItem, 'id' | 'timestamp'>) => {
       // Asked again, because another page can set a passphrase at any moment
-      const { passphraseHash } = await platformAPI.storage.get('passphraseHash');
+      const { passphraseHash } = await storage.get('passphraseHash');
       if (passphraseHash && !currentPassphrase) {
         toast('Your history is locked, so this request isn\'t in it. Unlock it under History.', { id: 'history-locked' });
         return;
@@ -86,7 +86,7 @@ export function useHistory(workspace: string, maxItems: number) {
     clearHistory: () => stored.update((all) => all.filter((item) => !belongsTo(workspace)(item))),
     /** Encrypts or decrypts everything saved so far, in every workspace */
     reencryptHistory: async (from: string | null, to: string | null) => {
-      const { history: saved = NONE } = (await platformAPI.storage.get('history')) as { history?: StoredItem[] };
+      const { history: saved = NONE } = (await storage.get('history')) as { history?: StoredItem[] };
       const read = await Promise.all(saved.map((item) => (isEncrypted(item) && from ? decryptItem(item, from).catch(() => item) : item)));
       const written = await Promise.all(read.map((item) => (to && !isEncrypted(item) ? encryptItem(item as HistoryItem, to) : item)));
       await stored.update((all) => trimHistory([...all.filter(({ id }) => !written.some((item) => item.id === id)), ...written], maxItems));

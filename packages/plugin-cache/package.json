@@ -1,7 +1,7 @@
 {
   "name": "@pingpong-js/plugin-cache",
-  "version": "1.0.1",
-  "description": "Smart caching plugin for @pingpong-js/fetch with memory, localStorage, and IndexedDB support",
+  "version": "2.0.0",
+  "description": "Cache for @pingpong-js/fetch, in memory, localStorage or IndexedDB, and one request for equal ones",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -13,13 +13,15 @@
     }
   },
   "scripts": {
-    "build": "tsc",
+    "build": "rm -rf dist && tsc",
     "dev": "tsc --watch",
+    "test": "node --test test/*.test.mjs",
     "prepublishOnly": "npm run build"
   },
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "CHANGELOG.md"
   ],
   "keywords": [
     "pingpongjs",
@@ -35,16 +37,21 @@
   "author": "Devendra Pratap <dps.manit@gmail.com>",
   "license": "MIT",
   "peerDependencies": {
-    "@pingpong-js/fetch": ">=1.0.0"
+    "@pingpong-js/fetch": "^2.0.0"
   },
   "devDependencies": {
     "@pingpong-js/fetch": "workspace:*",
     "@types/node": "^24.10.1",
+    "fake-indexeddb": "^6.2.9",
     "typescript": "^5.4.5"
   },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/play-pingpong/pingpong-js.git",
     "directory": "packages/plugin-cache"
+  },
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18.17.0"
   }
 }

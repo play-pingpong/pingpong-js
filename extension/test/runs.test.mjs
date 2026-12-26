@@ -1,3 +1,4 @@
+import './pretend-browser.mjs';
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer as createHttpServer } from 'node:http';
@@ -67,7 +68,8 @@ test('a run says in words what went wrong, and what only suffers from it', async
   // What is kept has nothing from the body of a response
   const past = runs.toPast(run, 'shop', rows);
   assert.equal(past.items[3].why, 'Expected that $.total is 84');
-  assert.doesNotMatch(JSON.stringify(past), /90|private|out_of_stock/);
+  // Without the times, because a request can take 90 ms
+  assert.doesNotMatch(JSON.stringify(past, (key, value) => (key === 'time' ? undefined : value)), /90|private|out_of_stock/);
   assert.deepEqual(past.items[2], { id: 'Get order', name: 'Get order', method: 'GET', folder: 'Orders', outcome: 'not sent', why: 'Create order did not save order_id' });
 });
 

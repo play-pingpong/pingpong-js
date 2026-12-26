@@ -1,21 +1,13 @@
 // Runs the web app's storage in a pretend browser with IndexedDB, together with data of an older version.
-import 'fake-indexeddb/auto';
+import './pretend-browser.mjs';
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 
-/** Like the real one, its names are its own properties */
-class OldStorage {
-  getItem(key) { return Object.hasOwn(this, key) ? this[key] : null; }
-  removeItem(key) { delete this[key]; }
-}
 let vite, databaseStorage, storage;
 
 before(async () => {
-  // An open channel would keep this test from ending
-  globalThis.BroadcastChannel = class extends BroadcastChannel { constructor(name) { super(name); this.unref(); } };
-  Object.defineProperty(globalThis, 'localStorage', { value: new OldStorage(), configurable: true });
   Object.assign(localStorage, {
     pingpong_local_collections: '[{"id":"c1"}]', pingpong_local_themeMode: '"dark"', pingpong_sync_recentHistory: '[1]', pingpong_local_odd: 'not json',
     'pwa-install-dismissed': 'true',

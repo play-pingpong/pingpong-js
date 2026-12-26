@@ -28,5 +28,6 @@ Thumbs.db
 .idea/
 .vscode/
 
-# Notes for one computer
+# Notes and settings for one computer
 CLAUDE.md
+.claude/

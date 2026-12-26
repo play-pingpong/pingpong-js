@@ -5,16 +5,42 @@ All notable changes to pingpong-fetch will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.0.0] - 2026-12-26
+
+The client is built on `fetch` alone, in browsers and Node. Frontends no longer need any setup to keep `undici` out.
+
+### Changed
+- `proxy: 'http://…'` is now `fetch: proxyFetch('http://…')`, with `proxyFetch` from `@pingpong-js/fetch/node`
+- `getStream` and `sendStream` give a web `ReadableStream` in Node too
+- `timeout` counts for the whole answer. In Node it didn't stop slow servers, and there was a fixed limit of 10 seconds
+- `isError()` is also true when there was no answer
+- `set-cookie` is always a list
+- Needs Node 18.17. Version 1 said Node 18, but couldn't send anything there
 
 ### Added
-- `getStatusText`, the text for a status code
+- `use` for middleware, which can answer itself or send again, and `createResponse` for it
+- The option `fetch`, `response.request`, `response.error`, `response.bytes()`, `mergeHeaders` and `getStatusText`
 
 ### Fixed
-- Bundles for browsers no longer include `undici`, which stopped web apps from starting
+- Redirects weren't followed in Node
+- `import { withAuth } from '@pingpong-js/fetch'` and all other plugins failed in Node and in bundles for browsers
+- `baseURL` lost its path, and parameters went behind a `#`
+- Forms, files, bytes and `URLSearchParams` were sent as `{}` by `post`, `put` and `patch`
+- Files in answers lost their bytes, and compressed answers weren't unpacked
+- `onRetry` was never called, `onError` not when the server was down, and `onAbort` twice
+- Options of a request didn't win over those of the client, such as `timeout`
+- A header in another case than the default one was sent together with it
+- A cancel during the pause before a retry had to wait
+- `withMetrics` reported the start of the answer instead of the address
 
 ### Removed
-- Unused dependency on `@pingpong-js/core`
+- `withCache`, which could give the answer of another request. Use `@pingpong-js/plugin-cache`
+- `NodeHttpClient`, `BrowserHttpClient`, `calculateSize` and `EventContext`
+- The dependency on `@pingpong-js/core`
+
+## Before 2.0.0
+
+The numbers below are from before the package moved to `@pingpong-js/fetch`, where it started again at 1.0.0.
 
 ## [1.4.1] - 2026-01-02
 

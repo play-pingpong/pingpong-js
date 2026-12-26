@@ -1,7 +1,7 @@
 {
   "name": "PingPong - API Testing Tool",
   "short_name": "PingPong",
-  "description": "Modern API testing tool - Test HTTP requests, manage collections, and monitor APIs. Available as a browser extension or standalone PWA.",
+  "description": "Sends requests to an API and checks what comes back.",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#0f0f17",

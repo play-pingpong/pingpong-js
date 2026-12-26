@@ -16,6 +16,7 @@ let server, api, home, asked;
 before(async () => {
   server = createServer((request, response) => {
     let body = '';
+    request.setEncoding('latin1');
     request.on('data', (part) => (body += part));
     request.on('end', () => {
       asked.push({ method: request.method, url: request.url, token: request.headers.authorization, body });
@@ -112,4 +113,21 @@ test('files are read and written', async () => {
   assert.equal(JSON.parse(readFileSync(out, 'utf8')).name, 'c');
   assert.equal(JSON.parse(readFileSync(results, 'utf8')).metrics.requests.failed, 0);
   assert.equal(JSON.parse(readFileSync(history, 'utf8')).length, 1);
+});
+
+test('uploaded files arrive as they are, and history keeps only their names', async () => {
+  const picture = join(home, 'a=b.png');
+  writeFileSync(picture, Buffer.from([0, 255, 10, 128]));
+  await all(['send', 'POST', api, '-f', `photo=@${picture}`]);
+  assert.match(asked[0].body, /name="photo"; filename="a=b\.png"\r\nContent-Type: image\/png\r\n\r\n\x00\xff\n\x80\r\n--/);
+  const history = join(home, 'history.json');
+  await all(['history', '--export', history]);
+  const saved = readFileSync(history, 'utf8');
+  assert.equal(JSON.parse(saved)[0].request.body, `photo=@${picture}`);
+  assert.doesNotMatch(saved, /"Buffer"/);
+});
+
+test('nothing goes around a proxy', async () => {
+  for (const more of [[], ['-c', '2']]) assert.equal((await pingpong('send', 'GET', api, '--proxy', DEAD, ...more)).code, 1);
+  assert.deepEqual(asked, []);
 });

@@ -11,7 +11,6 @@ import { Dialogs } from '../components/Dialogs';
 import EnvironmentsView from '../components/EnvironmentsView';
 import ErrorBoundary from '../components/ErrorBoundary';
 import FirstStart from '../components/FirstStart';
-import InstallPWABanner from '../components/InstallPWABanner';
 import PassphraseDialog, { type PassphraseTask } from '../components/PassphraseDialog';
 import PastView from '../components/PastView';
 import RequestView from '../components/RequestView';
@@ -28,10 +27,10 @@ import { AppProvider, useApp } from '../contexts/AppContext';
 import { PassphraseProvider } from '../contexts/PassphraseContext';
 import { ThemeProvider } from '../contexts/ThemeContext';
 import { isBlank, type ScreenTab, type Tab } from '../hooks/useTabs';
-import platformAPI from '../utils/platformAPI';
+import { storage } from '../utils/database';
 import { isDialogOpen, keysOf, shortcutOf } from '../utils/shortcuts';
 
-// The side panel is this narrow, and so is a small window
+// There is only room for one thing at a time, for example in a window next to another one
 const narrow = window.matchMedia('(max-width: 719px)');
 const watchNarrow = (onChange: () => void) => {
   narrow.addEventListener('change', onChange);
@@ -74,8 +73,8 @@ function Workbench() {
       if (tab.kind === 'request') openRequest(tab);
       else openScreen(tab);
     }, (error) => console.error('Failed to open the tab:', error));
-    // Older versions kept a copy of recent requests in the browser account. Nothing reads it.
-    if (platformAPI.storage.isSyncAvailable()) platformAPI.storage.remove('recentHistory', 'sync').catch(() => {});
+    // Older versions kept a second copy of recent requests. Nothing reads it.
+    storage.remove('recentHistory', 'sync').catch(() => {});
   }, []);
 
   useEffect(() => { document.documentElement.style.setProperty('--editor-text', `${settings.editorTextSize}px`); }, [settings.editorTextSize]);
@@ -84,7 +83,6 @@ function Workbench() {
   const isListOpen = !isNarrow || view !== 'request';
   return (
     <div className="flex h-dvh flex-col">
-      <InstallPWABanner pwaUrl="https://www.playpingpong.app/table/" />
       <header className="flex h-14 shrink-0 items-center gap-1 border-b px-3">
         <img src={icon} alt="" className="size-8" />
         <h1 className="mr-1 ml-1.5 text-lg font-semibold">PingPong</h1>
@@ -158,8 +156,8 @@ function ScreenView({ tab, isNarrow, onPassphrase }: { tab: ScreenTab; isNarrow:
 async function openInBrowserTab(tab: Tab) {
   try {
     const key = `handoff_${tab.id}`;
-    await platformAPI.storage.set({ [key]: tab.kind === 'request' ? { ...tab, isSending: false } : tab });
-    await platformAPI.tabs.create({ url: platformAPI.runtime.getURL(`index.html?open=${tab.id}`) });
+    await storage.set({ [key]: tab.kind === 'request' ? { ...tab, isSending: false } : tab });
+    window.open(new URL(`index.html?open=${tab.id}`, location.href), '_blank');
   } catch (error) {
     console.error('Failed to open a tab:', error);
     toast.error('The tab could not be opened');
@@ -171,8 +169,8 @@ async function receiveTab(): Promise<Tab | undefined> {
   if (!id) return;
   history.replaceState(null, '', location.pathname);
   const key = `handoff_${id}`;
-  const { [key]: tab } = await platformAPI.storage.get(key);
-  await platformAPI.storage.remove(key);
+  const { [key]: tab } = await storage.get(key);
+  await storage.remove(key);
   return tab;
 }
 

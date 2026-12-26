@@ -140,3 +140,10 @@ export function normalizeHeaders(headers: HttpHeaders): HttpHeaders {
   
   return normalized;
 }
+
+/** Later headers replace earlier ones with the same name in any case */
+export function mergeHeaders(...all: (HttpHeaders | undefined)[]): HttpHeaders {
+  const merged: HttpHeaders = {};
+  for (const headers of all) for (const [name, value] of Object.entries(headers ?? {})) setHeader(merged, name, value);
+  return merged;
+}

@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import platformAPI from '../utils/platformAPI';
+import { storage } from '../utils/database';
 
 type ThemeMode = 'light' | 'dark' | 'system';
 type ResolvedTheme = 'light' | 'dark';
@@ -72,7 +72,7 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
     const loadTheme = async () => {
       try {
         // Get the saved theme directly from storage
-        const result = await platformAPI.storage.get('themeMode');
+        const result = await storage.get('themeMode');
         
         const savedMode = result.themeMode as ThemeMode | undefined;
         const themeMode = savedMode || 'system';
@@ -127,7 +127,7 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children }) => {
       console.log('Saving theme to storage:', newMode);
       
       // Save theme directly to storage
-      await platformAPI.storage.set({ themeMode: newMode });
+      await storage.set({ themeMode: newMode });
       
       console.log('Theme saved to storage:', newMode);
     } catch (error) {

@@ -5,7 +5,18 @@ All notable changes to pingpong-core will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.1.0] - 2026-12-26
+
+### Security
+- `CookieJar` sent cookies for `.example.com` to `evilexample.com` too, and let every server set cookies for any other
+
+### Fixed
+- `CookieJar`: values with `=` were cut off, `Max-Age` was ignored, so deleted cookies stayed, `Domain=example.com` didn't count for subdomains, and `Path=/admin` counted for `/administrator`
+- `AssertionEngine`: `>=` and `<=` never passed for a body, `exists` was refused, and names with `-` and `startsWith` didn't work in a body
+- `VariableResolver`: values with a `$` and texts such as `$100` were an error, and `{{base-url}}` was left as it is
+- `JSONPath`: `[*]` before another name and `[-1]` found nothing
+- `LoadTester`: it sent fewer requests than asked, and counted requests without an answer as completed
+- The readme described functions that don't exist here
 
 ### Added
 - **PingPong project format** - `readProject` reads a project's files, `runSuite` runs one of its suites, `startRun` runs requests one at a time, and `updateFile` changes a file while keeping the rest of it. Tested against the shared cases in `/format/cases`

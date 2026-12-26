@@ -1,44 +1,29 @@
 /**
  * Simple JSONPath implementation for extracting values from JSON
- * Supports basic paths like: $.user.name, $.users[0].email, $.data[*].id
+ * Supports basic paths like: $.user.name, $.users[0].email, $.users[-1], $.data[*].id
  */
 
 export class JSONPath {
   /**
-   * Extract value from JSON using a path
+   * Extract value from JSON using a path. A path with [*] gives a list, without what isn't there.
    */
   static extract(data: any, path: string): any {
-    if (!path || path === '$') {
-      return data;
+    if (!path || path === '$') return data;
+    return this.read(data, this.parsePath(path.replace(/^\$\.?/, '')));
+  }
+
+  private static read(data: any, [part, ...rest]: PathPart[]): any {
+    if (!part) return data;
+    if (data === null || data === undefined) return undefined;
+    if (part.type === 'wildcard') {
+      if (typeof data !== 'object') return undefined;
+      const found = Object.values(data).map((item) => this.read(item, rest)).filter((item) => item !== undefined);
+      // [*] after another [*] goes on in the same list
+      return rest.some(({ type }) => type === 'wildcard') ? found.flat() : found;
     }
-
-    // Remove leading $. or $
-    path = path.replace(/^\$\.?/, '');
-
-    const parts = this.parsePath(path);
-    let current = data;
-
-    for (const part of parts) {
-      if (current === null || current === undefined) {
-        return undefined;
-      }
-
-      if (part.type === 'property') {
-        current = current[part.value];
-      } else if (part.type === 'index') {
-        if (!Array.isArray(current)) {
-          return undefined;
-        }
-        current = current[part.value];
-      } else if (part.type === 'wildcard') {
-        if (!Array.isArray(current)) {
-          return undefined;
-        }
-        current = current.map((item: any) => item);
-      }
-    }
-
-    return current;
+    if (part.type === 'index' && !Array.isArray(data)) return undefined;
+    const key = part.type === 'index' && part.value < 0 ? data.length + part.value : part.value;
+    return Object.prototype.hasOwnProperty.call(Object(data), key) ? this.read(data[key], rest) : undefined;
   }
 
   /**
@@ -101,6 +86,7 @@ export class JSONPath {
 
     path = path.replace(/^\$\.?/, '');
     const parts = this.parsePath(path);
+    if (parts.some(({ type }) => type === 'wildcard')) throw new Error('Cannot set a value for [*]');
     const result = JSON.parse(JSON.stringify(data)); // Deep clone
     let current = result;
 

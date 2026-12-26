@@ -5,18 +5,27 @@ All notable changes to pingpong-cli will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [2.0.0] - 2026-12-26
+
+### Security
+- Cookies for `.example.com` were also sent to `evilexample.com`, and every server could set cookies for any other
+
+### Changed
+- Commands that fail exit with 1. Before, some exited with 0: no answer from the server, an unknown variable, collection or environment, a value that isn't in the response, and failed exports and imports
+- `send` uses the environment chosen with `env:use`, and so does `collection:run` without `--env`
+- `send --extract` keeps the values in the active environment, for the next command. With `--no-save`, or without an active environment, they are not kept
+- GET and HEAD can't have a body
+- Needs Node 20
 
 ### Fixed
 - Values saved with `collection:add --extract` reach the next requests of the collection, also in load tests and in collections saved by older versions
-- `send` uses the environment chosen with `env:use`, and so does `collection:run` without `--env`
-- Commands that fail exit with 1. Before, some exited with 0: no answer from the server, an unknown variable, collection or environment, a value that isn't in the response, and failed exports and imports
+- `send --file` sends the files. Servers got unreadable text before
+- Files can be read and written again: `--data @file`, `--output`, and the import and export of collections, history and cookies
+- Redirects are followed, and `--timeout` stops slow servers
 - Load tests count requests without an answer as failed. A server that was down had an "Excellent success rate"
-- Files can be read and written again: `--data @file`, `--file`, `--output`, and the import and export of collections, history and cookies
-
-### Changed
-- `send --extract` keeps the values in the active environment, for the next command. With `--no-save`, or without an active environment, they are not kept
-- Needs Node 20.18.1 or newer. On Node 18 no request ever worked, which went unnoticed because it exited with 0
+- Checks with `>=` and `<=` on a body, and `body.x exists`
+- Cookies keep their whole value, and deleted ones are gone
+- A `$` in a value, and texts such as `$100`, are no longer an error
 
 ## [1.2.0] - 2025-12-27
 

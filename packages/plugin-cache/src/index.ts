@@ -1,699 +1,319 @@
-/**
- * @pingpong-js/plugin-cache
- * Smart caching plugin for pingpong-fetch
- * 
- * Supports: Memory, localStorage, IndexedDB
- * 
- * @example
- * import pingpong from '@pingpong-js/fetch';
- * import { createCache, withCache } from '@pingpong-js/plugin-cache';
- * 
- * const cache = createCache({ storage: 'memory', ttl: 60000 });
- * pingpong.onRequest(cache.request);
- * pingpong.onResponse(cache.response);
- */
+import { createResponse, getHeader } from '@pingpong-js/fetch';
+import type { HttpRequest, HttpResponse, Middleware, Next } from '@pingpong-js/fetch';
 
-import type { HttpRequest, HttpResponse, RequestListener, ResponseListener } from '@pingpong-js/fetch';
-
-// ═══════════════════════════════════════════════════════════════
-// Types
-// ═══════════════════════════════════════════════════════════════
-
-export interface CacheEntry<T = any> {
-  data: T;
+export interface CacheEntry {
+  method: string;
+  url: string;
   status: number;
   statusText: string;
   headers: Record<string, string | string[]>;
-  body: string;
-  time: number;
-  size: number;
+  bytes: Uint8Array;
+  /** Milliseconds since 1970 */
   cachedAt: number;
   expiresAt: number;
-  url: string;
-  etag?: string;
-  lastModified?: string;
 }
 
 export interface CacheOptions {
-  /** Storage backend: 'memory' | 'localStorage' | 'indexeddb' (default: 'memory') */
+  /** Default: 'memory' */
   storage?: 'memory' | 'localStorage' | 'indexeddb';
-  /** Time to live in milliseconds (default: 5 minutes) */
+  /** Milliseconds an answer counts as fresh. Default: 5 minutes */
   ttl?: number;
-  /** Maximum number of entries (default: 100) */
+  /** Default: 100. The oldest goes first. */
   maxEntries?: number;
-  /** Cache key generator (default: method + url) */
+  /** Requests with the same key get the same answer. By default these are the method, the address, the body and the headers that say who asks and for what. */
   keyGenerator?: (request: HttpRequest) => string;
-  /** Which methods to cache (default: ['GET']) */
+  /** Default: ['GET'] */
   methods?: string[];
-  /** URL patterns to cache (undefined = all) */
+  /** Only these addresses */
   include?: RegExp[];
-  /** URL patterns to exclude from cache */
   exclude?: RegExp[];
-  /** Cache name for IndexedDB/localStorage prefix (default: 'pingpong-cache') */
+  /** Name in localStorage or IndexedDB. Default: 'pingpong-cache' */
   name?: string;
-  /** Stale-while-revalidate: serve stale and refresh in background */
+  /** Answer with an old entry right away, and get a new one in the background */
   staleWhileRevalidate?: boolean;
-  /** Honor Cache-Control headers from server */
+  /** Do what the Cache-Control header of the answer says */
   respectCacheControl?: boolean;
 }
 
 export interface CacheStats {
   hits: number;
   misses: number;
-  size: number;
   entries: number;
+  /** Bytes of all answers */
+  size: number;
 }
 
-// ═══════════════════════════════════════════════════════════════
-// Storage Adapters
-// ═══════════════════════════════════════════════════════════════
-
-interface StorageAdapter {
-  get<T>(key: string): Promise<CacheEntry<T> | null>;
-  set<T>(key: string, entry: CacheEntry<T>): Promise<void>;
+interface Store {
+  get(key: string): Promise<CacheEntry | undefined>;
+  set(key: string, entry: CacheEntry): Promise<void>;
   delete(key: string): Promise<void>;
   clear(): Promise<void>;
-  keys(): Promise<string[]>;
-  size(): Promise<number>;
+  entries(): Promise<[string, CacheEntry][]>;
 }
 
-/**
- * In-memory cache storage
- */
-class MemoryStorage implements StorageAdapter {
-  private cache = new Map<string, CacheEntry>();
-
-  async get<T>(key: string): Promise<CacheEntry<T> | null> {
-    return (this.cache.get(key) as CacheEntry<T>) || null;
-  }
-
-  async set<T>(key: string, entry: CacheEntry<T>): Promise<void> {
-    this.cache.set(key, entry);
-  }
-
-  async delete(key: string): Promise<void> {
-    this.cache.delete(key);
-  }
-
-  async clear(): Promise<void> {
-    this.cache.clear();
-  }
-
-  async keys(): Promise<string[]> {
-    return Array.from(this.cache.keys());
-  }
-
-  async size(): Promise<number> {
-    return this.cache.size;
-  }
+class MemoryStore implements Store {
+  private map = new Map<string, CacheEntry>();
+  async get(key: string) { return this.map.get(key); }
+  async set(key: string, entry: CacheEntry) { this.map.set(key, entry); }
+  async delete(key: string) { this.map.delete(key); }
+  async clear() { this.map.clear(); }
+  async entries() { return [...this.map]; }
 }
 
-/**
- * localStorage cache storage (Browser)
- */
-class LocalStorageAdapter implements StorageAdapter {
-  constructor(private prefix: string = 'pingpong-cache') {}
+class LocalStore implements Store {
+  constructor(private name: string) {}
 
-  private getKey(key: string): string {
-    return `${this.prefix}:${key}`;
+  private keys(): string[] {
+    return Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)!).filter((key) => key.startsWith(`${this.name}:`)).map((key) => key.slice(this.name.length + 1));
   }
 
-  async get<T>(key: string): Promise<CacheEntry<T> | null> {
+  async get(key: string) {
+    const text = localStorage.getItem(`${this.name}:${key}`);
+    if (!text) return undefined;
+    const { base64, ...entry } = JSON.parse(text);
+    // Older versions kept something else
+    return typeof base64 === 'string' ? { ...entry, bytes: Uint8Array.from(atob(base64), (character) => character.charCodeAt(0)) } as CacheEntry : undefined;
+  }
+
+  async set(key: string, { bytes, ...entry }: CacheEntry) {
+    let text = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    const item = JSON.stringify({ ...entry, base64: btoa(text) });
     try {
-      const item = localStorage.getItem(this.getKey(key));
-      return item ? JSON.parse(item) : null;
+      localStorage.setItem(`${this.name}:${key}`, item);
     } catch {
-      return null;
-    }
-  }
-
-  async set<T>(key: string, entry: CacheEntry<T>): Promise<void> {
-    try {
-      localStorage.setItem(this.getKey(key), JSON.stringify(entry));
-    } catch (e) {
-      // Storage full, clear old entries
-      console.warn('[@pingpong-js/plugin-cache] localStorage full, clearing cache');
+      // It is full. An empty cache has room again.
       await this.clear();
-      localStorage.setItem(this.getKey(key), JSON.stringify(entry));
+      localStorage.setItem(`${this.name}:${key}`, item);
     }
   }
 
-  async delete(key: string): Promise<void> {
-    localStorage.removeItem(this.getKey(key));
-  }
-
-  async clear(): Promise<void> {
-    const keysToRemove: string[] = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (key?.startsWith(this.prefix + ':')) {
-        keysToRemove.push(key);
-      }
-    }
-    keysToRemove.forEach(key => localStorage.removeItem(key));
-  }
-
-  async keys(): Promise<string[]> {
-    const keys: string[] = [];
-    const prefixWithColon = this.prefix + ':';
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (key?.startsWith(prefixWithColon)) {
-        keys.push(key.slice(prefixWithColon.length));
-      }
-    }
-    return keys;
-  }
-
-  async size(): Promise<number> {
-    return (await this.keys()).length;
+  async delete(key: string) { localStorage.removeItem(`${this.name}:${key}`); }
+  async clear() { for (const key of this.keys()) await this.delete(key); }
+  async entries() {
+    const all = await Promise.all(this.keys().map(async (key) => [key, await this.get(key)] as const));
+    return all.filter((pair): pair is [string, CacheEntry] => !!pair[1]);
   }
 }
 
-/**
- * IndexedDB cache storage (Browser)
- */
-class IndexedDBStorage implements StorageAdapter {
-  private dbPromise: Promise<IDBDatabase> | null = null;
-  private readonly dbName: string;
-  private readonly storeName = 'cache';
+class IndexedDBStore implements Store {
+  private database?: Promise<IDBDatabase>;
 
-  constructor(name: string = 'pingpong-cache') {
-    this.dbName = name;
-  }
+  constructor(private name: string) {}
 
-  private async getDB(): Promise<IDBDatabase> {
-    if (this.dbPromise) return this.dbPromise;
-
-    this.dbPromise = new Promise((resolve, reject) => {
-      const request = indexedDB.open(this.dbName, 1);
-      
-      request.onerror = () => reject(request.error);
-      request.onsuccess = () => resolve(request.result);
-      
-      request.onupgradeneeded = (event) => {
-        const db = (event.target as IDBOpenDBRequest).result;
-        if (!db.objectStoreNames.contains(this.storeName)) {
-          db.createObjectStore(this.storeName, { keyPath: 'key' });
-        }
+  private open(): Promise<IDBDatabase> {
+    return (this.database ??= new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open(this.name, 2);
+      request.onupgradeneeded = () => {
+        // Older versions kept something else, and a cache can start over
+        for (const name of [...request.result.objectStoreNames]) request.result.deleteObjectStore(name);
+        request.result.createObjectStore('answers');
       };
-    });
-
-    return this.dbPromise;
-  }
-
-  async get<T>(key: string): Promise<CacheEntry<T> | null> {
-    const db = await this.getDB();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(this.storeName, 'readonly');
-      const store = tx.objectStore(this.storeName);
-      const request = store.get(key);
-      
-      request.onerror = () => reject(request.error);
       request.onsuccess = () => {
-        const result = request.result;
-        resolve(result ? result.entry : null);
+        // A later version wants to change the database, and can't while this page has it open
+        request.result.onversionchange = () => { request.result.close(); this.database = undefined; };
+        resolve(request.result);
       };
-    });
+      request.onerror = () => reject(request.error);
+      request.onblocked = () => reject(new Error('Another page has an older cache open'));
+    }).catch((error) => {
+      this.database = undefined;
+      throw error;
+    }));
   }
 
-  async set<T>(key: string, entry: CacheEntry<T>): Promise<void> {
-    const db = await this.getDB();
+  private async run<T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+    const request = work((await this.open()).transaction('answers', mode).objectStore('answers'));
     return new Promise((resolve, reject) => {
-      const tx = db.transaction(this.storeName, 'readwrite');
-      const store = tx.objectStore(this.storeName);
-      const request = store.put({ key, entry });
-      
-      request.onerror = () => reject(request.error);
-      request.onsuccess = () => resolve();
-    });
-  }
-
-  async delete(key: string): Promise<void> {
-    const db = await this.getDB();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(this.storeName, 'readwrite');
-      const store = tx.objectStore(this.storeName);
-      const request = store.delete(key);
-      
-      request.onerror = () => reject(request.error);
-      request.onsuccess = () => resolve();
-    });
-  }
-
-  async clear(): Promise<void> {
-    const db = await this.getDB();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(this.storeName, 'readwrite');
-      const store = tx.objectStore(this.storeName);
-      const request = store.clear();
-      
-      request.onerror = () => reject(request.error);
-      request.onsuccess = () => resolve();
-    });
-  }
-
-  async keys(): Promise<string[]> {
-    const db = await this.getDB();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(this.storeName, 'readonly');
-      const store = tx.objectStore(this.storeName);
-      const request = store.getAllKeys();
-      
-      request.onerror = () => reject(request.error);
-      request.onsuccess = () => resolve(request.result as string[]);
-    });
-  }
-
-  async size(): Promise<number> {
-    const db = await this.getDB();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(this.storeName, 'readonly');
-      const store = tx.objectStore(this.storeName);
-      const request = store.count();
-      
-      request.onerror = () => reject(request.error);
       request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
     });
+  }
+
+  get(key: string) { return this.run<CacheEntry | undefined>('readonly', (store) => store.get(key)); }
+  async set(key: string, entry: CacheEntry) { await this.run('readwrite', (store) => store.put(entry, key)); }
+  async delete(key: string) { await this.run('readwrite', (store) => store.delete(key)); }
+  async clear() { await this.run('readwrite', (store) => store.clear()); }
+  async entries() {
+    const [keys, entries] = await Promise.all([this.run('readonly', (store) => store.getAllKeys()), this.run<CacheEntry[]>('readonly', (store) => store.getAll())]);
+    return keys.map((key, i) => [String(key), entries[i]] as [string, CacheEntry]);
   }
 }
 
-// ═══════════════════════════════════════════════════════════════
-// Cache Class
-// ═══════════════════════════════════════════════════════════════
+/** Two people, or two languages, must not get each other's answers */
+const WHO_AND_WHAT = ['authorization', 'cookie', 'x-api-key', 'accept', 'accept-language'];
+
+/** Short, and doesn't show a token in the storage of a browser. From https://github.com/bryc/code (cyrb53, public domain). */
+function hash(text: string): string {
+  let a = 0xdeadbeef, b = 0x41c6ce57;
+  for (let i = 0; i < text.length; i++) {
+    a = Math.imul(a ^ text.charCodeAt(i), 2654435761);
+    b = Math.imul(b ^ text.charCodeAt(i), 1597334677);
+  }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+}
+
+/** Nothing when it can't be compared with other requests */
+function keyOf({ method, url, headers = {}, body }: HttpRequest): string | undefined {
+  if (body !== undefined && typeof body !== 'string') return undefined;
+  const details = [...WHO_AND_WHAT.map((name) => getHeader(headers, name)), body];
+  return `${method} ${url}${details.some((detail) => detail !== undefined) ? ` ${hash(JSON.stringify(details))}` : ''}`;
+}
+
+// `test` would go on from the last match when the pattern has the flag g
+const matches = (pattern: RegExp, text: string) => text.search(pattern) >= 0;
+
+/** `asked` can be a whole address, or only its path when the client has a baseURL */
+const isAddress = (url: string, asked: string) => url === asked || (asked.startsWith('/') && !asked.startsWith('//') && url.replace(/^[a-z][a-z\d+.-]*:\/\/[^/?#]*/i, '') === asked);
+
+function readCacheControl(response: HttpResponse): { isForbidden: boolean; maxAge?: number } {
+  const rules = String(response.header('cache-control') ?? '').toLowerCase().split(',').map((rule) => rule.trim());
+  const maxAge = Number(rules.find((rule) => rule.startsWith('max-age='))?.slice(8));
+  return { isForbidden: rules.includes('no-store') || rules.includes('no-cache'), ...(Number.isFinite(maxAge) && { maxAge: maxAge * 1000 }) };
+}
 
 export class Cache {
-  private storage: StorageAdapter;
-  private options: Required<CacheOptions>;
-  private stats: CacheStats = { hits: 0, misses: 0, size: 0, entries: 0 };
-  private pendingRequests = new Map<string, Promise<any>>();
-  private lastUrl = '';
+  private store: Store;
+  private hits = 0;
+  private misses = 0;
+  private refreshing = new Set<string>();
 
-  constructor(options: CacheOptions = {}) {
-    this.options = {
-      storage: options.storage || 'memory',
-      ttl: options.ttl || 5 * 60 * 1000, // 5 minutes
-      maxEntries: options.maxEntries || 100,
-      keyGenerator: options.keyGenerator || this.defaultKeyGenerator,
-      methods: options.methods || ['GET'],
-      include: options.include || [],
-      exclude: options.exclude || [],
-      name: options.name || 'pingpong-cache',
-      staleWhileRevalidate: options.staleWhileRevalidate || false,
-      respectCacheControl: options.respectCacheControl || false,
-    };
-
-    // Initialize storage
-    switch (this.options.storage) {
-      case 'localStorage':
-        this.storage = new LocalStorageAdapter(this.options.name);
-        break;
-      case 'indexeddb':
-        this.storage = new IndexedDBStorage(this.options.name);
-        break;
-      default:
-        this.storage = new MemoryStorage();
-    }
+  constructor(private options: CacheOptions = {}) {
+    const { storage = 'memory', name = 'pingpong-cache' } = options;
+    this.store = storage === 'localStorage' ? new LocalStore(name) : storage === 'indexeddb' ? new IndexedDBStore(name) : new MemoryStore();
   }
 
-  private defaultKeyGenerator(request: HttpRequest): string {
-    return `${request.method}:${request.url}`;
-  }
-
-  private shouldCache(request: HttpRequest): boolean {
-    // Check method
-    if (!this.options.methods.includes(request.method)) {
-      return false;
-    }
-
-    // Check exclude patterns
-    for (const pattern of this.options.exclude) {
-      if (pattern.test(request.url)) {
-        return false;
+  /** For `client.use(cache.middleware)` */
+  middleware: Middleware = async (request, next) => {
+    const key = this.isFor(request) ? (this.options.keyGenerator ?? keyOf)(request) : undefined;
+    if (key === undefined) return next(request);
+    const entry = await this.try(() => this.store.get(key));
+    const isFresh = !!entry && Date.now() < entry.expiresAt;
+    if (entry && (isFresh || this.options.staleWhileRevalidate)) {
+      this.hits++;
+      if (!isFresh && !this.refreshing.has(key)) {
+        this.refreshing.add(key);
+        // Whoever cancels the request that got the old answer doesn't mean this one
+        void this.ask(key, { ...request, signal: undefined }, next).catch(() => {}).finally(() => this.refreshing.delete(key));
       }
+      return createResponse(entry, request);
     }
-
-    // Check include patterns (if specified)
-    if (this.options.include.length > 0) {
-      for (const pattern of this.options.include) {
-        if (pattern.test(request.url)) {
-          return true;
-        }
-      }
-      return false;
-    }
-
-    return true;
-  }
-
-  private parseCacheControl(headers: Record<string, string | string[]>): {
-    noCache: boolean;
-    noStore: boolean;
-    maxAge: number | null;
-  } {
-    const cacheControl = headers['cache-control'] || headers['Cache-Control'];
-    const value = Array.isArray(cacheControl) ? cacheControl[0] : cacheControl;
-    
-    if (!value) {
-      return { noCache: false, noStore: false, maxAge: null };
-    }
-
-    const directives = value.toLowerCase().split(',').map(d => d.trim());
-    
-    return {
-      noCache: directives.includes('no-cache'),
-      noStore: directives.includes('no-store'),
-      maxAge: (() => {
-        const maxAgeDirective = directives.find(d => d.startsWith('max-age='));
-        if (maxAgeDirective) {
-          const seconds = parseInt(maxAgeDirective.split('=')[1], 10);
-          return isNaN(seconds) ? null : seconds * 1000;
-        }
-        return null;
-      })(),
-    };
-  }
-
-  /**
-   * Request listener - checks cache and returns cached response if available
-   */
-  request: RequestListener = async (request) => {
-    this.lastUrl = request.url;
-
-    if (!this.shouldCache(request)) {
-      return request;
-    }
-
-    const key = this.options.keyGenerator(request);
-    const entry = await this.storage.get(key);
-
-    if (entry) {
-      const now = Date.now();
-      const isExpired = now > entry.expiresAt;
-      const isStale = isExpired && this.options.staleWhileRevalidate;
-
-      if (!isExpired) {
-        // Cache hit - return cached data
-        this.stats.hits++;
-        
-        // Mark request to skip actual fetch
-        (request as any).__cacheHit = true;
-        (request as any).__cachedEntry = entry;
-        
-        return request;
-      } else if (isStale) {
-        // Stale-while-revalidate: return stale, refresh in background
-        this.stats.hits++;
-        (request as any).__cacheHit = true;
-        (request as any).__cachedEntry = entry;
-        (request as any).__stale = true;
-        
-        return request;
-      } else {
-        // Expired - delete and continue with request
-        await this.storage.delete(key);
-      }
-    }
-
-    this.stats.misses++;
-    return request;
+    this.misses++;
+    return this.ask(key, request, next);
   };
 
-  /**
-   * Response listener - caches successful responses
-   */
-  response: ResponseListener = async (response) => {
-    // Check if this was a cache hit
-    const request = { method: 'GET', url: this.lastUrl } as HttpRequest;
-    
-    if (!this.shouldCache(request)) {
-      return response;
+  private isFor({ method, url }: HttpRequest): boolean {
+    const { methods = ['GET'], include = [], exclude = [] } = this.options;
+    return methods.includes(method) && !exclude.some((pattern) => matches(pattern, url)) && (!include.length || include.some((pattern) => matches(pattern, url)));
+  }
+
+  private async ask(key: string, request: HttpRequest, next: Next): Promise<HttpResponse> {
+    const response = await next(request);
+    const { ttl = 5 * 60_000, respectCacheControl, keyGenerator } = this.options;
+    const { isForbidden, maxAge } = respectCacheControl ? readCacheControl(response) : { isForbidden: false, maxAge: undefined };
+    // The answer depends on something that isn't in the key, so another request could get the wrong one
+    const varies = !keyGenerator && String(response.header('vary') ?? '').toLowerCase().split(',').some((name) => name.trim() && !['accept-encoding', 'origin', ...WHO_AND_WHAT].includes(name.trim()));
+    if (response.ok() && response.status !== 206 && !isForbidden && !varies) {
+      await this.put(key, { method: request.method, url: request.url, status: response.status, statusText: response.statusText, headers: response.headers, bytes: response.bytes() }, maxAge ?? ttl);
     }
-
-    // Don't cache error responses
-    if (!response.ok()) {
-      return response;
-    }
-
-    // Respect Cache-Control if enabled
-    if (this.options.respectCacheControl) {
-      const cacheControl = this.parseCacheControl(response.headers);
-      if (cacheControl.noStore || cacheControl.noCache) {
-        return response;
-      }
-    }
-
-    // Calculate TTL
-    let ttl = this.options.ttl;
-    if (this.options.respectCacheControl) {
-      const cacheControl = this.parseCacheControl(response.headers);
-      if (cacheControl.maxAge !== null) {
-        ttl = cacheControl.maxAge;
-      }
-    }
-
-    const key = this.options.keyGenerator(request);
-    const now = Date.now();
-
-    // Create cache entry
-    const entry: CacheEntry = {
-      data: response.data,
-      status: response.status,
-      statusText: response.statusText,
-      headers: response.headers,
-      body: response.body,
-      time: response.time,
-      size: response.size,
-      cachedAt: now,
-      expiresAt: now + ttl,
-      url: this.lastUrl,
-      etag: response.header('etag') as string | undefined,
-      lastModified: response.header('last-modified') as string | undefined,
-    };
-
-    // Enforce max entries
-    const currentSize = await this.storage.size();
-    if (currentSize >= this.options.maxEntries) {
-      await this.evictOldest();
-    }
-
-    await this.storage.set(key, entry);
-    this.stats.entries = await this.storage.size();
-
     return response;
-  };
-
-  private async evictOldest(): Promise<void> {
-    const keys = await this.storage.keys();
-    if (keys.length === 0) return;
-
-    // Find oldest entry
-    let oldestKey = keys[0];
-    let oldestTime = Infinity;
-
-    for (const key of keys) {
-      const entry = await this.storage.get(key);
-      if (entry && entry.cachedAt < oldestTime) {
-        oldestTime = entry.cachedAt;
-        oldestKey = key;
-      }
-    }
-
-    await this.storage.delete(oldestKey);
   }
 
-  /**
-   * Manually cache a response
-   */
-  async set<T>(url: string, data: T, ttl?: number): Promise<void> {
-    const key = `GET:${url}`;
-    const now = Date.now();
-
-    const entry: CacheEntry<T> = {
-      data,
-      status: 200,
-      statusText: 'OK',
-      headers: {},
-      body: JSON.stringify(data),
-      time: 0,
-      size: JSON.stringify(data).length,
-      cachedAt: now,
-      expiresAt: now + (ttl || this.options.ttl),
-      url,
-    };
-
-    await this.storage.set(key, entry);
+  private async put(key: string, answer: Omit<CacheEntry, 'cachedAt' | 'expiresAt'>, ttl: number): Promise<void> {
+    if (ttl <= 0) return;
+    await this.try(async () => {
+      const entries = (await this.store.entries()).filter(([other]) => other !== key).sort(([, a], [, b]) => a.cachedAt - b.cachedAt);
+      for (const [oldest] of entries.slice(0, Math.max(0, entries.length + 1 - (this.options.maxEntries ?? 100)))) await this.store.delete(oldest);
+      await this.store.set(key, { ...answer, cachedAt: Date.now(), expiresAt: Date.now() + ttl });
+    });
   }
 
-  /**
-   * Get cached entry
-   */
-  async get<T>(url: string): Promise<CacheEntry<T> | null> {
-    const key = `GET:${url}`;
-    const entry = await this.storage.get<T>(key);
-    
-    if (entry && Date.now() <= entry.expiresAt) {
-      return entry;
-    }
-    
-    return null;
-  }
-
-  /**
-   * Invalidate cache entry
-   */
-  async invalidate(url: string, method: string = 'GET'): Promise<void> {
-    const key = `${method}:${url}`;
-    await this.storage.delete(key);
-  }
-
-  /**
-   * Invalidate entries matching pattern
-   */
-  async invalidatePattern(pattern: RegExp): Promise<void> {
-    const keys = await this.storage.keys();
-    for (const key of keys) {
-      if (pattern.test(key)) {
-        await this.storage.delete(key);
-      }
+  /** A storage that is full or switched off must not stop the requests */
+  private async try<T>(work: () => Promise<T>): Promise<T | undefined> {
+    try {
+      return await work();
+    } catch (error) {
+      console.warn('[@pingpong-js/plugin-cache] The storage does not work:', error);
+      return undefined;
     }
   }
 
-  /**
-   * Clear all cache entries
-   */
-  async clear(): Promise<void> {
-    await this.storage.clear();
-    this.stats.entries = 0;
+  private async deleteWhere(isGone: (entry: CacheEntry) => boolean): Promise<void> {
+    for (const [key, entry] of await this.store.entries()) if (isGone(entry)) await this.store.delete(key);
   }
 
-  /**
-   * Get cache statistics
-   */
-  getStats(): CacheStats {
-    return { ...this.stats };
+  /** Puts data into the cache that didn't come from a request. A request without own headers gets it. */
+  async set(url: string, data: unknown, ttl = this.options.ttl ?? 5 * 60_000): Promise<void> {
+    const request: HttpRequest = { method: 'GET', url };
+    const bytes = new TextEncoder().encode(JSON.stringify(data));
+    await this.put((this.options.keyGenerator ?? keyOf)(request)!, { method: 'GET', url, status: 200, statusText: 'OK', headers: { 'content-type': 'application/json' }, bytes }, ttl);
   }
 
-  /**
-   * Get hit rate (0-1)
-   */
+  /** The fresh answer for an address, or null. With a baseURL its path is enough. */
+  async get<T = any>(url: string): Promise<HttpResponse<T> | null> {
+    const entry = (await this.store.entries()).map(([, item]) => item).find((item) => item.method === 'GET' && isAddress(item.url, url) && Date.now() < item.expiresAt);
+    return entry ? createResponse<T>(entry, { method: 'GET', url: entry.url }) : null;
+  }
+
+  /** Forgets the answers for an address. With a baseURL its path is enough. */
+  invalidate(url: string, method = 'GET'): Promise<void> {
+    return this.deleteWhere((entry) => entry.method === method && isAddress(entry.url, url));
+  }
+
+  /** Forgets the answers for all addresses that match */
+  invalidatePattern(pattern: RegExp): Promise<void> {
+    return this.deleteWhere(({ url }) => matches(pattern, url));
+  }
+
+  /** Forgets everything, for example when someone signs out */
+  clear(): Promise<void> {
+    return this.store.clear();
+  }
+
+  async getStats(): Promise<CacheStats> {
+    const entries = await this.store.entries();
+    return { hits: this.hits, misses: this.misses, entries: entries.length, size: entries.reduce((sum, [, { bytes }]) => sum + bytes.length, 0) };
+  }
+
+  /** From 0 to 1 */
   getHitRate(): number {
-    const total = this.stats.hits + this.stats.misses;
-    return total > 0 ? this.stats.hits / total : 0;
+    return this.hits / (this.hits + this.misses || 1);
   }
 }
 
-// ═══════════════════════════════════════════════════════════════
-// Factory Function
-// ═══════════════════════════════════════════════════════════════
+/**
+ * @example
+ * const cache = createCache({ ttl: 60_000 });
+ * pingpong.use(cache.middleware);
+ */
+export const createCache = (options?: CacheOptions): Cache => new Cache(options);
 
 /**
- * Create a cache instance
- * 
+ * Sends equal requests only once while they are on their way. All of them get the answer.
+ * Requests with a signal go their own way, because cancelling one would cancel the others.
+ *
  * @example
- * import pingpong from '@pingpong-js/fetch';
- * import { createCache } from '@pingpong-js/plugin-cache';
- * 
- * const cache = createCache({
- *   storage: 'memory',
- *   ttl: 60000, // 1 minute
- *   maxEntries: 50,
- * });
- * 
- * // Register cache listeners
- * pingpong.onRequest(cache.request);
- * pingpong.onResponse(cache.response);
- * 
- * // First request - cache miss
- * await pingpong.get('/api/users'); // 200ms
- * 
- * // Second request - cache hit
- * await pingpong.get('/api/users'); // <1ms
+ * pingpong.use(withDedupe());
  */
-export function createCache(options?: CacheOptions): Cache {
-  return new Cache(options);
-}
-
-// ═══════════════════════════════════════════════════════════════
-// Simple Cache Wrapper (for quick setup)
-// ═══════════════════════════════════════════════════════════════
-
-/**
- * Quick cache setup - returns request and response listeners
- * 
- * @example
- * import pingpong from '@pingpong-js/fetch';
- * import { withCachePlugin } from '@pingpong-js/plugin-cache';
- * 
- * const { request, response, cache } = withCachePlugin({ ttl: 60000 });
- * 
- * pingpong.onRequest(request);
- * pingpong.onResponse(response);
- * 
- * // Or use the cache directly
- * cache.invalidate('/api/users');
- * cache.clear();
- */
-export function withCachePlugin(options?: CacheOptions): {
-  request: RequestListener;
-  response: ResponseListener;
-  cache: Cache;
-} {
-  const cache = new Cache(options);
-  return {
-    request: cache.request,
-    response: cache.response,
-    cache,
-  };
-}
-
-// ═══════════════════════════════════════════════════════════════
-// Dedupe Plugin (bonus)
-// ═══════════════════════════════════════════════════════════════
-
-const pendingRequests = new Map<string, Promise<any>>();
-
-/**
- * Deduplicate concurrent identical requests
- * If the same request is already in-flight, reuse its promise
- * 
- * @example
- * import pingpong from '@pingpong-js/fetch';
- * import { withDedupe } from '@pingpong-js/plugin-cache';
- * 
- * pingpong.onRequest(withDedupe());
- * 
- * // These will only make ONE actual request
- * const [user1, user2, user3] = await Promise.all([
- *   pingpong.get('/api/users/1'),
- *   pingpong.get('/api/users/1'),
- *   pingpong.get('/api/users/1'),
- * ]);
- */
-export function withDedupe(options: {
-  keyGenerator?: (request: HttpRequest) => string;
-  methods?: string[];
-} = {}): RequestListener {
-  const {
-    keyGenerator = (req) => `${req.method}:${req.url}`,
-    methods = ['GET'],
-  } = options;
-
-  return (request) => {
-    if (!methods.includes(request.method)) {
-      return request;
+export function withDedupe({ keyGenerator = keyOf, methods = ['GET'] }: { keyGenerator?: (request: HttpRequest) => string | undefined; methods?: string[] } = {}): Middleware {
+  const onTheirWay = new Map<string, Promise<HttpResponse>>();
+  return async (request, next) => {
+    const key = methods.includes(request.method) && !request.signal ? keyGenerator(request) : undefined;
+    if (key === undefined) return next(request);
+    const other = onTheirWay.get(key);
+    if (other) {
+      // Its own copy, so that a listener that changes the data doesn't change it for the others
+      const response = await other;
+      return createResponse({ ...response.raw(), bytes: response.bytes() }, request);
     }
-
-    const key = keyGenerator(request);
-    
-    if (pendingRequests.has(key)) {
-      // Mark as dedupe hit
-      (request as any).__dedupeHit = true;
-      (request as any).__dedupeKey = key;
-    } else {
-      (request as any).__dedupeKey = key;
+    const mine = next(request);
+    onTheirWay.set(key, mine);
+    try {
+      return await mine;
+    } finally {
+      onTheirWay.delete(key);
     }
-
-    return request;
   };
 }

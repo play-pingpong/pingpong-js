@@ -53,7 +53,7 @@ export function UrlBar({ tab, isNarrow }: { tab: RequestTab; isNarrow?: boolean 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const action = actions.current[shortcutOf(event)!];
-      // In the side panel a list can be in front of the request
+      // In a narrow window a list can be in front of the request
       if (!action || isDialogOpen() || !barRef.current?.offsetParent) return;
       event.preventDefault();
       event.stopPropagation();
@@ -103,7 +103,7 @@ export function UrlBar({ tab, isNarrow }: { tab: RequestTab; isNarrow?: boolean 
 
 type Section = 'params' | 'auth' | 'headers' | 'body' | 'after' | 'settings';
 
-/** Everything about a request except its address. In the side panel a section opens when it is needed. */
+/** Everything about a request except its address. In a narrow window a section opens when it is needed. */
 export function RequestSections({ tab, preview, isNarrow }: { tab: RequestTab; preview: Preview; isNarrow?: boolean }) {
   const { updateTab, updateDraft, openRequest, placeOf } = useApp();
   const { draft } = tab;

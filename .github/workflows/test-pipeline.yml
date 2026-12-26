@@ -79,23 +79,13 @@ jobs:
       - name: Build Fetch
         run: pnpm run build:fetch
       
-      - name: Test Fetch
-        run: |
-          cd packages/fetch
-          pnpm test || echo "No tests defined yet"
-        continue-on-error: true
+      - name: Test Fetch, also with bundlers and in Chrome
+        run: pnpm --filter @pingpong-js/fetch test
       
-      - name: Check exports
+      - name: Build and test the plugins
         run: |
-          cd packages/fetch
-          if [ -d "dist" ]; then
-            node --input-type=module -e "import('./dist/index.js').then(() => console.log('✓ ESM import works'));"
-            node --input-type=module -e "import('./dist/node.js').then(() => console.log('✓ Node.js entry point works'));"
-            node --input-type=module -e "import('./dist/browser.js').then(() => console.log('✓ Browser entry point works'));"
-          else
-            echo "⚠️  Build directory not found, skipping export checks"
-            exit 1
-          fi
+          pnpm run build:plugins
+          pnpm --filter './packages/plugin-*' test
       
       - name: Check package size
         run: |
@@ -174,7 +164,6 @@ jobs:
     strategy:
       matrix:
         node-version: [20.x, 22.x] # Tailwind 4 doesn't install on Node 18
-        target: [chrome, firefox]
     
     steps:
       - name: Checkout code
@@ -205,40 +194,8 @@ jobs:
         run: pnpm run type-check
         continue-on-error: true
       
-      - name: Build Extension (${{ matrix.target }})
-        run: pnpm run build:${{ matrix.target }}
-      
-      - name: Check build output
-        run: |
-          if [ -d "builds/${{ matrix.target }}" ]; then
-            echo "✓ Build directory exists"
-            ls -la builds/${{ matrix.target }}
-            
-            if [ -f "builds/${{ matrix.target }}/manifest.json" ]; then
-              echo "✓ Manifest found"
-              cat builds/${{ matrix.target }}/manifest.json
-            else
-              echo "✗ Manifest not found"
-              exit 1
-            fi
-          else
-            echo "✗ Build directory not found"
-            exit 1
-          fi
-      
-      - name: Validate manifest
-        run: |
-          node -e "
-            const fs = require('fs');
-            const manifest = JSON.parse(fs.readFileSync('builds/${{ matrix.target }}/manifest.json', 'utf8'));
-            console.log('✓ Manifest is valid JSON');
-            console.log('Name:', manifest.name);
-            console.log('Version:', manifest.version);
-            if (!manifest.name || !manifest.version) {
-              console.error('✗ Missing required fields');
-              process.exit(1);
-            }
-          "
+      - name: Build the web app
+        run: pnpm run build:pwa
 
   # Lint and code quality
   lint:
@@ -324,8 +281,7 @@ jobs:
           pnpm run build:core
           pnpm run build:fetch
           pnpm run build:cli
-          pnpm run build:chrome
-          pnpm run build:firefox
+          pnpm run pack:bridge
       
       - name: Upload Core artifacts
         uses: actions/upload-artifact@v4
@@ -348,18 +304,11 @@ jobs:
           path: packages/cli/dist/
           retention-days: 7
       
-      - name: Upload Chrome Extension
+      - name: Upload the extension for the stores
         uses: actions/upload-artifact@v4
         with:
-          name: chrome-extension
-          path: builds/chrome/
-          retention-days: 30
-      
-      - name: Upload Firefox Extension
-        uses: actions/upload-artifact@v4
-        with:
-          name: firefox-extension
-          path: builds/firefox/
+          name: pingpong-extension
+          path: builds/pingpong-extension.zip
           retention-days: 30
 
   # Summary job

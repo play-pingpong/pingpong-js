@@ -54,7 +54,8 @@ export class Storage {
 
   addHistory(item: HistoryItem): void {
     const items = this.getHistory();
-    items.unshift(item);
+    // The request that came back with the response contains uploaded files. The item's own one only has their names.
+    items.unshift({ ...item, response: { ...item.response, request: item.request } });
     
     const maxItems = this.config.get('maxHistoryItems') as number;
     if (items.length > maxItems) {

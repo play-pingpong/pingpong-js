@@ -2,15 +2,14 @@ import { fromBase64, toBase64 } from './bytes';
 
 // The web app's connection to the PingPong extension. The other side is in bridge/, at the top of the repository.
 
-export interface Extension { version: string; /** It may send requests to all servers */ isAllowed: boolean; /** Where sign-in pages send people back to */ redirectUrl: string }
+export interface Extension { version: string; /** It may send requests to all servers. Safari gives access to one server at a time. */ isAllowed: boolean }
 
-/** Its pages in the stores. Empty until it is out there, and then the hints link to it. */
-const STORES = { chrome: '', firefox: '' };
-export const STORE_URL = STORES[/firefox/i.test(globalThis.navigator?.userAgent ?? '') ? 'firefox' : 'chrome'];
-/** A page of a website, and not of an extension */
-export const isWebApp = /^http/.test(globalThis.location?.protocol ?? '');
-/** There is no extension for Safari, and it never lets a web app call http addresses */
-export const isSafari = /^((?!chrom|android).)*safari/i.test(globalThis.navigator?.userAgent ?? '');
+const browser = globalThis.navigator?.userAgent ?? '';
+/** It never lets a web app call http addresses, and asks for each server that an extension wants to reach */
+export const isSafari = /^((?!chrom|android).)*safari/i.test(browser);
+/** The extension's pages in the stores. Empty until it is out there, and then the hints link to it. */
+const STORES = { chrome: '', firefox: '', safari: '' };
+export const STORE_URL = STORES[isSafari ? 'safari' : /firefox/i.test(browser) ? 'firefox' : 'chrome'];
 
 let extension: Extension | null = null;
 const listeners = new Set<() => void>();
@@ -50,25 +49,36 @@ function ask<T>(message: object, { patience, signal }: { patience?: number; sign
 }
 
 const connect = () => ask<Extension>({ type: 'hello' }, { patience: 3000 }).then(change, () => change(null));
-if (isWebApp) {
+if (typeof window !== 'undefined') { // Not in tests
   void connect();
   // People change what an extension may do in the browser's settings, and come back
   window.addEventListener('focus', () => void connect());
 }
 
-/** Has the browser ask whether the extension may send requests to all servers. It only does right after a click. */
-export async function allowExtension(): Promise<boolean> {
-  const { isAllowed } = await ask<{ isAllowed: boolean }>({ type: 'allow' });
-  if (extension) change({ ...extension, isAllowed });
-  return isAllowed;
-}
+const serverOf = (url: string): string => {
+  try {
+    return new URL(url).origin;
+  } catch {
+    return '';
+  }
+};
+/** Servers that it could reach before, without access to all of them */
+const reached = new Set<string>();
+/** Whether the extension may send requests to the server of this address */
+export const isAllowedFor = (url = ''): boolean => !!extension && (extension.isAllowed || reached.has(serverOf(url)));
 
-/** Opens a sign-in page, and gives the address it sent the person back to */
-export const signInThrough = async (url: string): Promise<string | undefined> => (await ask<{ url?: string }>({ type: 'signIn', url })).url;
+/** Has the browser ask whether the extension may send requests: to all servers, or in Safari to the one of this address. It only does right after a click. */
+export async function allowExtension(url?: string): Promise<boolean> {
+  const { isAllowed, isAllowedHere } = await ask<{ isAllowed: boolean; isAllowedHere: boolean }>({ type: 'allow', url });
+  if (url && isAllowedHere) reached.add(serverOf(url));
+  if (extension) change({ ...extension, isAllowed });
+  return isAllowedHere;
+}
 
 /** Like `fetch`, but through the extension when it may send requests. A page can't read the answers of every server. */
 export async function fetchAnywhere(url: string, init: { method?: string; headers?: Record<string, string>; body?: string | FormData; redirect?: RequestRedirect; signal?: AbortSignal } = {}): Promise<Response> {
-  if (!extension?.isAllowed) return fetch(url, init);
+  // In Safari only the extension knows which servers it may reach
+  if (!extension || (!extension.isAllowed && !isSafari)) return fetch(url, init);
   const { signal, body, headers = {}, method, redirect } = init;
   // The browser turns forms into bytes, and says which type that made
   const packed = body === undefined ? undefined : new Response(body);
@@ -83,10 +93,12 @@ export async function fetchAnywhere(url: string, init: { method?: string; header
   try {
     const answer = await ask<{ isAllowed: boolean; kind: ResponseType; status: number; headers: [string, string][]; body: string }>(message, { signal });
     if (!answer.isAllowed) {
-      // It was taken back in the browser's settings, and nothing was sent
-      change(extension && { ...extension, isAllowed: false });
+      // It isn't yet, or it was taken back in the browser's settings. Nothing was sent.
+      reached.delete(serverOf(url));
+      if (extension?.isAllowed) change({ ...extension, isAllowed: false });
       return fetch(url, init);
     }
+    reached.add(serverOf(url));
     const isEmpty = !answer.status || [204, 205, 304].includes(answer.status);
     const response = new Response(isEmpty ? null : fromBase64(answer.body), { status: answer.status || 200, headers: answer.headers });
     return Object.defineProperty(response, 'type', { value: answer.kind });
