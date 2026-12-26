@@ -1,5 +1,6 @@
-import Conf from 'conf';
+import type Conf from 'conf';
 import type { Collection, Environment, SavedRequest } from '@pingpong-js/core';
+import { openStore } from './openStore';
 
 /**
  * Storage for collections and environments
@@ -9,20 +10,8 @@ export class CollectionStorage {
   private environmentsStore: Conf<any>;
 
   constructor() {
-    const configDir = process.platform === 'win32' 
-      ? (process.env.USERPROFILE || process.env.HOME) + '\\.config\\pingpong'
-      : (process.env.HOME || process.env.USERPROFILE) + '/.config/pingpong';
-    
-    this.collectionsStore = new Conf({ 
-      projectName: 'pingpong',
-      configName: 'collections',
-      cwd: configDir
-    }) as any;
-    this.environmentsStore = new Conf({ 
-      projectName: 'pingpong',
-      configName: 'environments',
-      cwd: configDir
-    }) as any;
+    this.collectionsStore = openStore('collections');
+    this.environmentsStore = openStore('environments');
   }
 
   // Collections

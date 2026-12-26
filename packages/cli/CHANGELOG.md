@@ -5,6 +5,11 @@ All notable changes to pingpong-cli will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.1] - 2026-12-26
+
+### Security
+- The files in `~/.config/pingpong` are only for you. Everyone with an account on the computer could read and change them before, and they can hold tokens, passwords and cookies. Files you already have are changed the next time you run any command
+
 ## [2.0.0] - 2026-12-26
 
 ### Security
