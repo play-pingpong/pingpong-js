@@ -1,7 +1,0 @@
-pingpong: "1.0"
-info:
-  name: Smoke
-environment: dev
-steps:
-  - request: users/login.yml
-  - request: users/profile.yml

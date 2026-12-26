@@ -339,10 +339,10 @@ All data is stored in `~/.config/pingpong/`:
 ## 📖 More Resources
 
 - **[Documentation](https://www.playpingpong.app/docs)**
-- **[Browser Extension](https://github.com/play-pingpong/pingpong-js)** - API testing in your browser
+- **[Web app](https://www.playpingpong.app/table/)** - API testing in your browser
 - **[@pingpong-js/fetch](https://www.npmjs.com/package/@pingpong-js/fetch)** - Universal HTTP client (query params, case-insensitive headers)
-- **[@pingpong-js/core](https://www.npmjs.com/package/@pingpong-js/core)** - Core utilities (HTTP types, URL/header utilities)
-- **[Changelog](https://github.com/play-pingpong/pingpong-js/blob/trunk/CHANGELOG.md)** - Version history
+- **[@pingpong-js/core](https://www.npmjs.com/package/@pingpong-js/core)** - Reads and runs PingPong projects
+- **[Changelog](https://github.com/play-pingpong/pingpong-js/blob/trunk/packages/cli/CHANGELOG.md)** - Version history
 - **[Contributing](https://github.com/play-pingpong/pingpong-js/blob/trunk/CONTRIBUTING.md)** - Development guide
 
 ## 🐛 Issues & Support

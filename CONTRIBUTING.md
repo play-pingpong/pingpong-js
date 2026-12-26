@@ -1,6 +1,6 @@
 # Contributing to PingPong
 
-Thank you for your interest in contributing! This document provides guidelines for contributing to the browser extension, the CLI, the npm packages and the format.
+Thank you for your interest in contributing! This document provides guidelines for contributing to `@pingpong-js/fetch`, its plugins and the CLI. The [web app](https://github.com/play-pingpong/pingpong-pwa), the [browser extension](https://github.com/play-pingpong/pingpong-extension) and the [project format](https://github.com/play-pingpong/pingpong-format) have their own repositories.
 
 ## 🌟 Ways to Contribute
 
@@ -8,7 +8,6 @@ Thank you for your interest in contributing! This document provides guidelines f
 - 💡 **Suggest features** - Propose new functionality or improvements
 - 📖 **Improve documentation** - Fix typos, add examples, clarify instructions
 - 🔧 **Submit code** - Fix bugs, implement features, add tests
-- 🎨 **Improve UI/UX** - Enhance the browser extension or CLI output
 - 🧪 **Write tests** - Increase test coverage
 - 🌍 **Localization** - Help translate (future feature)
 
@@ -18,7 +17,7 @@ Thank you for your interest in contributing! This document provides guidelines f
 
 - Node.js 20 or newer
 - [pnpm](https://pnpm.io/installation). `npm install` doesn't work here, because the packages use each other directly
-- For the web app and the extension: Chrome, Firefox or Safari
+- For the test with bundlers: Chrome
 
 ### Setup
 
@@ -28,32 +27,21 @@ git clone https://github.com/YOUR_USERNAME/pingpong-js.git
 cd pingpong-js
 
 pnpm install
-pnpm build:packages   # the web app and the CLI use the built packages
+pnpm build:packages
 
-# Web app, built again after each change
-pnpm dev:pwa
-pnpm preview:pwa      # in another terminal, shows it at http://localhost:3000
-
-# CLI
-pnpm build:cli
 node packages/cli/dist/index.js --help
 ```
 
-After a change in `packages/core` or `packages/fetch`, build it again (`pnpm build:core`, `pnpm build:fetch`), so the others see it.
+After a change in `packages/fetch`, build it again with `pnpm build:fetch`, so the plugins and the CLI see it.
 
 ## 📁 Project Structure
 
 ```
 pingpong-js/
-├── extension/        # The web app
-├── bridge/           # The browser extension, which sends requests for the web app
-├── packages/
-│   ├── core/         # @pingpong-js/core: projects, variables, checks, cookies
-│   ├── fetch/        # @pingpong-js/fetch: HTTP client for Node and browsers
-│   ├── cli/          # @pingpong-js/cli
-│   └── plugin-*/     # Plugins for fetch: cache, retry, zod
-├── format/           # The project format, with the test cases every client passes
-└── builds/           # What the builds write, not in git
+└── packages/
+    ├── fetch/        # @pingpong-js/fetch: HTTP client for browsers, workers and Node
+    ├── plugin-*/     # Plugins for fetch: cache, retry, zod
+    └── cli/          # @pingpong-js/cli
 ```
 
 ## 🔀 Git Workflow
@@ -106,20 +94,16 @@ We follow [Conventional Commits](https://www.conventionalcommits.org/):
 - `perf`: Performance improvements
 
 **Scopes:**
-- `extension`: Web app
-- `bridge`: Browser extension
 - `cli`: `@pingpong-js/cli`
 - `fetch`: `@pingpong-js/fetch`
-- `core`: `@pingpong-js/core`
+- `plugin-cache`, `plugin-retry`, `plugin-zod`: The plugins
 - `build`: Build system
 - `deps`: Dependencies
 
 **Examples:**
 ```
 feat(cli): add load testing with concurrent requests
-fix(extension): resolve cURL import parsing issue
 docs(readme): add collection chaining examples
-refactor(core): improve JSONPath extraction performance
 feat(fetch): add proxy support for Node.js
 test(cli): add assertion engine unit tests
 chore(deps): update undici to v7.16.0
@@ -128,15 +112,10 @@ chore(deps): update undici to v7.16.0
 ## 🧪 Testing
 
 ```bash
-pnpm type-check                              # types of the web app
-pnpm --filter pingpong-extension test        # logic of the web app
-pnpm --filter './packages/*' test            # the packages, fetch also with bundlers and in Chrome
-pnpm build:all                               # everything builds
+pnpm type-check
+pnpm test             # all packages, fetch also with bundlers and in Chrome
+pnpm build:packages   # everything builds
 ```
-
-Try a change to a screen in the browser too, in a wide window and in a narrow one.
-
-A change to the project format needs a case in `format/cases`, because clients in other languages follow those.
 
 ## 📝 Pull Request Guidelines
 
@@ -164,9 +143,9 @@ Brief description of what this PR does.
 - [ ] Documentation update
 
 ## Product(s) Affected
-- [ ] Browser Extension
+- [ ] Fetch
+- [ ] Plugins
 - [ ] CLI
-- [ ] Core Library
 
 ## Testing
 Describe how you tested this change.
@@ -198,17 +177,9 @@ For UI changes, include before/after screenshots.
 - Use explicit return types for functions
 - Avoid `any` - use `unknown` when type is truly unknown
 
-### React (Browser Extension)
-
-- Use functional components with hooks
-- Use TypeScript for props
-- Keep components small and focused
-- Use proper semantic HTML
-
 ### Naming Conventions
 
 - **Files**: camelCase (`httpClient.ts`, `loadTester.ts`)
-- **Components**: PascalCase (`RequestPanel.tsx`, `ResponsePanel.tsx`)
 - **Functions**: camelCase (`sendRequest()`, `parseHeaders()`)
 - **Classes**: PascalCase (`HttpClient`, `CookieJar`)
 - **Constants**: UPPER_SNAKE_CASE (`MAX_RETRIES`, `DEFAULT_TIMEOUT`)
@@ -237,9 +208,9 @@ We use consistent formatting:
 Clear description of the bug.
 
 ## Product
-- [ ] Browser Extension (Chrome/Firefox)
+- [ ] Fetch
+- [ ] Plugins
 - [ ] CLI
-- [ ] Core Library
 
 ## Steps to Reproduce
 1. Step one
@@ -254,8 +225,8 @@ What actually happens.
 
 ## Environment
 - OS: [e.g., macOS 14.0, Windows 11, Ubuntu 22.04]
-- Browser: [if extension bug: Chrome 120, Firefox 121]
-- Node.js: [if CLI/Core bug: v20.18.0]
+- Browser: [if it happens in one: Chrome 143, Firefox 146]
+- Node.js: [if it happens there: v20.18.0]
 - Package version: [e.g., CLI v1.0.0]
 
 ## Screenshots/Logs
@@ -281,7 +252,7 @@ Good documentation is crucial! When contributing:
 
 - Keep README.md updated
 - Add inline code comments for complex logic
-- Update CHANGELOG.md for user-facing changes
+- Update the package's CHANGELOG.md for user-facing changes
 - Include examples for new features
 
 ## 🔒 Security

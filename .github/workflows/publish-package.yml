@@ -6,7 +6,7 @@ on:
       package-name:
         required: true
         type: string
-        description: 'Package name (core, fetch, cli, plugin-cache, plugin-retry, plugin-zod)'
+        description: 'Package name (fetch, cli, plugin-cache, plugin-retry, plugin-zod)'
       package-version:
         required: true
         type: string
@@ -39,12 +39,6 @@ jobs:
 
       - name: Build dependencies (if needed)
         run: |
-          # Build core first (needed by fetch, cli, and plugins)
-          if [ "${{ inputs.package-name }}" = "fetch" ] || [ "${{ inputs.package-name }}" = "cli" ] || [[ "${{ inputs.package-name }}" == plugin-* ]]; then
-            echo "Building @pingpong-js/core (dependency)..."
-            pnpm run build:core
-          fi
-          
           # Build fetch (needed by cli and plugins)
           if [ "${{ inputs.package-name }}" = "cli" ] || [[ "${{ inputs.package-name }}" == plugin-* ]]; then
             echo "Building @pingpong-js/fetch (dependency)..."
