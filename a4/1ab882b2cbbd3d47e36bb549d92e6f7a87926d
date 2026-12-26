@@ -1,0 +1,35 @@
+README.md
+  s_5832d11cdbb10c::t_e1b09a2946d2bf 9,13-15,38-39,42,46-50
+packages/cli/README.md
+  s_5832d11cdbb10c::t_e1b09a2946d2bf 342,344-345
+.github/workflows/test-pipeline.yml
+  s_5832d11cdbb10c::t_e1b09a2946d2bf 57,173,217
+package.json
+  s_5832d11cdbb10c::t_e1b09a2946d2bf 5,13,28-30
+packages/cli/package.json
+  s_5832d11cdbb10c::t_e1b09a2946d2bf 58
+.github/workflows/publish-package.yml
+  s_5832d11cdbb10c::t_e1b09a2946d2bf 9
+CONTRIBUTING.md
+  s_5832d11cdbb10c::t_e1b09a2946d2bf 3,20,30,35,41-44,99,115-117,146-147,211-212,228-229,255
+scripts/tag-and-push.sh
+  s_5832d11cdbb10c::t_e1b09a2946d2bf 5,46,54,59
+pnpm-lock.yaml
+  s_5832d11cdbb10c::t_51e8d4a2fcd69d 14-15,296-298,1302,1304,1642-1643,1823
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a41ab882b2cbbd3d47e36bb549d92e6f7a87926d",
+  "prompts": {},
+  "sessions": {
+    "s_5832d11cdbb10c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cda606fc-e307-4043-b315-976997d5038f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Devendra Pratap <dps.manit@gmail.com>"
+    }
+  }
+}
