@@ -1,8 +1,0 @@
-opencollection: "1.0.0"
-info:
-  name: Example API
-request:
-  headers:
-    - name: accept
-      value: application/json
-bundled: false

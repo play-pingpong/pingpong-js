@@ -2,7 +2,7 @@
 
 # Script to create and push git tags for packages
 # Usage: ./scripts/tag-and-push.sh <package-name> <version>
-# Example: ./scripts/tag-and-push.sh core 1.0.0
+# Example: ./scripts/tag-and-push.sh fetch 2.0.0
 
 set -e
 
@@ -37,14 +37,13 @@ if [ $# -lt 1 ]; then
     echo "If version is omitted, reads from package.json"
     echo ""
     echo "Examples:"
-    echo "  $0 core"
     echo "  $0 fetch 1.4.1"
     echo "  $0 cli 1.2.0"
     echo "  $0 plugin-cache"
     echo "  $0 plugin-retry"
     echo "  $0 plugin-zod"
     echo ""
-    echo "Valid package names: core, fetch, cli, plugin-cache, plugin-retry, plugin-zod"
+    echo "Valid package names: fetch, cli, plugin-cache, plugin-retry, plugin-zod"
     exit 1
 fi
 
@@ -52,12 +51,12 @@ PACKAGE_NAME=$1
 
 # Validate package name and determine package path
 case "$PACKAGE_NAME" in
-    core|fetch|cli|plugin-cache|plugin-retry|plugin-zod)
+    fetch|cli|plugin-cache|plugin-retry|plugin-zod)
         PACKAGE_PATH="packages/${PACKAGE_NAME}"
         ;;
     *)
         print_error "Invalid package name: $PACKAGE_NAME"
-        echo "Valid package names: core, fetch, cli, plugin-cache, plugin-retry, plugin-zod"
+        echo "Valid package names: fetch, cli, plugin-cache, plugin-retry, plugin-zod"
         exit 1
         ;;
 esac

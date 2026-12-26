@@ -8,45 +8,6 @@ on:
   workflow_dispatch:
 
 jobs:
-  # Test @pingpong/core
-  test-core:
-    name: Test Core Package
-    runs-on: ubuntu-latest
-    
-    strategy:
-      matrix:
-        node-version: [18.x, 20.x]
-    
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-      
-      - name: Install pnpm
-        uses: pnpm/action-setup@v3
-        with:
-          version: 9
-      
-      - name: Setup Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
-        with:
-          node-version: ${{ matrix.node-version }}
-      
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-      
-      - name: Build Core
-        run: pnpm run build:core
-      
-      - name: Test Core
-        run: |
-          cd packages/core
-          pnpm test
-      
-      - name: Check package size
-        run: |
-          cd packages/core
-          ls -lh && echo "Package contents:" && ls -R
-
   # Test @pingpong/fetch
   test-fetch:
     name: Test Fetch Package
@@ -73,9 +34,6 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
       
-      - name: Build Core (dependency)
-        run: pnpm run build:core
-      
       - name: Build Fetch
         run: pnpm run build:fetch
       
@@ -96,7 +54,7 @@ jobs:
   test-cli:
     name: Test CLI Package
     runs-on: ubuntu-latest
-    needs: [test-core, test-fetch]
+    needs: [test-fetch]
     
     strategy:
       matrix:
@@ -118,9 +76,6 @@ jobs:
       
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-      
-      - name: Build Core (dependency)
-        run: pnpm run build:core
       
       - name: Build Fetch (dependency)
         run: pnpm run build:fetch
@@ -155,47 +110,6 @@ jobs:
         run: |
           cd packages/cli
           ls -lh && echo "Package contents:" && ls -R
-
-  # Test Browser Extension
-  test-extension:
-    name: Test Extension
-    runs-on: ubuntu-latest
-    
-    strategy:
-      matrix:
-        node-version: [20.x, 22.x] # Tailwind 4 doesn't install on Node 18
-    
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-      
-      - name: Install pnpm
-        uses: pnpm/action-setup@v3
-        with:
-          version: 9
-      
-      - name: Setup Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
-        with:
-          node-version: ${{ matrix.node-version }}
-      
-      - name: Install root dependencies
-        run: pnpm install --frozen-lockfile
-      
-      - name: Build dependencies
-        run: |
-          pnpm run build:core
-          pnpm run build:fetch
-      
-      - name: Test Extension
-        run: pnpm --filter pingpong-extension test
-
-      - name: Type check Extension
-        run: pnpm run type-check
-        continue-on-error: true
-      
-      - name: Build the web app
-        run: pnpm run build:pwa
 
   # Lint and code quality
   lint:
@@ -256,7 +170,7 @@ jobs:
   upload-artifacts:
     name: Upload Build Artifacts
     runs-on: ubuntu-latest
-    needs: [test-core, test-fetch, test-cli, test-extension]
+    needs: [test-fetch, test-cli]
     if: github.event_name == 'push' && github.ref == 'refs/heads/trunk'
     
     steps:
@@ -278,17 +192,8 @@ jobs:
       
       - name: Build all packages
         run: |
-          pnpm run build:core
           pnpm run build:fetch
           pnpm run build:cli
-          pnpm run pack:bridge
-      
-      - name: Upload Core artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: core-dist
-          path: packages/core/dist/
-          retention-days: 7
       
       - name: Upload Fetch artifacts
         uses: actions/upload-artifact@v4
@@ -304,18 +209,12 @@ jobs:
           path: packages/cli/dist/
           retention-days: 7
       
-      - name: Upload the extension for the stores
-        uses: actions/upload-artifact@v4
-        with:
-          name: pingpong-extension
-          path: builds/pingpong-extension.zip
-          retention-days: 30
 
   # Summary job
   test-summary:
     name: Test Summary
     runs-on: ubuntu-latest
-    needs: [test-core, test-fetch, test-cli, test-extension, lint, security]
+    needs: [test-fetch, test-cli, lint, security]
     if: always()
     
     steps:
@@ -326,10 +225,8 @@ jobs:
           echo "✓ All tests completed" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "### Package Status" >> $GITHUB_STEP_SUMMARY
-          echo "- @pingpong/core: ${{ needs.test-core.result }}" >> $GITHUB_STEP_SUMMARY
           echo "- @pingpong/fetch: ${{ needs.test-fetch.result }}" >> $GITHUB_STEP_SUMMARY
           echo "- @pingpong/cli: ${{ needs.test-cli.result }}" >> $GITHUB_STEP_SUMMARY
-          echo "- Extension: ${{ needs.test-extension.result }}" >> $GITHUB_STEP_SUMMARY
           echo "- Lint: ${{ needs.lint.result }}" >> $GITHUB_STEP_SUMMARY
           echo "- Security: ${{ needs.security.result }}" >> $GITHUB_STEP_SUMMARY
 

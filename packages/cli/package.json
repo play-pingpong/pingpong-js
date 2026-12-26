@@ -55,7 +55,7 @@
     "inquirer": "^8.2.6",
     "ora": "^5.4.1",
     "@pingpong-js/fetch": "workspace:^2.0.0",
-    "@pingpong-js/core": "workspace:^1.1.0",
+    "@pingpong-js/core": "^1.1.0",
     "pretty-ms": "^9.3.0"
   },
   "devDependencies": {
