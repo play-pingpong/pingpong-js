@@ -25,7 +25,7 @@ TypeScript types disappear when your code runs. If an API changes a field, the c
 npm install @pingpong-js/fetch @pingpong-js/plugin-zod zod
 ```
 
-It needs `@pingpong-js/fetch` 2 or 3, Zod 3.25 or 4, and Node.js 22.19 or newer, or a current browser. Use Zod 4.6.6 or newer if you can: older versions, including all of 3, can run out of memory on very large data ([advisory](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5)).
+It needs `@pingpong-js/fetch` 2 or 3, Zod 3 or 4, and Node.js 18.17 or newer, or a current browser. Fetch 3 itself needs Node.js 22.19. Use Zod 4.6.6 or newer if you can: older versions, including all of 3, can run out of memory on very large data ([advisory](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5)).
 
 A successful response whose body isn't JSON, such as the HTML of a sign-in page, fails validation. Status 204, 205 and HEAD requests have no body and are not checked.
 

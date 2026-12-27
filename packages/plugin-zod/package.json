@@ -1,6 +1,6 @@
 {
   "name": "@pingpong-js/plugin-zod",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Checks answers and bodies of @pingpong-js/fetch with Zod schemas, and types them",
   "type": "module",
   "main": "./dist/index.js",
@@ -39,7 +39,7 @@
   "license": "MIT",
   "peerDependencies": {
     "@pingpong-js/fetch": "^2.0.0 || ^3.0.0",
-    "zod": "^3.25.0 || ^4.0.0"
+    "zod": ">=3.0.0"
   },
   "devDependencies": {
     "@pingpong-js/fetch": "workspace:*",
@@ -54,6 +54,6 @@
   },
   "sideEffects": false,
   "engines": {
-    "node": ">=22.19.0"
+    "node": ">=18.17.0"
   }
 }

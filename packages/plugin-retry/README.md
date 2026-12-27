@@ -34,7 +34,7 @@ Requests fail for reasons that have nothing to do with your code: a deployment, 
 npm install @pingpong-js/fetch @pingpong-js/plugin-retry
 ```
 
-It needs `@pingpong-js/fetch` 2 or 3, and Node.js 22.19 or newer, or a current browser.
+It needs `@pingpong-js/fetch` 2 or 3, and Node.js 18.17 or newer, or a current browser. Fetch 3 itself needs Node.js 22.19.
 
 ## Quick start
 

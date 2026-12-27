@@ -1,6 +1,6 @@
 {
   "name": "@pingpong-js/fetch",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "description": "HTTP client for browsers, workers and Node, built on fetch",
   "type": "module",
   "main": "./dist/index.js",
