@@ -5,11 +5,6 @@ on:
     tags:
       - 'plugin-zod-v*.*.*'
   workflow_dispatch:
-    inputs:
-      version:
-        description: 'Version to publish (e.g., 1.0.0)'
-        required: true
-        type: string
 
 jobs:
   publish-plugin-zod:
@@ -19,4 +14,3 @@ jobs:
     uses: ./.github/workflows/publish-package.yml
     with:
       package-name: 'plugin-zod'
-      package-version: ${{ github.event.inputs.version || github.ref_name }}
