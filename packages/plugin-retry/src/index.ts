@@ -58,7 +58,8 @@ function growingDelay(retry: number, base: number, strategy: BackoffStrategy, pr
 function readRetryAfter(response: HttpResponse): number | undefined {
   const text = String(response.header('retry-after') ?? '').trim();
   if (/^\d+$/.test(text)) return Number(text) * 1000;
-  const date = Date.parse(text);
+  // `Date.parse` takes a text such as "-1" for a date too
+  const date = /[a-z]/i.test(text) ? Date.parse(text) : NaN;
   return Number.isNaN(date) ? undefined : Math.max(0, date - Date.now());
 }
 
@@ -78,7 +79,9 @@ export function withAdvancedRetry({
     for (let retry = 1; ; retry++) {
       // Otherwise the client would retry each of the tries
       const response = await next({ ...request, retries: 0 });
-      if (retry > maxRetries || request.signal?.aborted || !retryMethods.includes(request.method) || !retryCondition(response)) return response;
+      // A stream can only be read once
+      const isUsedUp = typeof ReadableStream !== 'undefined' && request.body instanceof ReadableStream;
+      if (retry > maxRetries || isUsedUp || request.signal?.aborted || !retryMethods.includes(request.method) || !retryCondition(response)) return response;
       previous = Math.min(growingDelay(retry, baseDelay, backoff, previous), maxDelay);
       let delay = jitter === 'full' ? Math.random() * previous : jitter === 'equal' ? previous / 2 + (Math.random() * previous) / 2 : previous;
       const asked = respectRetryAfter ? readRetryAfter(response) : undefined;
@@ -332,6 +335,8 @@ export function withHedge({ hedgeDelay = 100, maxHedges = 2, methods = ['GET'] }
     let timer: ReturnType<typeof setTimeout>;
     return new Promise<HttpResponse>((resolve, reject) => {
       let open = 0;
+      let bad: HttpResponse | undefined;
+      const answer = (response: HttpResponse) => resolve({ ...response, request: { ...response.request, signal: request.signal } });
       const send = () => {
         const controller = new AbortController();
         if (request.signal?.aborted) controller.abort();
@@ -342,9 +347,14 @@ export function withHedge({ hedgeDelay = 100, maxHedges = 2, methods = ['GET'] }
           open--;
           // A bad answer only counts when no other request can still bring a good one
           const isBad = hasNoAnswer(response) || response.status >= 500;
-          if (isBad && (open > 0 || controllers.length <= maxHedges) && !request.signal?.aborted) return;
-          resolve({ ...response, request });
-        }, reject);
+          if (isBad && (open > 0 || controllers.length <= maxHedges) && !request.signal?.aborted) return void (bad = response);
+          answer(response);
+        }, (error) => {
+          // Such as a rate limit or an open circuit for one more request. The ones on their way can still answer.
+          if (--open > 0) return;
+          if (bad) answer(bad);
+          else reject(error);
+        });
       };
       send();
     }).finally(() => {

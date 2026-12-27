@@ -31,11 +31,11 @@ The other PingPong products help you build and test an API. This package is for 
 npm install @pingpong-js/fetch
 ```
 
-It needs Node.js 18.17 or newer, or a current browser. The package contains ES modules only. `require()` works from Node.js 20.19 on.
+It needs Node.js 22.19 or newer, or a current browser. The package contains ES modules only, which `require()` can load too.
 
 ## Contents
 
-[Quick start](#quick-start) · [Settings](#settings) · [Sending data](#sending-data) · [Responses](#responses) · [Listeners](#listeners) · [Middleware](#middleware) · [Built-in plugins](#built-in-plugins) · [Proxy](#using-a-proxy-in-nodejs) · [Testing](#testing-your-code) · [Migration](#migrating-from-version-1)
+[Quick start](#quick-start) · [Settings](#settings) · [Retries](#retries) · [Other servers](#other-servers) · [Sending data](#sending-data) · [Responses](#responses) · [Listeners](#listeners) · [Middleware](#middleware) · [Built-in plugins](#built-in-plugins) · [Proxy](#using-a-proxy-in-nodejs) · [Testing](#testing-your-code) · [Migration](#migrating-from-version-1)
 
 ## Quick start
 
@@ -78,7 +78,7 @@ Most settings can be given to a client or to a single request. The request takes
 | `params` | | Query parameters. A list repeats the name. `null` and `undefined` are left out |
 | `headers` | | Headers. Names are not case-sensitive |
 | `timeout` | none | Milliseconds until the complete response must have arrived. It applies to each attempt |
-| `retries` | `0` | Number of additional attempts |
+| `retries` | `0` | Number of additional attempts, see [Retries](#retries) |
 | `retryDelay` | `1000` | Milliseconds before the first retry. The delay doubles each time |
 | `retryCondition` | no response, 429, 5xx | `(response) => boolean`, decides whether to retry |
 | `validateStatus` | | `(status) => boolean`. A status that isn't valid is retried |
@@ -88,6 +88,21 @@ Most settings can be given to a client or to a single request. The request takes
 | `json` | `true` | Parses a JSON response into `data` |
 | `signal` | | An `AbortSignal` that cancels the request. Only for a request |
 | `fetch` | the built-in one | The function that sends requests, for example [through a proxy](#using-a-proxy-in-nodejs). Only for a client |
+
+### Retries
+
+- POST and PATCH are only sent again if you give a `retryCondition`, also after a timeout, 429 or 5xx. The server may have done the work already.
+- A `ReadableStream` as the body is never sent again, because it can only be read once.
+- The delay grows up to 30 seconds, or up to `retryDelay` if that is longer.
+- A `Retry-After` header of the response replaces the delay. If the server asks for longer than this limit, there is no retry.
+
+### Other servers
+
+Headers, `params` and `credentials` of a client can hold its keys, so with a `baseURL` they are only sent to its origin. A request to an absolute address (or `//host`) with another origin gets none of them, only what you give with that request. Without a `baseURL` they go with every request.
+
+Listeners and middleware run for every request. One that adds a token, such as `withAuth`, has to look at `request.url` itself if you also call other servers with that client.
+
+When Node.js follows a redirect to another origin, only `Accept`, `Accept-Language`, `Content-Type` and `User-Agent` go along. The body goes along after a 307 or 308. Browsers follow redirects by their own rules, which remove `Authorization` but keep headers such as `X-API-Key`. To prevent that, set `followRedirects: false`.
 
 ## Sending data
 
@@ -277,6 +292,15 @@ const api = new HttpClient({ fetch: async () => new Response('{"id":1}') });
 | Addresses | `buildURL`, `joinURL`, `mergeParams`, `parseQueryString` |
 | Headers | `getHeader`, `setHeader`, `deleteHeader`, `hasHeader`, `mergeHeaders`, `normalizeHeaders` |
 | Status codes | `getStatusText` |
+
+## Migrating from version 2
+
+| Topic | What changed |
+|---|---|
+| Node.js | Needs 22.19 or newer. |
+| Retries | POST and PATCH are only sent again with a `retryCondition`. |
+| `baseURL` | Headers, `params` and `credentials` of the client aren't sent to another origin. |
+| Redirects | To another origin, Node.js only takes `Accept`, `Accept-Language`, `Content-Type` and `User-Agent` along. |
 
 ## Migrating from version 1
 

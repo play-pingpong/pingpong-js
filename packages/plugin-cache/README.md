@@ -25,7 +25,7 @@ Applications often ask for the same data several times: when components need the
 npm install @pingpong-js/fetch @pingpong-js/plugin-cache
 ```
 
-It needs `@pingpong-js/fetch` 2, and Node.js 18.17 or newer, or a current browser.
+It needs `@pingpong-js/fetch` 2 or 3, and Node.js 22.19 or newer, or a current browser.
 
 ## Quick start
 
@@ -55,13 +55,20 @@ await cache.invalidate('/users');
 | `methods` | `['GET']` | Methods whose responses are cached |
 | `include`, `exclude` | | Patterns for addresses to cache or to skip |
 | `staleWhileRevalidate` | `false` | Returns an expired response at once and updates it in the background |
-| `respectCacheControl` | `false` | Follows the `Cache-Control` header of the response |
+| `maxStale` | 1 hour | With `staleWhileRevalidate`: how long after `ttl` an old response may still be returned |
+| `respectCacheControl` | `false` | Also follows `max-age` and `no-cache` in the `Cache-Control` header of the response |
 | `keyGenerator` | see below | Decides which requests count as the same |
 | `name` | `'pingpong-cache'` | Name of the entry in localStorage or of the IndexedDB database |
 
 ## What is cached
 
-Only successful responses (status 2xx) are stored. Two requests count as the same if the method, the address, the body and these headers match: `Authorization`, `Cookie`, `X-API-Key`, `Accept` and `Accept-Language`. A response that depends on any other header, according to its `Vary` header, isn't stored.
+Only successful responses (status 2xx) are stored. Two requests count as the same if the method, the address, the body and all headers match. A header that changes with every request, such as a request ID, therefore means nothing is ever found: use your own `keyGenerator` then, and include everything that says who asks.
+
+Not stored: responses with `Cache-Control: no-store` or `private`, and responses whose `Vary` header names a header the request doesn't set. `Set-Cookie` is never stored or returned from the cache.
+
+**Add the cache last,** after all middleware that changes who asks, for example one that signs in or renews a token. The cache only sees what reaches it. If middleware behind it changes a request, the response isn't stored, so nothing is mixed up, but nothing is cached either. The same applies to `withDedupe()`. What a custom `fetch` or a browser adds by itself, such as cookies, is not visible at all: don't share a cache between clients that differ only in that.
+
+With `staleWhileRevalidate`, an old response is removed when the server answers the update with a 4xx or with something that may not be stored.
 
 **Mind sensitive data:** everyone who can use the browser profile can read what is in localStorage and IndexedDB. Call `cache.clear()` when someone signs out.
 
@@ -70,7 +77,7 @@ Only successful responses (status 2xx) are stored. Two requests count as the sam
 | Method | Description |
 |---|---|
 | `get(url)` | Returns a cached response |
-| `set(url, data, ttl?)` | Stores data for an address |
+| `set(url, data, ttl?)` | Stores data for an address, for requests without headers. With a `baseURL` the whole path is enough |
 | `invalidate(url, method?)` | Removes the responses for one address |
 | `invalidatePattern(pattern)` | Removes all responses whose address matches |
 | `clear()` | Removes everything |

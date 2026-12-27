@@ -1,5 +1,23 @@
 # Changelog
 
+## [2.1.0] - not released
+
+### Changed
+- Needs Node 22.19. Works with `@pingpong-js/fetch` 2 and 3
+- All headers tell requests apart. Answers kept by 2.0 in localStorage or IndexedDB are not used any more
+- Answers with `Cache-Control: no-store` or `private` are not kept, and `Set-Cookie` never
+- `staleWhileRevalidate` gives an old answer for at most `maxStale`, by default 1 hour
+
+### Added
+- The option `maxStale`
+
+### Fixed
+- People could get each other's answers: by headers such as `X-Session-Id`, by `Authorization` in two spellings, or when middleware behind the cache or `withDedupe` added it
+- An old answer stayed after the server refused the update
+- Parallel answers went over `maxEntries`
+- Changing the headers of an answer changed the kept one
+- `set` with a path wasn't found when the client has a `baseURL`
+
 ## [2.0.0] - 2026-12-26
 
 ### Changed

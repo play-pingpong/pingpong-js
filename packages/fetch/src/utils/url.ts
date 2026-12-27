@@ -75,25 +75,26 @@ export function parseQueryString(url: string): Record<string, string | string[]>
     return {};
   }
 
-  const queryString = url.substring(questionMarkIndex + 1);
-  const searchParams = new URLSearchParams(queryString);
-  const result: Record<string, string | string[]> = {};
-
-  searchParams.forEach((value, key) => {
-    const existing = result[key];
-    if (existing === undefined) {
-      result[key] = value;
-    } else if (Array.isArray(existing)) {
-      existing.push(value);
-    } else {
-      result[key] = [existing, value];
-    }
-  });
-
-  return result;
+  const all = new URLSearchParams(url.substring(questionMarkIndex + 1));
+  // Not collected in an object by hand: there `constructor` is taken already, and `__proto__` sets something else
+  return Object.fromEntries([...new Set(all.keys())].map((key) => {
+    const values = all.getAll(key);
+    return [key, values.length > 1 ? values : values[0]];
+  }));
 }
 
 export const isAbsoluteURL = (url: string): boolean => /^([a-z][a-z\d+.-]*:)?\/\//i.test(url);
+
+/** Whether both go to the same server. Relative addresses are those of the page. */
+export function isSameOrigin(url: string, baseURL: string): boolean {
+  const page: string | undefined = (globalThis as any).location?.href;
+  try {
+    const base = new URL(baseURL, page ?? 'http://relative.invalid');
+    return new URL(url, page ?? base).origin === base.origin;
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Adds a path to a base URL, which keeps its own path

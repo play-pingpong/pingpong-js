@@ -1,5 +1,6 @@
 // Runs the client against a real server on this computer, which notes what arrives.
 import assert from 'node:assert/strict';
+import { getEventListeners } from 'node:events';
 import { createServer } from 'node:http';
 import { connect } from 'node:net';
 import { after, before, test } from 'node:test';
@@ -126,7 +127,7 @@ test('redirects', async () => {
   assert.deepEqual([many.status, many.error.message], [0, 'More than 0 redirects']);
   // With a limit it follows by itself, and has to be as careful as browsers
   await client.get(`/redirect?to=${other}/elsewhere`, { maxRedirects: 3 });
-  assert.deepEqual([last('/elsewhere').headers.authorization, last('/elsewhere').headers['x-own']], [undefined, '1']);
+  assert.deepEqual([last('/elsewhere').headers.authorization, last('/elsewhere').headers['x-own']], [undefined, undefined]);
   await client.get('/redirect?to=/same', { maxRedirects: 3 });
   assert.equal(last('/same').headers.authorization, 'Bearer secret');
   await client.post('/redirect?to=/after-post', { a: 1 }, { maxRedirects: 3 });
@@ -263,7 +264,7 @@ test('a proxy is a fetch of its own, also for forms', async () => {
   const form = new FormData();
   form.set('a', new Blob(['hello']), 'a.txt');
   const response = await client.post('/proxied', form);
-  assert.deepEqual([response.status, used, last('/proxied').headers['content-type'].startsWith('multipart/form-data'), last('/proxied').body.includes('hello')], [200, 1, true, true]);
+  assert.deepEqual([response.status, used, last('/proxied').headers['content-type'].startsWith('multipart/form-data'), last('/proxied').body.includes('hello') && last('/proxied').body.includes('filename="a.txt"')], [200, 1, true, true]);
   proxy.closeAllConnections();
   proxy.close();
 });
@@ -276,4 +277,81 @@ test('the built-in fetch can be replaced later, as tests do', async () => {
   } finally {
     globalThis.fetch = real;
   }
+});
+
+test('retries do not do something twice, and wait no longer than a timer can', async () => {
+  let sent = 0;
+  const client = new HttpClient({ retries: 2, retryDelay: 1, fetch: async () => { sent++; return new Response('', { status: 503 }); } });
+  const times = async (work) => { sent = 0; await work(); return sent; };
+  assert.equal(await times(() => client.post('http://a.test', {})), 1);
+  assert.equal(await times(() => client.patch('http://a.test', {})), 1);
+  assert.equal(await times(() => client.post('http://a.test', {}, { validateStatus: () => false })), 1);
+  assert.equal(await times(() => client.post('http://a.test', {}, { retryCondition: () => true })), 3);
+  assert.equal(await times(() => client.put('http://a.test', {})), 3);
+  const stream = () => new ReadableStream({ start: (controller) => { controller.close(); } });
+  assert.equal(await times(() => client.send({ method: 'PUT', url: 'http://a.test', body: stream() }, { retryCondition: () => true })), 1);
+});
+
+test('the server says when to retry, within the limit', async (t) => {
+  const delays = [];
+  const real = globalThis.setTimeout;
+  t.mock.method(globalThis, 'setTimeout', (work, ms) => { delays.push(ms); return real(work, 0); });
+  const run = async (after, options) => {
+    delays.length = 0;
+    let sent = 0;
+    await new HttpClient({ retries: 2, fetch: async () => { sent++; return new Response('', { status: 429, headers: after ? { 'retry-after': after } : {} }); }, ...options }).get('http://a.test');
+    return [sent, ...delays];
+  };
+  assert.deepEqual(await run('2'), [3, 2000, 2000]);
+  assert.deepEqual(await run('31'), [1]);
+  assert.deepEqual(await run('-1'), [3, 1000, 2000]);
+  assert.deepEqual(await run(undefined, { retryDelay: 20_000 }), [3, 20_000, 30_000]);
+  assert.deepEqual(await run(undefined, { retryDelay: 1e12 }), [3, 2 ** 31 - 1, 2 ** 31 - 1]);
+});
+
+test('what belongs to the server of baseURL goes nowhere else', async () => {
+  const client = new HttpClient({ baseURL: base, params: { key: 'K' }, headers: { Authorization: 'Bearer T', 'X-API-Key': 'K', Cookie: 'c=1' } });
+  await client.get(`${other}/foreign`, { headers: { 'x-mine': '1' } });
+  const { headers } = last('/foreign');
+  assert.deepEqual([headers.authorization, headers['x-api-key'], headers.cookie, headers['x-mine']], [undefined, undefined, undefined, '1']);
+  await client.get(`${base}/home`);
+  assert.equal(last('/home?key=K').headers.authorization, 'Bearer T');
+  let got;
+  const fake = new HttpClient({ baseURL: 'https://api.test', headers: { authorization: 'T' }, credentials: 'include', fetch: async (url, init) => { got = [url, init.headers.get('authorization'), init.credentials]; return new Response(); } });
+  await fake.get('//evil.test/p');
+  assert.deepEqual(got, ['//evil.test/p', null, undefined]);
+});
+
+test('a redirect to another server takes no keys along', async () => {
+  const client = new HttpClient({ baseURL: base, headers: { authorization: 'Bearer T', 'x-api-key': 'K', 'accept-language': 'de' } });
+  await client.post(`/redirect?status=307&to=${other}/moved`, { card: 1 });
+  const { headers } = last('/moved');
+  assert.deepEqual([headers.authorization, headers['x-api-key'], headers['accept-language'], headers['content-type']], [undefined, undefined, 'de', 'application/json']);
+});
+
+test('errors do not show tokens and passwords', async () => {
+  const bad = await main.default.get(NOBODY, { headers: { authorization: 'Bearer sk_live_AAA\nBBB' } });
+  const address = await main.default.get('http://admin:hunter2@127.0.0.1:1/');
+  for (const { status, error, body } of [bad, address]) {
+    assert.equal(status, 0);
+    assert.doesNotMatch(`${error.message} ${body} ${error.cause?.message} ${error.cause?.input}`, /sk_live|hunter2/);
+  }
+  assert.match(bad.error.message, /Invalid header "authorization"/);
+  await assert.rejects(main.default.getStream('http://admin:hunter2@127.0.0.1:1/'), (error) => !/hunter2/.test(`${error.stack} ${error.cause?.stack}`));
+});
+
+test('streams let go of their signal', async () => {
+  const controller = new AbortController();
+  const get = () => main.default.getStream(`${base}/s`, { signal: controller.signal });
+  assert.equal(await new Response((await get()).stream).text(), '{"path":"/s"}');
+  await (await get()).stream.cancel();
+  assert.equal(getEventListeners(controller.signal, 'abort').length, 0);
+  const open = await get();
+  assert.equal(getEventListeners(controller.signal, 'abort').length, 1);
+  await open.stream.cancel();
+});
+
+test('a query string has only what is in it', () => {
+  const parsed = main.parseQueryString('?constructor=1&toString=2&toString=3&__proto__=4');
+  assert.deepEqual(Object.entries(parsed), [['constructor', '1'], ['toString', ['2', '3']], ['__proto__', '4']]);
 });

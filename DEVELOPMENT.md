@@ -4,8 +4,8 @@ This guide is for people who work on the code. What the packages do is described
 
 ## Requirements
 
-- Node.js 20 or newer. The published libraries also run on Node.js 18.17.
-- [pnpm](https://pnpm.io/installation) 9. The packages depend on each other through a pnpm workspace, so `npm install` doesn't work.
+- Node.js 22.22 or newer, which Rollup needs. The published libraries run on Node.js 22.19.
+- [pnpm](https://pnpm.io/installation) 11, the version in `package.json`. The packages depend on each other through a pnpm workspace, so `npm install` doesn't work.
 - Google Chrome or Chromium, for the test that runs the bundled client in a real browser
 
 ## Setup
@@ -64,7 +64,7 @@ Two spaces, single quotes and semicolons, as in the existing code. Comments expl
 
 1. Set the new version in its `package.json` and describe the changes in its `CHANGELOG.md`.
 2. Merge that into `trunk`.
-3. Start the publish workflow of the package on GitHub, for example **Publish Fetch**. It runs the tests and publishes the package on npm. When several packages change, start with `fetch`, because the others depend on it.
+3. Start the publish workflow of the package on GitHub, for example **Publish Fetch**, or push a tag such as `fetch-v3.0.0`, which must match the version in `package.json`. It runs the tests and publishes the package on npm. When several packages change, start with `fetch`, because the others depend on it.
 
 ## Contributing
 

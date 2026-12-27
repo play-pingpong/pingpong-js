@@ -1,5 +1,5 @@
-import { createResponse, getHeader } from '@pingpong-js/fetch';
-import type { HttpRequest, HttpResponse, Middleware, Next } from '@pingpong-js/fetch';
+import { createResponse } from '@pingpong-js/fetch';
+import type { HttpHeaders, HttpRequest, HttpResponse, Middleware, Next } from '@pingpong-js/fetch';
 
 export interface CacheEntry {
   method: string;
@@ -11,6 +11,8 @@ export interface CacheEntry {
   /** Milliseconds since 1970 */
   cachedAt: number;
   expiresAt: number;
+  /** Put there by `set`, not by a request */
+  isSet?: boolean;
 }
 
 export interface CacheOptions {
@@ -20,7 +22,7 @@ export interface CacheOptions {
   ttl?: number;
   /** Default: 100. The oldest goes first. */
   maxEntries?: number;
-  /** Requests with the same key get the same answer. By default these are the method, the address, the body and the headers that say who asks and for what. */
+  /** Requests with the same key get the same answer. By default these are the method, the address, the body and all headers. */
   keyGenerator?: (request: HttpRequest) => string;
   /** Default: ['GET'] */
   methods?: string[];
@@ -31,6 +33,8 @@ export interface CacheOptions {
   name?: string;
   /** Answer with an old entry right away, and get a new one in the background */
   staleWhileRevalidate?: boolean;
+  /** Milliseconds an old answer is still good for that, after `ttl`. Default: 1 hour */
+  maxStale?: number;
   /** Do what the Cache-Control header of the answer says */
   respectCacheControl?: boolean;
 }
@@ -140,7 +144,7 @@ class IndexedDBStore implements Store {
   }
 }
 
-/** Two people, or two languages, must not get each other's answers */
+/** A `Vary` header may name these. Those a browser adds by itself are not in the key, `clear` is for them. */
 const WHO_AND_WHAT = ['authorization', 'cookie', 'x-api-key', 'accept', 'accept-language'];
 
 /** Short, and doesn't show a token in the storage of a browser. From https://github.com/bryc/code (cyrb53, public domain). */
@@ -155,23 +159,45 @@ function hash(text: string): string {
   return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
 }
 
-/** Nothing when it can't be compared with other requests */
-function keyOf({ method, url, headers = {}, body }: HttpRequest): string | undefined {
-  if (body !== undefined && typeof body !== 'string') return undefined;
-  const details = [...WHO_AND_WHAT.map((name) => getHeader(headers, name)), body];
-  return `${method} ${url}${details.some((detail) => detail !== undefined) ? ` ${hash(JSON.stringify(details))}` : ''}`;
+/** The headers as `fetch` gets them: names in lower case, and of two spellings the last one */
+function sentHeaders(headers: HttpHeaders = {}): [string, string][] {
+  const sent = new Map<string, string>();
+  for (const [name, value] of Object.entries(headers)) if (value !== undefined && value !== null) sent.set(name.toLowerCase(), [value].flat().join(', '));
+  return [...sent].sort(([a], [b]) => (a < b ? -1 : 1));
 }
+
+/**
+ * Nothing when it can't be compared with other requests. Every header counts, because any of them can say who asks.
+ * There is always a hash, so that answers kept by 2.0, which looked at fewer headers, are never found again.
+ */
+function keyOf({ method, url, headers, body, credentials, followRedirects, maxRedirects }: HttpRequest): string | undefined {
+  if (body !== undefined && typeof body !== 'string') return undefined;
+  return `${method} ${url} ${hash(JSON.stringify([sentHeaders(headers), body, credentials, followRedirects, maxRedirects]))}`;
+}
+
+/** Its own copy, so that nobody changes what others get. A cookie is for one visitor, so it isn't kept or given again. */
+const copyHeaders = (headers: HttpHeaders): HttpHeaders =>
+  Object.fromEntries(Object.entries(headers).filter(([name]) => name.toLowerCase() !== 'set-cookie').map(([name, value]) => [name, Array.isArray(value) ? [...value] : value]));
+
+const answerFrom = <T = any>(entry: CacheEntry, request: HttpRequest) => createResponse<T>({ ...entry, headers: copyHeaders(entry.headers), bytes: new Uint8Array(entry.bytes) }, request);
 
 // `test` would go on from the last match when the pattern has the flag g
 const matches = (pattern: RegExp, text: string) => text.search(pattern) >= 0;
 
-/** `asked` can be a whole address, or only its path when the client has a baseURL */
-const isAddress = (url: string, asked: string) => url === asked || (asked.startsWith('/') && !asked.startsWith('//') && url.replace(/^[a-z][a-z\d+.-]*:\/\/[^/?#]*/i, '') === asked);
+const pathOf = (url: string) => url.replace(/^[a-z][a-z\d+.-]*:\/\/[^/?#]*/i, '');
 
-function readCacheControl(response: HttpResponse): { isForbidden: boolean; maxAge?: number } {
+/** `asked` can be a whole address, or only its path when the client has a baseURL */
+const isAddress = (url: string, asked: string) => url === asked || (asked.startsWith('/') && !asked.startsWith('//') && pathOf(url) === asked);
+
+function readCacheControl(response: HttpResponse, isRespected = false): { isForbidden: boolean; maxAge?: number } {
   const rules = String(response.header('cache-control') ?? '').toLowerCase().split(',').map((rule) => rule.trim());
+  const names = rules.map((rule) => rule.split('=')[0]);
   const maxAge = Number(rules.find((rule) => rule.startsWith('max-age='))?.slice(8));
-  return { isForbidden: rules.includes('no-store') || rules.includes('no-cache'), ...(Number.isFinite(maxAge) && { maxAge: maxAge * 1000 }) };
+  return {
+    // Also without `respectCacheControl`: the server says that this is for one person, and a cache can serve more than one
+    isForbidden: names.includes('no-store') || names.includes('private') || (isRespected && names.includes('no-cache')),
+    ...(isRespected && Number.isFinite(maxAge) && { maxAge: maxAge * 1000 }),
+  };
 }
 
 export class Cache {
@@ -179,26 +205,38 @@ export class Cache {
   private hits = 0;
   private misses = 0;
   private refreshing = new Set<string>();
+  private writing: Promise<unknown> = Promise.resolve();
 
   constructor(private options: CacheOptions = {}) {
     const { storage = 'memory', name = 'pingpong-cache' } = options;
     this.store = storage === 'localStorage' ? new LocalStore(name) : storage === 'indexeddb' ? new IndexedDBStore(name) : new MemoryStore();
   }
 
-  /** For `client.use(cache.middleware)` */
+  /** For `client.use(cache.middleware)`. Add it after middleware that changes who asks, such as one that signs in. */
   middleware: Middleware = async (request, next) => {
-    const key = this.isFor(request) ? (this.options.keyGenerator ?? keyOf)(request) : undefined;
+    const keyFor = this.options.keyGenerator ?? keyOf;
+    const key = this.isFor(request) ? keyFor(request) : undefined;
     if (key === undefined) return next(request);
-    const entry = await this.try(() => this.store.get(key));
+    let foundKey = key;
+    let entry = await this.try(() => this.store.get(key));
+    const path = pathOf(request.url);
+    if (!entry && path !== request.url) {
+      // `set` only knows the path when the client has a baseURL
+      const { method, headers, body } = request;
+      const setKey = keyFor({ method, url: path, headers, body });
+      const set = setKey === undefined ? undefined : await this.try(() => this.store.get(setKey));
+      if (set?.isSet) [entry, foundKey] = [set, setKey!];
+    }
+    const { staleWhileRevalidate, maxStale = 60 * 60_000 } = this.options;
     const isFresh = !!entry && Date.now() < entry.expiresAt;
-    if (entry && (isFresh || this.options.staleWhileRevalidate)) {
+    if (entry && (isFresh || (staleWhileRevalidate && Date.now() < entry.expiresAt + maxStale))) {
       this.hits++;
       if (!isFresh && !this.refreshing.has(key)) {
         this.refreshing.add(key);
         // Whoever cancels the request that got the old answer doesn't mean this one
-        void this.ask(key, { ...request, signal: undefined }, next).catch(() => {}).finally(() => this.refreshing.delete(key));
+        void this.ask(key, { ...request, signal: undefined }, next, foundKey).catch(() => {}).finally(() => this.refreshing.delete(key));
       }
-      return createResponse(entry, request);
+      return answerFrom(entry, request);
     }
     this.misses++;
     return this.ask(key, request, next);
@@ -209,25 +247,38 @@ export class Cache {
     return methods.includes(method) && !exclude.some((pattern) => matches(pattern, url)) && (!include.length || include.some((pattern) => matches(pattern, url)));
   }
 
-  private async ask(key: string, request: HttpRequest, next: Next): Promise<HttpResponse> {
+  private async ask(key: string, request: HttpRequest, next: Next, foundKey = key): Promise<HttpResponse> {
     const response = await next(request);
-    const { ttl = 5 * 60_000, respectCacheControl, keyGenerator } = this.options;
-    const { isForbidden, maxAge } = respectCacheControl ? readCacheControl(response) : { isForbidden: false, maxAge: undefined };
+    const { ttl = 5 * 60_000, respectCacheControl, keyGenerator = keyOf } = this.options;
+    const { isForbidden, maxAge = ttl } = readCacheControl(response, respectCacheControl);
     // The answer depends on something that isn't in the key, so another request could get the wrong one
-    const varies = !keyGenerator && String(response.header('vary') ?? '').toLowerCase().split(',').some((name) => name.trim() && !['accept-encoding', 'origin', ...WHO_AND_WHAT].includes(name.trim()));
-    if (response.ok() && response.status !== 206 && !isForbidden && !varies) {
-      await this.put(key, { method: request.method, url: request.url, status: response.status, statusText: response.statusText, headers: response.headers, bytes: response.bytes() }, maxAge ?? ttl);
+    const known = ['accept-encoding', 'origin', ...WHO_AND_WHAT, ...sentHeaders(request.headers).map(([name]) => name)];
+    const varies = !this.options.keyGenerator && String(response.header('vary') ?? '').toLowerCase().split(',').some((name) => name.trim() && !known.includes(name.trim()));
+    // Middleware behind this one changed what was sent, maybe who asks, so the key says too little
+    const isOther = keyGenerator(response.request) !== key;
+    if (response.ok() && response.status !== 206 && !isForbidden && !varies && !isOther && maxAge > 0) {
+      await this.put(key, { method: request.method, url: request.url, status: response.status, statusText: response.statusText, headers: copyHeaders(response.headers), bytes: new Uint8Array(response.bytes()) }, maxAge);
+    } else if (response.status !== 0 && response.status < 500) {
+      // The server said something new that can't be kept, such as 403, so the old answer is wrong. A server that fails says nothing.
+      await this.try(() => this.inTurn(async () => { for (const old of new Set([key, foundKey])) await this.store.delete(old); }));
     }
     return response;
   }
 
+  /** One change of the storage at a time, or `maxEntries` counts what is just being written */
+  private inTurn<T>(work: () => Promise<T>): Promise<T> {
+    const done = this.writing.then(work);
+    this.writing = done.catch(() => {});
+    return done;
+  }
+
   private async put(key: string, answer: Omit<CacheEntry, 'cachedAt' | 'expiresAt'>, ttl: number): Promise<void> {
     if (ttl <= 0) return;
-    await this.try(async () => {
+    await this.try(() => this.inTurn(async () => {
       const entries = (await this.store.entries()).filter(([other]) => other !== key).sort(([, a], [, b]) => a.cachedAt - b.cachedAt);
       for (const [oldest] of entries.slice(0, Math.max(0, entries.length + 1 - (this.options.maxEntries ?? 100)))) await this.store.delete(oldest);
       await this.store.set(key, { ...answer, cachedAt: Date.now(), expiresAt: Date.now() + ttl });
-    });
+    }));
   }
 
   /** A storage that is full or switched off must not stop the requests */
@@ -240,21 +291,25 @@ export class Cache {
     }
   }
 
-  private async deleteWhere(isGone: (entry: CacheEntry) => boolean): Promise<void> {
-    for (const [key, entry] of await this.store.entries()) if (isGone(entry)) await this.store.delete(key);
+  private deleteWhere(isGone: (entry: CacheEntry) => boolean): Promise<void> {
+    return this.inTurn(async () => {
+      for (const [key, entry] of await this.store.entries()) if (isGone(entry)) await this.store.delete(key);
+    });
   }
 
-  /** Puts data into the cache that didn't come from a request. A request without own headers gets it. */
+  /** Puts data into the cache that didn't come from a request. A request without headers gets it. With a baseURL its path is enough. */
   async set(url: string, data: unknown, ttl = this.options.ttl ?? 5 * 60_000): Promise<void> {
     const request: HttpRequest = { method: 'GET', url };
     const bytes = new TextEncoder().encode(JSON.stringify(data));
-    await this.put((this.options.keyGenerator ?? keyOf)(request)!, { method: 'GET', url, status: 200, statusText: 'OK', headers: { 'content-type': 'application/json' }, bytes }, ttl);
+    // What requests got before would win over this
+    await this.try(() => this.invalidate(url));
+    await this.put((this.options.keyGenerator ?? keyOf)(request)!, { method: 'GET', url, status: 200, statusText: 'OK', headers: { 'content-type': 'application/json' }, bytes, isSet: true }, ttl);
   }
 
   /** The fresh answer for an address, or null. With a baseURL its path is enough. */
   async get<T = any>(url: string): Promise<HttpResponse<T> | null> {
     const entry = (await this.store.entries()).map(([, item]) => item).find((item) => item.method === 'GET' && isAddress(item.url, url) && Date.now() < item.expiresAt);
-    return entry ? createResponse<T>(entry, { method: 'GET', url: entry.url }) : null;
+    return entry ? answerFrom<T>(entry, { method: 'GET', url: entry.url }) : null;
   }
 
   /** Forgets the answers for an address. With a baseURL its path is enough. */
@@ -269,7 +324,7 @@ export class Cache {
 
   /** Forgets everything, for example when someone signs out */
   clear(): Promise<void> {
-    return this.store.clear();
+    return this.inTurn(() => this.store.clear());
   }
 
   async getStats(): Promise<CacheStats> {
@@ -293,6 +348,7 @@ export const createCache = (options?: CacheOptions): Cache => new Cache(options)
 /**
  * Sends equal requests only once while they are on their way. All of them get the answer.
  * Requests with a signal go their own way, because cancelling one would cancel the others.
+ * Add it after middleware that changes who asks, such as one that signs in.
  *
  * @example
  * pingpong.use(withDedupe());
@@ -306,7 +362,9 @@ export function withDedupe({ keyGenerator = keyOf, methods = ['GET'] }: { keyGen
     if (other) {
       // Its own copy, so that a listener that changes the data doesn't change it for the others
       const response = await other;
-      return createResponse({ ...response.raw(), bytes: response.bytes() }, request);
+      // Middleware behind this one changed what was sent, maybe who asks, so this answer isn't for everyone who waits
+      if (keyGenerator(response.request) !== key) return next(request);
+      return createResponse({ ...response.raw(), headers: copyHeaders(response.headers), bytes: new Uint8Array(response.bytes()) }, request);
     }
     const mine = next(request);
     onTheirWay.set(key, mine);

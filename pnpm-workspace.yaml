@@ -1,2 +1,5 @@
 packages:
   - 'packages/*'
+# esbuild's script only checks the binary, which comes as a package of its own
+allowBuilds:
+  esbuild: false

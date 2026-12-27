@@ -5,6 +5,21 @@ All notable changes to pingpong-fetch will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.0.0] - not released
+
+### Changed
+- Needs Node 22.19, because `proxyFetch` uses undici 8, and Node 18 and 20 get no more fixes
+- `retries` don't send POST and PATCH again without a `retryCondition`
+- With a `baseURL`, headers, `params` and `credentials` of the client aren't sent to another origin
+- A redirect to another origin only takes `Accept`, `Accept-Language`, `Content-Type` and `User-Agent` along, in Node also without `maxRedirects`
+- The pause between retries grows to 30 seconds at most, or to `retryDelay` if longer. `Retry-After` is followed, and a longer wish than that ends the retries
+
+### Fixed
+- A `ReadableStream` body was sent again after it was used up
+- Errors showed header values and passwords of addresses
+- Streams kept a listener on their signal
+- `parseQueryString` mixed up names such as `constructor` and `__proto__`
+
 ## [2.0.0] - 2026-12-26
 
 The client is built on `fetch` alone, in browsers and Node. Frontends no longer need any setup to keep `undici` out.

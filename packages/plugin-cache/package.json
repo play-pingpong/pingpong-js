@@ -14,6 +14,7 @@
   },
   "scripts": {
     "build": "rm -rf dist && tsc",
+    "type-check": "tsc --noEmit",
     "dev": "tsc --watch",
     "test": "node --test test/*.test.mjs",
     "prepublishOnly": "npm run build"
@@ -37,13 +38,13 @@
   "author": "Devendra Pratap <dps.manit@gmail.com>",
   "license": "MIT",
   "peerDependencies": {
-    "@pingpong-js/fetch": "^2.0.0"
+    "@pingpong-js/fetch": "^2.0.0 || ^3.0.0"
   },
   "devDependencies": {
     "@pingpong-js/fetch": "workspace:*",
-    "@types/node": "^24.10.1",
+    "@types/node": "^26.6.12",
     "fake-indexeddb": "^6.2.9",
-    "typescript": "^5.4.5"
+    "typescript": "^7.1.2"
   },
   "repository": {
     "type": "git",
@@ -52,6 +53,6 @@
   },
   "sideEffects": false,
   "engines": {
-    "node": ">=18.17.0"
+    "node": ">=22.19.0"
   }
 }

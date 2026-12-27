@@ -48,6 +48,8 @@ if (response.ok()) console.log(response.data);
 else console.error('The request failed:', response.status, response.error?.message);
 ```
 
+`retries` sends a GET, PUT or DELETE again when it failed. A POST or PATCH is only sent again if you give a `retryCondition`, because sending it twice can do something twice.
+
 Add a cache with one more package and one more line:
 
 ```typescript

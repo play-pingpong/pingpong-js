@@ -67,3 +67,31 @@ test('a wrong body is not sent', async () => {
   await http.post('/posts/1', {});
   assert.equal(sent(), 2);
 });
+
+const replying = (status, body) => new HttpClient({ baseURL: 'https://a.test', fetch: async () => new Response(status === 204 || status === 205 ? null : body, { status }) });
+
+test('a good status with a body that is not JSON fails, unless it has none by design', async (t) => {
+  t.mock.method(console, 'warn', () => {});
+  for (const listener of [withZod(User), withZodParse(User), withZodRegistry([['/x', User]])]) {
+    for (const body of ['<html>sign in</html>', '']) {
+      const http = replying(200, body);
+      http.onResponse(listener);
+      await assert.rejects(http.get('/x'), (error) => error instanceof ZodValidationError && error.message === 'The body is not JSON');
+    }
+    for (const [status, method] of [[204, 'get'], [205, 'get'], [200, 'head'], [500, 'get']]) {
+      const http = replying(status, 'oops');
+      http.onResponse(listener);
+      assert.equal((await http[method]('/x')).status, status);
+    }
+  }
+  const lax = replying(200, 'oops');
+  lax.onResponse(withZod(User, { strict: false }));
+  assert.equal((await lax.get('/x')).body, 'oops');
+  await assert.rejects(createTypedClient(replying(200, 'oops'), User.nullable()).get('/x'), ZodValidationError);
+});
+
+test('the registry looks at the address without parameters', async () => {
+  const http = replying(200, '{"id":"x"}');
+  http.onResponse(withZodRegistry([[/\/users\/\d+$/, User]]));
+  await assert.rejects(http.get('/users/1?lang=en#top'), ZodValidationError);
+});
