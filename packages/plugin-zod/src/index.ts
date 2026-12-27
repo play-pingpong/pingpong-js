@@ -75,6 +75,27 @@ function defaultFormatError(error: z.ZodError): string {
     .join('; ');
 }
 
+/** A body such as the page of a sign-in isn't data. 204, 205 and HEAD have none. */
+function isNotJSON({ data, body, status, request }: HttpResponse): boolean {
+  if ((data !== null && data !== undefined) || status === 204 || status === 205 || request.method === 'HEAD') return false;
+  try {
+    JSON.parse(body);
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+/** The data of a response, or what the body says when it is `null` or the client doesn't parse it */
+function checkData(schema: z.ZodTypeAny, response: HttpResponse) {
+  if (isNotJSON(response)) return { success: false as const, error: new z.ZodError([{ code: 'custom', path: [], message: 'The body is not JSON' }]) };
+  return schema.safeParse(response.data ?? JSON.parse(response.body));
+}
+
+/** Nothing to check: no body by design, or a status that isn't an answer with data and isn't JSON */
+const isSkipped = ({ data, status, request, ok }: HttpResponse) =>
+  (data === null || data === undefined) && (!ok() || status === 204 || status === 205 || request.method === 'HEAD');
+
 // ═══════════════════════════════════════════════════════════════
 // Core Validators
 // ═══════════════════════════════════════════════════════════════
@@ -114,8 +135,7 @@ export function withZod<T extends z.ZodTypeAny>(
   } = options;
 
   return (response) => {
-    // Skip validation for non-JSON or error responses
-    if (response.data === null || response.data === undefined) {
+    if (isSkipped(response)) {
       return response;
     }
 
@@ -129,7 +149,7 @@ export function withZod<T extends z.ZodTypeAny>(
       return response;
     }
 
-    const result = schema.safeParse(response.data);
+    const result = checkData(schema, response);
 
     if (!result.success) {
       const errorMessage = formatError(result.error);
@@ -186,7 +206,7 @@ export function withZodParse<T extends z.ZodTypeAny>(
   } = options;
 
   return (response) => {
-    if (response.data === null || response.data === undefined) {
+    if (isSkipped(response)) {
       return response;
     }
 
@@ -194,7 +214,7 @@ export function withZodParse<T extends z.ZodTypeAny>(
       return response;
     }
 
-    const result = schema.safeParse(response.data);
+    const result = checkData(schema, response);
 
     if (!result.success) {
       const errorMessage = formatError(result.error);
@@ -298,21 +318,18 @@ export function withZodRegistry<T = any>(
   ] as const);
 
   return (response) => {
-    if (response.data === null || response.data === undefined) {
-      return response;
-    }
-
     if (!response.ok()) {
       return response;
     }
 
-    const { url } = response.request;
+    // Parameters are not part of which data it is, and can hold keys, as can a password in front of the host
+    const url = response.request.url.split(/[?#]/)[0].replace(/\/\/[^/]*@/, '//');
 
     // Find matching schema
     for (const [pattern, schema] of patterns) {
       // `test` would go on from the last match when the pattern has the flag g
       if (url.search(pattern) >= 0) {
-        return withZod(schema, zodOptions)(response);
+        return (withZod(schema, zodOptions) as ResponseListener)(response);
       }
     }
 
@@ -377,8 +394,8 @@ export function createTypedClient<T extends z.ZodTypeAny>(
   const validate = async (sent: Promise<HttpResponse>): Promise<z.infer<T>> => {
     const response = await sent;
     if (!response.ok()) throw new RequestFailedError(response);
-    const result = schema.safeParse(response.data);
-    if (result.success) return result.data;
+    const result = isNotJSON(response) ? checkData(schema, response) : schema.safeParse(response.data);
+    if (result.success) return result.data as z.infer<T>;
     const errorMessage = formatError(result.error);
     onError?.(result.error, response);
     if (strict) throw new ZodValidationError(errorMessage, result.error);

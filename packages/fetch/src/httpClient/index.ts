@@ -1,6 +1,6 @@
 import type { Fetch, HttpBody, HttpClientOptions, HttpRequest, HttpResponse, RequestOptions, StreamResponse } from '../http-types.js';
 import { mergeHeaders } from '../utils/headers.js';
-import { buildURL, isAbsoluteURL, joinURL, mergeParams } from '../utils/url.js';
+import { buildURL, isAbsoluteURL, isSameOrigin, joinURL, mergeParams } from '../utils/url.js';
 import { openStream, pause, sendOnce } from './send.js';
 
 export type RequestListener = (request: HttpRequest) => HttpRequest | void | Promise<HttpRequest | void>;
@@ -19,6 +19,18 @@ const noListeners = (): Listeners => ({ request: [], response: [], error: [], re
 
 const shouldRetry = ({ status, statusText }: HttpResponse): boolean =>
   (status === 0 && statusText !== 'Cancelled' && statusText !== 'Redirect') || status >= 500 || status === 429;
+
+/** `setTimeout` runs at once when asked to wait longer than this */
+const LONGEST_TIMER = 2 ** 31 - 1;
+
+/** Milliseconds, from a number of seconds or a date */
+function readRetryAfter(value: string | string[] | undefined): number | undefined {
+  const text = String(value ?? '').trim();
+  if (/^\d+$/.test(text)) return Number(text) * 1000;
+  // `Date.parse` takes a text such as "-1" for a date too
+  const date = /[a-z]/i.test(text) ? Date.parse(text) : NaN;
+  return Number.isNaN(date) ? undefined : Math.max(0, date - Date.now());
+}
 
 /** Objects become JSON. Everything `fetch` knows by itself, such as forms and files, stays what it is. */
 function toBody(data: any): Pick<HttpRequest, 'body' | 'headers'> {
@@ -135,17 +147,23 @@ export class HttpClient {
   private prepare(request: HttpRequest, options: RequestOptions): HttpRequest {
     refuseProxy(request);
     refuseProxy(options);
-    const { baseURL, params, fetch: _, ...defaults } = this.config;
+    const { baseURL, params, headers, credentials, fetch: _, ...defaults } = this.config;
     const { params: ownParams, ...ownOptions } = options;
-    const url = buildURL(request.url, mergeParams(params, ownParams));
+    const addressWith = (shared?: Record<string, any>) => {
+      const url = buildURL(request.url, mergeParams(shared, ownParams));
+      return baseURL && !isAbsoluteURL(url) ? joinURL(baseURL, url) : url;
+    };
+    // Headers, parameters and cookies of the client can hold its keys, which are only for the server of `baseURL`
+    const isElsewhere = !!baseURL && !isSameOrigin(addressWith(), baseURL);
     const isSet = ([, value]: [string, unknown]) => value !== undefined;
     return {
       ...defaults,
+      ...(!isElsewhere && credentials && { credentials }),
       ...Object.fromEntries(Object.entries(request).filter(isSet)),
       ...Object.fromEntries(Object.entries(ownOptions).filter(isSet)),
       method: request.method,
-      url: baseURL && !isAbsoluteURL(url) ? joinURL(baseURL, url) : url,
-      headers: mergeHeaders(defaults.headers, request.headers, options.headers),
+      url: addressWith(isElsewhere ? undefined : params),
+      headers: mergeHeaders(isElsewhere ? undefined : headers, request.headers, options.headers),
       // The condition of a request counts more than the one of the client, whichever of the two ways it is written in
       retryCondition: options.retryCondition ?? request.retryCondition ?? (options.validateStatus || request.validateStatus ? undefined : defaults.retryCondition),
     };
@@ -157,14 +175,20 @@ export class HttpClient {
   }
 
   private async sendWithRetries(request: HttpRequest): Promise<HttpResponse> {
-    const { retries = 0, retryDelay = 1000, validateStatus, signal } = request;
+    const { method, body, retries = 0, retryDelay = 1000, validateStatus, signal } = request;
+    // A stream can only be read once. Sending a POST or PATCH twice can do something twice, so only an own condition does that.
+    const canRepeat = !(typeof ReadableStream !== 'undefined' && body instanceof ReadableStream) && (!!request.retryCondition || !['POST', 'PATCH'].includes(method.toUpperCase()));
+    const longest = Math.min(Math.max(retryDelay, 30_000), LONGEST_TIMER);
     const isWrong = request.retryCondition ?? (validateStatus ? ({ status }: HttpResponse) => !validateStatus(status) : shouldRetry);
     for (let attempt = 1; ; attempt++) {
       const response = await sendOnce(request, this.fetch);
-      if (attempt > retries || signal?.aborted || !isWrong(response)) return response;
+      if (attempt > retries || !canRepeat || signal?.aborted || !isWrong(response)) return response;
+      const asked = readRetryAfter(response.header('retry-after'));
+      // Coming back earlier than the server asks for only gets the same answer
+      if (asked !== undefined && asked > longest) return response;
       for (const listener of this.listeners.retry) await listener(attempt, request, response);
       // After a cancel the next round only gives the response for that, and sends nothing
-      await pause(retryDelay * 2 ** (attempt - 1), signal);
+      await pause(asked ?? Math.min(retryDelay * 2 ** (attempt - 1), longest), signal);
     }
   }
 

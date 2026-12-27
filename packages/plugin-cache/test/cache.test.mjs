@@ -142,3 +142,88 @@ test('equal requests on their way are sent once, and one can not cancel another'
   controller.abort();
   assert.deepEqual([(await cancelled).statusText, (await other).statusText], ['Cancelled', 'OK']);
 });
+
+const who = (_, __, { headers }) => new Response(JSON.stringify([headers.get('x-session-id'), headers.get('authorization')]));
+
+test('every header tells requests apart, also in two spellings', async () => {
+  const { http } = setup({}, { reply: who, headers: { authorization: 'Bearer service' } });
+  const as = async (headers) => (await http.get('/me', { headers })).data;
+  assert.deepEqual([await as({ 'X-Session-Id': 'ann' }), await as({ 'X-Session-Id': 'bob' })], [['ann', 'Bearer service'], ['bob', 'Bearer service']]);
+  const send = (name) => http.send({ method: 'GET', url: '/me', headers: { Authorization: `Bearer ${name}` } });
+  assert.deepEqual([(await send('ann')).data[1], (await send('bob')).data[1]], ['Bearer ann', 'Bearer bob']);
+  // Two spellings that reach the cache as two headers, as after a listener added one
+  let name = 'ann';
+  const stop = http.onRequest((request) => { request.headers = { ...request.headers, AUTHORIZATION: name }; });
+  const first = await as();
+  name = 'bob';
+  assert.deepEqual([first[1], (await as())[1]], ['ann', 'bob']);
+  stop();
+  const deduped = new HttpClient({ fetch: async (url, init) => { await wait(10); return who(1, url, init); } });
+  deduped.use(withDedupe());
+  const both = await Promise.all(['ann', 'bob'].map((id) => deduped.get('https://a.test/', { headers: { 'X-Session-Id': id } })));
+  assert.deepEqual(both.map(({ data }) => data[0]), ['ann', 'bob']);
+});
+
+test('what middleware behind it adds to say who asks is not shared', async () => {
+  for (const make of [() => createCache().middleware, () => withDedupe()]) {
+    let token;
+    const http = new HttpClient({ fetch: async (url, init) => { await wait(10); return who(1, url, init); } });
+    http.use(make());
+    http.use((request, next) => next({ ...request, headers: { ...request.headers, authorization: token } }));
+    token = 'ann';
+    const ann = http.get('https://a.test/');
+    await wait(1);
+    token = 'bob';
+    const bob = http.get('https://a.test/');
+    assert.deepEqual([(await ann).data[1], (await bob).data[1]], ['ann', 'bob']);
+    token = 'cat';
+    assert.equal((await http.get('https://a.test/')).data[1], 'cat');
+  }
+});
+
+test('nothing private is kept, and no cookie', async () => {
+  for (const rule of ['no-store', 'Private, max-age=60', 'private="x"']) {
+    const { http, asked } = setup({}, { reply: () => new Response('1', { headers: { 'cache-control': rule } }) });
+    await http.get('/a');
+    await http.get('/a');
+    assert.equal(asked.length, 2, rule);
+  }
+  const storage = newStorage();
+  const { http, asked } = setup({ storage: 'localStorage' }, { reply: () => new Response('1', { headers: { 'set-cookie': 'sid=visitor' } }) });
+  assert.deepEqual((await http.get('/a')).headers['set-cookie'], ['sid=visitor']);
+  assert.deepEqual([(await http.get('/a')).headers['set-cookie'], asked.length], [undefined, 1]);
+  assert.ok(![...storage.items.values()].join().includes('visitor'));
+});
+
+test('an old answer goes when the server refuses or forbids to keep, and when it is too old', async () => {
+  for (const [status, headers] of [[403, {}], [200, { 'cache-control': 'no-store' }]]) {
+    const { http, asked } = setup({ ttl: 10, staleWhileRevalidate: true }, { reply: (count) => new Response(String(count), count === 1 ? {} : { status, headers }) });
+    await http.get('/a');
+    await wait(20);
+    assert.equal((await http.get('/a')).body, '1');
+    await wait(5);
+    assert.deepEqual([(await http.get('/a')).body, asked.length], ['3', 3]);
+  }
+  const down = setup({ ttl: 10, staleWhileRevalidate: true, maxStale: 40 }, { reply: (count) => new Response(String(count), { status: count === 1 ? 200 : 503 }) });
+  await down.http.get('/a');
+  for (let i = 0; i < 2; i++) { await wait(15); assert.equal((await down.http.get('/a')).body, '1', 'a failing server takes nothing away'); }
+  await wait(40);
+  assert.equal((await down.http.get('/a')).status, 503);
+});
+
+test('the limit holds for parallel answers, and kept headers can not be changed', async () => {
+  const { http, cache } = setup({ maxEntries: 5 }, { reply: () => new Response('1', { headers: { 'x-a': '1' } }) });
+  const [first] = await Promise.all(Array.from({ length: 50 }, (_, i) => http.get(`/${i}`)));
+  assert.equal((await cache.getStats()).entries, 5);
+  first.headers['x-a'] = 'changed';
+  (await http.get('/49')).headers['x-a'] = 'changed';
+  assert.equal((await http.get('/49')).headers['x-a'], '1');
+});
+
+test('what is put in by its path is found with a baseURL', async () => {
+  const { http, cache, asked } = setup({});
+  await http.get('/u');
+  await cache.set('/v1/u', 'put');
+  assert.deepEqual([(await http.get('/u')).data, asked.length], ['put', 1]);
+  assert.equal((await http.get('/u', { headers: { authorization: 'x' } })).data.count, 2);
+});

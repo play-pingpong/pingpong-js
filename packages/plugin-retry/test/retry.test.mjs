@@ -156,3 +156,31 @@ test('a slow request is sent again, the first good answer counts, and the others
   setTimeout(() => controller.abort(), 5);
   assert.equal((await setup(slowFirst([[500, 200]]), hedge()).http.get(URL, { signal: controller.signal })).statusText, 'Cancelled');
 });
+
+test('a request that is turned down does not end the ones on their way', async () => {
+  const slow = async () => { await wait(40); return 200; };
+  for (const limit of [withRateLimit({ maxRequests: 1, strategy: 'reject' }), createCircuitBreaker().middleware]) {
+    const { http } = setup(slow, withHedge({ hedgeDelay: 5 }), limit);
+    assert.equal((await http.get(URL)).status, 200);
+  }
+  let isDown = true;
+  const breaker = createCircuitBreaker({ failureThreshold: 1, successThreshold: 1, timeout: 20 });
+  const { http } = setup(async () => (isDown ? 500 : slow()), withHedge({ hedgeDelay: 5, maxHedges: 1 }), breaker.middleware);
+  await http.get(URL).catch(() => {});
+  isDown = false;
+  await wait(30);
+  assert.deepEqual([(await http.get(URL)).status, breaker.getState()], [200, 'closed']);
+  const failing = setup(async () => { await wait(20); return 500; }, withHedge({ hedgeDelay: 5, maxHedges: 1 }), withRateLimit({ maxRequests: 1, strategy: 'reject' }));
+  assert.equal((await failing.http.get(URL)).status, 500, 'the bad answer is better than the refusal');
+});
+
+test('a stream is sent once, and a Retry-After that makes no sense is ignored', async () => {
+  const stream = new ReadableStream({ start: (controller) => { controller.close(); } });
+  const once = setup(() => 503, withAdvancedRetry({ baseDelay: 1 }));
+  await once.http.send({ method: 'PUT', url: URL, body: stream });
+  assert.equal(once.sent.length, 1);
+  const delays = [];
+  const odd = setup(() => new Response('', { status: 503, headers: { 'retry-after': '-1' } }), withAdvancedRetry({ maxRetries: 1, baseDelay: 3, jitter: 'none', onRetry: (_, delay) => { delays.push(delay); } }));
+  await odd.http.get(URL);
+  assert.deepEqual(delays, [3]);
+});

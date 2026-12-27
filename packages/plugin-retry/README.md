@@ -34,7 +34,7 @@ Requests fail for reasons that have nothing to do with your code: a deployment, 
 npm install @pingpong-js/fetch @pingpong-js/plugin-retry
 ```
 
-It needs `@pingpong-js/fetch` 2, and Node.js 18.17 or newer, or a current browser.
+It needs `@pingpong-js/fetch` 2 or 3, and Node.js 22.19 or newer, or a current browser.
 
 ## Quick start
 
@@ -114,7 +114,7 @@ You can read its state with `getState()`, `getStats()` and `isHealthy()`, and ch
 
 ## Hedging
 
-`withHedge({ hedgeDelay: 100, maxHedges: 2 })` sends a GET request again if there is no response after 100 milliseconds, uses the first good response and cancels the others. This shortens the slowest requests, at the price of more load on the server.
+`withHedge({ hedgeDelay: 100, maxHedges: 2 })` sends a GET request again if there is no response after 100 milliseconds, uses the first good response and cancels the others. If one of the extra requests is turned down, for example by a rate limit or an open circuit breaker, the ones on their way still count. This shortens the slowest requests, at the price of more load on the server.
 
 ## Migrating from version 1
 

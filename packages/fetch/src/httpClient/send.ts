@@ -13,9 +13,14 @@ function toHeaders(headers: HttpHeaders = {}, body?: HttpBody): Headers {
   const result = new Headers();
   for (const [name, value] of Object.entries(headers)) {
     if (value === undefined || value === null) continue;
-    // The last one wins, however it is written
-    result.delete(name);
-    for (const item of [value].flat()) result.append(name, String(item));
+    try {
+      // The last one wins, however it is written
+      result.delete(name);
+      for (const item of [value].flat()) result.append(name, String(item));
+    } catch {
+      // The message of the platform has the value in it, which can be a token
+      throw new Error(`Invalid header "${name}"`);
+    }
   }
   // It has to name the boundary between the fields, which only the platform knows
   if (body instanceof FormData && !/boundary=/i.test(result.get('content-type') ?? '')) result.delete('content-type');
@@ -28,6 +33,16 @@ function fromHeaders(headers: Headers): HttpHeaders {
   if (cookies.length) result['set-cookie'] = cookies;
   return result;
 }
+
+/** What an address that didn't come from the caller may get */
+const FOR_ANYONE = ['accept', 'accept-language', 'content-type', 'user-agent'];
+
+// Listed first, because deleting while going through them skips some
+const dropped = (headers: Headers): string[] => {
+  const names: string[] = [];
+  headers.forEach((_, name) => { if (!FOR_ANYONE.includes(name)) names.push(name); });
+  return names;
+};
 
 /** Follows at most so many redirects, by the rules of browsers. Those don't show a redirect, so there it isn't possible. */
 async function followSome(url: string, init: RequestInit & { headers: Headers }, most: number, send: Fetch): Promise<Response> {
@@ -42,14 +57,14 @@ async function followSome(url: string, init: RequestInit & { headers: Headers },
       init = { ...init, method: 'GET', body: undefined };
       for (const name of ['content-type', 'content-length', 'content-encoding', 'content-language']) init.headers.delete(name);
     }
-    // They are for the server that was asked, and nobody else
-    if (next.origin !== new URL(url).origin) for (const name of ['authorization', 'cookie', 'proxy-authorization']) init.headers.delete(name);
+    // Anything else, such as a key, is for the server that was asked, and nobody else
+    if (next.origin !== new URL(url).origin) for (const name of dropped(init.headers)) init.headers.delete(name);
     url = next.href;
   }
 }
 
-/** Runs `work` until the signal or the timeout ends it. `AbortSignal.any` does the same, but isn't in Node 18. */
-async function withLimits<T>({ signal, timeout }: HttpRequest, work: (signal: AbortSignal) => Promise<T>, staysOpen = false): Promise<T> {
+/** Runs `work` until the signal or the timeout ends it. With `staysOpen`, the signal can still cancel after it, until `release` is called. */
+async function withLimits<T>({ signal, timeout }: HttpRequest, work: (signal: AbortSignal, release: () => void) => Promise<T>, staysOpen = false): Promise<T> {
   const cancelled = () => new NoAnswer('Cancelled', 'Request cancelled');
   if (signal?.aborted) throw cancelled();
   const controller = new AbortController();
@@ -57,9 +72,10 @@ async function withLimits<T>({ signal, timeout }: HttpRequest, work: (signal: Ab
   let isLate = false;
   const timer = timeout ? setTimeout(() => { isLate = true; controller.abort(); }, timeout) : undefined;
   signal?.addEventListener('abort', cancel, { once: true });
+  const release = () => signal?.removeEventListener('abort', cancel);
   let isDone = false;
   try {
-    const result = await work(controller.signal);
+    const result = await work(controller.signal, release);
     isDone = true;
     return result;
   } catch (error) {
@@ -69,12 +85,12 @@ async function withLimits<T>({ signal, timeout }: HttpRequest, work: (signal: Ab
   } finally {
     clearTimeout(timer);
     // A stream can still be cancelled while someone reads it
-    if (!(staysOpen && isDone)) signal?.removeEventListener('abort', cancel);
+    if (!(staysOpen && isDone)) release();
   }
 }
 
 async function ask(request: HttpRequest, signal: AbortSignal, send: Fetch): Promise<Response> {
-  const { method, url, body, credentials, followRedirects = true, maxRedirects } = request;
+  const { method, url, body, credentials, followRedirects = true, maxRedirects = 20 } = request;
   const init = {
     method,
     headers: toHeaders(request.headers, body),
@@ -84,8 +100,9 @@ async function ask(request: HttpRequest, signal: AbortSignal, send: Fetch): Prom
     // Node wants to hear that the answer only comes after the whole stream was sent
     ...(typeof ReadableStream !== 'undefined' && body instanceof ReadableStream && { duplex: 'half' }),
   };
-  const canSeeRedirects = !!(globalThis as any).process?.versions?.node;
-  const response = followRedirects && maxRedirects !== undefined && canSeeRedirects
+  // Followed here where possible, because `fetch` would send keys such as `x-api-key` on to other servers
+  const canSeeRedirects = !!(globalThis as any).process?.versions?.node && !(globalThis as any).document;
+  const response = followRedirects && canSeeRedirects
     ? await followSome(url, init, maxRedirects, send)
     : await send(url, { ...init, redirect: followRedirects ? 'follow' : 'manual' });
   if (response.type === 'opaqueredirect') throw new NoAnswer('Redirect', 'The server sent a redirect, and browsers don\'t show where to');
@@ -95,7 +112,11 @@ async function ask(request: HttpRequest, signal: AbortSignal, send: Fetch): Prom
 /** `fetch` only says "fetch failed", and keeps the reason apart */
 function reasonOf(error: any): Error {
   const reason = error?.cause?.message || error?.cause?.code;
-  return reason ? new Error(`${error.message}: ${reason}`, { cause: error.cause }) : error instanceof Error ? error : new Error(String(error));
+  const text = reason ? `${error.message}: ${reason}` : String(error?.message ?? error);
+  // Errors end up in logs, so no password of an address goes into them, also not through the cause
+  const safe = text.replace(/\/\/[^/?#"']*@/g, '//');
+  if (safe !== text) return new Error(safe);
+  return reason ? new Error(text, { cause: error.cause }) : error instanceof Error ? error : new Error(text);
 }
 
 /** Sends a request once. No answer is a response with status 0. */
@@ -112,15 +133,41 @@ export async function sendOnce(request: HttpRequest, send: Fetch): Promise<HttpR
   }
 }
 
+/** The same bytes. Calls `release` when they end, fail or are cancelled, so that a signal used again doesn't keep every stream. */
+function releasing(body: ReadableStream<Uint8Array>, release: () => void): ReadableStream<Uint8Array> {
+  const reader = body.getReader();
+  return new ReadableStream({
+    type: 'bytes',
+    async pull(controller: any) {
+      try {
+        let part = await reader.read();
+        // A stream of bytes takes no empty part
+        while (!part.done && !part.value.byteLength) part = await reader.read();
+        if (!part.done) return controller.enqueue(part.value);
+        release();
+        controller.close();
+        controller.byobRequest?.respond(0);
+      } catch (error) {
+        release();
+        controller.error(error);
+      }
+    },
+    cancel(reason: unknown) {
+      release();
+      return reader.cancel(reason);
+    },
+  } as any) as ReadableStream<Uint8Array>;
+}
+
 /** Gives the answer as soon as its headers are there. Throws when there is none. */
 export async function openStream(request: HttpRequest, send: Fetch): Promise<StreamResponse> {
   const start = Date.now();
-  const response = await withLimits(request, (signal) => ask(request, signal, send), true).catch((error) => { throw reasonOf(error); });
+  const [response, release] = await withLimits(request, async (signal, release) => [await ask(request, signal, send), release] as const, true).catch((error) => { throw reasonOf(error); });
   return {
     status: response.status,
     statusText: getStatusText(response.status),
     headers: fromHeaders(response.headers),
-    stream: response.body ?? new ReadableStream({ start: (controller) => controller.close() }),
+    stream: request.signal && response.body ? releasing(response.body, release) : (release(), response.body ?? new ReadableStream({ start: (controller) => controller.close() })),
     time: Date.now() - start,
   };
 }

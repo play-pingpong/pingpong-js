@@ -1,0 +1,10 @@
+version: 2
+updates:
+  # The actions are pinned to commits, so someone has to propose new ones
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']

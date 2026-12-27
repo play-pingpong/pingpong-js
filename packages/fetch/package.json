@@ -26,6 +26,7 @@
   },
   "scripts": {
     "build": "rm -rf dist && tsc",
+    "type-check": "tsc --noEmit",
     "dev": "tsc --watch",
     "test": "node --test test/*.test.mjs",
     "prepublishOnly": "npm run build"
@@ -50,19 +51,19 @@
   "author": "Devendra Pratap <dps.manit@gmail.com>",
   "license": "MIT",
   "dependencies": {
-    "undici": "^6.29.2"
+    "undici": "^8.14.1"
   },
   "devDependencies": {
-    "@rollup/plugin-node-resolve": "^16.0.3",
-    "@types/node": "^24.10.1",
-    "esbuild": "^0.21.5",
-    "rollup": "^4.0.0",
-    "typescript": "^5.4.5",
-    "vite": "^5.1.0",
-    "webpack": "^5.103.0"
+    "@rollup/plugin-node-resolve": "^16.1.0",
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "rollup": "^5.2.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "webpack": "^5.114.4"
   },
   "engines": {
-    "node": ">=18.17.0"
+    "node": ">=22.19.0"
   },
   "repository": {
     "type": "git",

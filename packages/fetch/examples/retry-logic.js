@@ -25,7 +25,8 @@ async function main() {
 
   // Per-request retry configuration
   console.log('\n📝 Per-request retry configuration...');
-  const response2 = await client.post('/users', {
+  // A POST is only sent again with a condition, so use one only if the server copes with getting it twice
+  const response2 = await client.put('/users/1', {
     name: 'Test'
   }, {
     retries: 5, // Override client retry count
