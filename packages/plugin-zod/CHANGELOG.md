@@ -1,9 +1,9 @@
 # Changelog
 
-## [2.1.0] - not released
+## [2.1.0] - 2026-12-27
 
 ### Changed
-- Needs Node 22.19 and Zod 3.25 or 4. Works with `@pingpong-js/fetch` 2 and 3
+- Works with `@pingpong-js/fetch` 2 and 3
 - A successful answer that isn't JSON fails validation, except 204, 205 and HEAD
 - `withZodRegistry` matches the address without query and fragment
 

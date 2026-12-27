@@ -1,9 +1,9 @@
 # Changelog
 
-## [2.1.0] - not released
+## [2.1.0] - 2026-12-27
 
 ### Changed
-- Needs Node 22.19. Works with `@pingpong-js/fetch` 2 and 3
+- Works with `@pingpong-js/fetch` 2 and 3
 
 ### Fixed
 - A further request of `withHedge` that was turned down by a rate limit or circuit breaker failed the whole request, and could leave the circuit half-open for good
