@@ -1,0 +1,23 @@
+packages/plugin-cache/CHANGELOG.md
+  s_37f4c19e9b9925::t_13f222ca526bf9 3-7,10
+packages/plugin-cache/README.md
+  s_37f4c19e9b9925::t_13f222ca526bf9 28
+packages/plugin-cache/package.json
+  s_37f4c19e9b9925::t_13f222ca526bf9 3,56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1023a318f34749ab9f5ef3d1b60574842b39334e",
+  "prompts": {},
+  "sessions": {
+    "s_37f4c19e9b9925": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ae5e1d21-8a50-43ca-bef5-a0555ce96fda",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Devendra Pratap <dps.manit@gmail.com>"
+    }
+  }
+}
