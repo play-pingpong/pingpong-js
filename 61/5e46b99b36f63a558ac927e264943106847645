@@ -1,0 +1,27 @@
+README.md
+  s_634943b9c0ae60::t_2c31196c7bbf21 76
+packages/fetch/README.md
+  s_634943b9c0ae60::t_5c6084aeada41c 330
+packages/plugin-cache/README.md
+  s_634943b9c0ae60::t_2ca12c0fce6a76 121
+packages/plugin-retry/README.md
+  s_634943b9c0ae60::t_7fd8a214c83e00 130
+packages/plugin-zod/README.md
+  s_634943b9c0ae60::t_d908593efc199c 223
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "615e46b99b36f63a558ac927e264943106847645",
+  "prompts": {},
+  "sessions": {
+    "s_634943b9c0ae60": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "50c58d5b-1271-4317-b443-9899b05eb3f2",
+        "model": "headless"
+      },
+      "human_author": "Devendra Pratap <dps.manit@gmail.com>"
+    }
+  }
+}
