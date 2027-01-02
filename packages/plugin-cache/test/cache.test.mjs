@@ -114,6 +114,18 @@ test('entries can be put in, forgotten and are limited', async () => {
   assert.equal((await cache.getStats()).entries, 0);
 });
 
+for (const storage of ['localStorage', 'indexeddb']) {
+  test(`${storage}: a new answer replaces the oldest, without reading what the others say`, async (t) => {
+    const { http, cache } = setup({ storage, name: `age-${storage}`, maxEntries: 3 }, { reply: () => new Response('1', { headers: { cachedat: '5' } }) });
+    for (const path of ['/c', '/a', '/b']) { await http.get(path); await wait(2); }
+    const reads = [t.mock.method(globalThis, 'atob'), t.mock.method(IDBObjectStore.prototype, 'getAll')];
+    await http.get('/d');
+    assert.deepEqual(reads.map(({ mock }) => mock.callCount()), [0, 0]);
+    assert.equal(await cache.get('/v1/c'), null);
+    assert.equal((await cache.getStats()).entries, 3);
+  });
+}
+
 test('a storage that is full or broken does not stop requests', async (t) => {
   t.mock.method(console, 'warn', () => {});
   const storage = newStorage();

@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+- Each new answer took longer the more there was in localStorage or IndexedDB, because all kept answers were read again. Now only their age is. The cache in IndexedDB starts over once
+
 ## [2.1.0] - 2026-12-27
 
 ### Security

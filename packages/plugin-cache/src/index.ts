@@ -53,7 +53,11 @@ interface Store {
   delete(key: string): Promise<void>;
   clear(): Promise<void>;
   entries(): Promise<[string, CacheEntry][]>;
+  /** The oldest first. It doesn't read the answers, because every write needs it. */
+  keysByAge(): Promise<string[]>;
 }
+
+const sortedKeys = (ages: [string, number][]) => ages.sort(([, a], [, b]) => a - b).map(([key]) => key);
 
 class MemoryStore implements Store {
   private map = new Map<string, CacheEntry>();
@@ -62,6 +66,7 @@ class MemoryStore implements Store {
   async delete(key: string) { this.map.delete(key); }
   async clear() { this.map.clear(); }
   async entries() { return [...this.map]; }
+  async keysByAge() { return sortedKeys([...this.map].map(([key, { cachedAt }]) => [key, cachedAt])); }
 }
 
 class LocalStore implements Store {
@@ -98,6 +103,10 @@ class LocalStore implements Store {
     const all = await Promise.all(this.keys().map(async (key) => [key, await this.get(key)] as const));
     return all.filter((pair): pair is [string, CacheEntry] => !!pair[1]);
   }
+  async keysByAge() {
+    // A quote in a header is escaped, so this only finds the field. What older versions kept has none, and goes first.
+    return sortedKeys(this.keys().map((key) => [key, Number(/"cachedAt":(\d+)/.exec(localStorage.getItem(`${this.name}:${key}`) ?? '')?.[1] ?? 0)]));
+  }
 }
 
 class IndexedDBStore implements Store {
@@ -107,11 +116,11 @@ class IndexedDBStore implements Store {
 
   private open(): Promise<IDBDatabase> {
     return (this.database ??= new Promise<IDBDatabase>((resolve, reject) => {
-      const request = indexedDB.open(this.name, 2);
+      const request = indexedDB.open(this.name, 3);
       request.onupgradeneeded = () => {
         // Older versions kept something else, and a cache can start over
         for (const name of [...request.result.objectStoreNames]) request.result.deleteObjectStore(name);
-        request.result.createObjectStore('answers');
+        request.result.createObjectStore('answers').createIndex('cachedAt', 'cachedAt');
       };
       request.onsuccess = () => {
         // A later version wants to change the database, and can't while this page has it open
@@ -142,6 +151,7 @@ class IndexedDBStore implements Store {
     const [keys, entries] = await Promise.all([this.run('readonly', (store) => store.getAllKeys()), this.run<CacheEntry[]>('readonly', (store) => store.getAll())]);
     return keys.map((key, i) => [String(key), entries[i]] as [string, CacheEntry]);
   }
+  async keysByAge() { return (await this.run('readonly', (store) => store.index('cachedAt').getAllKeys())).map(String); }
 }
 
 /** A `Vary` header may name these. Those a browser adds by itself are not in the key, `clear` is for them. */
@@ -275,8 +285,8 @@ export class Cache {
   private async put(key: string, answer: Omit<CacheEntry, 'cachedAt' | 'expiresAt'>, ttl: number): Promise<void> {
     if (ttl <= 0) return;
     await this.try(() => this.inTurn(async () => {
-      const entries = (await this.store.entries()).filter(([other]) => other !== key).sort(([, a], [, b]) => a.cachedAt - b.cachedAt);
-      for (const [oldest] of entries.slice(0, Math.max(0, entries.length + 1 - (this.options.maxEntries ?? 100)))) await this.store.delete(oldest);
+      const others = (await this.store.keysByAge()).filter((other) => other !== key);
+      for (const oldest of others.slice(0, Math.max(0, others.length + 1 - (this.options.maxEntries ?? 100)))) await this.store.delete(oldest);
       await this.store.set(key, { ...answer, cachedAt: Date.now(), expiresAt: Date.now() + ttl });
     }));
   }

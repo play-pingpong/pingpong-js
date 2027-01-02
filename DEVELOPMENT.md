@@ -27,7 +27,6 @@ pingpong-js/
 │   ├── plugin-cache/   Plugins for fetch
 │   ├── plugin-retry/
 │   └── plugin-zod/
-├── scripts/            Helpers for releases
 └── .github/workflows/  Tests, and one workflow to publish each package
 ```
 
